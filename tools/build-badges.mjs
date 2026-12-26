@@ -29,7 +29,7 @@ const url = await page.evaluate(async ({ pngs, CELL, COLS }) => {
   return c.toDataURL("image/png");
 }, { pngs: ids.map((id) => `data:image/png;base64,${readFileSync(new URL(`${id}.png`, dir)).toString("base64")}`), CELL, COLS });
 await browser.close();
-writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.72));
+writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.66));
 writeFileSync(new URL("../web/badges.ts", import.meta.url), `// tools/build-badges.mjs가 만든 파일
 export const BADGE_COLS = ${COLS};
 export const BADGE_IDS: readonly string[] = ${JSON.stringify(ids)};

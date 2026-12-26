@@ -8,6 +8,11 @@ im = Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA")
 # 비치는 곳이 없으면 투명도를 아예 뺀다
 if im.getextrema()[3][0] == 255:
     im = im.convert("RGB")
+    alpha = 100
+else:
+    # 테두리만 비치는 그림은 투명도를 거칠게 담아도 같아 보인다. 옅게 비치는 넓은 곳(그림자, 보름달의 무늬)이 있으면 곱게
+    h = im.getchannel("A").histogram()
+    alpha = 70 if sum(h[16:240]) > 0.06 * sum(h[16:]) else 20
 out = io.BytesIO()
-im.save(out, "WEBP", quality=int(sys.argv[1]), alpha_quality=int(sys.argv[2]) if len(sys.argv) > 2 else 70, method=6)
+im.save(out, "WEBP", quality=int(sys.argv[1]), alpha_quality=int(sys.argv[2]) if len(sys.argv) > 2 else alpha, method=6)
 sys.stdout.buffer.write(out.getvalue())
