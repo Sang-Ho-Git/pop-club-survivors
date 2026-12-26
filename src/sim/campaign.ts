@@ -18,6 +18,7 @@ import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
+import { startWeaponUse } from "../progression/quests.ts";
 
 /** 스테이지 사이에 이어지는 성장 상태 */
 export interface Carry {
@@ -58,6 +59,8 @@ export interface StageResult {
   passives: string;
   /** 스테이지에서 터뜨린 적 수 */
   popped: number;
+  weaponHits: number;
+  weaponFires: number;
   /** 쿠션을 거쳐 터뜨린 팝 수, 그중 3쿠션 이상 (색 공 규칙에서만 센다) */
   cushionPops: number;
   threeCushions: number;
@@ -116,6 +119,9 @@ export interface CampaignReport {
   longChains: number;
   cherries: number;
   cleanStages: number;
+  /** 시작 무기가 맞힌 수와 움직인 횟수 (짝 과제) */
+  weaponHits: number;
+  weaponFires: number;
 }
 
 export interface CampaignOptions {
@@ -287,6 +293,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
       weapons: g.weapons.map((w) => `${w.def.id}${w.level.lv}${w.level.branch ?? ""}`).join(" "),
       passives: Object.entries(g.player.passives).map(([k, v]) => `${k}${v}`).join(" "),
       popped: s.poppedEnemies,
+      ...startWeaponUse(g, startWeapon(characterId)),
       cushionPops: s.cushionPops,
       threeCushions: s.threeCushions,
       extras: stageExtras(s, g.phase === "cleared"),
@@ -355,6 +362,8 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     longChains: out.reduce((a, r) => a + r.extras.longChains, 0),
     cherries: out.reduce((a, r) => a + r.extras.cherries, 0),
     cleanStages: out.reduce((a, r) => a + r.extras.cleanStages, 0),
+    weaponHits: out.reduce((a, r) => a + r.weaponHits, 0),
+    weaponFires: out.reduce((a, r) => a + r.weaponFires, 0),
     maxChain: out.reduce((a, r) => Math.max(a, r.maxChain), 0),
   };
 }
