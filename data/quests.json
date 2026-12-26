@@ -11,21 +11,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 70000,
+     "n": 50000,
      "mode": "total",
-     "text": "짝꿍 방울이 방울 70000번 모으기"
+     "text": "짝꿍 방울이 방울 50000번 모으기"
     },
     {
      "stat": "bigPops",
-     "n": 80,
+     "n": 260,
      "mode": "best",
-     "text": "한 판에 큰 팝 80번"
+     "text": "한 판에 큰 팝 260번"
     },
     {
-     "stat": "maxChain",
-     "n": 18,
-     "mode": "best",
-     "text": "한 판에서 18연쇄"
+     "stat": "longChains",
+     "n": 400,
+     "mode": "total",
+     "text": "긴 연쇄 모두 400번"
     }
    ]
   },
@@ -34,21 +34,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 30000,
+     "n": 40000,
      "mode": "total",
-     "text": "방패로 방울 30000번 밀어내기"
+     "text": "방패로 방울 40000번 밀어내기"
     },
     {
-     "stat": "weaponHits",
-     "n": 8000,
+     "stat": "poppedEnemies",
+     "n": 9000,
      "mode": "best",
-     "text": "한 판에 방패로 8000번 밀기"
+     "text": "한 판에 방울 9000마리 터뜨리기"
     },
     {
      "stat": "cleanStages",
-     "n": 6,
-     "mode": "best",
-     "text": "한 판에 안 맞고 스테이지 6개 넘기기"
+     "n": 110,
+     "mode": "total",
+     "text": "안 맞고 넘긴 스테이지 모두 110개"
     }
    ]
   },
@@ -57,21 +57,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 4000,
+     "n": 1900,
      "mode": "total",
-     "text": "보조 공 4000번 쏘기"
+     "text": "보조 공 1900번 쏘기"
     },
     {
      "stat": "cushionPops",
-     "n": 600,
+     "n": 800,
      "mode": "best",
-     "text": "한 판에 쿠션 팝 600번"
+     "text": "한 판에 쿠션 팝 800번"
     },
     {
      "stat": "bigPops",
-     "n": 360,
-     "mode": "best",
-     "text": "한 판에 큰 팝 360번"
+     "n": 10000,
+     "mode": "total",
+     "text": "큰 팝 모두 10000번"
     }
    ]
   },
@@ -80,21 +80,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 2000,
+     "n": 1000,
      "mode": "total",
-     "text": "색 웅덩이 2000번 만들기"
+     "text": "색 웅덩이 1000번 만들기"
     },
     {
      "stat": "weaponHits",
-     "n": 30000,
+     "n": 47000,
      "mode": "best",
-     "text": "한 판에 웅덩이로 30000번 물들이기"
+     "text": "한 판에 웅덩이로 47000번 물들이기"
     },
     {
      "stat": "bombPops",
-     "n": 55,
-     "mode": "best",
-     "text": "한 판에 색 폭탄 55번"
+     "n": 1500,
+     "mode": "total",
+     "text": "색 폭탄 모두 1500번"
     }
    ]
   },
@@ -103,21 +103,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 22000,
+     "n": 15000,
      "mode": "total",
-     "text": "방울 22000번 얼리기"
+     "text": "방울 15000번 얼리기"
     },
     {
      "stat": "weaponHits",
-     "n": 6000,
+     "n": 10000,
      "mode": "best",
-     "text": "한 판에 6000번 얼리기"
+     "text": "한 판에 10000번 얼리기"
     },
     {
      "stat": "longChains",
-     "n": 30,
-     "mode": "best",
-     "text": "한 판에 긴 연쇄 30번"
+     "n": 270,
+     "mode": "total",
+     "text": "긴 연쇄 모두 270번"
     }
    ]
   },
@@ -126,21 +126,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 90000,
+     "n": 2800,
      "mode": "total",
-     "text": "폭죽에 방울 90000번 휘말리게 하기"
+     "text": "폭죽에 방울 2800번 휘말리게 하기"
     },
     {
      "stat": "weaponFires",
-     "n": 700,
+     "n": 850,
      "mode": "best",
-     "text": "한 판에 폭죽 통 700번 놓기"
+     "text": "한 판에 폭죽 통 850번 놓기"
     },
     {
      "stat": "bigPops",
-     "n": 150,
-     "mode": "best",
-     "text": "한 판에 큰 팝 150번"
+     "n": 2700,
+     "mode": "total",
+     "text": "큰 팝 모두 2700번"
     }
    ]
   },
@@ -149,21 +149,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 170000,
+     "n": 120000,
      "mode": "total",
-     "text": "바람으로 방울 170000번 밀기"
+     "text": "바람으로 방울 120000번 밀기"
     },
     {
-     "stat": "weaponFires",
-     "n": 1500,
+     "stat": "weaponHits",
+     "n": 60000,
      "mode": "best",
-     "text": "한 판에 부채질 1500번"
+     "text": "한 판에 바람으로 60000번 밀기"
     },
     {
      "stat": "cleanStages",
-     "n": 5,
-     "mode": "best",
-     "text": "한 판에 안 맞고 스테이지 5개 넘기기"
+     "n": 85,
+     "mode": "total",
+     "text": "안 맞고 넘긴 스테이지 모두 85개"
     }
    ]
   },
@@ -172,21 +172,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 1600,
+     "n": 1000,
      "mode": "total",
-     "text": "번개 줄 1600번 치기"
+     "text": "번개 줄 1000번 치기"
     },
     {
      "stat": "weaponHits",
-     "n": 4500,
+     "n": 6500,
      "mode": "best",
-     "text": "한 판에 방울 4500번 잇기"
+     "text": "한 판에 방울 6500번 잇기"
     },
     {
-     "stat": "maxChain",
-     "n": 19,
-     "mode": "best",
-     "text": "한 판에서 19연쇄"
+     "stat": "longChains",
+     "n": 850,
+     "mode": "total",
+     "text": "긴 연쇄 모두 850번"
     }
    ]
   },
@@ -195,21 +195,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 40000,
+     "n": 26000,
      "mode": "total",
-     "text": "꽃밭에 방울 40000번 붙잡기"
+     "text": "꽃밭에 방울 26000번 붙잡기"
     },
     {
      "stat": "weaponFires",
-     "n": 450,
+     "n": 500,
      "mode": "best",
-     "text": "한 판에 새순 450번 심기"
+     "text": "한 판에 새순 500번 심기"
     },
     {
      "stat": "cherries",
-     "n": 70,
-     "mode": "best",
-     "text": "한 판에 체리 70개 줍기"
+     "n": 1600,
+     "mode": "total",
+     "text": "체리 모두 1600개 줍기"
     }
    ]
   },
@@ -218,21 +218,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 40000,
+     "n": 8500,
      "mode": "total",
-     "text": "요요로 방울 40000번 치기"
+     "text": "요요로 방울 8500번 치기"
     },
     {
      "stat": "weaponHits",
-     "n": 9000,
+     "n": 11000,
      "mode": "best",
-     "text": "한 판에 요요로 9000번 치기"
+     "text": "한 판에 요요로 11000번 치기"
     },
     {
      "stat": "longChains",
-     "n": 14,
-     "mode": "best",
-     "text": "한 판에 긴 연쇄 14번"
+     "n": 170,
+     "mode": "total",
+     "text": "긴 연쇄 모두 170번"
     }
    ]
   },
@@ -241,21 +241,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 2800,
+     "n": 1600,
      "mode": "total",
-     "text": "별가루 2800번 떨어뜨리기"
+     "text": "별가루 1600번 떨어뜨리기"
     },
     {
      "stat": "weaponHits",
-     "n": 22000,
+     "n": 29000,
      "mode": "best",
-     "text": "한 판에 별로 22000번 맞히기"
+     "text": "한 판에 별로 29000번 맞히기"
     },
     {
-     "stat": "maxChain",
-     "n": 20,
-     "mode": "best",
-     "text": "한 판에서 20연쇄"
+     "stat": "longChains",
+     "n": 850,
+     "mode": "total",
+     "text": "긴 연쇄 모두 850번"
     }
    ]
   },
@@ -264,21 +264,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 18000,
+     "n": 7000,
      "mode": "total",
-     "text": "방울 18000번 바꿔치기"
+     "text": "방울 7000번 바꿔치기"
     },
     {
      "stat": "weaponFires",
-     "n": 700,
+     "n": 900,
      "mode": "best",
-     "text": "한 판에 장난 700번 치기"
+     "text": "한 판에 장난 900번 치기"
     },
     {
      "stat": "bigPops",
-     "n": 190,
-     "mode": "best",
-     "text": "한 판에 큰 팝 190번"
+     "n": 4100,
+     "mode": "total",
+     "text": "큰 팝 모두 4100번"
     }
    ]
   },
@@ -287,21 +287,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 10000,
+     "n": 5000,
      "mode": "total",
-     "text": "방울 10000마리 삼키기"
+     "text": "방울 5000마리 삼키기"
     },
     {
      "stat": "weaponHits",
-     "n": 2500,
+     "n": 3400,
      "mode": "best",
-     "text": "한 판에 2500마리 삼키기"
+     "text": "한 판에 3400마리 삼키기"
     },
     {
      "stat": "cherries",
-     "n": 110,
-     "mode": "best",
-     "text": "한 판에 체리 110개 줍기"
+     "n": 2900,
+     "mode": "total",
+     "text": "체리 모두 2900개 줍기"
     }
    ]
   },
@@ -310,21 +310,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 3500,
+     "n": 1800,
      "mode": "total",
-     "text": "메아리 3500번 울리기"
+     "text": "메아리 1800번 울리기"
     },
     {
      "stat": "weaponFires",
-     "n": 800,
+     "n": 1200,
      "mode": "best",
-     "text": "한 판에 메아리 800번"
+     "text": "한 판에 메아리 1200번"
     },
     {
-     "stat": "maxChain",
-     "n": 17,
-     "mode": "best",
-     "text": "한 판에서 17연쇄"
+     "stat": "longChains",
+     "n": 500,
+     "mode": "total",
+     "text": "긴 연쇄 모두 500번"
     }
    ]
   },
@@ -333,21 +333,21 @@
    "quests": [
     {
      "stat": "weaponFires",
-     "n": 900,
+     "n": 650,
      "mode": "total",
-     "text": "저금통 900번 터뜨리기"
+     "text": "저금통 650번 터뜨리기"
     },
     {
      "stat": "weaponFires",
-     "n": 170,
+     "n": 260,
      "mode": "best",
-     "text": "한 판에 저금통 170번 터뜨리기"
+     "text": "한 판에 저금통 260번 터뜨리기"
     },
     {
      "stat": "bombPops",
-     "n": 55,
-     "mode": "best",
-     "text": "한 판에 색 폭탄 55번"
+     "n": 1600,
+     "mode": "total",
+     "text": "색 폭탄 모두 1600번"
     }
    ]
   },
@@ -356,21 +356,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 200,
+     "n": 130,
      "mode": "total",
-     "text": "갑옷으로 200번 막기"
+     "text": "갑옷으로 130번 막기"
     },
     {
-     "stat": "weaponHits",
-     "n": 35,
+     "stat": "cherries",
+     "n": 100,
      "mode": "best",
-     "text": "한 판에 갑옷으로 35번 막기"
+     "text": "한 판에 체리 100개 줍기"
     },
     {
      "stat": "cleanStages",
-     "n": 14,
-     "mode": "best",
-     "text": "한 판에 안 맞고 스테이지 14개 넘기기"
+     "n": 380,
+     "mode": "total",
+     "text": "안 맞고 넘긴 스테이지 모두 380개"
     }
    ]
   },
