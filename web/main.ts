@@ -26,7 +26,7 @@ import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
 import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
-import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
+import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
@@ -170,8 +170,8 @@ const CHAR_BLURB: Record<string, string> = {
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
   gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 토해 낸다. 다가오는 방울이 곧 탄약이다.",
-  echo: "메아리꾼. 던진 색 공을 메아리가 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
-  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 낼수록 갑옷이 두꺼워진다.",
+  echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
+  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아온다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -191,7 +191,7 @@ const CHAR_LINE: Record<string, string> = {
   gulp: "삼켜서 무리에 쏟아 낸다",
   echo: "던진 공이 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
-  thump: "연쇄가 방패가 된다",
+  thump: "갑옷이 대신 맞아 준다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -208,8 +208,8 @@ const CHAR_GUIDE: Record<string, string> = {
   twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
   gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 쏟은 곳에 같은 색 공을 던지자",
-  echo: "야호: 색 공을 던지면 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
-  thump: "두근: 연쇄를 낼수록 방울 갑옷이 겹겹이 쌓인다. 한 겹이 한 대를 대신 맞는다",
+  echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
+  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 많이 내면 더 빨리 다시 생긴다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
@@ -1277,6 +1277,7 @@ function finishRun(won: boolean): RunNews | null {
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
+    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [el("p", "unlock-new", "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   if (!botOnly()) {
@@ -1417,15 +1418,18 @@ function renderTitle(): void {
   };
   // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
   const fresh = save.runs === 0;
+  const weeklyWait = isDailyUnlocked(save) && !isWeeklyUnlocked(save);
   const note = hardOpen && hardMode
     ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
     : !endlessOpen
       ? "🔒 끝없는 밤·오늘의 도전 · 15스테이지를 한 번 완주하면 열린다"
       : !hardOpen
         ? `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`
-        : isPranksUnlocked(save)
-          ? "오늘의 장난은 캐릭터를 고를 때 켠다"
-          : "";
+        : weeklyWait
+          ? `🔒 주간 도전 · ${WEEKLY_WINS}번 완주하면 열린다`
+          : isPranksUnlocked(save)
+            ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+            : "";
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
@@ -1442,7 +1446,7 @@ function renderTitle(): void {
             }, "btn ghost hardmode")
           : locked("하드 모드"),
         isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost weekly")] : []),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? button("주간 도전", () => renderDaily(true), "btn ghost weekly") : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([

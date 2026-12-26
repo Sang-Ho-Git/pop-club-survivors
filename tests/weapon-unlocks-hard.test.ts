@@ -30,10 +30,12 @@ describe("무기 해금", () => {
     let save = newSave();
     expect(lockedWeapons(save).sort()).toEqual(Object.keys(UNLOCKS.weapons ?? {}).sort());
     const before = save;
-    for (let i = 0; i < 4; i++) save = recordRun(save, { character: "olly", reached: 2, won: false, coins: 0 });
+    for (let i = 0; i < 12; i++) save = recordRun(save, { character: "olly", reached: 2, won: false, coins: 0 });
     expect(lockedWeapons(save)).toEqual([]);
     expect(newlyUnlockedExtras(before, save).weapons.sort()).toEqual(Object.keys(UNLOCKS.weapons ?? {}).sort());
     expect(isWeaponUnlocked(save, "kick")).toBe(true);
+    // 조건을 채우기 전이라도 써 본 적이 있으면 열린 채다 (조건을 늦춘 뒤의 옛 세이브)
+    expect(isWeaponUnlocked({ ...before, dex: { ...before.dex, used: ["paint_gun"] } }, "paint_gun")).toBe(true);
   });
 
   it("잠긴 무기는 새 무기 후보에 나오지 않는다", () => {

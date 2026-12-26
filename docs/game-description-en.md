@@ -46,7 +46,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Cheeky (prank): swaps bubbles around to complete a group of three.
 - Gulpy (snack): swallows nearby bubbles and spits them into a far pack of the same color.
 - Stacky (saver): banks popped bubbles, then pops every group at once.
-- Thumpy (brave): chains build bubble armor that takes hits.
+- Thumpy (brave): a bubble shield takes a hit for them; long chains bring it back sooner.
 - Echo (yodel): every so often your thrown ball echoes once more.
 
 **Between runs**

@@ -65,7 +65,10 @@ function evolvedIn(r: CampaignReport): string[] {
   return [...out];
 }
 
-export function flow(seed: number, maxRuns: number): FlowRow[] {
+/** 판 하나가 끝날 때: 시작 전 세이브, 기록한 뒤(코인을 쓰기 전), 코인을 쓴 뒤 */
+export type OnRun = (r: { run: number; char: string; hard: boolean; before: SaveData; recorded: SaveData; after: SaveData; result: CampaignReport }) => void;
+
+export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
   let save = newSave();
   let prankWins = 0;
   const rows: FlowRow[] = [];
@@ -80,7 +83,9 @@ export function flow(seed: number, maxRuns: number): FlowRow[] {
     const { char, hard } = endless || prank ? { char: strongest(save, run), hard: false } : picked;
     const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [] });
     const before = save;
-    save = botSpend(recordRun(save, { ...r, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) }), char);
+    const recorded = recordRun(save, { ...r, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
+    save = botSpend(recorded, char);
+    onRun?.({ run, char, hard, before, recorded, after: save, result: r });
     if (prank && r.won) prankWins++;
     rows.push({
       run,
@@ -163,5 +168,8 @@ async function main(): Promise<void> {
   console.log(`\n가장 긴 빈 구간(판): ${at.map(gap).join(", ")} · 한 판에 가장 많이 열린 수: ${results.map(burst).join(", ")} · 10판 안에 열린 수: ${at.map((a) => a.filter((n) => n <= 10).length).join(", ")}`);
 }
 
-if (process.argv[2] === "--child") process.send!(flow(Number(process.argv[3]), Number(process.argv[4])), () => process.exit(0));
-else await main();
+// 다른 도구가 flow를 가져다 쓸 때는 아무것도 돌리지 않는다
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv[2] === "--child") process.send!(flow(Number(process.argv[3]), Number(process.argv[4])), () => process.exit(0));
+  else await main();
+}
