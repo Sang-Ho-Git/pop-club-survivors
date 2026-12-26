@@ -545,6 +545,8 @@ interface Run {
   fork?: ForkState;
   /** 이 판에서 대가를 치르는 길을 골랐는가 */
   tookPact?: boolean;
+  /** 지금 스테이지를 시작할 때 걸려 있던 길 (판 이어 하기의 상점이 쓴다) */
+  stageFork?: ForkState | null;
   forked?: number[];
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
@@ -885,6 +887,7 @@ function beginStage(): void {
   setHeroPerks(perksOf(save, run.character));
   const id = stageId(run.stageIndex);
   g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
+  run.stageFork = run.fork ?? null;
   stageDare = darePick;
   darePick = null;
   if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
