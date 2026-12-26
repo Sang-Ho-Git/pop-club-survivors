@@ -2,6 +2,7 @@ import { CHARACTERS } from "../data/index.ts";
 import { starsOf } from "./mastery.ts";
 import type { SaveData } from "./save.ts";
 import { nextUnlock } from "./unlocks.ts";
+import { isWeeklyUnlocked } from "./weekly.ts";
 import type { UnlockCondition } from "./unlocks.ts";
 
 /**
@@ -28,5 +29,5 @@ export function nextGoal(save: SaveData): Goal | null {
     }
   }
   // 별까지 다 채운 사람에게는 주마다 새로 받는 도장
-  return best?.g ?? (save.wins > 0 ? { kind: "weekly" } : null);
+  return best?.g ?? (isWeeklyUnlocked(save) ? { kind: "weekly" } : null);
 }
