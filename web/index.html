@@ -179,6 +179,24 @@
   .char-detail p { margin: 2px 0; font-size: 13px; color: var(--mute); }
   .char-detail .pool { color: var(--sky, #7ee8ff); }
   .char-detail .rec { color: var(--sky); }
+  .char-detail { display: flex; flex-direction: column; align-items: center; gap: 3px; word-break: keep-all; }
+  .char-detail .intro { color: #e6e3ff; font-size: 14px; }
+  .char-detail .intro b { margin-right: 6px; font-family: var(--display); font-weight: 400; font-size: 1.15em; color: #ffe14d; }
+  .char-detail .kit { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 18px; }
+  .char-detail .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 11px; }
+  .char-detail .pw { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .char-detail .pw .ico { --ico: 18px; }
+  .char-detail .pw.shut { color: #8f8bc4; }
+  .char-detail .pw.shut .ico { filter: grayscale(0.8) brightness(0.7); }
+  .char-detail .stats { color: #9c98cc; font-size: 12px; }
+  /* 내 기록과 다음 목표: 별 줄과 짝 과제 줄을 한 상자에 */
+  .char-detail .mine { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 16px 4px; border-radius: 14px; background: rgba(8,8,40,0.42); }
+  .char-detail .mine .star-list, .char-detail .mine .quest { font-size: 12px; }
+  .char-detail .quest { display: flex; align-items: center; color: #ffe9a6; }
+  .char-detail .quest .step-mark { display: block; }
+  .step-mark { width: 1.25em; height: 1.25em; vertical-align: -0.3em; filter: drop-shadow(0 1px 0 var(--ink)); }
+  .step-marks { display: inline-flex; gap: 2px; margin-right: 7px; }
+  .unlock-new .step-mark { margin-right: 6px; }
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
   /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */

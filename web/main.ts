@@ -32,7 +32,8 @@ import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts"
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
-import { perksOf, questsOf, startWeaponUse } from "../src/progression/quests.ts";
+import { stepMark } from "./steps.ts";
+import { perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
@@ -1651,18 +1652,32 @@ function starRow(n: number): HTMLElement {
   return e;
 }
 
+/** 짝 과제의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
+function questMarks(id: string, done: number, all: number): HTMLElement {
+  const box = el("span", "step-marks");
+  for (let k = 0; k < all; k++) box.append(stepMark(id, k < done ? (QUESTS.chars[id]?.color ?? "#ffffff") : "#5b579e"));
+  return box;
+}
+
 /** 짝 과제 한 줄: 깬 수와 다음 과제의 진행 */
 function questLine(id: string): HTMLElement {
   const list = questsOf(save, id);
   const done = list.filter((q) => q.done).length;
   const next = list.find((q) => !q.done);
-  return el("p", "quest", `짝 과제 ${done}/${list.length}${next ? ` · ${next.text} ${next.value}/${next.n}` : " · 모두 완료"}`);
+  const e = el("p", "quest", `짝 과제 ${done}/${list.length}${next ? ` · ${next.text} ${next.value}/${next.n}` : " · 모두 완료"}`);
+  e.prepend(questMarks(id, done, list.length));
+  return e;
 }
 
 /** 이 판에서 깬 짝 과제 (결과 화면) */
 function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
   const had = questsOf(before, id);
-  return questsOf(after, id).flatMap((q, i) => (q.done && !had[i]!.done ? [el("p", "unlock-new", `짝 과제 완료: ${q.text}`)] : []));
+  return questsOf(after, id).flatMap((q, i) => {
+    if (!q.done || had[i]!.done) return [];
+    const e = el("p", "unlock-new", `짝 과제 완료: ${q.text}`);
+    e.prepend(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"));
+    return [e];
+  });
 }
 
 /** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
@@ -1690,16 +1705,26 @@ function renderSelect(endless = false): void {
     const rec = save.characters[id];
     const tp = treeProgress(save, id);
     const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : [])].join(" · ");
-    detail.replaceChildren(
-      el("p", "", `${CHAR_NAME[id] ?? id} · ${CHAR_BLURB[id] ?? ""}`),
-      // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
-      ...(ch.weaponPool && !firstPick ? [el("p", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`)] : []),
-      ...(firstPick ? [] : [el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · "))]),
-      ...(record ? [el("p", "rec", record)] : []),
-      ...(endless ? [el("p", "rec", `끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`)] : []),
-      // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
-      ...(rookieSelect() ? [] : [starLines(id), questLine(id)]),
-    );
+    // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘, 옅은 수치) → 내 기록과 다음 목표(한 상자)
+    const pool = el("p", "pool");
+    for (const w of ch.weaponPool?.filter((x) => x !== ch.startWeapon) ?? []) {
+      const chip = el("span", isWeaponUnlocked(save, w) ? "pw" : "pw shut", `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`);
+      const ic = icon(w);
+      if (ic) chip.prepend(ic);
+      pool.append(chip);
+    }
+    pool.title = "무기 풀";
+    const kit = el("div", "kit");
+    if (ch.weaponPool && !firstPick) kit.append(pool);
+    if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
+    const mine = el("div", "mine");
+    const mark = [...(record ? [record] : []), ...(endless ? [`끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`] : [])].join(" · ");
+    if (mark) mine.append(el("p", "rec", mark));
+    // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
+    if (!rookieSelect()) mine.append(starLines(id), questLine(id));
+    const intro = el("p", "intro", CHAR_BLURB[id] ?? "");
+    intro.prepend(el("b", "", CHAR_NAME[id] ?? id), " ");
+    detail.replaceChildren(intro, ...(kit.childElementCount > 0 ? [kit] : []), ...(mine.childElementCount > 0 ? [mine] : []));
   };
   const all = CHAR_ORDER.filter((id) => CHARACTERS[id]);
   const makeCard = (id: string): HTMLElement => {
