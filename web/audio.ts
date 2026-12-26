@@ -118,7 +118,7 @@ function gate(name: string): boolean {
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, delay = 0): void {
-  if (!ac || !master || muted || asleep || voices >= MAX_VOICES) return;
+  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= MAX_VOICES) return;
   const t = ac.currentTime + delay;
   const o = ac.createOscillator();
   const gn = ac.createGain();
@@ -136,7 +136,7 @@ function tone(freq: number, dur: number, type: OscillatorType, vol: number, slid
 
 /** 걸러 낸 잡음. sweepTo를 주면 거르는 높이가 그쪽으로 미끄러진다 (입바람 "후-") */
 function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay = 0, q = 1): void {
-  if (!ac || !master || muted || asleep || voices >= MAX_VOICES) return;
+  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= MAX_VOICES) return;
   const t = ac.currentTime + delay;
   const len = Math.floor(ac.sampleRate * dur);
   const buf = ac.createBuffer(1, len, ac.sampleRate);
