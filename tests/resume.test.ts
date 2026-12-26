@@ -134,3 +134,12 @@ it("갈림길을 방금 고른 상점을 이어 해도 체력과 회복이 끊�
   const back = resumeGame(saved);
   expect([back.player.maxHp, back.player.hp]).toEqual([g.player.maxHp, g.player.hp]);
 }, 30_000);
+
+it("판 기록 칸이 빠지거나 이상해도 기본값으로 채워 읽는다 (정산에서 오류가 나 끝낼 수 없었다)", () => {
+  const g = clearStage();
+  const r = snapshot(g, openShop(g));
+  const back = readResume<any>(JSON.parse(JSON.stringify({ ...r, run: { ...r.run, extras: null, dex: 5, evolved: "x", fork: { id: "x" }, story: { hits: 1 } } })))!;
+  expect(back.run).toMatchObject({ popped: 0, bestChain: 0, elites: 0, weaponHits: 0, noHit: false, evolved: [], extras: { bombPops: 0, cleanStages: 0 } });
+  expect(back.run.dex.defeated).toEqual({});
+  expect([back.run.fork, back.run.story]).toEqual([undefined, undefined]);
+}, 30_000);
