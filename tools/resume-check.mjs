@@ -123,6 +123,25 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.keyboard.press("Escape");
   await press(/포기하고 결과로|Give up/);
   check("포기하면 지워진다", (await saved()) === null);
+  // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다
+  await p.evaluate(() => localStorage.setItem("pop-shepherd-save-v1", JSON.stringify({ version: 2 })));
+  await open();
+  await press(/^(시작|Play)$/);
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  await toShop();
+  await open();
+  const buttons = await p.locator("#overlay button").allInnerTexts();
+  check("첫 판 전 제목: 이어 하기·시작·설정", buttons.length === 3 && /STAGE 2/.test(buttons[0]), JSON.stringify(buttons));
+  await shot("first");
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pop-shepherd-save-v1"));
+    s.resume.carry.weapons[0].id = "gone_weapon";
+    localStorage.setItem("pop-shepherd-save-v1", JSON.stringify(s));
+  });
+  await open();
+  const text = await p.locator("#overlay").innerText();
+  check("맞지 않는 저장은 버리고 알린다", /불러올 수 없었다|could not be loaded/.test(text) && (await saved()) === null && (await p.locator("#overlay .btn.resume").count()) === 0, text.slice(0, 200));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }

@@ -156,6 +156,30 @@ function smoke(win) {
   }, process.env.SMOKE_SCREENS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
+      // 판 이어 하기: make는 첫 스테이지를 깨고 정비 상점에서 창을 닫는다(X·Alt+F4와 같은 닫기), read는 다시 켜서 이어 본다
+      if (process.env.SMOKE_RESUME === "make") {
+        win.showInactive();
+        const shop = await run(`await wait(800); button("시작").click(); await wait(300); button("몽글").click(); await wait(800); window.__pop.win();
+          for (let i = 0; i < 80 && !document.querySelector(".panel.shop .later"); i++) {
+            await wait(300);
+            const o = document.querySelector("#overlay");
+            if (!o.hidden && !o.querySelector(".later")) [...o.querySelectorAll("button")].find((b) => !b.disabled)?.click();
+          }
+          return !!document.querySelector(".panel.shop .later");`);
+        console.log("SMOKE", JSON.stringify({ shop, errors }));
+        win.close();
+        return;
+      }
+      if (process.env.SMOKE_RESUME === "read") {
+        const got = await run(`await wait(800);
+          const b = document.querySelector("#overlay button.resume");
+          const label = b?.textContent ?? "";
+          b?.click(); await wait(500);
+          return { label, shop: !!document.querySelector(".panel.shop .later") };`);
+        console.log("SMOKE", JSON.stringify({ ...got, errors }));
+        win.close();
+        return;
+      }
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);

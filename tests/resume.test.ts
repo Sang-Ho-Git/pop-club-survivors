@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { step, stateHash } from "../src/core/game.ts";
 import { Rng } from "../src/core/rng.ts";
+import { dailyMeta } from "../src/progression/daily.ts";
+import { recordWeekly, weeklyChallenge } from "../src/progression/weekly.ts";
 import { applyMeta } from "../src/progression/meta.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 import { buy, openShop, reroll } from "../src/progression/shop.ts";
@@ -80,6 +82,20 @@ describe("판 이어 하기", () => {
       expect(saved.shop).toEqual(shop);
     }
     expect(stateHash(nextStage(back, 600))).toBe(stateHash(nextStage(g, 600)));
+  }, 30_000);
+
+  it("오늘·주간 도전의 판은 시작한 날짜의 조건으로 이어지고, 기록 규칙은 그대로다", () => {
+    const c = weeklyChallenge("2027-01-04");
+    const weekly: Resume = { ...snapshot(clearStage(), openShop(clearStage())), run: { character: c.character, stageIndex: 0, seed: c.seed, daily: c, pranks: c.pranks, locked: [] } };
+    weekly.carry = carryOf(startStage(c.seed, c.character, "stage01", null, dailyMeta(c), false, true, { pranks: c.pranks }));
+    weekly.shop = { items: [], freeRerolls: 0, evolved: [] };
+    const back = readResume(JSON.parse(JSON.stringify(weekly)));
+    expect(back?.run.daily).toEqual(c);
+    const g = resumeGame(back!);
+    expect(g.weapons.map((w) => w.def.id)).toEqual(weekly.carry.weapons.map((w) => w.id));
+    // 기록은 판이 끝날 때 시작한 주의 것으로 남는다 (이어 한 것과 상관없다)
+    const r = recordWeekly(newSave(), { date: back!.run.daily!.date, reached: 7, won: false, time: 1, pops: 1, character: c.character });
+    expect(r.save.weekly.history[0]!.date).toBe("2027-01-04");
   }, 30_000);
 
   it("없거나 모양이 다르거나 데이터에 없는 것이 들어 있으면 버린다", () => {
