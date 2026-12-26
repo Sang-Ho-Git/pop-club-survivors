@@ -1452,23 +1452,23 @@ function finishRun(won: boolean): RunNews | null {
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(rookieTip(run.thrown ?? 0, run.popped))] : storyNodes(run.story ?? emptyStory(), firsts)),
     ...(endless && !run.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
-    ...(found.length > 0 ? [el("p", "unlock-new", `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
+    ...(found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
     ...(coins === 0 && gift > 0 ? [] : [coinLine]),
     ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
-    ...(gift > 0 ? [el("p", "unlock-new", `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
+    ...(gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
-    ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
+    ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
-    ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
+    ...(desktop && achievedNow.length > 0 ? [newsLine(uiIcon("trophy"), `업적 달성: ${achievedNow.map(achievementName).join(", ")}`, "award-new")] : []),
     ...questNews(beforeRun, save, run.character),
-    ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
-    ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
-    ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
-    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [el("p", "unlock-new", "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
+    ...extras.weapons.map((id) => newsLine(icon(id), `새 무기: ${weaponName(id)}`)),
+    ...(extras.hard ? [newsLine(uiIcon("skull"), "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
+    ...(extras.endless ? [newsLine(uiIcon("moon"), "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
+    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [newsLine(uiIcon("weekly"), "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   if (!botOnly()) {
@@ -1834,14 +1834,20 @@ function questLine(id: string): HTMLElement {
   return e;
 }
 
+/** 결과 화면의 소식 한 줄: 앞에 무슨 소식인지 그림을 붙인다 (여럿이 겹쳐도 한 덩어리 글로 보이지 않게) */
+function newsLine(pic: Element | null, text: string, cls = ""): HTMLElement {
+  const e = el("p", `unlock-new line ${cls}`.trim());
+  if (pic) e.append(pic);
+  e.append(el("span", "", text));
+  return e;
+}
+
 /** 이 판에서 깬 짝 과제 (결과 화면) */
 function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
   const had = questsOf(before, id);
   return questsOf(after, id).flatMap((q, i) => {
     if (!q.done || had[i]!.done) return [];
-    const e = el("p", "unlock-new", `짝 과제 완료: ${q.text}`);
-    e.prepend(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"));
-    return [e];
+    return [newsLine(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"), `짝 과제 완료: ${q.text}`, "quest-new")];
   });
 }
 
@@ -2113,6 +2119,17 @@ function coinPill(): HTMLElement {
   return c;
 }
 
+/**
+ * 다음 단계의 효과 글. 꼬리 단계(효과가 4분의 1)에 들어서면 설명의 수를 그만큼 줄여, 살 때 실제로 느는 값을 보인다.
+ * 언제부터 줄어드는지는 칸 그림이 말하므로 설명의 괄호는 뺀다.
+ */
+function stepNote(n: MetaNode, lv: number): string {
+  if (!n.tail) return n.note;
+  const plain = currentLang() === "en" ? translate(n.note).replace(/ \(levels [^)]*\)/, "") : n.note.replace(/ \([0-9]+단계부터는[^)]*\)/, "");
+  if (lv < n.tail.after || lv >= n.maxLevel) return plain;
+  return plain.replace(/[0-9]+(?:\.[0-9]+)?/, (v) => String(Math.round(Number(v) * n.tail!.ratio * 100) / 100));
+}
+
 /** 지금까지 산 만큼의 효과: 설명의 수를 단계만큼 곱한다 ("+8%"를 3단계 사면 "+24%"). 수가 하나가 아니면 비운다 */
 function boughtTotal(note: string, lv: number): string {
   const nums = note.replace(/\([^)]*\)/g, "").match(/[+−±-]\d+(?:\.\d+)?[%°]?/g) ?? [];
@@ -2187,8 +2204,9 @@ function renderMeta(characterId?: string): void {
         head.append(el("strong", "", n.name), el("span", "lv", `${lv}/${n.maxLevel}`));
         const pips = el("span", "pips");
         pips.style.setProperty("--n", String(n.maxLevel));
-        for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
-        const note = el("span", "note", n.note);
+        for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", `${i < lv ? "on" : ""}${n.tail && i >= n.tail.after ? " tail" : ""}`.trim()));
+        if (n.tail) b.title = n.note;
+        const note = el("span", "note", stepNote(n, lv));
         const total = boughtTotal(n.note, effectiveLevel(n, lv));
         b.append(head, pips, note);
         if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));

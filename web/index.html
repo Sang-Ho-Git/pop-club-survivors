@@ -196,7 +196,6 @@
   .char-detail .quest .step-mark { display: block; }
   .step-mark { width: 1.25em; height: 1.25em; vertical-align: -0.3em; filter: drop-shadow(0 1px 0 var(--ink)); }
   .step-marks { display: inline-flex; gap: 2px; margin-right: 7px; }
-  .unlock-new .step-mark { margin-right: 6px; }
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
   /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */
@@ -363,6 +362,12 @@
   .ctab .tbar { display: block; width: 100%; height: 6px; border-radius: 3px; margin-top: 4px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
   /* 영구 강화: 코인 줄은 스크롤해도 위에 붙어 있다 (아래쪽 노드를 살 때 남은 코인이 보이게) */
   .unlock-new { margin: 0; font-family: var(--display); color: var(--sky); font-size: 22px; text-shadow: 0 2px 0 var(--ink); }
+  .unlock-new.line { display: flex; align-items: center; gap: 9px; padding: 3px 12px 3px 8px; border-radius: 12px; background: linear-gradient(90deg, rgba(126,232,255,0.16), rgba(126,232,255,0) 75%); font-size: 18px; line-height: 1.3; word-break: keep-all; }
+  .unlock-new.line .ui { --u: 25px; flex: none; }
+  .unlock-new.line .ico { --ico: 26px; }
+  .unlock-new.line .step-mark { flex: none; width: 25px; height: 25px; }
+  .unlock-new.line.quest-new { color: #ffe9a6; background: linear-gradient(90deg, rgba(255,226,122,0.2), rgba(255,226,122,0) 75%); }
+  .unlock-new.line.award-new { color: #ffd98a; background: linear-gradient(90deg, rgba(255,166,43,0.24), rgba(255,166,43,0) 75%); }
 
   /* ───────── 메뉴 화면 다듬기: 그림은 web/ui-icons.ts, 모든 상태는 색 말고 모양(자물쇠·체크·테두리)으로도 갈린다 ───────── */
   .ui { --u: 24px; display: inline-block; flex: none; width: var(--u); height: var(--u); background: var(--i) center / contain no-repeat; vertical-align: -0.3em; }
@@ -385,6 +390,8 @@
   @media (max-width: 900px) { .ctabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } }
   .ctabs .ctab { position: relative; align-items: center; text-align: center; gap: 1px; padding: 5px 4px 6px; line-height: 1.2; }
   .ctabs .ctab strong { font-size: 15px; }
+  @media (min-width: 901px) { :lang(en) .panel.meta .ctabs .ctab strong { font-size: 13px; letter-spacing: -0.01em; } }
+  .result-head h1, .result-head .eyebrow { word-break: keep-all; }
   .ctabs .ctab span:not(.tbar) { font-size: 12px; }
   .ctabs .ctab .tbar { width: calc(100% - 10px); margin-top: 2px; box-shadow: 0 0 0 1.5px var(--ink); }
   .cface { width: 40px; height: 40px; flex: none; object-fit: cover; object-position: 50% 42%; border-radius: 50%; border: 2.5px solid var(--ink); background: #1a174f; }
@@ -414,7 +421,10 @@
   .node .note { font-size: 13px !important; word-break: keep-all; }
   .pips { display: flex; gap: 3px; height: 8px; }
   .pips i { flex: 1; border: 1.5px solid var(--ink); border-radius: 4px; background: rgba(8,8,40,0.75); }
+  /* 꼬리 단계(효과가 4분의 1): 낮은 칸과 하늘색 */
+  .pips i.tail { align-self: flex-end; height: 4px; border-width: 1.5px; box-sizing: border-box; }
   .pips i.on { background: linear-gradient(180deg, #fff3b0 0 30%, #ffc62e 45%); }
+  .pips i.tail.on { background: #8fe3ff; }
   .nfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 7px; margin-top: auto; padding-top: 2px; }
   .nfoot .price { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 1px 11px 1px 3px; font-size: 15px !important; line-height: 1.35; color: var(--ink) !important; border: 2px solid var(--ink); border-radius: 999px; background: linear-gradient(180deg, #fff29a, #ffce3a 55%, #ffb92e); word-break: keep-all; }
   .nfoot .price::before { content: ""; flex: none; width: 21px; height: 21px; background: var(--ui-coin) center / contain no-repeat; }
