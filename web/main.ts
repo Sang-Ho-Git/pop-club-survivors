@@ -7,7 +7,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } f
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
-import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progression/meta.ts";
+import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
@@ -2189,7 +2189,7 @@ function renderMeta(characterId?: string): void {
         pips.style.setProperty("--n", String(n.maxLevel));
         for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
         const note = el("span", "note", n.note);
-        const total = boughtTotal(n.note, lv);
+        const total = boughtTotal(n.note, effectiveLevel(n, lv));
         b.append(head, pips, note);
         if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다
