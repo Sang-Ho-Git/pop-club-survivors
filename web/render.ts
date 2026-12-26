@@ -1710,6 +1710,47 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
   }
 }
 
+/** 짝 과제 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
+let heroSteps: string | null = null;
+let heroGlow: string | null = null;
+const steps: { x: number; y: number; t: number; side: number }[] = [];
+export function setHeroPerks(p: { steps: string | null; glow: string | null }): void {
+  heroSteps = p.steps;
+  heroGlow = p.glow;
+  steps.length = 0;
+}
+
+/** 발자국(걸을 때 뒤에 작은 점 둘씩)과 발밑 빛무리. 월드 좌표로 남겨 화면이 움직여도 바닥에 붙는다 */
+function drawPerks(ctx: CanvasRenderingContext2D, g: Game, v: View, r: number, time: number): void {
+  const p = g.player;
+  const [x, y] = toScreen(v, p.x, p.y);
+  if (heroGlow) {
+    const glow = ctx.createRadialGradient(x, y + r * 0.7, 0, x, y + r * 0.7, r * 2);
+    glow.addColorStop(0, `${heroGlow}88`);
+    glow.addColorStop(1, `${heroGlow}00`);
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.ellipse(x, y + r * 0.7, r * 2, r * 1.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (!heroSteps || lowFx) return;
+  const last = steps[steps.length - 1];
+  if (last && time < last.t) steps.length = 0;
+  if (!last || (Math.hypot(p.x - last.x, p.y - last.y) > 26 && time - last.t > 0.08)) steps.push({ x: p.x, y: p.y, t: time, side: last ? -last.side : 1 });
+  while (steps.length > 12) steps.shift();
+  ctx.fillStyle = heroSteps;
+  for (const s of steps) {
+    const age = time - s.t;
+    if (age > 1.6) continue;
+    const [sx, sy] = toScreen(v, s.x + s.side * 6, s.y);
+    ctx.globalAlpha = 0.6 * (1 - age / 1.6);
+    ctx.beginPath();
+    ctx.ellipse(sx, sy + r * 0.95, r * 0.18, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 새 옷을 입었는가 (솜씨 별 셋의 장식 보상) */
 let heroSkin = false;
 export function setHeroSkin(on: boolean): void {
@@ -2520,6 +2561,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
   }
   if (!(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
+    drawPerks(ctx, g, v, pr, time);
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
     drawHero(ctx, p.charId, px, py, pr, p.faceX, p.faceY, time);

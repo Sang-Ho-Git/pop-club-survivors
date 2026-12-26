@@ -2,6 +2,7 @@ import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
 import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor } from "./meta.ts";
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
+import { applyQuests } from "./quests.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
 import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
@@ -111,6 +112,8 @@ export interface SaveData {
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
   lang?: Lang;
+  /** 캐릭터별 짝 과제 진행 값 (quests.ts. 없던 세이브는 0) */
+  quests?: Record<string, number[]>;
   /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
   skins?: string[];
   /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
@@ -118,6 +121,8 @@ export interface SaveData {
   /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
   daily: DailySave;
   weekly: WeeklySave;
+  /** 해금 조건을 늦추기 전에 이미 쓸 수 있던 무기 (옛 세이브를 처음 읽을 때 한 번 정한다) */
+  weaponsKept: string[];
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
 }
@@ -129,6 +134,9 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   reached: number;
   won: boolean;
   coins: number;
+  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  weaponHits?: number;
+  weaponFires?: number;
   /** 하드 모드로 한 판 */
   hard?: boolean;
   /** 판이 끝날 때 든 무기 "id:레벨:갈래" (끝없는 밤 기록에 남긴다) */
@@ -146,7 +154,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), decor: emptyDecor(), dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), weaponsKept: [], decor: emptyDecor(), dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -198,7 +206,8 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
       [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}) },
     },
   };
-  return { ...next, unlocked: refreshUnlocks(next) };
+  const done = applyQuests(next, r);
+  return { ...done, unlocked: refreshUnlocks(done) };
 }
 
 /** 캐릭터의 트리 (없으면 빈 트리) */
@@ -349,12 +358,29 @@ export function parseSave(text: string): ParseResult {
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),
     weekly: readWeekly(o.weekly),
+    weaponsKept: Array.isArray(o.weaponsKept) ? strings(o.weaponsKept) : openBefore(o),
     ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
+    ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
+}
+
+/**
+ * 12/27 전의 세이브(weaponsKept가 없다): 그때의 조건으로 열려 있던 무기를 남긴다.
+ * 써 본 무기를 적기 전의 세이브도 있어 '써 봤는지'만으로는 다시 잠길 수 있었다.
+ */
+function openBefore(o: Record<string, unknown>): string[] {
+  const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const totals = record(o.totals);
+  const runs = n(o.runs);
+  return [
+    ...(n(totals.cushionPops) >= 40 || runs >= 2 ? ["reflect_wall"] : []),
+    ...(n(totals.poppedEnemies) >= 4000 || runs >= 3 ? ["whirlwind"] : []),
+    ...(n(o.bestStage) >= 7 || runs >= 4 ? ["paint_gun"] : []),
+  ];
 }
 
 function record(v: unknown): Record<string, unknown> {

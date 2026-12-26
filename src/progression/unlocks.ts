@@ -169,7 +169,7 @@ function ruleMet(save: SaveData, rule: UnlockRule | undefined): boolean {
 
 export function isWeaponUnlocked(save: SaveData, weaponId: string): boolean {
   // 조건의 판 수를 바꿔도 이미 써 본 무기는 다시 잠기지 않는다
-  if (save.dex.used.includes(weaponId) || save.feats.evolved.includes(weaponId)) return true;
+  if (save.weaponsKept.includes(weaponId) || save.dex.used.includes(weaponId) || save.feats.evolved.includes(weaponId)) return true;
   return ruleMet(save, UNLOCKS.weapons?.[weaponId]);
 }
 
