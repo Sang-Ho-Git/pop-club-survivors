@@ -14,7 +14,7 @@ import * as TS from "../src/progression/testsave.ts";
 import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
-import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone } from "../src/progression/endless.ts";
+import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
 import { buyDecor, DECOR, DECOR_UNLOCK, decorOpen, shownDecor, toggleDecor, upgradeCount } from "../src/progression/decor.ts";
 import { drawDecor } from "./decor.ts";
@@ -26,7 +26,7 @@ import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
 import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
-import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
+import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
@@ -170,8 +170,8 @@ const CHAR_BLURB: Record<string, string> = {
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
   gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 토해 낸다. 다가오는 방울이 곧 탄약이다.",
-  echo: "메아리꾼. 던진 색 공을 메아리가 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
-  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 낼수록 갑옷이 두꺼워진다.",
+  echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
+  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아온다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -191,7 +191,7 @@ const CHAR_LINE: Record<string, string> = {
   gulp: "삼켜서 무리에 쏟아 낸다",
   echo: "던진 공이 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
-  thump: "연쇄가 방패가 된다",
+  thump: "갑옷이 대신 맞아 준다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -208,8 +208,8 @@ const CHAR_GUIDE: Record<string, string> = {
   twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
   gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 쏟은 곳에 같은 색 공을 던지자",
-  echo: "야호: 색 공을 던지면 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
-  thump: "두근: 연쇄를 낼수록 방울 갑옷이 겹겹이 쌓인다. 한 겹이 한 대를 대신 맞는다",
+  echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
+  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 많이 내면 더 빨리 다시 생긴다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
@@ -348,9 +348,17 @@ function pairIcon(ids: readonly string[]): HTMLElement {
 /** 끝없는 밤 결과: 처음 넘은 20·30·40·50 축하, 지난 최고와의 차이, 이번에 든 무기 */
 function endlessNight(id: string, prev: number, reached: number): HTMLElement[] {
   const m = newMilestone(prev, reached);
+  const next = nextNight(reached);
+  // 순위 줄: 앞의 셋, 이번 캐릭터가 그 밖이면 뒤에 붙인다
+  const ranks = nightRanks(save);
+  const mine = ranks.findIndex((x) => x.id === id);
+  const shown = ranks.map((x, i) => ({ ...x, i })).filter((x) => x.i < 3 || x.i === mine);
   return [
     ...(m === null ? [] : [el("p", "unlock-new", `${m}스테이지 첫 돌파!`)]),
+    el("p", "night-line", `이번 밤 · ${reached}스테이지, ${nightStory(reached)}`),
+    ...(next ? [el("p", "small", `${next.name}까지 ${next.left}스테이지`)] : []),
     el("p", "small", `끝없는 밤 최고 · ${CHAR_NAME[id] ?? id} ${save.characters[id]?.endlessBest ?? 0}스테이지 · ${bestGap(prev, reached)} · 전체 ${save.endlessBest}스테이지`),
+    ...(ranks.length > 1 ? [row(shown.map((x) => el("span", x.i === mine ? "night-rank me" : "night-rank", `${x.i + 1}위 ${CHAR_NAME[x.id] ?? x.id} ${x.best}`)), "night-ranks")] : []),
     ...(g ? [row(g.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), lvText(w.level.lv), w.level.lv === "evo" ? "evo" : "")), "chips endless-build")] : []),
   ];
 }
@@ -781,7 +789,7 @@ function checkAchievements(): void {
   writeSave(store, save);
   if (desktop) {
     for (const id of r.fresh) desktop.achieve(id);
-    sfx.unlock();
+    sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
 }
@@ -849,8 +857,7 @@ function renderFork(): void {
       const got = takeFork(gg, id);
       run!.forked = [...(run!.forked ?? []), run!.stageIndex];
       run!.fork = id === "pass" ? undefined : { id, until: run!.stageIndex + 1 + stages };
-      if (id === "pass") sfx.toggle(1);
-      else sfx.chest();
+      sfx.forkPick(i);
       if (got.weapon) checkAchievements();
       if (auto) dbg.log.push(`갈림길 s${run!.stageIndex + 1} ${FORK_NAME[id]}`);
       endStage();
@@ -875,6 +882,7 @@ function renderFork(): void {
   // 대가를 치르는 길이 올려 줄 무기를 그림으로도 알려 준다
   const boost = weapon ? icon(weapon.def.id) : null;
   if (boost) document.querySelector('button[data-fork="pact"] strong')?.prepend(boost);
+  sfx.forkOpen();
   // 실수로 고르지 않게 처음 초점은 '곧장 가기'
   document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
 }
@@ -1100,6 +1108,8 @@ function finishDaily(won: boolean): null {
   if (!botOnly()) {
     if (rec.won) sfx.win();
     else sfx.dailyDone();
+    if (res.gained.length > 0) sfx.stamp(Math.max(...res.gained));
+    if (newlyUnlocked(before, save).length > 0) sfx.card();
   }
   run = null;
   return null;
@@ -1267,6 +1277,7 @@ function finishRun(won: boolean): RunNews | null {
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
+    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [el("p", "unlock-new", "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   if (!botOnly()) {
@@ -1275,6 +1286,7 @@ function finishRun(won: boolean): RunNews | null {
     // 솜씨 별을 새로 채웠으면 반짝, 아니면 도감 새 항목에 조용한 두 방울 (둘 다 조금 늦게 난다)
     if (!run.dev && (starCount(save, played) > starCount(beforeRun, played) || (endless && newMilestone(beforeRun.characters[played]?.endlessBest ?? 0, reached) !== null))) sfx.star();
     else if (found.length > 0) sfx.found();
+    if (fresh.length > 0) sfx.card();
   }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !botOnly()) {
@@ -1406,15 +1418,18 @@ function renderTitle(): void {
   };
   // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
   const fresh = save.runs === 0;
+  const weeklyWait = isDailyUnlocked(save) && !isWeeklyUnlocked(save);
   const note = hardOpen && hardMode
     ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
     : !endlessOpen
       ? "🔒 끝없는 밤·오늘의 도전 · 15스테이지를 한 번 완주하면 열린다"
       : !hardOpen
         ? `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`
-        : isPranksUnlocked(save)
-          ? "오늘의 장난은 캐릭터를 고를 때 켠다"
-          : "";
+        : weeklyWait
+          ? `🔒 주간 도전 · ${WEEKLY_WINS}번 완주하면 열린다`
+          : isPranksUnlocked(save)
+            ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+            : "";
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
@@ -1431,7 +1446,7 @@ function renderTitle(): void {
             }, "btn ghost hardmode")
           : locked("하드 모드"),
         isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost weekly")] : []),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? button("주간 도전", () => renderDaily(true), "btn ghost weekly") : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
@@ -2861,6 +2876,22 @@ function readInput(): Input {
 
 /* ───────────────────────── 효과 ───────────────────────── */
 
+/** 저금통·갑옷의 직전 충전량 (오르면 소리) */
+const lastCharge = new WeakMap<object, number>();
+function chargeSounds(game: Game): void {
+  for (const w of game.weapons) {
+    const { bankpop, armor, need } = w.level.params;
+    if (!bankpop && !armor) continue;
+    const now = w.charge ?? 0;
+    const was = lastCharge.get(w) ?? now;
+    lastCharge.set(w, now);
+    if (now <= was) continue;
+    if (armor) sfx.armorUp();
+    else if (need !== undefined && now >= need) sfx.bankFull();
+    else sfx.coin(now / (need ?? 1));
+  }
+}
+
 /** 자동 플레이 점검용 기록: 보스·엘리트 등장과 처치, 스테이지 끝 (tools/realtime.mjs가 읽는다) */
 function autoLog(game: Game): void {
   const st = run ? run.stageIndex + 1 : 0;
@@ -3202,7 +3233,7 @@ function handleEvents(game: Game): void {
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
-          sfx.star();
+          sfx.milestone(run.stageIndex + 1);
         }
         // 남은 방울은 작은 빈 방울이 되어 둥실 떠오르며 흩어진다 (터지는 팝과 구별, 많으면 일부만)
         const left = prevEnemies.filter((x) => !x.dead);
@@ -3741,6 +3772,7 @@ function frame(now: number): void {
         step(g, readInput());
         if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
+        chargeSounds(g);
         acc -= DT;
         n++;
         if (g.choices.length > 0) {

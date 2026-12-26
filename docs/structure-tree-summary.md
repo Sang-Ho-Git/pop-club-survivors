@@ -95,7 +95,7 @@
 - **버그**: 부채 바람 비행 거리, 얼린 방울이 맞으면 일찍 녹던 것, 자석 토템 A 진화의 NaN·세 번 맞기, 설명 글과 실제 동작 불일치.
 - **세이브·창**: 깨진 세이브 백업 뒤 새로 시작, 큰 코인·음량 값 방어, 창을 벗어나면 일시정지, 숨겨지면 음악 정지.
 - **데스크톱 앱**: 리눅스에서 실제 앱으로 확인하고 6건 수정(전체 화면 엇갈림, 세이브 파일 생성·백업, 앱 아이콘 등). 스모크 점검이 CI에서 리눅스·윈도우 모두 돈다. 개발용 버튼은 데스크톱판에서 숨김.
-- **스팀 업적 21개**: 판정은 `src/progression/achievements.ts`, 목록은 `docs/achievements.md`.
+- **스팀 업적 44개**: 판정은 `src/progression/achievements.ts`, 목록은 `docs/achievements.md`.
 - **도구**: `tools/fuzz.ts` (불변식 퍼즈, `--force weapons|items`), `tests/no-trap.test.ts`·`tests/descriptions.test.ts`·`tests/save-robust.test.ts`.
 - **처음 하는 사람**: 첫 판 조작 안내(이동·자동 공격, 패드·바꾼 키에 맞춤)와 설정의 다시 보기, 결과 화면의 다음 해금 안내, '같은 캐릭터로 바로 다시', 첫 판 선물(가장 싼 영구 강화 값까지 코인을 채움), 캐릭터 선택 화면 글 줄이기(자세한 설명은 고른 캐릭터만).
 - **속도**: 브레이크 샷의 헛계산을 건너뛰어 시뮬 틱당 29% 빨라짐 (결과 동일, `tests/sim-speed-exact.test.ts`).
