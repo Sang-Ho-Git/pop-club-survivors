@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
-import { conditionProgress, emptyRunStats, newlyUnlocked, nextUnlock, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, emptyRunStats, newlyUnlocked, nextUnlock, STAT_LABEL, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
+import { hasHangul, translate } from "../src/i18n/translate.ts";
 
 const run = (character: string, reached: number, extra: Record<string, number> = {}) => ({ character, reached, won: reached >= 15, coins: 0, ...extra });
 
@@ -101,5 +102,24 @@ describe("다음에 열리는 캐릭터 (결과 화면)", () => {
     const near = nextUnlock({ ...save, bestStage: 4 });
     expect(near).toMatchObject({ id: "shepherd", cond: { stat: "reached", n: 5 } });
     expect(nextUnlock({ ...save, unlocked: Object.keys(CHARACTERS) })).toBeNull();
+  });
+});
+
+describe("잠금 진행 줄의 글", () => {
+  const rules = [...Object.values(UNLOCKS.characters), ...Object.values(UNLOCKS.weapons ?? {}), ...(UNLOCKS.hard ? [UNLOCKS.hard] : [])];
+
+  it("모든 조건 종류에 한국어 이름과 영어가 있다 (열쇠 이름이 화면에 나오지 않는다)", () => {
+    for (const stat of UNLOCK_STATS) {
+      const label = STAT_LABEL[stat];
+      expect(hasHangul(label ?? ""), stat).toBe(true);
+      expect(hasHangul(translate(`${label} 0/12`)), `${stat}: ${translate(`${label} 0/12`)}`).toBe(false);
+    }
+  });
+
+  it("규칙에 쓴 조건의 진행 줄이 영어로 옮겨진다", () => {
+    for (const c of rules.flatMap((r) => r.any)) {
+      const text = `${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} 0/${c.n}`;
+      expect(hasHangul(translate(text)), `${text} → ${translate(text)}`).toBe(false);
+    }
   });
 });

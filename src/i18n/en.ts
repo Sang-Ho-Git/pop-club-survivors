@@ -1574,4 +1574,6 @@ export const EN: Record<string, string> = {
   "갑옷으로 130번 막기": "Block 130 hits with armor",
   "한 판에 체리 100개 줍기": "Pick 100 cherries in one run",
   "안 맞고 넘긴 스테이지 모두 380개": "380 untouched stages in total",
+  "끝낸 짝 과제": "Partner tasks done",
+  "대가의 길 완주": "Pact path wins",
 };
