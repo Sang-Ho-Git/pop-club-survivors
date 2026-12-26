@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { step, stateHash } from "../src/core/game.ts";
+import { Rng } from "../src/core/rng.ts";
+import { applyMeta } from "../src/progression/meta.ts";
+import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
+import { buy, openShop, reroll } from "../src/progression/shop.ts";
+import { settleChests } from "../src/progression/chest.ts";
+import { CHARACTERS, SHOP } from "../src/data/index.ts";
+import { botInput } from "../src/sim/bot.ts";
+import { carryOf, startStage } from "../src/sim/campaign.ts";
+import { readResume, resumeGame } from "../src/sim/resume.ts";
+import type { Resume } from "../src/sim/resume.ts";
+import type { Game } from "../src/core/types.ts";
+
+const SEED = 4242;
+const meta = applyMeta(CHARACTERS.olly!, {});
+
+/** 스테이지를 봇으로 깨고 정비 상점까지 */
+function clearStage(): Game {
+  const g = startStage(SEED, "olly", "stage01", null, meta, false, true);
+  g.player.maxHp = g.player.hp = 1e6;
+  for (let t = 0; t < 60 * 400 && (g.phase === "play" || g.phase === "wrapup"); t++) step(g, botInput(g));
+  expect(g.phase).toBe("cleared");
+  settleChests(g);
+  g.player.hp = 60;
+  g.player.gold = 500;
+  return g;
+}
+
+const snapshot = (g: Game, shop: ReturnType<typeof openShop>): Resume => ({
+  v: 1,
+  run: { character: "olly", stageIndex: 0, seed: SEED },
+  profile: {},
+  carry: carryOf(g),
+  rng: g.rng.state(),
+  shop,
+  sold: shop.items.map(() => null),
+  dare: null,
+});
+
+const roundTrip = (r: Resume): Resume => {
+  const s = parseSave(serializeSave({ ...newSave(), resume: r }));
+  if (!s.ok) throw new Error(s.error);
+  const back = readResume(s.save.resume);
+  if (!back) throw new Error("읽지 못함");
+  return back;
+};
+
+/** 다음 스테이지를 처음부터 n틱 */
+function nextStage(g: Game, ticks: number): Game {
+  const n = startStage(SEED + 7919, "olly", "stage02", carryOf(g), meta, false, true);
+  for (let t = 0; t < ticks; t++) step(n, botInput(n));
+  return n;
+}
+
+describe("판 이어 하기", () => {
+  it("난수 상태를 되살리면 그 자리부터 같은 수가 나온다", () => {
+    const a = new Rng(7);
+    for (let i = 0; i < 9; i++) a.next();
+    const b = new Rng(1);
+    b.restore(a.state());
+    expect([b.next(), b.next(), b.next()]).toEqual([a.next(), a.next(), a.next()]);
+  });
+
+  it("닫았다 연 상점은 같은 물건·같은 새로고침이고, 이어 한 다음 스테이지는 끊지 않은 판과 같다", () => {
+    const g = clearStage();
+    const shop = openShop(g, { freeRerolls: 1 });
+    const i = shop.items.findIndex((it) => it.price <= g.player.gold);
+    buy(g, shop, i);
+    const saved = roundTrip(snapshot(g, structuredClone(shop)));
+    const back = resumeGame(saved);
+    expect(back.player.gold).toBe(g.player.gold);
+    expect(back.player.hp).toBeCloseTo(g.player.hp);
+    expect(carryOf(back)).toEqual(carryOf(g));
+    expect(saved.shop.items).toEqual(shop.items);
+    // 새로고침을 두 번: 닫았다 열어도 같은 물건
+    for (let k = 0; k < 2; k++) {
+      reroll(g, shop, SHOP.slots);
+      reroll(back, saved.shop, SHOP.slots);
+      expect(saved.shop).toEqual(shop);
+    }
+    expect(stateHash(nextStage(back, 600))).toBe(stateHash(nextStage(g, 600)));
+  }, 30_000);
+
+  it("없거나 모양이 다르거나 데이터에 없는 것이 들어 있으면 버린다", () => {
+    const g = clearStage();
+    const r = snapshot(g, openShop(g));
+    expect(readResume(r)).not.toBeNull();
+    const bad = (change: (x: any) => void): Resume | null => {
+      const x = JSON.parse(JSON.stringify(r));
+      change(x);
+      return readResume(x);
+    };
+    expect(readResume(undefined)).toBeNull();
+    expect(bad((x) => (x.v = 2))).toBeNull();
+    expect(bad((x) => (x.run.character = "없음"))).toBeNull();
+    expect(bad((x) => (x.run.stageIndex = 14))).toBeNull();
+    expect(bad((x) => (x.carry.weapons[0].id = "없는무기"))).toBeNull();
+    expect(bad((x) => (x.carry.weapons[0].lv = 99))).toBeNull();
+    expect(bad((x) => (x.carry.passives.없음 = 1))).toBeNull();
+    expect(bad((x) => (x.profile.없는강화 = 1))).toBeNull();
+    expect(bad((x) => x.shop.items.push({ card: { kind: "newWeapon", id: "x" }, price: 1 }))).toBeNull();
+    expect(bad((x) => (x.rng = [1]))).toBeNull();
+    // 옛 세이브에는 필드가 없다
+    const old = parseSave('{"version":2}');
+    expect(old.ok && "resume" in old.save).toBe(false);
+  }, 30_000);
+});

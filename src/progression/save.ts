@@ -120,6 +120,8 @@ export interface SaveData {
   weekly: WeeklySave;
   /** 해금 조건을 늦추기 전에 이미 쓸 수 있던 무기 (옛 세이브를 처음 읽을 때 한 번 정한다) */
   weaponsKept: string[];
+  /** 이어 할 판 (src/sim/resume.ts가 만들고 읽을 때 검사한다). 없으면 필드도 없다 */
+  resume?: unknown;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
 }
