@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const dir = new URL("../assets/store/achievements/", import.meta.url);
 const ids = readdirSync(dir).filter((f) => f.endsWith(".png") && !f.endsWith("_locked.png")).map((f) => f.slice(0, -4)).sort();
-const CELL = 72;
+const CELL = 64;
 const COLS = 6;
 const browser = await chromium.launch();
 const page = await browser.newPage();

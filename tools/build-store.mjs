@@ -134,7 +134,7 @@ const header = () =>
   // 2311×1080
   scene(920, 430, {
     moon: [1155, 330, 2.3], logo: [1155, 262, 1160], ground: 720,
-    cast: lineup(1155, 118, [700, 0.84], [884, 0.97]),
+    cast: lineup(1110, 100, [700, 0.77], [886, 0.88]),
     balls: [[150, 520, 70, "b", -10], [300, 330, 56, "y", 10], [2150, 500, 72, "r", 10], [2010, 310, 56, "g", -10]],
     front: [[118, 930, 118, "r", -8], [2194, 930, 120, "b", 8]],
     clouds: [[330, 560, 1.4], [1980, 560, 1.4]], castle: [[640, 1.3], [1690, 1.2]],
@@ -151,7 +151,7 @@ const LAYOUT = {
     src: () =>
       scene(1232, 706, {
         moon: [942, 330, 2.1], logo: [942, 260, 1060], ground: 740,
-        cast: lineup(942, 93, [688, 0.72], [858, 0.85]),
+        cast: lineup(942, 83, [686, 0.68], [860, 0.79]),
         balls: [[210, 742, 58, "r", -12], [100, 812, 70, "r", 10], [1684, 742, 58, "b", 10], [1790, 812, 70, "b", -8], [180, 500, 44, "g", -8], [250, 430, 36, "g", 8], [1700, 480, 46, "y", 8], [1630, 410, 36, "y", -8]],
         front: [[290, 984, 76, "g", 9], [736, 1038, 42, "b", -8], [1150, 1040, 44, "y", 8], [1560, 1030, 50, "r", -8], [70, 1020, 130, "b", 10, "b3"], [1846, 1030, 124, "y", -10, "b3"]],
         pops: [[1740, 190, 86, "b"], [140, 220, 78, "r"]], clouds: [[440, 540, 1.3], [1450, 540, 1.3]], castle: [[330, 1.2], [1560, 1.05]],
@@ -191,7 +191,7 @@ const LAYOUT = {
     src: () =>
       scene(3840, 1240, {
         moon: [1672, 270, 1.6], ground: 640, look: [1672, 620], grain: 0,
-        cast: lineup(1672, 88.5, [560, 0.72], [730, 0.84]),
+        cast: lineup(1672, 79.5, [558, 0.68], [732, 0.79]),
         balls: [[900, 640, 50, "r", -12], [800, 720, 58, "r", 10], [2450, 640, 52, "b", 10], [2560, 716, 62, "b", -8], [2500, 850, 52, "g", -10], [2700, 590, 42, "g", 8], [2780, 650, 38, "g", -8], [2900, 760, 60, "y", 8], [620, 520, 38, "b", 8], [545, 465, 32, "b", -8], [2400, 380, 38, "r", 14], [950, 360, 38, "y", -14], [3130, 830, 66, "r", -8]],
         front: [[1330, 930, 56, "g", 9], [2010, 936, 58, "y", 8], [2330, 940, 74, "r", -8], [2760, 940, 88, "b", 8], [3250, 1000, 130, "y", -10, "b3"]],
         pops: [[2690, 260, 92, "b"], [760, 240, 80, "r"]],
@@ -255,8 +255,8 @@ const winHard = () => {
 };
 const unlock = (id) => {
   const { tint, bg } = HEROES[id];
-  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154], twinkle: [132, 154], prank: [126, 156], gulp: [120, 160], echo: [118, 158], stack: [128, 160], thump: [128, 160] }[id];
-  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63, twinkle: 0.61, prank: 0.61, gulp: 0.58, echo: 0.61, stack: 0.6, thump: 0.59 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
+  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154], twinkle: [132, 154], prank: [126, 156], gulp: [120, 160], echo: [118, 158], stack: [128, 160], thump: [128, 160], string: [128, 164], wave: [122, 162] }[id];
+  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63, twinkle: 0.61, prank: 0.61, gulp: 0.58, echo: 0.61, stack: 0.6, thump: 0.59, string: 0.57, wave: 0.56 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
 };
 /** 금 고리 사슬 한 마디. deg는 누운 방향 */
 const link = (x, y, deg, k = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(deg)}) scale(${k})"><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="${INK}" stroke-width="19"/><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="#ffc52b" stroke-width="9"/><path d="M-12 -14H8" stroke="#fff3b0" stroke-width="4" stroke-linecap="round"/></g>`;
@@ -273,9 +273,9 @@ const iconAt = (id, x, y, s) => {
 const foeAt = (id, color, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><defs>${rad(`fo${id}`, [[0, mix(color, "#ffffff", 0.65)], [0.45, color], [1, mix(color, INK, 0.38)]], 0.36, 0.31, 0.76)}</defs><circle r="100" fill="url(#fo${id})" stroke="${INK}" stroke-width="11"/>${foe(id, 10)}</g>`;
 const bub = (c, x, y, q, key, look = [0, 0]) => `<g transform="translate(${x} ${y}) scale(${q / 100})">${bubbleFig(c, key, look, 13)}</g>`;
 const KIT = castKit([128, 128]);
-/** 16명을 5·6·5로 세 줄에 (두 줄로는 얼굴이 겹쳐 안 보였다). y0 첫 줄, dy 줄 간격, k 배율 */
+/** 18명을 여섯씩 세 줄에 (두 줄로는 얼굴이 겹쳐 안 보였다). y0 첫 줄, dy 줄 간격, k 배율 */
 const friends = (y0, dy, k) => {
-  const rows = [LINEUP_ALL.slice(0, 5), LINEUP_ALL.slice(5, 11), LINEUP_ALL.slice(11)];
+  const rows = [LINEUP_ALL.slice(0, 6), LINEUP_ALL.slice(6, 12), LINEUP_ALL.slice(12)];
   return rows.map((r, j) => r.map(([id, rot, flip], i) => `<g transform="translate(${n1(128 + (i - (r.length - 1) / 2) * k * 228)} ${y0 + j * dy}) rotate(${rot}) scale(${k * flip} ${k})">${hero(id, { w: 13, face: HERO_MOOD[id], key: "fr" })}</g>`).join("")).join("");
 };
 
@@ -342,7 +342,7 @@ const FEATS = {
   // 세 친구가 저마다 별을 하나씩 이고 있다
   STAR_ALL: () => badge("#3fb8c8", "#2a2a8c", "#c8fff4", `${friends(128, 45, 0.145)}${goldStar(62, 72, 26)}${goldStar(194, 72, 26)}${goldStar(128, 56, 36)}`),
 };
-const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), UNLOCK_GULP: unlock("gulp"), UNLOCK_ECHO: unlock("echo"), UNLOCK_STACK: unlock("stack"), UNLOCK_THUMP: unlock("thump"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
+const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), UNLOCK_GULP: unlock("gulp"), UNLOCK_ECHO: unlock("echo"), UNLOCK_STACK: unlock("stack"), UNLOCK_THUMP: unlock("thump"), UNLOCK_STRING: unlock("string"), UNLOCK_WAVE: unlock("wave"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
 
 /* ───────────── 굽기 ───────────── */
 const jobs = [

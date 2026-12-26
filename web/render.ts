@@ -1522,44 +1522,106 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
 
 /** 방울 갑옷의 겹 수와 바뀐 때 (다시 찬 겹이 안에서 부풀어 나오는 데 쓴다. 화면 전용) */
 const armorSeen = { n: 0, at: -9 };
-/** 실타래: 손에서 묶은 방울들을 차례로 잇는 분홍 실 (남색 테) */
+/**
+ * 실타래: 손에서 묶은 방울들을 차례로 잇는 꼬인 털실. 조준선(흰 점선)과 헷갈리지 않게 굵고 늘어진 두 색 실로 긋고,
+ * 방울 머리 꼭대기에 나비매듭을 묶는다. 얼굴과 표식은 가리지 않는다.
+ */
 function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  const u = v.scale;
   for (const w of g.weapons) {
     if (!w.strand?.length) continue;
-    ctx.beginPath();
-    ctx.moveTo(...toScreen(v, g.player.x, g.player.y));
+    const pts: [number, number, number][] = [[...toScreen(v, g.player.x, g.player.y + g.player.radius * 0.35), 0]];
     for (const id of w.strand) {
       const e = g.enemies.find((o) => o.id === id);
-      if (e) ctx.lineTo(...toScreen(v, e.x, e.y));
+      if (e) pts.push([...toScreen(v, e.x, e.y - e.radius * 0.95), e.radius * u]);
     }
-    ctx.lineCap = "round";
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0]![0], pts[0]![1]);
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1]!;
+      const [bx, by] = pts[k]!;
+      // 가운데가 살짝 처진다
+      ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + Math.min(12 * u, Math.hypot(bx - ax, by - ay) * 0.16), bx, by);
+    }
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 6 * v.scale;
+    ctx.lineWidth = 7.5 * u;
     ctx.stroke();
-    ctx.strokeStyle = "#ff9ecb";
-    ctx.lineWidth = 3 * v.scale;
+    ctx.strokeStyle = "#e978dc";
+    ctx.lineWidth = 4.4 * u;
     ctx.stroke();
+    // 꼬임
+    ctx.setLineDash([3.5 * u, 5.5 * u]);
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "#ffd6f6";
+    ctx.lineWidth = 2.6 * u;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ff9ee9";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8 * u;
+    for (const [x, y] of pts.slice(1)) {
+      for (const d of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + d * 4 * u, y - 7 * u, x + d * 9 * u, y - 4.5 * u);
+        ctx.quadraticCurveTo(x + d * 10 * u, y + 1 * u, x + d * 8 * u, y + 4 * u);
+        ctx.quadraticCurveTo(x + d * 4 * u, y + 4 * u, x, y);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6 * u, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
   }
 }
 
-/** 잔물결: 퍼지는 동심원 둘. 사라지기 전에 옅어진다 */
+/**
+ * 잔물결: 넘실대는 가장자리(반지름은 판정과 같다)와 안에서 퍼지는 물살. 바닥 층이라 방울·예고 아래에 깔린다.
+ * 자석 원은 점선, 위험 예고는 붉은 빗금이라 구불구불한 물빛 선은 그것들과 갈린다. 남은 시간이 줄면 옅어진다.
+ */
 function drawRipples(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   for (const w of g.weapons) {
+    if (!w.ripples?.length) continue;
     const R = (w.level.params.radius ?? 0) * g.player.stats.area * v.scale;
-    for (const r of w.ripples ?? []) {
-      const [x, y] = toScreen(v, r.x, r.y);
-      const fade = Math.min(1, r.t / 0.6);
-      ctx.strokeStyle = `rgba(140,225,255,${0.55 * fade})`;
-      ctx.lineWidth = 2.5 * v.scale;
+    const life = w.level.params.life ?? 2;
+    // 여럿이 겹치면 옅게 (진화는 여덟까지)
+    const soft = w.ripples.length > 5 ? 0.45 : w.ripples.length > 3 ? 0.65 : 1;
+    /** 구불구불한 동그라미 */
+    const loop = (x: number, y: number, r: number, amp: number, turn: number): void => {
       ctx.beginPath();
-      ctx.arc(x, y, R, 0, Math.PI * 2);
+      const n = lowFx ? 48 : 60;
+      for (let k = 0; k <= n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const q = r + Math.sin(a * 10 + turn) * amp;
+        ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+    };
+    for (const r of w.ripples) {
+      const [x, y] = toScreen(v, r.x, r.y);
+      if (x < -R || y < -R || x > ctx.canvas.width + R || y > ctx.canvas.height + R) continue;
+      const fade = Math.min(1, r.t / 0.7) * soft;
+      const age = life - r.t;
+      const amp = 2.6 * v.scale;
+      loop(x, y, R - amp, lowFx ? 1.6 * v.scale : amp, lowFx ? 0 : time * 2.4);
+      ctx.fillStyle = `rgba(80,200,255,${0.11 * fade})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(16,40,96,${0.35 * fade})`;
+      ctx.lineWidth = 5 * v.scale;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(150,236,255,${0.6 * fade})`;
+      ctx.lineWidth = 2.2 * v.scale;
       ctx.stroke();
       if (lowFx) continue;
-      const k = (time * 0.7) % 1;
-      ctx.strokeStyle = `rgba(190,240,255,${0.45 * fade * (1 - k)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, R * (0.3 + 0.65 * k), 0, Math.PI * 2);
-      ctx.stroke();
+      for (const o of [0, 0.5]) {
+        const k = (age * 0.55 + o) % 1;
+        loop(x, y, R * (0.12 + 0.8 * k), amp * 0.6, -time * 2 + o * 6);
+        ctx.strokeStyle = `rgba(200,246,255,${0.32 * fade * Math.sin(k * Math.PI)})`;
+        ctx.lineWidth = 1.8 * v.scale;
+        ctx.stroke();
+      }
     }
   }
 }
@@ -2384,6 +2446,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, boss ? ART.chestBoss : ART.chest, x, y, s * 2.83, 0.5, 0.52);
   }
 
+  drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛
   if (aim && aim.ready.size > 0) {
@@ -2463,7 +2526,6 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   drawBankGauge(ctx, g, v, time);
   drawArmor(ctx, g, v, time);
   drawThread(ctx, g, v);
-  drawRipples(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다
