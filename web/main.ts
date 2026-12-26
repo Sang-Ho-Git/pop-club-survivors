@@ -7,7 +7,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } f
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
-import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progression/meta.ts";
+import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
@@ -667,13 +667,23 @@ function saveResume(): void {
   writeSave(store, save);
 }
 
-/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
 /** 제목의 이어 하기 단추: 큰 글 아래에 작은 설명 (한 줄이면 제목 화면이 720px를 넘는다) */
 function resumeButton(r: Resume): HTMLButtonElement {
   const b = button("", resumeRun, "btn start resume");
-  b.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
+  const text = el("span", "resume-text");
+  text.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
+  const pic = faceImg(r.run.character, "resume-face");
+  if (pic) b.append(pic);
+  b.append(text);
+  const mode = resumeMode(r);
+  if (mode) b.append(uiIcon(mode));
   return b;
 }
+/** 이어 할 판의 종류 그림 (일반 판이면 없다) */
+function resumeMode(r: Resume): UiIcon | null {
+  return r.run.daily ? (r.run.daily.week ? "weekly" : "cal") : r.run.endless ? "moon" : r.run.hard ? "skull" : null;
+}
+/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
 function resumeText(r: Resume): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
   return `${what}STAGE ${r.run.stageIndex + 2} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.carry.level}`;
@@ -712,17 +722,59 @@ function resumeRun(): void {
   renderShop();
 }
 
+/** 업데이트로 이어 할 판을 못 불러왔을 때: 잃은 것과 남은 것을 두 줄로 */
+function lostNotice(): HTMLElement {
+  const e = el("div", "notice lost");
+  const text = el("div");
+  text.append(el("strong", "", "게임이 바뀌어 이어 할 판을 불러올 수 없었다."), el("span", "", "코인과 기록은 그대로다."));
+  e.append(uiIcon("save"), text);
+  return e;
+}
+
 /** 새 판을 시작하려는데 이어 할 판이 있을 때. 초점은 잃는 것이 없는 '이어 하기' */
 function renderDiscard(start: () => void): void {
   const r = readResume<Run & ResumeRun>(save.resume);
   if (!r) return start();
   screen = "select";
+  // 무엇을 버리는지 보이게: 초상, 진행, 가진 무기와 패시브
+  const c = r.carry;
+  const card = el("div", "run-card");
+  const pic = faceImg(r.run.character, "run-face");
+  if (pic) card.append(pic);
+  const info = el("div", "run-info");
+  const head = el("p", "run-head", resumeText(r));
+  const mode = resumeMode(r);
+  if (mode) head.prepend(uiIcon(mode));
+  const gold = el("span", "run-gold", `골드 ${Math.floor(c.gold)}`);
+  gold.prepend(uiIcon("coin"));
+  const bag = el("div", "run-bag");
+  for (const w of c.weapons) {
+    const ic = icon(w.id, w.lv === "evo");
+    if (!ic) continue;
+    const item = el("span", "run-item");
+    item.title = weaponName(w.id);
+    item.append(ic, ...(w.lv === "evo" ? [] : [el("small", "", String(w.lv))]));
+    bag.append(item);
+  }
+  const extras = el("div", "run-bag");
+  for (const [id, lv] of Object.entries(c.passives)) {
+    const ic = icon(id);
+    if (!ic) continue;
+    const item = el("span", "run-item");
+    item.title = PASSIVES[id]?.name ?? id;
+    item.append(ic, el("small", "", String(lv)));
+    extras.append(item);
+  }
+  info.append(head, gold, bag, ...(extras.childElementCount > 0 ? [extras] : []));
+  card.append(info);
+  const drop = button("버리고 새로 시작", start, "btn ghost danger");
+  drop.prepend(uiIcon("trash"));
   show([
     el("h2", "", "이어 할 판이 있다"),
-    el("p", "lede", resumeText(r)),
+    card,
     el("p", "small", "새 판을 시작하면 이 판은 버려진다."),
-    row([button("이어 하기", resumeRun, "btn resume"), button("버리고 새로 시작", start, "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
-  ]);
+    row([button("이어 하기", resumeRun, "btn resume"), drop, button("처음으로", () => renderTitle(), "btn ghost")]),
+  ], "panel discard");
   overlay.querySelector<HTMLElement>("button.resume")?.focus({ preventScroll: true });
 }
 
@@ -1450,29 +1502,32 @@ function finishRun(won: boolean): RunNews | null {
     ], "stat-row"),
     // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
     ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
-    // 짝 과제 완료는 알림 묶음 맨 위: 뒤의 알림들과 겹쳐도 첫 화면에 남는다
+    // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 짝 과제 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
+    ...weaponNews(extras.weapons),
+    ...modeNews([
+      ...(extras.hard ? ["HARD MODE"] : []),
+      ...(extras.endless ? ["끝없는 밤"] : []),
+      ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? ["주간 도전"] : []),
+    ]),
     ...questNews(beforeRun, save, run.character),
+    ...(desktop ? achievementNews(achievedNow) : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(rookieTip(run.thrown ?? 0, run.popped))] : storyNodes(run.story ?? emptyStory(), firsts)),
     ...(endless && !run.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
-    ...(found.length > 0 ? [el("p", "unlock-new", `도감에 새로: ${found.slice(0, 6).join(", ")}${found.length > 6 ? ` 외 ${found.length - 6}개` : ""}`)] : []),
+    ...(found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 3).join(", ")}${found.length > 3 ? ` 외 ${found.length - 3}개` : ""}`)] : []),
     // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
     // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
     ...(coins === 0 && gift > 0 ? [] : [coinLine]),
     ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
-    ...(gift > 0 ? [el("p", "unlock-new", `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
+    ...(gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
-    ...(records.length > 0 ? [el("p", "unlock-new", `신기록! ${records.join(" · ")}`)] : []),
+    ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
-    ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
-    ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
-    ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
-    ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
-    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [el("p", "unlock-new", "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
   if (!botOnly()) {
     if (won) sfx.win();
     else if (fresh.length > 0 || extras.weapons.length > 0 || extras.hard) sfx.unlock();
@@ -1633,7 +1688,7 @@ function renderTitle(): void {
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...goalLine(),
-      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost" : "btn start")]),
+      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
         hardOpen
@@ -1657,7 +1712,7 @@ function renderTitle(): void {
       ]),
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
-      ...(lost ? [el("p", "notice", "게임이 바뀌어 이어 할 판을 불러올 수 없었다. 코인과 기록은 그대로다.")] : []),
+      ...(lost ? [lostNotice()] : []),
       ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
@@ -1836,15 +1891,54 @@ function questLine(id: string): HTMLElement {
   return e;
 }
 
-/** 이 판에서 깬 짝 과제 (결과 화면) */
+/** 결과 화면의 소식 한 줄: 앞에 무슨 소식인지 그림을 붙인다 (여럿이 겹쳐도 한 덩어리 글로 보이지 않게) */
+function newsLine(pic: Element | null, text: string, cls = ""): HTMLElement {
+  const e = el("p", `unlock-new line ${cls}`.trim());
+  if (pic) e.append(pic);
+  e.append(el("span", "", text));
+  return e;
+}
+
+/** 새 무기는 여럿이어도 한 줄 */
+function weaponNews(ids: string[]): HTMLElement[] {
+  return ids.length === 0 ? [] : [newsLine(icon(ids[0]!), `새 무기: ${ids.map(weaponName).join(", ")}`)];
+}
+
+/** 새로 열린 모드 (제목 화면에서 고른다). 둘 이상이면 한 줄로 */
+function modeNews(names: string[]): HTMLElement[] {
+  if (names.length === 0) return [];
+  if (names.length > 1) return [newsLine(uiIcon("moon"), `제목 화면에 새로 열림: ${names.join(", ")}`)];
+  const one: Record<string, [Parameters<typeof uiIcon>[0], string]> = {
+    "HARD MODE": ["skull", "HARD MODE 열림 · 제목 화면에서 켠다"],
+    "끝없는 밤": ["moon", "끝없는 밤 열림 · 제목 화면에서 시작한다"],
+    "주간 도전": ["weekly", "주간 도전 열림 · 제목 화면에서 시작한다"],
+  };
+  const [pic, text] = one[names[0]!]!;
+  return [newsLine(uiIcon(pic), text)];
+}
+
+/** 이 판에서 깬 짝 과제 (결과 화면): 여럿이면 한 줄로 */
 function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
   const had = questsOf(before, id);
-  return questsOf(after, id).flatMap((q, i) => {
-    if (!q.done || had[i]!.done) return [];
-    const e = el("p", "unlock-new", `짝 과제 완료: ${q.text}`);
-    e.prepend(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"));
-    return [e];
-  });
+  const texts = questsOf(after, id).flatMap((q, i) => (q.done && !had[i]!.done ? [q.text] : []));
+  if (texts.length === 0) return [];
+  const line = texts.length === 1 ? `짝 과제 완료: ${texts[0]}` : `짝 과제 ${texts.length}개 완료: ${texts.join(" / ")}`;
+  return [newsLine(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"), line, "quest-new")];
+}
+
+/** 업적: 셋부터는 개수와 이름 둘만 보이고, 누르면 모두 펼친다 */
+function achievementNews(ids: string[]): HTMLElement[] {
+  if (ids.length === 0) return [];
+  const names = ids.map(achievementName);
+  const all = `업적 달성: ${names.join(", ")}`;
+  if (ids.length < 3) return [newsLine(uiIcon("trophy"), all, "award-new")];
+  const line = newsLine(uiIcon("trophy"), `업적 ${names.length}개 · ${names.slice(0, 2).join(", ")} 외 ${names.length - 2}개`, "award-new");
+  const more = button("모두 보기", () => {
+    line.querySelector("span")!.textContent = all;
+    more.remove();
+  }, "btn ghost news-more");
+  line.append(more);
+  return [line];
 }
 
 /** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
@@ -2001,6 +2095,12 @@ function renderShop(): void {
   }, "btn ghost");
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
   const next = button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop());
+  const later = button("나중에 이어 하기", () => {
+    run = null;
+    shop = null;
+    renderTitle();
+  }, "btn ghost later");
+  later.prepend(uiIcon("save"));
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
@@ -2009,11 +2109,7 @@ function renderShop(): void {
     save.runs === 0 ? el("p", "small", "방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
-    row([rr, next, ...(run.dev || botOnly() ? [] : [button("나중에 이어 하기", () => {
-      run = null;
-      shop = null;
-      renderTitle();
-    }, "btn ghost later")])]),
+    row([rr, next, ...(run.dev || botOnly() ? [] : [later])]),
   ], "panel shop");
   saveResume();
   // 살 수 있는 것이 없으면 초점을 다음 단추로: 새로고침에 가 있어 모은 골드를 엉겁결에 썼다
@@ -2113,6 +2209,17 @@ function coinPill(): HTMLElement {
   return c;
 }
 
+/**
+ * 다음 단계의 효과 글. 꼬리 단계(효과가 4분의 1)에 들어서면 설명의 수를 그만큼 줄여, 살 때 실제로 느는 값을 보인다.
+ * 언제부터 줄어드는지는 칸 그림이 말하므로 설명의 괄호는 뺀다.
+ */
+function stepNote(n: MetaNode, lv: number): string {
+  if (!n.tail) return n.note;
+  const plain = currentLang() === "en" ? translate(n.note).replace(/ \(levels [^)]*\)/, "") : n.note.replace(/ \([0-9]+단계부터는[^)]*\)/, "");
+  if (lv < n.tail.after || lv >= n.maxLevel) return plain;
+  return plain.replace(/[0-9]+(?:\.[0-9]+)?/, (v) => String(Math.round(Number(v) * n.tail!.ratio * 100) / 100));
+}
+
 /** 지금까지 산 만큼의 효과: 설명의 수를 단계만큼 곱한다 ("+8%"를 3단계 사면 "+24%"). 수가 하나가 아니면 비운다 */
 function boughtTotal(note: string, lv: number): string {
   const nums = note.replace(/\([^)]*\)/g, "").match(/[+−±-]\d+(?:\.\d+)?[%°]?/g) ?? [];
@@ -2187,9 +2294,10 @@ function renderMeta(characterId?: string): void {
         head.append(el("strong", "", n.name), el("span", "lv", `${lv}/${n.maxLevel}`));
         const pips = el("span", "pips");
         pips.style.setProperty("--n", String(n.maxLevel));
-        for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
-        const note = el("span", "note", n.note);
-        const total = boughtTotal(n.note, lv);
+        for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", `${i < lv ? "on" : ""}${n.tail && i >= n.tail.after ? " tail" : ""}`.trim()));
+        if (n.tail) b.title = n.note;
+        const note = el("span", "note", stepNote(n, lv));
+        const total = boughtTotal(n.note, effectiveLevel(n, lv));
         b.append(head, pips, note);
         if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다

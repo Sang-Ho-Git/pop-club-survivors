@@ -178,3 +178,15 @@ describe("2.3 영구 강화 트리", () => {
     expect(f.coinsFromGold).toBe(Math.floor(f.goldLeft * META.coins.perGold! * Math.pow(0, META.coins.goldDepthPow ?? 0)));
   });
 });
+
+describe("덧댄 뒤쪽 단계의 효과", () => {
+  it("tail이 있는 노드는 after단계를 넘으면 ratio배만 붙는다", () => {
+    const n = META.nodes.find((x) => x.id === "sturdy")!;
+    const t = n.tail!;
+    const base = character("shepherd");
+    const full = applyMeta(base, { sturdy: n.maxLevel }).character.stats.max_hp;
+    const counted = t.after + t.ratio * (n.maxLevel - t.after);
+    expect(full).toBe(Math.round(base.stats.max_hp * (1 + n.effect.max_hp_pct! * counted)));
+    expect(applyMeta(base, { sturdy: t.after }).character.stats.max_hp).toBe(Math.round(base.stats.max_hp * (1 + n.effect.max_hp_pct! * t.after)));
+  });
+});

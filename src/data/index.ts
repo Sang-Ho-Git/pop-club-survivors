@@ -140,6 +140,8 @@ export interface MetaNode {
   requires?: Record<string, number>;
   effect: MetaEffect;
   note: string;
+  /** after단계를 넘는 단계는 효과가 ratio배만 붙는다 (뒤쪽에 덧댄 비싼 단계) */
+  tail?: { after: number; ratio: number };
 }
 export interface MetaTree {
   /**
