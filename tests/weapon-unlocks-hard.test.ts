@@ -30,10 +30,12 @@ describe("무기 해금", () => {
     let save = newSave();
     expect(lockedWeapons(save).sort()).toEqual(Object.keys(UNLOCKS.weapons ?? {}).sort());
     const before = save;
-    for (let i = 0; i < 4; i++) save = recordRun(save, { character: "olly", reached: 2, won: false, coins: 0 });
+    for (let i = 0; i < 12; i++) save = recordRun(save, { character: "olly", reached: 2, won: false, coins: 0 });
     expect(lockedWeapons(save)).toEqual([]);
     expect(newlyUnlockedExtras(before, save).weapons.sort()).toEqual(Object.keys(UNLOCKS.weapons ?? {}).sort());
     expect(isWeaponUnlocked(save, "kick")).toBe(true);
+    // 조건을 채우기 전이라도 써 본 적이 있으면 열린 채다 (조건을 늦춘 뒤의 옛 세이브)
+    expect(isWeaponUnlocked({ ...before, dex: { ...before.dex, used: ["paint_gun"] } }, "paint_gun")).toBe(true);
   });
 
   it("잠긴 무기는 새 무기 후보에 나오지 않는다", () => {
@@ -44,6 +46,32 @@ describe("무기 해금", () => {
     expect(ids(shut)).not.toContain("reflect_wall");
     expect(ids(shut)).not.toContain("whirlwind");
     expect(ids(shut)).toContain("kick");
+  });
+});
+
+describe("옛 세이브의 무기", () => {
+  const load = (raw: object): ReturnType<typeof newSave> => {
+    const r = parseSave(JSON.stringify(raw));
+    if (!r.ok) throw new Error(r.error);
+    return r.save;
+  };
+
+  it("써 본 기록이 없던 세이브도 전에 열려 있던 무기는 잠기지 않는다 (버전 1·2)", () => {
+    for (const version of [1, 2]) {
+      const old = load({ version, runs: 5, wins: 1, bestStage: 15, totals: { cushionPops: 0, poppedEnemies: 0 } });
+      expect(lockedWeapons(old), `v${version}`).toEqual([]);
+    }
+    // 판이 적어도 실력으로 열었던 것
+    const few = load({ version: 2, runs: 1, bestStage: 8, totals: { cushionPops: 60, poppedEnemies: 500 } });
+    expect(lockedWeapons(few)).toEqual(["whirlwind"]);
+  });
+
+  it("다시 저장하고 읽어도 남고, 새 세이브는 새 조건을 따른다", () => {
+    const old = load({ version: 2, runs: 4, totals: {} });
+    expect(load(JSON.parse(serializeSave(old))).weaponsKept).toEqual(old.weaponsKept);
+    let fresh = newSave();
+    for (let i = 0; i < 4; i++) fresh = recordRun(fresh, { character: "olly", reached: 2, won: false, coins: 0 });
+    expect(lockedWeapons(load(JSON.parse(serializeSave(fresh)))).sort()).toEqual(["paint_gun", "whirlwind"]);
   });
 });
 

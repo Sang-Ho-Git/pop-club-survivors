@@ -26,7 +26,7 @@ import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
 import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
-import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
+import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
 import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts";
 import type { Notice, RunNews } from "./notices.ts";
@@ -1281,6 +1281,7 @@ function finishRun(won: boolean): RunNews | null {
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
+    ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? [el("p", "unlock-new", "주간 도전 열림 · 제목 화면에서 시작한다")] : []),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   if (!botOnly()) {
@@ -1421,15 +1422,18 @@ function renderTitle(): void {
   };
   // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
   const fresh = save.runs === 0;
+  const weeklyWait = isDailyUnlocked(save) && !isWeeklyUnlocked(save);
   const note = hardOpen && hardMode
     ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
     : !endlessOpen
       ? "🔒 끝없는 밤·오늘의 도전 · 15스테이지를 한 번 완주하면 열린다"
       : !hardOpen
         ? `🔒 하드 모드 · ${UNLOCKS.hard?.text ?? ""}하면 열린다`
-        : isPranksUnlocked(save)
-          ? "오늘의 장난은 캐릭터를 고를 때 켠다"
-          : "";
+        : weeklyWait
+          ? `🔒 주간 도전 · ${WEEKLY_WINS}번 완주하면 열린다`
+          : isPranksUnlocked(save)
+            ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+            : "";
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
@@ -1446,7 +1450,7 @@ function renderTitle(): void {
             }, "btn ghost hardmode")
           : locked("하드 모드"),
         isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [button("주간 도전", () => renderDaily(true), "btn ghost weekly")] : []),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? button("주간 도전", () => renderDaily(true), "btn ghost weekly") : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
