@@ -404,6 +404,14 @@
   .ctab:disabled strong { color: var(--mute); }
   .ctab:disabled .tbar { visibility: hidden; }
   .ctab:disabled::after { content: ""; position: absolute; top: 13px; left: 50%; width: 24px; height: 24px; margin-left: -12px; background: var(--ui-lock) center / contain no-repeat; }
+  /* 좁은 창: 열여덟이 한 줄에 서면 이름이 잘려, 얼굴 옆에 이름을 두고 두 줄로 */
+  @media (min-width: 901px) and (max-width: 1100px) {
+    .panel.meta .ctabs { grid-auto-flow: row; grid-template-columns: repeat(9, minmax(0, 1fr)); }
+    .panel.meta .ctabs .ctab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 4px; text-align: left; padding: 4px 3px 5px; }
+    .panel.meta .ctabs .cface { grid-row: 1 / span 2; width: 32px; height: 32px; }
+    .panel.meta .ctabs .ctab .tbar { grid-column: 1 / -1; width: 100%; margin-top: 4px; }
+    .panel.meta .ctabs .ctab:disabled::after { top: 8px; left: 19px; }
+  }
   .tree { gap: 10px; align-items: stretch; }
   .branch { --b: #7a77d8; position: relative; isolation: isolate; gap: 11px; padding: 8px 8px 11px; border-radius: 20px; background: linear-gradient(180deg, color-mix(in srgb, var(--b) 34%, transparent), color-mix(in srgb, var(--b) 8%, transparent)); }
   .branch[data-branch="own"] { --b: #4fc8ee; } .branch[data-branch="survival"] { --b: #ff7f9e; } .branch[data-branch="power"] { --b: #ff9b4a; } .branch[data-branch="cue"] { --b: #6fdc9b; } .branch[data-branch="economy"] { --b: #f4cb4a; }
