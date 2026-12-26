@@ -1448,6 +1448,7 @@ export const EN: Record<string, string> = {
   "완성: 세 겹, 깨질 때 화면이 흔들리는 반격": "Complete: three layers, screen-shaking counter",
   "두근두근 갑옷 (Lv7 + 두꺼운 방울막): 다섯 겹, 깨질 때마다 크게 반격한다": "Heartbeat Armor (Lv7 + Thick Film): five layers, a big counter every break",
   /* ── 짝 과제 ── */
+  "무기 풀": "Weapon pool",
   "짝꿍 방울이 방울 70000번 모으기": "Buddy herds bubbles 70,000 times",
   "한 판에 큰 팝 80번": "80 big pops in one run",
   "한 판에서 18연쇄": "An 18-chain in one run",
