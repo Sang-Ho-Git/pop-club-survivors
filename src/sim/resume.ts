@@ -34,6 +34,8 @@ export interface ResumeRun {
   pranks?: PrankId[];
   daily?: DailyChallenge;
   fork?: ForkState;
+  /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
+  stageFork?: ForkState | null;
 }
 
 export interface SoldText {
@@ -71,7 +73,8 @@ export function resumeGame(r: Resume, manual = true, ballMode = true): Game {
     endless: run.endless ? { seed: run.seed } : undefined,
     pranks: run.pranks,
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
-    fork: run.fork,
+    // 이 값이 없는 저장(이 칸이 생기기 전)은 고른 길로
+    fork: run.stageFork === undefined ? run.fork : (run.stageFork ?? undefined),
   });
   g.rng.restore(r.rng);
   return g;
