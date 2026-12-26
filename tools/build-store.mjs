@@ -255,8 +255,8 @@ const winHard = () => {
 };
 const unlock = (id) => {
   const { tint, bg } = HEROES[id];
-  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154], twinkle: [132, 154], prank: [126, 156], gulp: [120, 160], echo: [118, 158], stack: [128, 160], thump: [128, 160] }[id];
-  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63, twinkle: 0.61, prank: 0.61, gulp: 0.58, echo: 0.61, stack: 0.6, thump: 0.59 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
+  const [x, y] = { shepherd: [116, 142], cue: [124, 146], pale: [120, 150], frost: [120, 154], boomer: [132, 152], breeze: [126, 146], spark: [120, 156], sprout: [122, 154], yoyo: [118, 154], twinkle: [132, 154], prank: [126, 156], gulp: [120, 160], echo: [118, 158], stack: [128, 160], thump: [128, 160], string: [128, 164], wave: [122, 162] }[id];
+  return badge(mix(bg[0], tint, 0.25), bg[1], tint, `<ellipse cx="128" cy="${y + 72}" rx="78" ry="11" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(${x} ${y}) scale(${{ boomer: 0.64, breeze: 0.64, spark: 0.63, sprout: 0.62, yoyo: 0.63, twinkle: 0.61, prank: 0.61, gulp: 0.58, echo: 0.61, stack: 0.6, thump: 0.59, string: 0.57, wave: 0.56 }[id] ?? 0.68})">${hero(id, { w: 9, face: HERO_MOOD[id], fine: true, key: "ac" })}</g>${sparks([[44, 52, 14], [214, id === "shepherd" ? 60 : 204, 12]])}`);
 };
 /** 금 고리 사슬 한 마디. deg는 누운 방향 */
 const link = (x, y, deg, k = 1) => `<g transform="translate(${n1(x)} ${n1(y)}) rotate(${n1(deg)}) scale(${k})"><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="${INK}" stroke-width="19"/><rect x="-21" y="-12" width="42" height="24" rx="12" fill="none" stroke="#ffc52b" stroke-width="9"/><path d="M-12 -14H8" stroke="#fff3b0" stroke-width="4" stroke-linecap="round"/></g>`;
@@ -342,7 +342,7 @@ const FEATS = {
   // 세 친구가 저마다 별을 하나씩 이고 있다
   STAR_ALL: () => badge("#3fb8c8", "#2a2a8c", "#c8fff4", `${friends(128, 45, 0.145)}${goldStar(62, 72, 26)}${goldStar(194, 72, 26)}${goldStar(128, 56, 36)}`),
 };
-const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), UNLOCK_GULP: unlock("gulp"), UNLOCK_ECHO: unlock("echo"), UNLOCK_STACK: unlock("stack"), UNLOCK_THUMP: unlock("thump"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
+const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_SHEPHERD: unlock("shepherd"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), UNLOCK_GULP: unlock("gulp"), UNLOCK_ECHO: unlock("echo"), UNLOCK_STACK: unlock("stack"), UNLOCK_THUMP: unlock("thump"), UNLOCK_STRING: unlock("string"), UNLOCK_WAVE: unlock("wave"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
 
 /* ───────────── 굽기 ───────────── */
 const jobs = [
