@@ -5,12 +5,17 @@
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const at = process.argv.indexOf("--shots");
 const shots = at >= 0 ? process.argv[at + 1] : null;
-const url = new URL("../dist/pop-shepherd.html", import.meta.url).href;
+// file://은 헤드리스 Chromium에서 다시 읽은 뒤 저장소가 옛 값으로 보일 때가 있어, 로컬 HTTP로 띄운다
+const html = readFileSync(fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url)));
+const server = createServer((_q, r) => r.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html));
+await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const url = `http://127.0.0.1:${server.address().port}/`;
 const base = readFileSync(fileURLToPath(new URL("./saves/meta2500.json", import.meta.url)), "utf8");
 let failed = 0;
 const check = (name, ok, info = "") => {
@@ -27,13 +32,10 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   }, base);
   const errs = [];
   let p;
-  /** 처음에는 새 페이지, 그 뒤에는 다시 읽기 (file://은 페이지를 닫고 새로 열면 저장소가 늦게 보일 때가 있다. 진짜 창 닫기는 데스크톱 스모크가 본다) */
+  /** 처음에는 새 페이지, 그 뒤에는 다시 읽기 (진짜 창 닫기는 데스크톱 스모크가 본다) */
   const open = async () => {
-    if (p) {
-      // 헤드리스 file://은 방금 쓴 저장이 반영되기 전에 다시 읽으면 옛 값이 보인다
-      await p.waitForTimeout(4000);
-      await p.reload();
-    } else {
+    if (p) await p.reload();
+    else {
       p = await ctx.newPage();
       p.on("pageerror", (e) => errs.push(e.message));
       await p.goto(url);
@@ -146,5 +148,6 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await ctx.close();
 }
 await b.close();
+server.close();
 console.log(failed ? `${failed}개 실패` : "모두 통과");
 process.exit(failed ? 1 : 0);
