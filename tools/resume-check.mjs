@@ -29,8 +29,11 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   let p;
   /** 처음에는 새 페이지, 그 뒤에는 다시 읽기 (file://은 페이지를 닫고 새로 열면 저장소가 늦게 보일 때가 있다. 진짜 창 닫기는 데스크톱 스모크가 본다) */
   const open = async () => {
-    if (p) await p.reload();
-    else {
+    if (p) {
+      // 헤드리스 file://은 방금 쓴 저장이 반영되기 전에 다시 읽으면 옛 값이 보인다
+      await p.waitForTimeout(1500);
+      await p.reload();
+    } else {
       p = await ctx.newPage();
       p.on("pageerror", (e) => errs.push(e.message));
       await p.goto(url);
