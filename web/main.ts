@@ -2,7 +2,7 @@ import { rebuildGrid, step } from "../src/core/game.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
 import { RULES } from "../src/core/rules.ts";
-import type { Card, CharacterStats, Game, Input } from "../src/core/types.ts";
+import type { Card, CharacterStats, Game, Input, MatchColor } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
@@ -22,6 +22,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import type { CommotionId } from "../src/combat/commotion.ts";
 import { readResume, RESUME_VERSION, resumeGame, resumeMeta } from "../src/sim/resume.ts";
 import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
@@ -556,6 +557,8 @@ interface Run {
   evolved: string[];
   /** 도감: 이번 판에 본 것 */
   dex: Dex;
+  /** 버티기 스테이지의 소동이 있는 판 (처음 세 판과 끝없는 밤에는 없다) */
+  commotion?: boolean;
   /** 시작할 때의 영구 강화 (판 이어 하기가 같은 강화로 다시 만든다) */
   profile?: MetaProfile;
 }
@@ -621,6 +624,8 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   run.profile = force.daily ? {} : profileOf(save, characterId);
+  // 도전은 누구에게나 같은 판이라 판 수와 상관없이 건다
+  run.commotion = !run.endless && (!!force.daily || save.runs >= RULES.fork.minRuns || !!auto);
   weaponNameShown = {};
   guardSaid = -10;
   praisedChain = false;
@@ -823,7 +828,7 @@ function beginStage(): void {
   setHeroSkin(wearsSkin(run.character));
   setHeroPerks(perksOf(save, run.character));
   const id = stageId(run.stageIndex);
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork, commotion: run.commotion });
   stageDare = darePick;
   darePick = null;
   if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
@@ -969,6 +974,17 @@ function endStage(): void {
   screen = "shop";
   renderShop();
 }
+
+/** 소동의 이름과 예고 글 */
+const COMMOTION_TEXT: Record<CommotionId, [string, string]> = {
+  mono: ["한 색 소나기", "잠깐 한 가지 색만 몰려온다"],
+  rainbow: ["무지개 손님", "어느 색과도 이어지는 방울이 섞여 온다"],
+  march: ["줄 행진", "양옆에서 한 색 줄이 걸어온다"],
+  cherry: ["체리 비", "둘레에 체리가 떨어진다"],
+  dark: ["깜깜 시간", "불이 꺼지고 방울만 빛난다"],
+  ring: ["둘러싸기", "방울이 원을 그린다. 한 곳을 뚫자"],
+};
+const COLOR_WORD: Record<MatchColor, string> = { red: "빨강", blue: "파랑", yellow: "노랑", green: "초록" };
 
 /** 갈림길 이름 */
 const FORK_NAME: Record<ForkId, string> = { crowd: "붐비는 길", pact: "대가를 치르는 길", pass: "곧장 가기" };
@@ -3440,6 +3456,21 @@ function handleEvents(game: Game): void {
         banner = { text: e.name, sub: e.sub, t: 2.4 };
         sfx.warn();
         break;
+      case "commotion": {
+        const [name, sub] = COMMOTION_TEXT[e.id];
+        if (e.what === "warn") {
+          banner = { text: `소동 · ${name}`, sub: e.id === "mono" ? `${sub} (${COLOR_WORD[e.color]})` : sub, t: RULES.commotion.warn + 1.4 };
+          sfx.warn();
+        } else if (e.what === "start") {
+          if (run) run.dex = mergeDex(run.dex, { commotions: [e.id] });
+          if (auto) dbg.log.push(`소동 s${run ? run.stageIndex + 1 : 0} ${name}`);
+          sfx.parade();
+        } else {
+          fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 1.8, color: "#ffd43b", text: `소동 끝! 골드 +${e.gold}`, size: 1.2 });
+          sfx.chest();
+        }
+        break;
+      }
       case "incident": {
         const T = {
           "altar-open": ["위험 제단", "원 안에 서면 가시 떼가 온다. 깨면 상자 하나 더"],

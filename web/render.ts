@@ -2354,6 +2354,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.fill();
     }
   }
+  // 소동 '깜깜 시간': 바닥과 지형이 어두워져 방울과 공이 도드라진다. 공격 예고는 어둡히지 않는다. 들고 날 때 1초에 걸쳐 (효과 줄이기면 옅게)
+  const dim = g.commotion?.state === "on" && g.commotion.id === "dark" ? Math.min(1, g.time - g.commotion.at, g.commotion.at + RULES.commotion.duration - g.time) : 0;
+  if (dim > 0) {
+    ctx.fillStyle = `rgba(3,4,20,${(lowFx ? 0.45 : 0.72) * dim})`;
+    ctx.fillRect(ax, ay, bx - ax, by - ay);
+  }
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
   drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);

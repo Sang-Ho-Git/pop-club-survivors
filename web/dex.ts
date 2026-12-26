@@ -1,5 +1,6 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
+import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
@@ -231,6 +232,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["skull", "하드 완주", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
+    ["burst", "지나간 소동", `${d.commotions?.length ?? 0} / ${COMMOTION_IDS.length}`],
     ["weekly", "주간 도장 (동·은·금)", stamps],
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
