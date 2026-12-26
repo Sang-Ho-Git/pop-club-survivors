@@ -7,7 +7,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } f
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
-import { applyMeta, costFor, isUnlocked, nodesFor, runCoins } from "../src/progression/meta.ts";
+import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
@@ -660,13 +660,23 @@ function saveResume(): void {
   writeSave(store, save);
 }
 
-/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
 /** 제목의 이어 하기 단추: 큰 글 아래에 작은 설명 (한 줄이면 제목 화면이 720px를 넘는다) */
 function resumeButton(r: Resume): HTMLButtonElement {
   const b = button("", resumeRun, "btn start resume");
-  b.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
+  const text = el("span", "resume-text");
+  text.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
+  const pic = faceImg(r.run.character, "resume-face");
+  if (pic) b.append(pic);
+  b.append(text);
+  const mode = resumeMode(r);
+  if (mode) b.append(uiIcon(mode));
   return b;
 }
+/** 이어 할 판의 종류 그림 (일반 판이면 없다) */
+function resumeMode(r: Resume): UiIcon | null {
+  return r.run.daily ? (r.run.daily.week ? "weekly" : "cal") : r.run.endless ? "moon" : r.run.hard ? "skull" : null;
+}
+/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
 function resumeText(r: Resume): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
   return `${what}STAGE ${r.run.stageIndex + 2} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.carry.level}`;
@@ -705,17 +715,59 @@ function resumeRun(): void {
   renderShop();
 }
 
+/** 업데이트로 이어 할 판을 못 불러왔을 때: 잃은 것과 남은 것을 두 줄로 */
+function lostNotice(): HTMLElement {
+  const e = el("div", "notice lost");
+  const text = el("div");
+  text.append(el("strong", "", "게임이 바뀌어 이어 할 판을 불러올 수 없었다."), el("span", "", "코인과 기록은 그대로다."));
+  e.append(uiIcon("save"), text);
+  return e;
+}
+
 /** 새 판을 시작하려는데 이어 할 판이 있을 때. 초점은 잃는 것이 없는 '이어 하기' */
 function renderDiscard(start: () => void): void {
   const r = readResume<Run & ResumeRun>(save.resume);
   if (!r) return start();
   screen = "select";
+  // 무엇을 버리는지 보이게: 초상, 진행, 가진 무기와 패시브
+  const c = r.carry;
+  const card = el("div", "run-card");
+  const pic = faceImg(r.run.character, "run-face");
+  if (pic) card.append(pic);
+  const info = el("div", "run-info");
+  const head = el("p", "run-head", resumeText(r));
+  const mode = resumeMode(r);
+  if (mode) head.prepend(uiIcon(mode));
+  const gold = el("span", "run-gold", `골드 ${Math.floor(c.gold)}`);
+  gold.prepend(uiIcon("coin"));
+  const bag = el("div", "run-bag");
+  for (const w of c.weapons) {
+    const ic = icon(w.id, w.lv === "evo");
+    if (!ic) continue;
+    const item = el("span", "run-item");
+    item.title = weaponName(w.id);
+    item.append(ic, ...(w.lv === "evo" ? [] : [el("small", "", String(w.lv))]));
+    bag.append(item);
+  }
+  const extras = el("div", "run-bag");
+  for (const [id, lv] of Object.entries(c.passives)) {
+    const ic = icon(id);
+    if (!ic) continue;
+    const item = el("span", "run-item");
+    item.title = PASSIVES[id]?.name ?? id;
+    item.append(ic, el("small", "", String(lv)));
+    extras.append(item);
+  }
+  info.append(head, gold, bag, ...(extras.childElementCount > 0 ? [extras] : []));
+  card.append(info);
+  const drop = button("버리고 새로 시작", start, "btn ghost danger");
+  drop.prepend(uiIcon("trash"));
   show([
     el("h2", "", "이어 할 판이 있다"),
-    el("p", "lede", resumeText(r)),
+    card,
     el("p", "small", "새 판을 시작하면 이 판은 버려진다."),
-    row([button("이어 하기", resumeRun, "btn resume"), button("버리고 새로 시작", start, "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
-  ]);
+    row([button("이어 하기", resumeRun, "btn resume"), drop, button("처음으로", () => renderTitle(), "btn ghost")]),
+  ], "panel discard");
   overlay.querySelector<HTMLElement>("button.resume")?.focus({ preventScroll: true });
 }
 
@@ -1582,7 +1634,7 @@ function renderTitle(): void {
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...goalLine(),
-      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost" : "btn start")]),
+      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
         hardOpen
@@ -1606,7 +1658,7 @@ function renderTitle(): void {
       ]),
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
-      ...(lost ? [el("p", "notice", "게임이 바뀌어 이어 할 판을 불러올 수 없었다. 코인과 기록은 그대로다.")] : []),
+      ...(lost ? [lostNotice()] : []),
       ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
@@ -1950,6 +2002,12 @@ function renderShop(): void {
   }, "btn ghost");
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
   const next = button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop());
+  const later = button("나중에 이어 하기", () => {
+    run = null;
+    shop = null;
+    renderTitle();
+  }, "btn ghost later");
+  later.prepend(uiIcon("save"));
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
@@ -1958,11 +2016,7 @@ function renderShop(): void {
     save.runs === 0 ? el("p", "small", "방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
-    row([rr, next, ...(run.dev || botOnly() ? [] : [button("나중에 이어 하기", () => {
-      run = null;
-      shop = null;
-      renderTitle();
-    }, "btn ghost later")])]),
+    row([rr, next, ...(run.dev || botOnly() ? [] : [later])]),
   ], "panel shop");
   saveResume();
   // 살 수 있는 것이 없으면 초점을 다음 단추로: 새로고침에 가 있어 모은 골드를 엉겁결에 썼다
@@ -2138,7 +2192,7 @@ function renderMeta(characterId?: string): void {
         pips.style.setProperty("--n", String(n.maxLevel));
         for (let i = 0; i < n.maxLevel; i++) pips.append(el("i", i < lv ? "on" : ""));
         const note = el("span", "note", n.note);
-        const total = boughtTotal(n.note, lv);
+        const total = boughtTotal(n.note, effectiveLevel(n, lv));
         b.append(head, pips, note);
         if (total && n.maxLevel > 1) note.append(el("b", "sum", `지금 ${total}`));
         // 잠긴 노드는 무엇을 사야 열리는지 보여 준다

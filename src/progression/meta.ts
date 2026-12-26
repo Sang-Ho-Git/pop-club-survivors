@@ -97,14 +97,21 @@ export function validateProfile(profile: MetaProfile, characterId?: string): voi
   }
 }
 
+/** 효과에 곱하는 단계 수: tail이 있으면 뒤쪽 단계는 일부만 센다 */
+export function effectiveLevel(n: Pick<MetaNode, "tail">, lv: number): number {
+  return n.tail ? Math.min(lv, n.tail.after) + n.tail.ratio * Math.max(0, lv - n.tail.after) : lv;
+}
+
 /** 캐릭터 능력치에 영구 강화를 더한 사본과 특수 효과 */
 export function applyMeta(ch: CharacterDef, profile: MetaProfile): { character: CharacterDef; specials: MetaSpecials } {
   validateProfile(profile, ch.id);
   const s = { ...ch.stats };
   const sp: MetaSpecials = { revives: 0, startWeaponLevel: 1, freeRerolls: 0, shopSlots: 0, startGold: 0, ballCooldownCut: 0, cushionBonusUp: 0, contactCut: 0 };
-  for (const [id, lv] of Object.entries(profile)) {
-    if (lv <= 0) continue;
-    const e = metaNode(id).effect;
+  for (const [id, bought] of Object.entries(profile)) {
+    if (bought <= 0) continue;
+    const n = metaNode(id);
+    const e = n.effect;
+    const lv = effectiveLevel(n, bought);
     if (e.max_hp_pct) s.max_hp = Math.round(s.max_hp * (1 + e.max_hp_pct * lv));
     if (e.armor) s.armor += e.armor * lv;
     if (e.knock_power) s.knock_power += e.knock_power * lv;
