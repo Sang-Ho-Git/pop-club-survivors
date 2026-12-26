@@ -156,6 +156,9 @@ function smoke(win) {
   }, process.env.SMOKE_SCREENS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
+      // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
+      const area = screen.getDisplayMatching(win.getBounds()).workArea;
+      const opened = { area, outer: win.getBounds(), content: win.getContentSize(), fullScreen: win.isFullScreen(), maximized: win.isMaximized() };
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
@@ -197,8 +200,6 @@ function smoke(win) {
             } catch (e) { return String(e.message || e); }`);
         }
       }
-      const area = screen.getDisplayMatching(win.getBounds()).workArea;
-      const opened = { area, outer: win.getBounds(), content: win.getContentSize(), fullScreen: win.isFullScreen(), maximized: win.isMaximized() };
       const second = process.env.SMOKE_SECOND ? await secondRun() : null;
       // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창을 따라온다.
       // 크기(outer)는 테두리·제목 줄까지라 화면 안쪽(inner)은 운영체제마다 다르다 (윈도우 960×540 → 944×501)
