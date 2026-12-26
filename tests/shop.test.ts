@@ -101,13 +101,13 @@ describe("2.3 영구 강화 트리", () => {
     expect(ch.stats.move_speed).toBeCloseTo(s0.move_speed + 0.1);
     expect(ch.stats.pickup).toBeCloseTo(s0.pickup + 0.25);
     expect(ch.stats.regen).toBeCloseTo(s0.regen + 0.25);
-    expect(specials).toMatchObject({ revives: 2, startGold: 100, cushionBonusUp: 0.5 });
+    expect(specials).toMatchObject({ revives: 2, startGold: 100, cushionBonusUp: 0.8 });
     expect(specials.ballCooldownCut).toBeCloseTo(0.08);
     expect(base.stats.max_hp).toBe(s0.max_hp);
     // 시작 골드와 당구 효과는 첫 스테이지에 들어간다
     const g = startStage(1, "shepherd", "stage01", null, applyMeta(base, { thrift: 1, purse: 2, chalk: 1, quick_rack: 2 }), false, true);
     expect(g.player.gold).toBe(100);
-    expect(g.player.cushionBonusUp).toBeCloseTo(0.25);
+    expect(g.player.cushionBonusUp).toBeCloseTo(0.4);
     expect(g.player.ballCooldownCut).toBeCloseTo(0.16);
   });
 
