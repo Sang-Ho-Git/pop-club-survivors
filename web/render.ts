@@ -3,6 +3,7 @@ import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
+import { stepShape } from "./steps.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -1713,40 +1714,80 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
 /** 짝 과제 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
 let heroSteps: string | null = null;
 let heroGlow: string | null = null;
-const steps: { x: number; y: number; t: number; side: number }[] = [];
+const steps: { x: number; y: number; t: number; side: number; a: number }[] = [];
 export function setHeroPerks(p: { steps: string | null; glow: string | null }): void {
   heroSteps = p.steps;
   heroGlow = p.glow;
   steps.length = 0;
 }
+const stepPaths = new Map<string, Path2D>();
+/** 캐릭터 무늬 하나 (web/steps.ts). s = 반지름(픽셀) */
+function stepPrint(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, s: number, rot: number, color: string): void {
+  const { d, line } = stepShape(id);
+  let path = stepPaths.get(id);
+  if (!path) stepPaths.set(id, (path = new Path2D(d)));
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / 10, (s / 10) * 0.78); // 바닥에 눕힌다
+  ctx.rotate(rot);
+  if (line) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.stroke(path);
+  } else {
+    ctx.fillStyle = color;
+    ctx.fill(path, "evenodd");
+  }
+  ctx.restore();
+}
 
-/** 발자국(걸을 때 뒤에 작은 점 둘씩)과 발밑 빛무리. 월드 좌표로 남겨 화면이 움직여도 바닥에 붙는다 */
+/**
+ * 발자국(걸은 자리에 남는 캐릭터 무늬)과 발밑 빛무리. 월드 좌표로 남겨 화면이 움직여도 바닥에 붙는다.
+ * 장식이라 방울·조준선보다 옅게, 효과를 줄였으면 그리지 않는다.
+ */
 function drawPerks(ctx: CanvasRenderingContext2D, g: Game, v: View, r: number, time: number): void {
+  if (lowFx || g.player.dead) return;
   const p = g.player;
+  const id = p.charId;
   const [x, y] = toScreen(v, p.x, p.y);
+  const foot = y + r * 0.75;
   if (heroGlow) {
-    const glow = ctx.createRadialGradient(x, y + r * 0.7, 0, x, y + r * 0.7, r * 2);
-    glow.addColorStop(0, `${heroGlow}88`);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2);
+    glow.addColorStop(0, `${heroGlow}70`);
+    glow.addColorStop(0.55, `${heroGlow}30`);
     glow.addColorStop(1, `${heroGlow}00`);
+    ctx.save();
+    ctx.translate(x, foot);
+    ctx.scale(1, 0.6);
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.ellipse(x, y + r * 0.7, r * 2, r * 1.2, 0, 0, Math.PI * 2);
+    ctx.arc(0, 0, r * 2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+    // 같은 무늬 다섯이 발밑을 천천히 돈다
+    ctx.globalAlpha = 0.5;
+    for (let k = 0; k < 5; k++) {
+      const a = time * 0.5 + (k / 5) * Math.PI * 2;
+      stepPrint(ctx, id, x + Math.cos(a) * r * 1.6, foot + Math.sin(a) * r * 0.96, r * 0.2, 0, heroGlow);
+    }
+    ctx.globalAlpha = 1;
   }
-  if (!heroSteps || lowFx) return;
+  if (!heroSteps) return;
+  if (steps.length > 0 && time < steps[steps.length - 1]!.t) steps.length = 0;
   const last = steps[steps.length - 1];
-  if (last && time < last.t) steps.length = 0;
-  if (!last || (Math.hypot(p.x - last.x, p.y - last.y) > 26 && time - last.t > 0.08)) steps.push({ x: p.x, y: p.y, t: time, side: last ? -last.side : 1 });
+  const gone = last ? Math.hypot(p.x - last.x, p.y - last.y) : 0;
+  // 첫 자리는 재기만 한다. 순간 이동(자리 바꾸기)은 발자국을 잇지 않는다
+  if (!last) steps.push({ x: p.x, y: p.y, t: time - 9, side: 1, a: 0 });
+  else if (gone > 26) steps.push({ x: p.x, y: p.y, t: gone > 120 ? time - 9 : time, side: -last.side, a: Math.atan2(p.y - last.y, p.x - last.x) });
   while (steps.length > 12) steps.shift();
-  ctx.fillStyle = heroSteps;
   for (const s of steps) {
-    const age = time - s.t;
-    if (age > 1.6) continue;
-    const [sx, sy] = toScreen(v, s.x + s.side * 6, s.y);
-    ctx.globalAlpha = 0.6 * (1 - age / 1.6);
-    ctx.beginPath();
-    ctx.ellipse(sx, sy + r * 0.95, r * 0.18, r * 0.12, 0, 0, Math.PI * 2);
-    ctx.fill();
+    const age = (time - s.t) / 1.7;
+    if (age >= 1) continue;
+    // 걷는 쪽의 왼발·오른발
+    const [sx, sy] = toScreen(v, s.x - Math.sin(s.a) * s.side * 6, s.y + Math.cos(s.a) * s.side * 6);
+    ctx.globalAlpha = 0.42 * (1 - age);
+    stepPrint(ctx, id, sx, sy + r * 0.85, r * 0.36, stepShape(id).turn ? s.a + Math.PI / 2 : s.side * 0.22, heroSteps);
   }
   ctx.globalAlpha = 1;
 }
