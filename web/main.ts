@@ -14,7 +14,7 @@ import * as TS from "../src/progression/testsave.ts";
 import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
-import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone } from "../src/progression/endless.ts";
+import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
 import { surgeMax } from "../src/progression/levelup.ts";
 import { buyDecor, DECOR, DECOR_UNLOCK, decorOpen, shownDecor, toggleDecor, upgradeCount } from "../src/progression/decor.ts";
 import { drawDecor } from "./decor.ts";
@@ -348,9 +348,17 @@ function pairIcon(ids: readonly string[]): HTMLElement {
 /** 끝없는 밤 결과: 처음 넘은 20·30·40·50 축하, 지난 최고와의 차이, 이번에 든 무기 */
 function endlessNight(id: string, prev: number, reached: number): HTMLElement[] {
   const m = newMilestone(prev, reached);
+  const next = nextNight(reached);
+  // 순위 줄: 앞의 셋, 이번 캐릭터가 그 밖이면 뒤에 붙인다
+  const ranks = nightRanks(save);
+  const mine = ranks.findIndex((x) => x.id === id);
+  const shown = ranks.map((x, i) => ({ ...x, i })).filter((x) => x.i < 3 || x.i === mine);
   return [
     ...(m === null ? [] : [el("p", "unlock-new", `${m}스테이지 첫 돌파!`)]),
+    el("p", "night-line", `이번 밤 · ${reached}스테이지, ${nightStory(reached)}`),
+    ...(next ? [el("p", "small", `${next.name}까지 ${next.left}스테이지`)] : []),
     el("p", "small", `끝없는 밤 최고 · ${CHAR_NAME[id] ?? id} ${save.characters[id]?.endlessBest ?? 0}스테이지 · ${bestGap(prev, reached)} · 전체 ${save.endlessBest}스테이지`),
+    ...(ranks.length > 1 ? [row(shown.map((x) => el("span", x.i === mine ? "night-rank me" : "night-rank", `${x.i + 1}위 ${CHAR_NAME[x.id] ?? x.id} ${x.best}`)), "night-ranks")] : []),
     ...(g ? [row(g.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), lvText(w.level.lv), w.level.lv === "evo" ? "evo" : "")), "chips endless-build")] : []),
   ];
 }
@@ -781,7 +789,7 @@ function checkAchievements(): void {
   writeSave(store, save);
   if (desktop) {
     for (const id of r.fresh) desktop.achieve(id);
-    sfx.unlock();
+    sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
 }
@@ -849,8 +857,7 @@ function renderFork(): void {
       const got = takeFork(gg, id);
       run!.forked = [...(run!.forked ?? []), run!.stageIndex];
       run!.fork = id === "pass" ? undefined : { id, until: run!.stageIndex + 1 + stages };
-      if (id === "pass") sfx.toggle(1);
-      else sfx.chest();
+      sfx.forkPick(i);
       if (got.weapon) checkAchievements();
       if (auto) dbg.log.push(`갈림길 s${run!.stageIndex + 1} ${FORK_NAME[id]}`);
       endStage();
@@ -867,11 +874,15 @@ function renderFork(): void {
     el("h2", "", "갈림길"),
     el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
     row([
-      card("crowd", 0, icon("tough"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
-      card("pact", 1, weapon ? icon(weapon.def.id) : icon("gold"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
-      card("pass", 2, uiIcon("flag"), "아무것도 바뀌지 않는다", "지금 그대로"),
+      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("pact", 1, icon("fork_pact"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
+      card("pass", 2, icon("fork_pass"), "아무것도 바뀌지 않는다", "지금 그대로"),
     ], "cards fork-cards"),
   ], "panel shop fork");
+  // 대가를 치르는 길이 올려 줄 무기를 그림으로도 알려 준다
+  const boost = weapon ? icon(weapon.def.id) : null;
+  if (boost) document.querySelector('button[data-fork="pact"] strong')?.prepend(boost);
+  sfx.forkOpen();
   // 실수로 고르지 않게 처음 초점은 '곧장 가기'
   document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
 }
@@ -1097,6 +1108,8 @@ function finishDaily(won: boolean): null {
   if (!botOnly()) {
     if (rec.won) sfx.win();
     else sfx.dailyDone();
+    if (res.gained.length > 0) sfx.stamp(Math.max(...res.gained));
+    if (newlyUnlocked(before, save).length > 0) sfx.card();
   }
   run = null;
   return null;
@@ -1272,6 +1285,7 @@ function finishRun(won: boolean): RunNews | null {
     // 솜씨 별을 새로 채웠으면 반짝, 아니면 도감 새 항목에 조용한 두 방울 (둘 다 조금 늦게 난다)
     if (!run.dev && (starCount(save, played) > starCount(beforeRun, played) || (endless && newMilestone(beforeRun.characters[played]?.endlessBest ?? 0, reached) !== null))) sfx.star();
     else if (found.length > 0) sfx.found();
+    if (fresh.length > 0) sfx.card();
   }
   // 완주하면 패널 위로 색 방울이 솟는다 (결과 창이 멈춘 그림 같았다)
   if (won && !botOnly()) {
@@ -2156,7 +2170,7 @@ function renderPause(): void {
     const surges = (Object.entries(game.player.surge) as [keyof typeof SURGE_NAMES, number][]).filter(([, n]) => (n ?? 0) > 0);
     const extra: HTMLElement[] = [
       ...combos.map((c) => chip(pairIcon(c.weapons), c.name, c.desc, "duo")),
-      ...(forkNow() ? [chip(icon(forkNow() === "crowd" ? "tough" : "gold"), FORK_NAME[forkNow()!], forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다")] : []),
+      ...(forkNow() ? [chip(icon(`fork_${forkNow()!}`), FORK_NAME[forkNow()!], `${forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다"} · ${run!.fork!.until - run!.stageIndex}스테이지 남음`, `fork ${forkNow()!}`)] : []),
       ...(game.player.boons ?? []).map((id) => chip(icon("boon"), cardInfo(game, { kind: "boon", id }).title, "이번 스테이지", "boon")),
       ...surges.map(([k, n]) => chip(icon("surge"), SURGE_NAMES[k], `×${n}`, "surge")),
       ...(run?.pranks ?? []).map((id) => chip(icon("prank"), PRANK_TEXT[id].name, "장난", "prank-on")),
@@ -2858,6 +2872,22 @@ function readInput(): Input {
 
 /* ───────────────────────── 효과 ───────────────────────── */
 
+/** 저금통·갑옷의 직전 충전량 (오르면 소리) */
+const lastCharge = new WeakMap<object, number>();
+function chargeSounds(game: Game): void {
+  for (const w of game.weapons) {
+    const { bankpop, armor, need } = w.level.params;
+    if (!bankpop && !armor) continue;
+    const now = w.charge ?? 0;
+    const was = lastCharge.get(w) ?? now;
+    lastCharge.set(w, now);
+    if (now <= was) continue;
+    if (armor) sfx.armorUp();
+    else if (need !== undefined && now >= need) sfx.bankFull();
+    else sfx.coin(now / (need ?? 1));
+  }
+}
+
 /** 자동 플레이 점검용 기록: 보스·엘리트 등장과 처치, 스테이지 끝 (tools/realtime.mjs가 읽는다) */
 function autoLog(game: Game): void {
   const st = run ? run.stageIndex + 1 : 0;
@@ -3121,12 +3151,14 @@ function handleEvents(game: Game): void {
       case "armor-break": {
         sfx.armorBreak();
         shake = Math.min(14, shake + 4);
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.22, color: "#9fe3ff", radius: 62 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#9fe3ff", radius: e.radius });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.06, life: 0.4, color: "#ffffff", radius: e.radius * 0.6 });
         for (let k = 0; k < 10; k++) {
           const a = (k / 10) * Math.PI * 2;
           fx.push({ kind: "bubble", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ffffff", radius: 7, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 44, t: 0, life: 0.9, color: "#9fe3ff", text: "막았다!" });
+        fx.push({ kind: "text", x: e.x, y: e.y - 66, t: 0, life: 0.9, color: "#9fe3ff", text: "막았다!", size: 1.2 });
         break;
       }
       case "bank": {
@@ -3197,7 +3229,7 @@ function handleEvents(game: Game): void {
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
-          sfx.star();
+          sfx.milestone(run.stageIndex + 1);
         }
         // 남은 방울은 작은 빈 방울이 되어 둥실 떠오르며 흩어진다 (터지는 팝과 구별, 많으면 일부만)
         const left = prevEnemies.filter((x) => !x.dead);
@@ -3541,7 +3573,7 @@ function renderHud(game: Game): void {
   // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
   const narrow = innerWidth <= 520;
   const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`));
-  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${weaponTexts.join(",")}`;
+  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
@@ -3560,7 +3592,14 @@ function renderHud(game: Game): void {
     const tag = el("div", run?.hard ? "stage-tag hard" : "stage-tag", `${run?.daily ? `${challengeName(run.daily)} · ` : ""}${run?.hard ? "HARD · " : ""}${run?.endless ? "끝없는 밤 · " : ""}STAGE ${(run?.stageIndex ?? 0) + 1}`);
     if (stageNews) tag.append(el("span", "news", ` · ${stageNews.name}`));
     if (stageDare) tag.append(el("span", "dare", ` · ${DARES[stageDare].name}`));
-    if (forkNow()) tag.append(el("span", "dare", ` · ${FORK_NAME[forkNow()!]}`));
+    const way = forkNow();
+    if (way) {
+      const chip = el("span", `way ${way}`, FORK_NAME[way]);
+      chip.title = FORK_NAME[way];
+      const ic = icon(`fork_${way}`);
+      if (ic) chip.prepend(ic);
+      tag.append(chip);
+    }
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
     mid.append(tag, goalEl);
@@ -3729,6 +3768,7 @@ function frame(now: number): void {
         step(g, readInput());
         if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
+        chargeSounds(g);
         acc -= DT;
         n++;
         if (g.choices.length > 0) {
@@ -3765,6 +3805,8 @@ function frame(now: number): void {
   }
   if (auto) autoTick(dt);
   for (const f of fx) f.t += dt;
+  // 상자·갈림길·정비 창이 뜨면 판의 글은 지운다 ("LEVEL 21!"이 창 뒤로 비쳤다)
+  if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
   fx = fx.filter((f) => f.t < f.life);
   if (banner) banner.t -= dt;
   if (g && screen === "play" && tutorialMayShow(hint) && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) hint = { text: hintQueue.shift()![1](), t: 7 };
