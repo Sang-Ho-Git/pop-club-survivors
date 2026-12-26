@@ -121,6 +121,8 @@ export interface SaveData {
   /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
   daily: DailySave;
   weekly: WeeklySave;
+  /** 해금 조건을 늦추기 전에 이미 쓸 수 있던 무기 (옛 세이브를 처음 읽을 때 한 번 정한다) */
+  weaponsKept: string[];
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
 }
@@ -152,7 +154,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
 }
 
 export function newSave(): SaveData {
-  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), decor: emptyDecor(), dex: emptyDex() };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), weaponsKept: [], decor: emptyDecor(), dex: emptyDex() };
   return { ...s, unlocked: refreshUnlocks(s) };
 }
 
@@ -356,6 +358,7 @@ export function parseSave(text: string): ParseResult {
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),
     weekly: readWeekly(o.weekly),
+    weaponsKept: Array.isArray(o.weaponsKept) ? strings(o.weaponsKept) : openBefore(o),
     ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
     ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
@@ -363,6 +366,21 @@ export function parseSave(text: string): ParseResult {
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
+}
+
+/**
+ * 12/27 전의 세이브(weaponsKept가 없다): 그때의 조건으로 열려 있던 무기를 남긴다.
+ * 써 본 무기를 적기 전의 세이브도 있어 '써 봤는지'만으로는 다시 잠길 수 있었다.
+ */
+function openBefore(o: Record<string, unknown>): string[] {
+  const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const totals = record(o.totals);
+  const runs = n(o.runs);
+  return [
+    ...(n(totals.cushionPops) >= 40 || runs >= 2 ? ["reflect_wall"] : []),
+    ...(n(totals.poppedEnemies) >= 4000 || runs >= 3 ? ["whirlwind"] : []),
+    ...(n(o.bestStage) >= 7 || runs >= 4 ? ["paint_gun"] : []),
+  ];
 }
 
 function record(v: unknown): Record<string, unknown> {
