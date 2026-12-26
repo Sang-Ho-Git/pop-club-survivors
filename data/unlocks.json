@@ -152,46 +152,31 @@
       "any": [
         {
           "kind": "total",
-          "stat": "cushionPops",
-          "n": 40
-        },
-        {
-          "kind": "total",
           "stat": "runs",
-          "n": 2
+          "n": 3
         }
       ],
-      "text": "쿠션 팝 누적 40번 (또는 2판 하기)"
+      "text": "3판 하기"
     },
     "whirlwind": {
       "any": [
         {
           "kind": "total",
-          "stat": "poppedEnemies",
-          "n": 4000
-        },
-        {
-          "kind": "total",
           "stat": "runs",
-          "n": 3
+          "n": 7
         }
       ],
-      "text": "방울 누적 4000마리 터뜨리기 (또는 3판 하기)"
+      "text": "7판 하기"
     },
     "paint_gun": {
       "any": [
         {
-          "kind": "best",
-          "stat": "reached",
-          "n": 7
-        },
-        {
           "kind": "total",
           "stat": "runs",
-          "n": 4
+          "n": 12
         }
       ],
-      "text": "스테이지 7 클리어 (또는 4판 하기)"
+      "text": "12판 하기"
     }
   },
   "hard": {
