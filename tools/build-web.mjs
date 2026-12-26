@@ -26,4 +26,6 @@ const html = readFileSync("web/index.html", "utf8")
   .replace("<!--BUNDLE-->", () => `<script>${js}</script>`);
 mkdirSync("dist", { recursive: true });
 writeFileSync("dist/pop-shepherd.html", html);
-console.log(`dist/pop-shepherd.html ${(html.length / 1024).toFixed(0)}KB`);
+// 시험 진입 빌드는 게임 파일에 넣지 않는다 (-sN·스테이지 시험 때만 읽는다)
+writeFileSync("dist/dev-builds.js", `window.__popDevBuilds=${readFileSync("web/dev-builds.json", "utf8").trim()};`);
+console.log(`dist/pop-shepherd.html ${(Buffer.byteLength(html) / 1024).toFixed(0)}KB`);

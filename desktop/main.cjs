@@ -156,6 +156,9 @@ function smoke(win) {
   }, process.env.SMOKE_SCREENS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
+      // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
+      const area = screen.getDisplayMatching(win.getBounds()).workArea;
+      const opened = { area, outer: win.getBounds(), content: win.getContentSize(), fullScreen: win.isFullScreen(), maximized: win.isMaximized() };
       // 판 이어 하기: make는 첫 스테이지를 깨고 정비 상점에서 창을 닫는다(X·Alt+F4와 같은 닫기), read는 다시 켜서 이어 본다
       if (process.env.SMOKE_RESUME === "make") {
         win.showInactive();
@@ -221,8 +224,6 @@ function smoke(win) {
             } catch (e) { return String(e.message || e); }`);
         }
       }
-      const area = screen.getDisplayMatching(win.getBounds()).workArea;
-      const opened = { area, outer: win.getBounds(), content: win.getContentSize(), fullScreen: win.isFullScreen(), maximized: win.isMaximized() };
       const second = process.env.SMOKE_SECOND ? await secondRun() : null;
       // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창을 따라온다.
       // 크기(outer)는 테두리·제목 줄까지라 화면 안쪽(inner)은 운영체제마다 다르다 (윈도우 960×540 → 944×501)
