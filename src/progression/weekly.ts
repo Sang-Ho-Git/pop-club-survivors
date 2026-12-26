@@ -25,9 +25,9 @@ export interface WeeklySave {
   stamps: [number, number, number];
 }
 
-/** 주간 도전은 완주 세 번째부터 (첫 완주에 여러 모드가 한꺼번에 열리지 않게). 기록이 있으면 그대로 열려 있다 */
+/** 주간 도전은 완주 세 번째부터 (첫 완주에 여러 모드가 한꺼번에 열리지 않게). 주간 기록이나 도장이 하나라도 있으면 그대로 열려 있다 */
 export const WEEKLY_WINS = 3;
-export const isWeeklyUnlocked = (save: SaveData): boolean => save.wins >= WEEKLY_WINS || save.weekly.history.length > 0;
+export const isWeeklyUnlocked = (save: SaveData): boolean => save.wins >= WEEKLY_WINS || save.weekly.history.length > 0 || save.weekly.stamps.some((n) => n > 0);
 
 export const emptyWeekly = (): WeeklySave => ({ history: [], stamps: [0, 0, 0] });
 

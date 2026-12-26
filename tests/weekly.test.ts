@@ -7,7 +7,7 @@ import type { DailyRecord } from "../src/progression/daily.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { MASTERY } from "../src/progression/mastery.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
-import { recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
+import { isWeeklyUnlocked, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { startStage } from "../src/sim/campaign.ts";
 
 const rec = (date: string, o: Partial<DailyRecord> = {}): DailyRecord => ({ date, reached: 5, won: false, time: 500, pops: 100, character: "olly", ...o });
@@ -66,5 +66,14 @@ describe("주간 도전", () => {
     full.feats.hardWinners = ids;
     full.feats.evoBranches = ids.flatMap((id) => ["A", "B"].map((b) => `${CHARACTERS[id]!.startWeapon}:${b}`));
     expect(nextGoal(full)).toEqual({ kind: "weekly" });
+  });
+
+  it("완주 세 번째에 열리고, 주간 기록이나 도장이 있는 세이브는 완주 수와 상관없이 열려 있다", () => {
+    expect(isWeeklyUnlocked({ ...newSave(), wins: 2 })).toBe(false);
+    expect(isWeeklyUnlocked({ ...newSave(), wins: 3 })).toBe(true);
+    expect(isWeeklyUnlocked(recordWeekly(newSave(), rec("2027-01-04", { reached: 0 })).save)).toBe(true);
+    expect(isWeeklyUnlocked({ ...newSave(), weekly: { history: [], stamps: [1, 0, 0] } })).toBe(true);
+    const back = parseSave(JSON.stringify({ version: 2, wins: 0, weekly: { history: [rec("2027-01-04")] } }));
+    expect(back.ok && isWeeklyUnlocked(back.save)).toBe(true);
   });
 });
