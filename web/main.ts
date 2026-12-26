@@ -35,6 +35,8 @@ import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts"
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
+import { stepMark } from "./steps.ts";
+import { perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
@@ -60,7 +62,7 @@ import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { icon, portrait, skinFilter } from "./art.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -527,6 +529,9 @@ interface Run {
   lowTime?: number;
   /** 이 판에서 던진 색 공 (첫 판들의 도움말) */
   thrown?: number;
+  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  weaponHits?: number;
+  weaponFires?: number;
   locked?: string[];
   /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
   elites: number;
@@ -657,6 +662,7 @@ function resumeRun(): void {
   run = { ...r.run, profile: r.profile, carry: r.carry, meta: resumeMeta(r.run, r.profile) };
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
+  setHeroPerks(perksOf(save, run.character));
   g = resumeGame(r, true, ballMode);
   weaponNameShown = {};
   guardSaid = -10;
@@ -800,6 +806,7 @@ function beginStage(): void {
   if (!run) return;
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
+  setHeroPerks(perksOf(save, run.character));
   const id = stageId(run.stageIndex);
   g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
   stageDare = darePick;
@@ -847,6 +854,9 @@ function addRunStats(): void {
   run.thrown = (run.thrown ?? 0) + g.stats.ballsThrown;
   run.bestChain = Math.max(run.bestChain, g.stats.maxChain);
   run.cushionPops += g.stats.cushionPops;
+  const used = startWeaponUse(g, CHARACTERS[run.character]!.startWeapon);
+  run.weaponHits = (run.weaponHits ?? 0) + used.weaponHits;
+  run.weaponFires = (run.weaponFires ?? 0) + used.weaponFires;
   run.threeCushions += g.stats.threeCushions;
   for (const [k, v] of Object.entries(stageExtras(g.stats, g.phase === "cleared"))) run.extras[k as keyof typeof run.extras] += v;
   run.elites += g.stats.elitesKilled;
@@ -1324,6 +1334,8 @@ function finishRun(won: boolean): RunNews | null {
       hard: run.hard,
       endless,
       pranks: run.pranks?.length ?? 0,
+      weaponHits: run.weaponHits ?? 0,
+      weaponFires: run.weaponFires ?? 0,
       prankIds: run.pranks ?? [],
       firstGift: !botOnly(),
       ...(botOnly() ? {} : { dex: run.dex }),
@@ -1385,6 +1397,7 @@ function finishRun(won: boolean): RunNews | null {
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     ...(run.dev ? [] : nextUnlockLine()),
     ...(desktop && achievedNow.length > 0 ? [el("p", "unlock-new", `업적 달성: ${achievedNow.map(achievementName).join(", ")}`)] : []),
+    ...questNews(beforeRun, save, run.character),
     ...extras.weapons.map((id) => el("p", "unlock-new", `새 무기: ${weaponName(id)}`)),
     ...(extras.hard ? [el("p", "unlock-new", "HARD MODE 열림 · 제목 화면에서 켠다")] : []),
     ...(extras.endless ? [el("p", "unlock-new", "끝없는 밤 열림 · 제목 화면에서 시작한다")] : []),
@@ -1737,6 +1750,34 @@ function starRow(n: number): HTMLElement {
   return e;
 }
 
+/** 짝 과제의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
+function questMarks(id: string, done: number, all: number): HTMLElement {
+  const box = el("span", "step-marks");
+  for (let k = 0; k < all; k++) box.append(stepMark(id, k < done ? (QUESTS.chars[id]?.color ?? "#ffffff") : "#5b579e"));
+  return box;
+}
+
+/** 짝 과제 한 줄: 깬 수와 다음 과제의 진행 */
+function questLine(id: string): HTMLElement {
+  const list = questsOf(save, id);
+  const done = list.filter((q) => q.done).length;
+  const next = list.find((q) => !q.done);
+  const e = el("p", "quest", `짝 과제 ${done}/${list.length}${next ? ` · ${next.text} ${next.value}/${next.n}` : " · 모두 완료"}`);
+  e.prepend(questMarks(id, done, list.length));
+  return e;
+}
+
+/** 이 판에서 깬 짝 과제 (결과 화면) */
+function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
+  const had = questsOf(before, id);
+  return questsOf(after, id).flatMap((q, i) => {
+    if (!q.done || had[i]!.done) return [];
+    const e = el("p", "unlock-new", `짝 과제 완료: ${q.text}`);
+    e.prepend(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"));
+    return [e];
+  });
+}
+
 /** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
 /** 처음 세 판(완주 전)에는 선택 화면에 별 목표·잠긴 무기 줄을 빼서 글을 줄인다 */
 const rookieSelect = (): boolean => save.runs < 3 && save.wins === 0;
@@ -1762,16 +1803,26 @@ function renderSelect(endless = false): void {
     const rec = save.characters[id];
     const tp = treeProgress(save, id);
     const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : [])].join(" · ");
-    detail.replaceChildren(
-      el("p", "", `${CHAR_NAME[id] ?? id} · ${CHAR_BLURB[id] ?? ""}`),
-      // 얻을 수 있는 무기 풀: 슬롯 4칸에 이 6종 중에서 고른다
-      ...(ch.weaponPool && !firstPick ? [el("p", "pool", `무기 풀 · ${ch.weaponPool.filter((w) => w !== ch.startWeapon).map((w) => `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`).join(" · ")}`)] : []),
-      ...(firstPick ? [] : [el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · "))]),
-      ...(record ? [el("p", "rec", record)] : []),
-      ...(endless ? [el("p", "rec", `끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`)] : []),
-      // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
-      ...(rookieSelect() ? [] : [starLines(id)]),
-    );
+    // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘, 옅은 수치) → 내 기록과 다음 목표(한 상자)
+    const pool = el("p", "pool");
+    for (const w of ch.weaponPool?.filter((x) => x !== ch.startWeapon) ?? []) {
+      const chip = el("span", isWeaponUnlocked(save, w) ? "pw" : "pw shut", `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`);
+      const ic = icon(w);
+      if (ic) chip.prepend(ic);
+      pool.append(chip);
+    }
+    pool.title = "무기 풀";
+    const kit = el("div", "kit");
+    if (ch.weaponPool && !firstPick) kit.append(pool);
+    if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
+    const mine = el("div", "mine");
+    const mark = [...(record ? [record] : []), ...(endless ? [`끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`] : [])].join(" · ");
+    if (mark) mine.append(el("p", "rec", mark));
+    // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
+    if (!rookieSelect()) mine.append(starLines(id), questLine(id));
+    const intro = el("p", "intro", CHAR_BLURB[id] ?? "");
+    intro.prepend(el("b", "", CHAR_NAME[id] ?? id), " ");
+    detail.replaceChildren(intro, ...(kit.childElementCount > 0 ? [kit] : []), ...(mine.childElementCount > 0 ? [mine] : []));
   };
   const all = CHAR_ORDER.filter((id) => CHARACTERS[id]);
   const makeCard = (id: string): HTMLElement => {
@@ -1790,6 +1841,8 @@ function renderSelect(endless = false): void {
       if (ownIcon) own.prepend(ownIcon);
       const name = el("strong", "", `${open ? "" : "🔒 "}${CHAR_NAME[id] ?? id}`);
       if (stars >= FULL_STARS) name.append(crown());
+      const tag = open ? perksOf(save, id).name : null;
+      if (tag) name.style.color = tag;
       b.append(name, own, el("span", "trait", CHAR_LINE[id] ?? ""));
       if (open) b.append(starRow(stars));
       if (open) {

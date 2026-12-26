@@ -31,7 +31,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   const open = async () => {
     if (p) {
       // 헤드리스 file://은 방금 쓴 저장이 반영되기 전에 다시 읽으면 옛 값이 보인다
-      await p.waitForTimeout(1500);
+      await p.waitForTimeout(4000);
       await p.reload();
     } else {
       p = await ctx.newPage();
