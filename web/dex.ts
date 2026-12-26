@@ -7,6 +7,7 @@ import { COMBOS } from "../src/progression/combos.ts";
 import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned, BADGE_STAND_IN } from "../src/progression/achievements.ts";
+import { questsOf } from "../src/progression/quests.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
@@ -41,7 +42,7 @@ type Tab = (typeof TABS)[number][0];
 const TAB_ICON: Record<Tab, UiIcon> = { characters: "level", weapons: "burst", enemies: "bubble", achievements: "trophy", records: "clock" };
 /** 탭의 분모가 무엇을 세는지 */
 const COUNTS: Record<Tab, string> = {
-  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주",
+  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 짝 과제를 하나 끝낼 때마다 코인과 꾸미기",
   weapons: "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기",
   enemies: "만난 방울의 종류",
   achievements: "달성한 업적",
@@ -133,6 +134,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
             ui.starRow(got),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
+            // 짝 과제 셋과 보상 (깬 것은 ✔)
+            ...questsOf(save, id).map((q, i) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
     ]);

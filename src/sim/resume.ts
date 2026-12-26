@@ -10,6 +10,8 @@ import { RULES } from "../core/rules.ts";
 import type { CharacterDef, Game } from "../core/types.ts";
 import { CAMPAIGN, CHARACTERS, PASSIVES, WEAPONS } from "../data/index.ts";
 import { dailyMeta } from "../progression/daily.ts";
+import { readDex } from "../progression/dex.ts";
+import { FORK_IDS } from "../progression/fork.ts";
 import type { DailyChallenge } from "../progression/daily.ts";
 import type { ForkState } from "../progression/fork.ts";
 import { applyMeta } from "../progression/meta.ts";
@@ -34,6 +36,8 @@ export interface ResumeRun {
   pranks?: PrankId[];
   daily?: DailyChallenge;
   fork?: ForkState;
+  /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
+  stageFork?: ForkState | null;
 }
 
 export interface SoldText {
@@ -71,7 +75,8 @@ export function resumeGame(r: Resume, manual = true, ballMode = true): Game {
     endless: run.endless ? { seed: run.seed } : undefined,
     pranks: run.pranks,
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
-    fork: run.fork,
+    // 이 값이 없는 저장(이 칸이 생기기 전)은 고른 길로
+    fork: run.stageFork === undefined ? run.fork : (run.stageFork ?? undefined),
   });
   g.rng.restore(r.rng);
   return g;
@@ -79,6 +84,31 @@ export function resumeGame(r: Resume, manual = true, ballMode = true): Game {
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+
+const count = (v: unknown): number => (isNum(v) && v > 0 ? v : 0);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+const readFork = (v: unknown): boolean => isObj(v) && (FORK_IDS as readonly unknown[]).includes(v.id) && isNum(v.until);
+
+/**
+ * 판 기록 칸을 지금 모양으로 채운다. 칸이 빠지거나 이상한 저장(칸이 늘기 전의 것)을 이어 하면
+ * 다음 정산에서 오류가 나 판을 끝낼 수 없었다.
+ */
+function repairRun(run: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...run };
+  for (const k of ["popped", "bestChain", "cushionPops", "threeCushions", "elites", "missions", "thrown", "lowTime", "weaponHits", "weaponFires"]) out[k] = count(run[k]);
+  out.noHit = run.noHit === true;
+  out.boss = run.boss === true;
+  out.evolved = strings(run.evolved);
+  const extras = isObj(run.extras) ? run.extras : {};
+  out.extras = { bombPops: count(extras.bombPops), bigPops: count(extras.bigPops), longChains: count(extras.longChains), cherries: count(extras.cherries), cleanStages: count(extras.cleanStages) };
+  out.dex = readDex(run.dex);
+  const story = run.story;
+  if (!(isObj(story) && isObj(story.hits) && isNum(story.chain) && isNum(story.chainStage) && isNum(story.lowTime))) delete out.story;
+  if (!readFork(run.fork)) delete out.fork;
+  if (run.stageFork !== null && !readFork(run.stageFork)) delete out.stageFork;
+  if (!Array.isArray(run.forked) || !run.forked.every(isNum)) delete out.forked;
+  return out;
+}
 
 /**
  * 세이브에서 읽은 것을 검사한다. 모양이 다르거나, 캐릭터·무기·패시브·강화가 지금 데이터에 없으면 null
@@ -108,7 +138,7 @@ export function readResume<R extends ResumeRun = ResumeRun>(v: unknown): Resume<
       if (typeof id !== "string" || !Object.hasOwn(PASSIVES, id)) return null;
     } else if (kind !== "heal" && kind !== "vigor") return null;
   }
-  const out = v as unknown as Resume<R>;
+  const out = { ...v, run: repairRun(run) } as unknown as Resume<R>;
   try {
     resumeGame(out);
   } catch {

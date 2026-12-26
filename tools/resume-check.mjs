@@ -125,6 +125,29 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.keyboard.press("Escape");
   await press(/포기하고 결과로|Give up/);
   check("포기하면 지워진다", (await saved()) === null);
+  // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (짝 과제): 값을 얹어 두고 이어서 바로 포기
+  await p.evaluate(() => localStorage.removeItem("pop-shepherd-save-v1"));
+  await open();
+  await press(/^(시작|Play)$/);
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  await toShop();
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pop-shepherd-save-v1"));
+    s.resume.run.weaponHits = 5000;
+    delete s.quests;
+    localStorage.setItem("pop-shepherd-save-v1", JSON.stringify(s));
+  });
+  await open();
+  await press(/^(이어 하기|Continue)/);
+  await press(/^(나중에 이어 하기|Save for later)$/);
+  await press(/^(이어 하기|Continue)/);
+  await press(/^(스테이지 2로|To stage 2)$/);
+  await p.waitForTimeout(500);
+  await p.keyboard.press("Escape");
+  await press(/포기하고 결과로|Give up/);
+  const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-shepherd-save-v1")).quests?.olly?.[0] ?? 0);
+  check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 5000 && quest < 5500, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다
   await p.evaluate(() => localStorage.setItem("pop-shepherd-save-v1", JSON.stringify({ version: 2 })));
   await open();
@@ -143,6 +166,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   });
   await open();
   const text = await p.locator("#overlay").innerText();
+  await shot("lost");
   check("맞지 않는 저장은 버리고 알린다", /불러올 수 없었다|could not be loaded/.test(text) && (await saved()) === null && (await p.locator("#overlay .btn.resume").count()) === 0, text.slice(0, 200));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();

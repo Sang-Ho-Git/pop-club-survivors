@@ -820,6 +820,8 @@ export function fireWeapons(g: Game): void {
       else tickOrbit(g, w, buf);
       continue;
     }
+    if (w.level.params.thread) tickStrand(g, w);
+    if (w.level.params.ripple) tickRipples(w);
     // 이동 울타리는 쿨다운 없이 늘 플레이어 앞에 있다
     if (w.level.params.attach) {
       tickHurdle(g, w, buf);
@@ -832,7 +834,7 @@ export function fireWeapons(g: Game): void {
     let hits: number;
     switch (w.def.behavior) {
       case "pulse":
-        hits = w.level.params.armor ? fireArmor(g, w) : w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
+        hits = w.level.params.ripple ? fireRipple(g, w, buf) : w.level.params.armor ? fireArmor(g, w) : w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
         break;
       case "directional":
         hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
@@ -841,7 +843,7 @@ export function fireWeapons(g: Game): void {
         hits = w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
-        hits = w.level.params.swap ? fireSwap(g, w, buf) : w.level.params.gulp ? fireGulp(g, w, buf) : firePull(g, w, buf);
+        hits = w.level.params.thread ? fireThread(g, w, buf) : w.level.params.swap ? fireSwap(g, w, buf) : w.level.params.gulp ? fireGulp(g, w, buf) : firePull(g, w, buf);
         break;
       case "projectile":
         hits = w.level.params.echo ? fireEcho(g, w) : w.level.params.stardust ? fireStars(g, w, buf) : w.level.params.wire ? fireWire(g, w, buf) : w.level.params.bank ? fireBank(g, w) : fireProjectile(g, w, buf);
@@ -1966,4 +1968,87 @@ function fireArmor(g: Game, w: WeaponInstance): number {
   w.charge = (w.charge ?? 0) + 1;
   firedIds = [];
   return 0;
+}
+
+/** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 셋이 안 차도 이 시간이 지나면 내려놓는다 (s) */
+const BEAD_GAP = 26;
+const STRAND_MAX_WAIT = 8;
+/** 가까운 같은 색 방울 하나를 실에 묶는다 (첫 알의 색을 따른다) */
+function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const strand = (w.strand ??= []);
+  if (strand.length >= param(w.level, "knots")) return -1;
+  const head = g.enemies.find((e) => e.id === strand[0]);
+  const held = new Set(strand);
+  const next = enemiesWithin(g, p.x, p.y, param(w.level, "reach") * p.stats.area, buf)
+    .filter((e) => matchable(e) && e.rank === "normal" && e.state === "walk" && !held.has(e.id) && !guarded(g, e) && (!head || e.color === head.color))
+    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id)[0];
+  if (!next) return -1;
+  strand.push(next.id);
+  w.strandAt = g.time;
+  markCause(next, w.def.id);
+  firedIds = [next.id];
+  return 1;
+}
+
+/** 묶은 방울을 뒤에 줄지어 끌고, 다 차거나 오래되면 앞에 한 무더기로 내려놓는다 */
+function tickStrand(g: Game, w: WeaponInstance): void {
+  if (!w.strand?.length) return;
+  const p = g.player;
+  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && e.state !== "launched"));
+  w.strand = beads.map((e) => e.id);
+  if (beads.length === 0) return;
+  const d = Math.hypot(p.faceX, p.faceY) || 1;
+  const fx = p.faceX / d;
+  const fy = p.faceY / d;
+  const full = beads.length >= param(w.level, "knots") || g.time - (w.strandAt ?? 0) > STRAND_MAX_WAIT;
+  if (!full) {
+    beads.forEach((e, k) => {
+      hold(e, 0.15);
+      e.x = p.x - fx * (p.radius + e.radius + 6 + k * BEAD_GAP);
+      e.y = p.y - fy * (p.radius + e.radius + 6 + k * BEAD_GAP);
+    });
+    return;
+  }
+  // 앞쪽에 벌집 모양으로 붙여 내려놓는다
+  const cx = p.x + fx * 130;
+  const cy = p.y + fy * 130;
+  beads.forEach((e, k) => {
+    const ring = k === 0 ? 0 : k <= 6 ? 1 : 2;
+    const a = k <= 6 ? ((k - 1) / 6) * Math.PI * 2 : ((k - 7) / 6) * Math.PI * 2 + Math.PI / 6;
+    e.x = cx + Math.cos(a) * ring * e.radius * 1.9;
+    e.y = cy + Math.sin(a) * ring * e.radius * 1.9;
+    hold(e, param(w.level, "hold"));
+  });
+  w.strand = [];
+  g.events.push({ type: "thread", x: cx, y: cy, n: beads.length });
+  if (param(w.level, "snap") && beads.length >= 3 && beads.every((e) => e.color === beads[0]!.color)) {
+    popCluster(g, beads.map((e) => g.enemies.indexOf(e)), beads[0]!, beads[0]!.color as MatchColor, { by: w.def.id });
+  }
+}
+
+/** 잔물결: 큰 같은 색 무리 위에 물결 하나 (팝으로 생기는 것은 combat/charge.ts) */
+function fireRipple(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const near = enemiesWithin(g, p.x, p.y, 360, buf).filter((e) => matchable(e) && e.rank === "normal").sort((a, b) => a.id - b.id);
+  let best: Enemy[] = [];
+  const seen = new Set<Enemy>();
+  for (const e of near) {
+    if (seen.has(e)) continue;
+    const group = touchingGroup(near, [e], RULES.physics.contactSlack);
+    for (const o of group) seen.add(o);
+    if (group.length > best.length) best = group;
+  }
+  if (best.length < 2) return -1;
+  const list = (w.ripples ??= []);
+  list.push({ x: best.reduce((a, e) => a + e.x, 0) / best.length, y: best.reduce((a, e) => a + e.y, 0) / best.length, t: param(w.level, "life") });
+  while (list.length > param(w.level, "max")) list.shift();
+  firedIds = [];
+  return 0;
+}
+
+function tickRipples(w: WeaponInstance): void {
+  if (!w.ripples?.length) return;
+  for (const r of w.ripples) r.t -= DT;
+  w.ripples = w.ripples.filter((r) => r.t > 0);
 }

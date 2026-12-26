@@ -3,6 +3,7 @@ import { step, stateHash } from "../src/core/game.ts";
 import { Rng } from "../src/core/rng.ts";
 import { dailyMeta } from "../src/progression/daily.ts";
 import { recordWeekly, weeklyChallenge } from "../src/progression/weekly.ts";
+import { applyQuests, startWeaponUse } from "../src/progression/quests.ts";
 import { applyMeta } from "../src/progression/meta.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 import { buy, openShop, reroll } from "../src/progression/shop.ts";
@@ -98,6 +99,25 @@ describe("판 이어 하기", () => {
     expect(r.save.weekly.history[0]!.date).toBe("2027-01-04");
   }, 30_000);
 
+  it("짝 과제 셈은 끊기지도 두 번 세지도 않는다: 실린 누적에 다음 스테이지 몫만 더해진다", () => {
+    const g = clearStage();
+    const first = startWeaponUse(g, "herd_dog");
+    expect(first.weaponFires).toBeGreaterThan(0);
+    const saved = roundTrip({ ...snapshot(g, openShop(g)), run: { character: "olly", stageIndex: 0, seed: SEED, ...first } as Resume["run"] });
+    // 되살린 상점의 무기에는 지난 스테이지의 몫이 없다 (다시 더해지지 않는다)
+    const back = resumeGame(saved);
+    expect(startWeaponUse(back, "herd_dog")).toEqual({ weaponHits: 0, weaponFires: 0 });
+    const run = saved.run as unknown as typeof first;
+    expect([run.weaponHits, run.weaponFires]).toEqual([first.weaponHits, first.weaponFires]);
+    // 다음 스테이지의 몫은 끊지 않은 판과 같고, 판 끝에 한 번 셈하면 같은 진행이다
+    const next = (from: Game): number => startWeaponUse(nextStage(from, 900), "herd_dog").weaponFires;
+    const whole = first.weaponFires + next(g);
+    const resumed = run.weaponFires + next(back);
+    expect(resumed).toBe(whole);
+    const done = (fires: number) => applyQuests(newSave(), { character: "olly", reached: 2, won: false, coins: 0, weaponHits: fires, maxChain: 3 }).quests;
+    expect(done(resumed)).toEqual(done(whole));
+  }, 30_000);
+
   it("없거나 모양이 다르거나 데이터에 없는 것이 들어 있으면 버린다", () => {
     const g = clearStage();
     const r = snapshot(g, openShop(g));
@@ -122,3 +142,24 @@ describe("판 이어 하기", () => {
     expect(old.ok && "resume" in old.save).toBe(false);
   }, 30_000);
 });
+
+it("갈림길을 방금 고른 상점을 이어 해도 체력과 회복이 끊지 않은 판과 같다", () => {
+  const g = clearStage();
+  g.player.hp = g.player.maxHp = Math.round(meta.character.stats.max_hp);
+  g.player.hp = 60;
+  // 5스테이지 뒤처럼: 이 스테이지에는 길이 없었고, 상점 앞에서 '대가를 치르는 길'을 골랐다
+  const fork = { id: "pact" as const, until: 6 };
+  const shop = openShop(g);
+  const saved = roundTrip({ ...snapshot(g, structuredClone(shop)), run: { character: "olly", stageIndex: 0, seed: SEED, fork, stageFork: null } });
+  const back = resumeGame(saved);
+  expect([back.player.maxHp, back.player.hp]).toEqual([g.player.maxHp, g.player.hp]);
+}, 30_000);
+
+it("판 기록 칸이 빠지거나 이상해도 기본값으로 채워 읽는다 (정산에서 오류가 나 끝낼 수 없었다)", () => {
+  const g = clearStage();
+  const r = snapshot(g, openShop(g));
+  const back = readResume<any>(JSON.parse(JSON.stringify({ ...r, run: { ...r.run, extras: null, dex: 5, evolved: "x", fork: { id: "x" }, story: { hits: 1 } } })))!;
+  expect(back.run).toMatchObject({ popped: 0, bestChain: 0, elites: 0, weaponHits: 0, noHit: false, evolved: [], extras: { bombPops: 0, cleanStages: 0 } });
+  expect(back.run.dex.defeated).toEqual({});
+  expect([back.run.fork, back.run.story]).toEqual([undefined, undefined]);
+}, 30_000);

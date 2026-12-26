@@ -3,13 +3,13 @@
   "coins": {"perStage": 5, "stageSquare": 0.19, "winBonus": 60, "perPoppedEnemy": 0, "perGold": 0.07, "goldDepthPow": 1},
   "shareDiscount": 0.4,
   "nodes": [
-    { "id": "sturdy", "branch": "survival", "name": "튼튼한 몸", "maxLevel": 6, "costs": [75, 40, 55, 70, 330, 420], "effect": {"max_hp_pct": 0.08}, "note": "체력 +8%" },
+    { "id": "sturdy", "branch": "survival", "name": "튼튼한 몸", "maxLevel": 6, "costs": [75, 40, 55, 70, 330, 420], "tail":{"after":4,"ratio":0.25},"effect": {"max_hp_pct": 0.08}, "note": "체력 +8% (5단계부터는 4분의 1)" },
     { "id": "fleece", "branch": "survival", "name": "두꺼운 막", "maxLevel": 2, "costs": [95, 50], "requires": {"sturdy": 2}, "effect": {"armor": 1}, "note": "방어 +1" },
-    { "id": "lick", "branch": "survival", "name": "방울 반창고", "maxLevel": 4, "costs": [75, 40, 50, 350], "requires": {"sturdy": 3}, "effect": {"regen": 0.25}, "note": "초당 체력 +0.25 회복" },
+    { "id": "lick", "branch": "survival", "name": "방울 반창고", "maxLevel": 4, "costs": [75, 40, 50, 350], "requires": {"sturdy": 3}, "tail":{"after":3,"ratio":0.25},"effect": {"regen": 0.25}, "note": "초당 체력 +0.25 회복 (4단계부터는 4분의 1)" },
     { "id": "second_chance", "branch": "survival", "name": "두 번째 기회", "maxLevel": 2, "costs": [225, 160], "requires": {"fleece": 2}, "effect": {"revive": 1}, "note": "판마다 부활 +1회" },
-    { "id": "strength", "branch": "power", "name": "근력", "maxLevel": 6, "costs": [75, 40, 55, 70, 330, 420], "effect": {"knock_power": 0.05}, "note": "날리는 힘 +5%" },
+    { "id": "strength", "branch": "power", "name": "근력", "maxLevel": 6, "costs": [75, 40, 55, 70, 330, 420], "tail":{"after":4,"ratio":0.25},"effect": {"knock_power": 0.05}, "note": "날리는 힘 +5% (5단계부터는 4분의 1)" },
     { "id": "focus", "branch": "power", "name": "집중", "maxLevel": 3, "costs": [75, 40, 55], "requires": {"strength": 2}, "effect": {"cooldown": 0.07}, "note": "쿨다운 -7%" },
-    { "id": "shock", "branch": "power", "name": "큰 울림", "maxLevel": 4, "costs": [75, 40, 50, 350], "requires": {"strength": 3}, "effect": {"chain_radius": 0.08}, "note": "팝 충격파 반경 +8%" },
+    { "id": "shock", "branch": "power", "name": "큰 울림", "maxLevel": 4, "costs": [75, 40, 50, 350], "requires": {"strength": 3}, "tail":{"after":3,"ratio":0.25},"effect": {"chain_radius": 0.08}, "note": "팝 충격파 반경 +8% (4단계부터는 4분의 1)" },
     { "id": "reach", "branch": "power", "name": "넓은 발길", "maxLevel": 2, "costs": [75, 40], "requires": {"strength": 4}, "effect": {"area": 0.12}, "note": "무기 범위 +12%" },
     { "id": "first_move", "branch": "power", "name": "첫 수", "maxLevel": 1, "costs": [310], "requires": {"focus": 3}, "effect": {"startWeaponLevel": 1}, "note": "시작 무기 Lv2로 출발" },
     { "id": "chalk", "branch": "cue", "name": "초크", "maxLevel": 3, "costs": [125, 70, 100], "effect": {"cushionBonus": 0.4}, "note": "쿠션 팝 보너스 +40% (색 공)" },
@@ -69,6 +69,12 @@
     {"id": "stack_interest", "branch": "own", "chars": ["stack"], "name": "이자", "maxLevel": 1, "costs": [290], "requires": {"stack_book": 1, "stack_pocket": 1}, "effect": {"gold_find": 0.2}, "note": "골드 +20%"},
     {"id": "thump_padding", "branch": "own", "chars": ["thump"], "name": "솜 안감", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
     {"id": "thump_heart", "branch": "own", "chars": ["thump"], "name": "튼튼한 심장", "maxLevel": 2, "costs": [125, 75], "effect": {"max_hp_pct": 0.05}, "note": "체력 +5%"},
-    {"id": "thump_courage", "branch": "own", "chars": ["thump"], "name": "용기", "maxLevel": 1, "costs": [290], "requires": {"thump_padding": 1, "thump_heart": 1}, "effect": {"knock_power": 0.1}, "note": "날리는 힘 +10%"}
+    {"id": "thump_courage", "branch": "own", "chars": ["thump"], "name": "용기", "maxLevel": 1, "costs": [290], "requires": {"thump_padding": 1, "thump_heart": 1}, "effect": {"knock_power": 0.1}, "note": "날리는 힘 +10%"},
+    {"id": "string_scarf", "branch": "own", "chars": ["string"], "name": "털실 목도리", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "string_needle", "branch": "own", "chars": ["string"], "name": "긴 바늘", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (더 멀리서 묶는다)"},
+    {"id": "string_basket", "branch": "own", "chars": ["string"], "name": "실 바구니", "maxLevel": 1, "costs": [290], "requires": {"string_scarf": 1, "string_needle": 1}, "effect": {"move_speed": 0.08}, "note": "이동 속도 +8%"},
+    {"id": "wave_tube", "branch": "own", "chars": ["wave"], "name": "물놀이 공", "maxLevel": 2, "costs": [110, 70], "effect": {"contactCut": 0.1}, "note": "접촉 피해 -10%"},
+    {"id": "wave_shell", "branch": "own", "chars": ["wave"], "name": "소라 고둥", "maxLevel": 2, "costs": [125, 75], "effect": {"area": 0.08}, "note": "무기 범위 +8% (물결이 넓어진다)"},
+    {"id": "wave_tide", "branch": "own", "chars": ["wave"], "name": "밀물", "maxLevel": 1, "costs": [290], "requires": {"wave_tube": 1, "wave_shell": 1}, "effect": {"chain_radius": 0.08}, "note": "연쇄 범위 +8%"}
   ]
 }
