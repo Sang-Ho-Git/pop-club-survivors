@@ -13,7 +13,7 @@
 | post.webp | 울타리 모서리 기둥 | 128×128 | |
 | shadow.webp | 물건 그림자 | 128×64 | 번진 타원 |
 | hero-*.webp | 판 안 주인공 (shepherd 뽀글, cue 통통, olly 몽글, pale 알록, frost 꽁꽁, boomer 펑펑, breeze 살랑, spark 파직, sprout 새록, yoyo 빙글, twinkle 총총, prank 까불) | 176×176 | 몸 가운데 (88, 103), 몸 반지름 56 = 충돌 반지름. 오른쪽을 보는 모습. **얼굴은 비워 둔다** (render.ts의 drawHero가 바라보는 쪽으로 눈·입·볼을 그린다) |
-| portrait-*.webp | 캐릭터 선택 화면 초상 | 360×270 | 배경까지 꽉 찬 그림. 잠긴 캐릭터는 CSS로 어둡게 |
+| portrait-*.webp | 캐릭터 선택 화면 초상 | 320×240 | 배경까지 꽉 찬 그림. 잠긴 캐릭터는 CSS로 어둡게 |
 | keg.webp | 펑펑의 폭죽 통 | 144×144 | 통 가운데 (폭의 0.5, 0.56). 심지 불꽃은 게임이 덧그린다 |
 | ice.webp | 언 방울의 얼음 껍질 | 128×128 | 방울 위에 얹는다. 가운데를 비워 방울 색과 표식이 보이게 한다 |
 | boss-*.webp | 보스 장식과 얼굴 (wool_giant 솜사탕 거인, moon_bubble 보름달 방울, rainbow_shepherd 무지개 대왕) | 288×288 | 몸 반지름 80, 몸 가운데 (폭의 0.5, 폭의 0.56). 아래 참고 |
