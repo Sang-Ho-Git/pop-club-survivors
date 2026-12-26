@@ -22,6 +22,9 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { readResume, RESUME_VERSION, resumeGame, resumeMeta } from "../src/sim/resume.ts";
+import type { Resume, ResumeRun } from "../src/sim/resume.ts";
+import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
 import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
@@ -553,6 +556,8 @@ interface Run {
   evolved: string[];
   /** 도감: 이번 판에 본 것 */
   dex: Dex;
+  /** 시작할 때의 영구 강화 (판 이어 하기가 같은 강화로 다시 만든다) */
+  profile?: MetaProfile;
 }
 let run: Run | null = null;
 let g: Game | null = null;
@@ -602,17 +607,114 @@ const stageDef = (i: number): StageDef => (run?.endless ? endlessStage(i + 1, ru
 /** 이 스테이지를 깨면 판이 끝나는가 (끝없는 밤은 끝이 없다) */
 const isLastStage = (): boolean => !!run && !run.endless && run.stageIndex >= CAMPAIGN.length - 1;
 
-function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge } = {}): void {
+function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge; discard?: boolean } = {}): boolean {
+  // 이어 할 판이 있으면 버릴지 먼저 묻는다
+  if (!dev && !botOnly()) {
+    if (!force.discard && readResume<Run & ResumeRun>(save.resume)) {
+      renderDiscard(() => startRun(characterId, dev, { ...force, discard: true }));
+      return false;
+    }
+    if (dropResume()) writeSave(store, save);
+  }
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
   run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
+  run.profile = force.daily ? {} : profileOf(save, characterId);
   weaponNameShown = {};
   guardSaid = -10;
   praisedChain = false;
   resetQuality();
   // 시험 판은 하드·무기 잠금 없이 (기록에 남지 않는 연습). 자동 플레이 점검은 #auto-...-hard / -lock 으로 켠다
   beginStage();
+  return true;
+}
+
+/* ───────── 판 이어 하기: 정비 상점이 뜰 때마다 적고, 판이 끝나면 지운다 ───────── */
+
+/** 세이브에서 이어 할 판을 지운다. 있었으면 true */
+function dropResume(): boolean {
+  if (save.resume === undefined) return false;
+  const { resume: _, ...rest } = save;
+  save = rest;
+  return true;
+}
+
+function saveResume(): void {
+  if (!run || !g || !shop || run.dev || botOnly()) return;
+  const { meta: _meta, carry: _carry, profile = {}, ...rest } = run;
+  const data: Resume = {
+    v: RESUME_VERSION,
+    run: rest,
+    profile,
+    carry: carryOf(g),
+    rng: g.rng.state(),
+    shop,
+    sold: shop.items.map((it) => soldInfo.get(it) ?? null),
+    dare: darePick,
+  };
+  // 화면의 객체가 뒤에 바뀌어도 적은 것은 그대로이게 복사해 둔다
+  save = { ...save, resume: JSON.parse(JSON.stringify(data)) as Resume };
+  writeSave(store, save);
+}
+
+/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
+/** 제목의 이어 하기 단추: 큰 글 아래에 작은 설명 (한 줄이면 제목 화면이 720px를 넘는다) */
+function resumeButton(r: Resume): HTMLButtonElement {
+  const b = button("", resumeRun, "btn start resume");
+  b.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
+  return b;
+}
+function resumeText(r: Resume): string {
+  const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
+  return `${what}STAGE ${r.run.stageIndex + 2} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.carry.level}`;
+}
+
+/** 저장해 둔 정비 상점으로 돌아간다 */
+function resumeRun(): void {
+  const r = readResume<Run & ResumeRun>(save.resume);
+  if (!r) return renderTitle();
+  run = { ...r.run, profile: r.profile, carry: r.carry, meta: resumeMeta(r.run, r.profile) };
+  setHeroStars(starCount(save, run.character));
+  setHeroSkin(wearsSkin(run.character));
+  setHeroPerks(perksOf(save, run.character));
+  g = resumeGame(r, true, ballMode);
+  weaponNameShown = {};
+  guardSaid = -10;
+  praisedChain = false;
+  resetQuality();
+  resetStageView();
+  stageDare = null;
+  darePick = r.dare;
+  stageNews = null;
+  mission = null;
+  banner = null;
+  // 상자를 다 열고 상점까지 온 자리다
+  stageClosed = true;
+  chestSettled = true;
+  chestAck = true;
+  shop = r.shop;
+  shop.items.forEach((it, i) => {
+    const text = r.sold[i];
+    if (text) soldInfo.set(it, text);
+  });
+  screen = "shop";
+  hideOverlay();
+  renderShop();
+}
+
+/** 새 판을 시작하려는데 이어 할 판이 있을 때. 초점은 잃는 것이 없는 '이어 하기' */
+function renderDiscard(start: () => void): void {
+  const r = readResume<Run & ResumeRun>(save.resume);
+  if (!r) return start();
+  screen = "select";
+  show([
+    el("h2", "", "이어 할 판이 있다"),
+    el("p", "lede", resumeText(r)),
+    el("p", "small", "새 판을 시작하면 이 판은 버려진다."),
+    row([button("이어 하기", resumeRun, "btn resume"), button("버리고 새로 시작", start, "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
+  ]);
+  overlay.querySelector<HTMLElement>("button.resume")?.focus({ preventScroll: true });
 }
 
 /** 처음 하는 사람을 위한 안내 (스테이지 1, 처음 세 판). 시각(초)에 맞춰 하나씩 띄운다 */
@@ -692,16 +794,8 @@ const DARES: Record<Dare, { name: string; risk: string; reward: string }> = {
 let darePick: Dare | null = null;
 let stageDare: Dare | null = null;
 
-function beginStage(): void {
-  if (!run) return;
-  setHeroStars(starCount(save, run.character));
-  setHeroSkin(wearsSkin(run.character));
-  setHeroPerks(perksOf(save, run.character));
-  const id = stageId(run.stageIndex);
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
-  stageDare = darePick;
-  darePick = null;
-  if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
+/** 스테이지 화면의 일시 상태를 비운다 */
+function resetStageView(): void {
   missAt.clear();
   levelWait = null;
   lastPopAt = -9;
@@ -721,6 +815,19 @@ function beginStage(): void {
   chainRun = null;
   chainSummary = null;
   choiceShown = false;
+}
+
+function beginStage(): void {
+  if (!run) return;
+  setHeroStars(starCount(save, run.character));
+  setHeroSkin(wearsSkin(run.character));
+  setHeroPerks(perksOf(save, run.character));
+  const id = stageId(run.stageIndex);
+  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork });
+  stageDare = darePick;
+  darePick = null;
+  if (stageDare && auto) dbg.log.push(`도전 카드 s${run.stageIndex + 1} ${DARES[stageDare].name}`);
+  resetStageView();
   screen = "play";
   hideOverlay();
   const st = g.stage!;
@@ -1026,8 +1133,7 @@ const challengeNow = (week: boolean): DailyChallenge => (week ? weeklyChallenge(
 /** 도전 시작: 날짜(주)가 바뀌었으면 새 조건으로 */
 function startDaily(week = false): void {
   const c = challengeNow(week);
-  startRun(c.character, false, { daily: c });
-  sfx.dailyStart();
+  if (startRun(c.character, false, { daily: c })) sfx.dailyStart();
 }
 
 const clockText = (sec: number): string => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
@@ -1187,6 +1293,8 @@ function tipBox(text: string): HTMLElement {
 
 function finishRun(won: boolean): RunNews | null {
   if (!run || !g) return null;
+  // 죽거나 완주하거나 그만두면 이어 할 판도 없다
+  if (!run.dev && !botOnly()) dropResume();
   if (run.daily) return finishDaily(won);
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
   if (!stageClosed) {
@@ -1449,6 +1557,10 @@ function renderTitle(): void {
   };
   // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
   const fresh = save.runs === 0;
+  // 이어 할 판. 데이터가 바뀌어 다시 만들 수 없으면 버리고 알린다
+  const pending = readResume<Run & ResumeRun>(save.resume);
+  const lost = !pending && dropResume();
+  if (lost) writeSave(store, save);
   const weeklyWait = isDailyUnlocked(save) && !isWeeklyUnlocked(save);
   const note = hardOpen && hardMode
     ? `HARD MODE · 방울 체력 ×${RULES.hard.enemyHpMul}, 받는 피해 ×${RULES.hard.contactMul}, 방울 속도 ×${RULES.hard.speedMul}, 코인 ×${RULES.hard.coinMul}`
@@ -1467,7 +1579,7 @@ function renderTitle(): void {
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...goalLine(),
-      row([button("시작", () => renderSelect(), "btn start")]),
+      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost" : "btn start")]),
       ...(fresh ? [] : [row([
         endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
         hardOpen
@@ -1491,6 +1603,7 @@ function renderTitle(): void {
       ]),
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
+      ...(lost ? [el("p", "notice", "게임이 바뀌어 이어 할 판을 불러올 수 없었다. 코인과 기록은 그대로다.")] : []),
       ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
@@ -1842,8 +1955,13 @@ function renderShop(): void {
     save.runs === 0 ? el("p", "small", "방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
-    row([rr, next]),
+    row([rr, next, ...(run.dev || botOnly() ? [] : [button("나중에 이어 하기", () => {
+      run = null;
+      shop = null;
+      renderTitle();
+    }, "btn ghost later")])]),
   ], "panel shop");
+  saveResume();
   // 살 수 있는 것이 없으면 초점을 다음 단추로: 새로고침에 가 있어 모은 골드를 엉겁결에 썼다
   if (st.items.every((it) => it.sold || g!.player.gold < it.price)) next.focus({ preventScroll: true });
 }
