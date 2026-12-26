@@ -279,8 +279,41 @@
   /* 꾸미기 단추: 붓 */
   .btn.deco::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin: -0.2em 0.35em -0.25em -0.15em; background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Cpath d=%22M13 15L5 27a2.6 2.6 0 0 0 4 3l8-11z%22 fill=%22%23ffb347%22/%3E%3Cpath d=%22M12 17C9 8 15 3 27 3c1 11-3 18-12 17z%22 fill=%22%23ff86c8%22/%3E%3Cpath d=%22M12 17l3 3%22 /%3E%3C/g%3E%3Cpath d=%22M16 11q2-4 7-5%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%222.2%22 stroke-linecap=%22round%22/%3E%3C/svg%3E") center / contain no-repeat; }
   .btn.start { font-size: 30px; padding: 16px 72px; min-width: 260px; }
-  .btn.start.resume { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; padding: 7px 34px; min-width: 260px; }
-  .btn.start.resume small { font-size: 13px; font-weight: 400; }
+  /* 이어 하기: 초상 · 글 · 판 종류. 옆의 '시작'은 같은 높이로 맞춰 작아 보이지 않게 */
+  .resume-row { align-items: stretch; }
+  .btn.start.resume { display: inline-flex; align-items: center; justify-content: center; gap: 13px; line-height: 1.1; padding: 7px 24px 7px 11px; min-width: 260px; }
+  .btn.start.resume .resume-face { width: 54px; height: 54px; flex: none; border-radius: 15px; border: 3px solid var(--ink); }
+  .btn.start.resume .resume-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; font-size: 27px; }
+  .btn.start.resume small { margin-top: 2px; font-size: 14px; font-weight: 400; word-break: keep-all; }
+  /* 노란 단추 위에서도 보이게 남색 동그라미에 담는다 */
+  .btn.start.resume > .ui { --u: 25px; flex: none; margin-left: 2px; border-radius: 50%; background-color: #2c2875; box-shadow: 0 0 0 5px #2c2875, 0 0 0 7.5px var(--ink); }
+  .btn.start-new { font-size: 23px; padding-inline: 32px; }
+  @media (max-width: 560px) { .resume-row { flex-direction: column; align-items: center; } .btn.start.resume, .btn.start-new { width: min(100%, 300px); } .btn.start.resume small { font-size: 13px; } .btn.start-new { padding-block: 9px; } }
+  /* 이어 할 판을 버릴지 묻는 창 */
+  .panel.discard { width: min(100%, 720px); }
+  .run-card { display: flex; align-items: center; gap: 18px; padding: 12px 16px; border: 2.5px solid var(--card-edge); border-radius: 18px; background: rgba(8,8,40,0.45); }
+  .run-face { width: 112px; height: 96px; flex: none; border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 0 0 2.5px var(--gold); }
+  .run-info { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .run-head { display: flex; align-items: center; gap: 7px; margin: 0; font-family: var(--display); font-size: 21px; line-height: 1.2; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
+  .run-head .ui { --u: 26px; flex: none; }
+  .run-gold { display: flex; align-items: center; gap: 5px; font-size: 15px; color: #ffe08a; }
+  .run-gold .ui { --u: 19px; }
+  .run-bag { display: flex; flex-wrap: wrap; gap: 5px 8px; }
+  .run-item { display: inline-flex; align-items: center; gap: 3px; }
+  .run-item .ico { --ico: 32px; }
+  .run-bag + .run-bag .ico { --ico: 26px; }
+  .run-item small { font-family: var(--display); font-size: 14px; color: var(--sky); }
+  @media (max-width: 560px) { .run-card { gap: 12px; padding: 10px; } .run-face { width: 78px; height: 78px; } .run-head { font-size: 17px; } }
+  /* 되돌릴 수 없는 단추: 붉은 바탕과 휴지통 (색을 구별하지 못해도 그림으로 안다) */
+  .btn.ghost.danger { display: inline-flex; align-items: center; gap: 7px; background: linear-gradient(180deg, #a83252 0%, #74203f 100%); color: #ffe6ea; }
+  .btn.danger .ui { --u: 24px; }
+  /* 나중에 이어 하기: 주 단추보다 약하게 */
+  .btn.ghost.later { display: inline-flex; align-items: center; gap: 6px; padding: 6px 15px; font-size: 16px; color: #cfcbf5; background: rgba(8,8,40,0.35); border-color: var(--card-edge); box-shadow: none; }
+  .btn.later .ui { --u: 21px; }
+  .notice.lost { display: flex; align-items: center; gap: 12px; text-align: left; border-color: #ffb347; }
+  .notice.lost .ui { --u: 34px; flex: none; }
+  .notice.lost div { display: flex; flex-direction: column; }
+  .notice.lost strong { font-family: var(--display); font-weight: 400; color: #ffe0ae; }
   .title-modes .btn { min-width: 180px; }
   .btn.dev-toggle { font-size: 12px; opacity: 0.6; }
   .btn.has-news { border-color: #ffe14d; color: #ffe14d; }

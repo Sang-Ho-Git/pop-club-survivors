@@ -143,6 +143,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   });
   await open();
   const text = await p.locator("#overlay").innerText();
+  await shot("lost");
   check("맞지 않는 저장은 버리고 알린다", /불러올 수 없었다|could not be loaded/.test(text) && (await saved()) === null && (await p.locator("#overlay .btn.resume").count()) === 0, text.slice(0, 200));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
