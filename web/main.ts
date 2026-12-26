@@ -860,8 +860,12 @@ function renderFork(): void {
   const gg = g;
   const up = pactWeapon(gg);
   const stages = RULES.fork.stages;
+  // 갈림길은 다섯 스테이지를 바꾸고 되돌릴 수 없다. 레벨업 카드와 같은 자리에 뜨므로 앞 화면 더블클릭의
+  // 두 번째 클릭이 길을 골랐다: 뜨고 잠깐은 받지 않는다
+  const shownAt = performance.now();
   const card = (id: ForkId, i: number, ic: HTMLElement | null, body: string, gain: string): HTMLButtonElement => {
     const b = button("", () => {
+      if (performance.now() - shownAt < 400) return;
       const got = takeFork(gg, id);
       run!.forked = [...(run!.forked ?? []), run!.stageIndex];
       run!.fork = id === "pass" ? undefined : { id, until: run!.stageIndex + 1 + stages };
@@ -2681,7 +2685,8 @@ addEventListener("keydown", (e) => {
     else if (!choiceShown) renderPause();
   }
   // 숫자 키(키패드 포함)로 카드·상점 품목을 고른다
-  if (/^(Digit|Numpad)[1-9]$/.test(e.code) && !overlay.hidden) {
+  // 누르고 있는 키의 반복은 받지 않는다 (새로 뜬 창의 선택지가 차례로 눌렸다)
+  if (/^(Digit|Numpad)[1-9]$/.test(e.code) && !e.repeat && !overlay.hidden) {
     const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(-1)}"]`);
     b?.click();
   }
@@ -4064,6 +4069,8 @@ interface AutoState {
   dare?: Dare;
   /** 점검용: 체력을 계속 채워 쓰러지지 않는다 (-god, 긴 판의 메모리·프레임 점검) */
   god?: boolean;
+  /** 점검용: 갈림길에서 자동 조작을 멈춘다 (-holdfork, 사람 입력을 시험한다) */
+  holdFork?: boolean;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -4269,6 +4276,7 @@ function parseAuto(): AutoState | null {
     else if (t === "endless") st.endless = true;
     else if (t === "nonews") st.nonews = true;
     else if (t === "god") st.god = true;
+    else if (t === "holdfork") st.holdFork = true;
     else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
@@ -4363,7 +4371,7 @@ function autoTick(dt: number): void {
     // 갈림길: 자동 플레이는 곧장 간다
     const forkBtn = overlay.querySelector<HTMLButtonElement>('button[data-fork="pass"]');
     if (forkBtn) {
-      forkBtn.click();
+      if (!a.holdFork) forkBtn.click();
       return;
     }
     // 시뮬의 봇 상점과 같은 점수로 고른다 (체력이 60% 아래면 회복부터). 살 것이 없으면 다음 스테이지로
