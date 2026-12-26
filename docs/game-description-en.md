@@ -16,7 +16,7 @@ Gather three bubbles of one color and POP! Bank, herd and chain your way through
 Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Use walls and bumpers for huge chains, build your weapons and cards, and burst the Rainbow King at the end of stage fifteen.
 
 ## Long description
-**Pop Club** is a color-matching survival arcade game. A full run takes about 30 minutes.
+**Pop Club** is a color-matching survival arcade game. A full run takes 30 to 40 minutes.
 
 **How to pop**
 - Aim and throw color balls. Three bubbles of one color pop.

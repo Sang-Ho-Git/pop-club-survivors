@@ -17,6 +17,7 @@ npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또
   - 예전 빌드의 `팡클럽` 폴더에 세이브가 있고 `PopClub`에 없으면 켤 때 복사해 온다 (설정이 든 `Local Storage`도). 옛 폴더는 지우지 않는다.
   - 스팀 자동 클라우드를 켤 때 스팀웍스에 넣을 값(안): 루트 `WinAppDataRoaming`, 하위 폴더 `PopClub`, 패턴 `save.json`. 리눅스는 루트 `LinuxXdgConfigHome`에 같은 하위 폴더.
   - `save.broken.json`(읽지 못한 원본)은 클라우드 패턴에 넣지 않는다.
+- 이어 할 판도 `save.json`(`resume` 칸, 1~3KB)에 들어간다. 정비 상점이 뜰 때마다 쓰므로 창을 닫거나(Alt+F4) 강제 종료해도 남고, 내보내기·가져오기와 클라우드에 함께 간다.
 - 설정의 "세이브 · 내보내기/가져오기"로 글이나 파일로 옮길 수 있다 (웹판과 데스크톱판 공용). 가져오면 `save.json`도 같이 바뀐다.
 - 스팀: `desktop/steam_appid.txt`에 앱 ID 한 줄을 넣으면 붙는다. 없거나 스팀이 꺼져 있으면 스팀 없이 실행된다.
 - 업적: 44개. API 이름(스팀웍스에 같은 이름으로 등록)과 조건은 `docs/achievements.md`.

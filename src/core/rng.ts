@@ -35,6 +35,19 @@ export class Rng {
     return t;
   }
 
+  /** 상태 네 값 (판 이어 하기: 저장했다가 그 자리부터 이어서 뽑는다) */
+  state(): number[] {
+    return [this.a, this.b, this.c, this.d];
+  }
+
+  restore(state: readonly number[]): void {
+    const [a = 0, b = 0, c = 0, d = 0] = state;
+    this.a = a >>> 0;
+    this.b = b >>> 0;
+    this.c = c >>> 0;
+    this.d = d >>> 0;
+  }
+
   /** [0, 1) */
   next(): number {
     return this.nextU32() / 4294967296;
