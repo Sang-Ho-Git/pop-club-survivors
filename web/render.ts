@@ -1738,14 +1738,18 @@ function drawPerks(ctx: CanvasRenderingContext2D, g: Game, v: View, r: number, t
   if (last && time < last.t) steps.length = 0;
   if (!last || (Math.hypot(p.x - last.x, p.y - last.y) > 26 && time - last.t > 0.08)) steps.push({ x: p.x, y: p.y, t: time, side: last ? -last.side : 1 });
   while (steps.length > 12) steps.shift();
+  // 어두운 바닥에서도 보이게 남색 테를 두른 둥근 발바닥
   ctx.fillStyle = heroSteps;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(1, r * 0.08);
   for (const s of steps) {
     const age = time - s.t;
-    if (age > 1.6) continue;
-    const [sx, sy] = toScreen(v, s.x + s.side * 6, s.y);
-    ctx.globalAlpha = 0.6 * (1 - age / 1.6);
+    if (age > 1.8) continue;
+    const [sx, sy] = toScreen(v, s.x, s.y);
+    ctx.globalAlpha = 0.9 * (1 - age / 1.8);
     ctx.beginPath();
-    ctx.ellipse(sx, sy + r * 0.95, r * 0.18, r * 0.12, 0, 0, Math.PI * 2);
+    ctx.ellipse(sx + s.side * r * 0.35, sy + r * 0.95, r * 0.3, r * 0.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
     ctx.fill();
   }
   ctx.globalAlpha = 1;

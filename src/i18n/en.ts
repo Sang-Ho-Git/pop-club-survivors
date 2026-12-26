@@ -799,6 +799,7 @@ export const EN: Record<string, string> = {
   업적: "Achievements",
   기록: "Records",
   "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주": "3 per character: unlock · win · hard win",
+  "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 짝 과제를 하나 끝낼 때마다 코인과 꾸미기": "3 per character: unlock · win · hard win · each partner task gives coins and a cosmetic",
   "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기": "Per weapon: use · evolve · max paths A and B",
   "만난 방울의 종류": "Bubble types met",
   "달성한 업적": "Achievements earned",
@@ -1498,4 +1499,7 @@ export const EN: Record<string, string> = {
   "짝 과제 완료: {0}": "Partner task done: {0}",
   "모두 완료": "all done",
   "짝 과제 {0}/{1}": "Partner tasks {0}/{1}",
+  /* ── 짝 과제: 도감·일시정지 ── */
+  "짝 과제": "Partner tasks",
+  "짝 과제 완료": "Partner task done",
 };

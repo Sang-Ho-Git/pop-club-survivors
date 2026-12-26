@@ -32,8 +32,9 @@ import { interruptedToast, restartNotices, tutorialMayShow } from "./notices.ts"
 import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
-import { perksOf, questsOf, startWeaponUse } from "../src/progression/quests.ts";
+import { applyQuests, perksOf, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
+import type { RunResult } from "../src/progression/save.ts";
 import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
@@ -787,6 +788,48 @@ function liveFeats(counted: boolean): Live {
 
 /** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
 const counts = (): boolean => !!run && !run.dev && !run.daily && !botOnly();
+
+/** 지금 판까지의 기록 (짝 과제를 판 안에서 미리 셈. 저장은 판이 끝날 때 recordRun이 한다) */
+function liveRun(): RunResult {
+  const now = stageClosed ? 0 : 1;
+  const s = g!.stats;
+  const x = stageExtras(s, false);
+  const w = startWeaponUse(g!, CHARACTERS[run!.character]!.startWeapon);
+  return {
+    character: run!.character,
+    reached: run!.stageIndex,
+    won: false,
+    coins: 0,
+    poppedEnemies: run!.popped + now * s.poppedEnemies,
+    cushionPops: run!.cushionPops + now * s.cushionPops,
+    threeCushions: run!.threeCushions + now * s.threeCushions,
+    maxChain: Math.max(run!.bestChain, s.maxChain),
+    bombPops: run!.extras.bombPops + now * x.bombPops,
+    bigPops: run!.extras.bigPops + now * x.bigPops,
+    longChains: run!.extras.longChains + now * x.longChains,
+    cherries: run!.extras.cherries + now * x.cherries,
+    cleanStages: run!.extras.cleanStages,
+    weaponHits: (run!.weaponHits ?? 0) + now * w.weaponHits,
+    weaponFires: (run!.weaponFires ?? 0) + now * w.weaponFires,
+  };
+}
+
+/** 이 판의 기록까지 넣은 짝 과제 (일시정지 화면, 판 안 알림) */
+const liveQuests = (): ReturnType<typeof questsOf> => questsOf(counts() && g ? applyQuests(save, liveRun()) : save, run!.character);
+
+/** 짝 과제를 깬 순간 한 번 알린다 */
+let questChecked = 0;
+function checkQuests(): void {
+  if (!counts() || !g) return;
+  const had = questsOf(save, run!.character);
+  liveQuests().forEach((q, i) => {
+    const key = `quest:${i}`;
+    if (!q.done || had[i]!.done || weaponNameShown[key]) return;
+    weaponNameShown[key] = 1;
+    sfx.achieve();
+    toasts.push(`짝 과제 완료: ${q.text}`);
+  });
+}
 
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
@@ -2215,6 +2258,7 @@ function renderPause(): void {
       group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
+      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "짝 과제", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${q.value}/${q.n}`, q.done ? "evo" : "")), "quests-now")] : []),
     ];
     build.push(
       ...left,
@@ -3840,6 +3884,10 @@ function frame(now: number): void {
     prepareFloor(next + 1, run && screen === "shop" && !isLastStage() ? (stageDef(next).night ?? 0) : 0, canvas.width, canvas.height);
   }
   if (auto) autoTick(dt);
+  if (screen === "play" && g && now - questChecked > 1000) {
+    questChecked = now;
+    checkQuests();
+  }
   for (const f of fx) f.t += dt;
   // 상자·갈림길·정비 창이 뜨면 판의 글은 지운다 ("LEVEL 21!"이 창 뒤로 비쳤다)
   if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
@@ -3854,7 +3902,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && playShown); // 카드·일시정지 창 뒤에 비치지 않게
-  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true);
+  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true || hint?.text.startsWith("짝 과제 완료") === true);
   if (hint && koText(hintEl) !== hint.text) hintEl.textContent = hint.text;
   if (banner && banner.t <= 0) banner = null;
   hitFlash = Math.max(0, hitFlash - dt);
