@@ -16,6 +16,7 @@ import { CAMPAIGN } from "../src/data/index.ts";
 import { botSpend, newSave, profileOf, recordRun, treeProgress } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import type { PrankId } from "../src/progression/pranks.ts";
+import { questsDone } from "../src/progression/quests.ts";
 import { isHardUnlocked, lockedWeapons, newlyUnlocked, UNLOCKS } from "../src/progression/unlocks.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
@@ -81,9 +82,11 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
     // 아직 완주로 남기지 못한 장난을 켠다
     const prank = save.wins > 0 && !fresh && !save.unlocked.includes("prank") && run % NEW_MODE_EVERY === 3 ? BOT_PRANKS.find((p) => !save.feats.prankKinds.includes(p)) : undefined;
     const { char, hard } = endless || prank ? { char: strongest(save, run), hard: false } : picked;
-    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [] });
+    // 넘실이 잠겨 있으면 세 판에 한 번은 갈림길에서 대가를 치르는 길을 고른다
+    const pact = !save.unlocked.includes("wave") && !hard && !endless && run % 3 === 0;
+    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], ...(pact ? { fork: "pact" as const } : {}) });
     const before = save;
-    const recorded = recordRun(save, { ...r, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
+    const recorded = recordRun(save, { ...r, pact, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
     save = botSpend(recorded, char);
     onRun?.({ run, char, hard, before, recorded, after: save, result: r });
     if (prank && r.won) prankWins++;
@@ -112,6 +115,8 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
         reached: save.totals.reached,
         endlessBest: save.endlessBest,
         prankKinds: save.feats.prankKinds.length,
+        quests: all.reduce((a, c) => a + questsDone(save, c), 0),
+        pactWins: save.feats.pactWins,
         prankWins,
       },
     });

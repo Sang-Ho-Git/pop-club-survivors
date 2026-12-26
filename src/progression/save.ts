@@ -139,6 +139,8 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
   weaponHits?: number;
   weaponFires?: number;
+  /** 갈림길에서 대가를 치르는 길을 골랐던 판 */
+  pact?: boolean;
   /** 하드 모드로 한 판 */
   hard?: boolean;
   /** 판이 끝날 때 든 무기 "id:레벨:갈래" (끝없는 밤 기록에 남긴다) */
@@ -189,6 +191,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
   }
   const feats = addFeats(save.feats, r);
   if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
+  if (won && r.pact) feats.pactWins += 1;
   if (won && r.prankIds?.length) feats.prankKinds = [...new Set([...feats.prankKinds, ...r.prankIds])].sort();
   const next: SaveData = {
     ...save,
@@ -395,7 +398,7 @@ function strings(v: unknown): string[] {
 
 function readFeats(v: unknown): Feats {
   const r = record(v);
-  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), prankKinds: strings(r.prankKinds), hardWinners: strings(r.hardWinners) };
+  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), prankKinds: strings(r.prankKinds), hardWinners: strings(r.hardWinners), pactWins: count(r.pactWins) };
 }
 
 function readStats(v: unknown): RunStats {

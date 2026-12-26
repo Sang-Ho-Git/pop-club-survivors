@@ -15,19 +15,19 @@ describe("캐릭터별 짝 과제", () => {
   });
 
   it("누적은 더하고 한 판 최고는 큰 값을 남기며, 깨면 코인과 꾸미기를 준다", () => {
-    let s = recordRun(newSave(), run("thump", { weaponHits: 30 }));
-    expect(questsOf(s, "thump").map((q) => q.value)).toEqual([30, 30, 0]);
+    let s = recordRun(newSave(), run("thump", { weaponHits: 30, cherries: 60 }));
+    expect(questsOf(s, "thump").map((q) => q.value)).toEqual([30, 60, 0]);
     expect(s.coins).toBe(0);
     expect(perksOf(s, "thump").name).toBeNull();
-    s = recordRun(s, run("thump", { weaponHits: 20 }));
-    expect(questsOf(s, "thump").map((q) => q.value)).toEqual([50, 30, 0]);
-    s = recordRun(s, run("thump", { weaponHits: 160 }));
+    s = recordRun(s, run("thump", { weaponHits: 20, cherries: 40 }));
+    expect(questsOf(s, "thump").map((q) => q.value)).toEqual([50, 60, 0]);
+    s = recordRun(s, run("thump", { weaponHits: 100, cherries: 100 }));
     expect(questsOf(s, "thump").map((q) => q.done)).toEqual([true, true, false]);
     expect(s.coins).toBe(QUESTS.rewards[0]! + QUESTS.rewards[1]!);
     expect(perksOf(s, "thump").steps).not.toBeNull();
     expect(perksOf(s, "thump").glow).toBeNull();
     // 이미 깬 것은 다시 주지 않는다
-    const again = recordRun(s, run("thump", { weaponHits: 160 }));
+    const again = recordRun(s, run("thump", { weaponHits: 100, cherries: 100 }));
     expect(again.coins).toBe(s.coins);
   });
 
