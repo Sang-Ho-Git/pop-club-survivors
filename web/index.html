@@ -64,7 +64,10 @@
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     /* 카드의 줄 구성은 14명 모두 같다: 초상 옆에 이름과 별 / 무기 한 줄 / 소개 두 줄 자리 (긴 무기 이름만 꺾여 줄이 어긋나던 것) */
     .panel.select .char strong { font-size: 18px; white-space: nowrap; line-height: 1.25; }
-    .panel.select .char.locked strong { font-size: 16px; }
+    /* 긴 영어 이름(🔒 Sprouty)이 카드를 넘었다: 잠긴 카드는 초상을 줄여 이름 자리를 낸다 */
+    .panel.select .char.locked { grid-template-columns: 36px minmax(0, 1fr); column-gap: 3px; }
+    .panel.select .char.locked .portrait { width: 36px; }
+    .panel.select .char.locked strong { font-size: 15px; }
     .panel.select .char .stars { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; font-size: 14px !important; line-height: 16px; }
     .panel.select .char .weapon { grid-row: 3; display: flex; align-items: center; min-width: 0; height: 22px; white-space: nowrap; }
     .panel.select .char .weapon .ico { --ico: 21px; margin-right: 5px; }
