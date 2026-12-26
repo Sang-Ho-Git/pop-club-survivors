@@ -63,10 +63,25 @@ import { computeView, drawBubble, drawMenuBackdrop, drawWorld, prepareFloor, set
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
-import devBuildsJson from "./dev-builds.json" with { type: "json" };
 
-/** 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다) */
-const DEV_BUILDS = devBuildsJson as unknown as Record<string, Record<string, Carry>>;
+/**
+ * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
+ * 플레이어에게는 필요 없어 게임 파일에 넣지 않고, 시험 진입할 때만 옆 파일(dev-builds.js)에서 읽는다.
+ */
+let DEV_BUILDS: Record<string, Record<string, Carry>> | null = null;
+function withDevBuilds(then: () => void): void {
+  if (DEV_BUILDS) return then();
+  const done = (): void => {
+    DEV_BUILDS = (globalThis as { __popDevBuilds?: Record<string, Record<string, Carry>> }).__popDevBuilds ?? {};
+    if (Object.keys(DEV_BUILDS).length === 0) console.warn("dev-builds.js가 없다: 시험 판은 1스테이지에서 시작한다");
+    then();
+  };
+  const script = document.createElement("script");
+  script.src = "dev-builds.js";
+  script.onload = done;
+  script.onerror = done;
+  document.head.append(script);
+}
 
 /* ───────────────────────── 기본 ───────────────────────── */
 
@@ -4454,6 +4469,7 @@ function renderDevPick(): void {
       return button(`${i + 1}${boss}`, () => devBegin(devChar, i + 1), i === CAMPAIGN.length - 1 ? "btn" : "btn ghost");
     }),
   );
+  if (!DEV_BUILDS) return withDevBuilds(renderDevPick);
   const b = DEV_BUILDS[devChar]?.[String(CAMPAIGN.length)];
   show([
     el("p", "eyebrow", "시험 판 · 기록에 남지 않음"),
@@ -4574,11 +4590,12 @@ function renderTestSave(): void {
 function devBegin(characterId: string, n: number): void {
   const endless = auto?.endless === true;
   n = Math.min(endless ? 99 : CAMPAIGN.length, Math.max(1, n));
+  if (n > 1 && !DEV_BUILDS) return withDevBuilds(() => devBegin(characterId, n));
   startRun(characterId, true, { hard: auto?.hard || undefined, lock: auto?.lock, endless });
   if (!run) return;
   run.dev = true;
   if (n === 1) return;
-  const carry = DEV_BUILDS[characterId]?.[String(Math.min(n, CAMPAIGN.length))];
+  const carry = DEV_BUILDS?.[characterId]?.[String(Math.min(n, CAMPAIGN.length))];
   if (!carry) return;
   run.stageIndex = n - 1;
   run.carry = structuredClone(carry);
