@@ -96,6 +96,20 @@ for (const [name, result] of Object.entries(shown.screens ?? {})) check(`화면:
 check("화면 열 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 10 && shown.errors?.length === 0, JSON.stringify(shown.errors));
 check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));
 
+// 판 이어 하기: 정비 상점에서 창을 닫아도 남고, 저장소가 없어도 save.json만으로 돌아온다
+const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-resume-"));
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(rdir, "save.json"));
+const made = launch("정비 상점에서 창 닫기", { SMOKE_USER_DATA: rdir, SMOKE_RESUME: "make" });
+const onDisk = JSON.parse(fs.readFileSync(path.join(rdir, "save.json"), "utf8")).resume;
+check("창을 닫으면 save.json에 이어 할 판이 남는다", made.shop === true && !!onDisk && made.errors?.length === 0, JSON.stringify(made));
+console.log(`  · 이어 할 판 ${onDisk ? (JSON.stringify(onDisk).length / 1024).toFixed(1) : "-"}KB`);
+const again = launch("다시 켜서 이어 하기", { SMOKE_USER_DATA: rdir, SMOKE_RESUME: "read" });
+check("다시 켜면 이어 하기로 같은 정비 상점에 온다", /STAGE 2/.test(again.label ?? "") && again.shop === true, JSON.stringify(again));
+fs.rmSync(path.join(rdir, "Local Storage"), { recursive: true, force: true });
+const fileOnly = launch("세이브 파일만으로 이어 하기", { SMOKE_USER_DATA: rdir, SMOKE_RESUME: "read" });
+check("save.json만으로도 이어 하기가 된다", fileOnly.shop === true, JSON.stringify(fileOnly));
+fs.rmSync(rdir, { recursive: true, force: true });
+
 // 옛 한글 폴더의 세이브는 새 영문 폴더로 옮겨 오고, 옛 것은 남는다
 const appData = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-appdata-"));
 const oldFile = path.join(appData, "팡클럽", "save.json");
