@@ -2,6 +2,7 @@ import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
 import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor } from "./meta.ts";
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
+import { applyQuests } from "./quests.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
 import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
@@ -111,6 +112,8 @@ export interface SaveData {
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
   lang?: Lang;
+  /** 캐릭터별 짝 과제 진행 값 (quests.ts. 없던 세이브는 0) */
+  quests?: Record<string, number[]>;
   /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
   skins?: string[];
   /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
@@ -131,6 +134,9 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   reached: number;
   won: boolean;
   coins: number;
+  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  weaponHits?: number;
+  weaponFires?: number;
   /** 하드 모드로 한 판 */
   hard?: boolean;
   /** 판이 끝날 때 든 무기 "id:레벨:갈래" (끝없는 밤 기록에 남긴다) */
@@ -200,7 +206,8 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
       [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}) },
     },
   };
-  return { ...next, unlocked: refreshUnlocks(next) };
+  const done = applyQuests(next, r);
+  return { ...done, unlocked: refreshUnlocks(done) };
 }
 
 /** 캐릭터의 트리 (없으면 빈 트리) */
@@ -353,6 +360,7 @@ export function parseSave(text: string): ParseResult {
     weekly: readWeekly(o.weekly),
     weaponsKept: Array.isArray(o.weaponsKept) ? strings(o.weaponsKept) : openBefore(o),
     ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
+    ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
   };
