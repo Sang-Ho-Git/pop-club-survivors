@@ -468,6 +468,11 @@ export const NO_INPUT: Input = { moveX: 0, moveY: 0, whistle: false };
 export interface WeaponInstance {
   /** 저금통에 모인 방울 수 */
   charge?: number;
+  /** 실타래에 묶어 끌고 다니는 적 id와 마지막으로 묶은 때 */
+  strand?: number[];
+  strandAt?: number;
+  /** 잔물결: 남아 있는 자리와 남은 시간 */
+  ripples?: { x: number; y: number; t: number }[];
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
   def: WeaponDef;
@@ -604,6 +609,8 @@ export type GameEvent =
   | { type: "echo"; x: number; y: number }
   /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */
   | { type: "bank"; x: number; y: number; radius: number }
+  /** 실타래가 묶은 것을 내려놓았다 */
+  | { type: "thread"; x: number; y: number; n: number }
   /** 방울 갑옷 한 겹이 대신 맞고 깨졌다 (left = 남은 겹) */
   | { type: "armor-break"; x: number; y: number; radius: number; left: number }
   /** 별가루가 떨어진 자리 */
