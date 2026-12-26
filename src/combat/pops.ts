@@ -5,7 +5,7 @@ import { SHOP } from "../data/index.ts";
 import { eclipseCap, specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
 import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
-import { chargeOnPop } from "./charge.ts";
+import { addRipple, chargeOnPop, rippleAt } from "./charge.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
 export function chainMultiplier(depth: number): number {
@@ -98,7 +98,8 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   const cb = RULES.ball.cushionBonus;
   const bonus = opts.cushions ? 1 + (cb[Math.min(opts.cushions, cb.length - 1)] ?? 0) * (1 + (g.player.cushionBonusUp ?? 0)) : 1;
   const mul = opts.mul ?? 1;
-  xp *= bonus * mul * stageXpMul(g);
+  const ripple = rippleAt(g, cx, cy);
+  xp *= bonus * mul * stageXpMul(g) * ripple.xp;
   if (opts.cushions) {
     g.stats.cushionPops++;
     if (opts.cushions >= 3) g.stats.threeCushions++;
@@ -111,7 +112,8 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
-  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1);
+  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1) * ripple.shock;
+  addRipple(g, cx, cy);
   // 엘리트·보스는 곁의 팝에 피해를 입는다 (충격파가 없는 압축 팝도 같은 반경으로 친다)
   hitSpecials(g, cx, cy, radius, n, color, depth);
   if (n >= RULES.match.shockwaveMin && opts.shock !== false) {

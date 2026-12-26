@@ -106,7 +106,7 @@ export const SOUND_GAP: Record<string, number> = {
   clear: 400, levelUp: 200, tick: 200, boss: 800, evolve: 500, bomb: 200, boom: 120, heal: 150,
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
   moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
-  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150,
+  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150, thread: 250,
   forkOpen: 800, forkPick: 400, coin: 110, bankFull: 600, armorUp: 300, stamp: 800, milestone: 1500, achieve: 800, card: 800,
 };
 const lastPlayed: Record<string, number> = {};
@@ -436,6 +436,11 @@ export const sfx = {
   card(): void {
     noise(0.14, 0.12, 2000, 6000, 1.1, 1.5);
     [12, 16, 19, 24].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.1, 0.13, 1.18 + i * 0.06, 1.15));
+  },
+  /** 실타래: 묶음을 당기는 "뽀잉" */
+  thread(): void {
+    tone(380, 0.12, "triangle", 0.2, 620);
+    blip(520, 0.08, 0.12, 0.09, 1.4);
   },
   /** 부채 바람: 낮은 "휙" */
   gust(): void {

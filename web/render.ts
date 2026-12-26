@@ -1521,6 +1521,48 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
 
 /** 방울 갑옷의 겹 수와 바뀐 때 (다시 찬 겹이 안에서 부풀어 나오는 데 쓴다. 화면 전용) */
 const armorSeen = { n: 0, at: -9 };
+/** 실타래: 손에서 묶은 방울들을 차례로 잇는 분홍 실 (남색 테) */
+function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  for (const w of g.weapons) {
+    if (!w.strand?.length) continue;
+    ctx.beginPath();
+    ctx.moveTo(...toScreen(v, g.player.x, g.player.y));
+    for (const id of w.strand) {
+      const e = g.enemies.find((o) => o.id === id);
+      if (e) ctx.lineTo(...toScreen(v, e.x, e.y));
+    }
+    ctx.lineCap = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6 * v.scale;
+    ctx.stroke();
+    ctx.strokeStyle = "#ff9ecb";
+    ctx.lineWidth = 3 * v.scale;
+    ctx.stroke();
+  }
+}
+
+/** 잔물결: 퍼지는 동심원 둘. 사라지기 전에 옅어진다 */
+function drawRipples(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  for (const w of g.weapons) {
+    const R = (w.level.params.radius ?? 0) * g.player.stats.area * v.scale;
+    for (const r of w.ripples ?? []) {
+      const [x, y] = toScreen(v, r.x, r.y);
+      const fade = Math.min(1, r.t / 0.6);
+      ctx.strokeStyle = `rgba(140,225,255,${0.55 * fade})`;
+      ctx.lineWidth = 2.5 * v.scale;
+      ctx.beginPath();
+      ctx.arc(x, y, R, 0, Math.PI * 2);
+      ctx.stroke();
+      if (lowFx) continue;
+      const k = (time * 0.7) % 1;
+      ctx.strokeStyle = `rgba(190,240,255,${0.45 * fade * (1 - k)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, R * (0.3 + 0.65 * k), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+}
+
 /** 방울 갑옷: 남은 겹만큼 방울막이 몸을 감싸고, 발밑 하트가 채운 겹과 빈 겹을 보여 준다 (색 없이도 센다) */
 function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const w = g.weapons.find((x) => x.level.params.armor);
@@ -2383,6 +2425,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   drawYoyos(ctx, g, v, time);
   drawBankGauge(ctx, g, v, time);
   drawArmor(ctx, g, v, time);
+  drawThread(ctx, g, v);
+  drawRipples(ctx, g, v, time);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다

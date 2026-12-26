@@ -373,6 +373,52 @@
      "text": "한 판에 안 맞고 스테이지 14개 넘기기"
     }
    ]
+  },
+  "string": {
+   "color": "#ff9ecb",
+   "quests": [
+    {
+     "stat": "weaponHits",
+     "n": 1500,
+     "mode": "total",
+     "text": "방울 1500개 묶기"
+    },
+    {
+     "stat": "weaponHits",
+     "n": 900,
+     "mode": "best",
+     "text": "한 판에 900개 묶기"
+    },
+    {
+     "stat": "bigPops",
+     "n": 2000,
+     "mode": "total",
+     "text": "큰 팝 모두 2000번"
+    }
+   ]
+  },
+  "wave": {
+   "color": "#66d9ff",
+   "quests": [
+    {
+     "stat": "weaponHits",
+     "n": 1500,
+     "mode": "total",
+     "text": "물결 안에서 1500번 터뜨리기"
+    },
+    {
+     "stat": "weaponHits",
+     "n": 600,
+     "mode": "best",
+     "text": "한 판에 물결 팝 600번"
+    },
+    {
+     "stat": "longChains",
+     "n": 400,
+     "mode": "total",
+     "text": "긴 연쇄 모두 400번"
+    }
+   ]
   }
  }
 }
