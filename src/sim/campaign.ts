@@ -145,6 +145,8 @@ export interface CampaignOptions {
   ballMode?: boolean;
   /** 버티기 스테이지의 소동 */
   commotion?: boolean;
+  /** 측정용: 봇의 카드 점수에 더한다 */
+  cardBias?: Game["cardBias"];
   /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
   fork?: ForkId;
   /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
@@ -265,6 +267,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
     const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion });
+    if (opts.cardBias) g.cardBias = opts.cardBias;
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;
