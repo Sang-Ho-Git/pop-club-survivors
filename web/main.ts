@@ -30,6 +30,8 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
+import { padNext } from "./padnav.ts";
+import type { PadDir } from "./padnav.ts";
 import { crowdCard, forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
@@ -2061,6 +2063,7 @@ function renderSelect(endless = false): void {
     const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
     return el("span", "small locked-weapon", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
   });
+  const entering = shownScreen !== "select" || overlay.hidden;
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
@@ -2074,7 +2077,8 @@ function renderSelect(endless = false): void {
     ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], rookieSelect() ? "panel select rookie" : "panel select");
-  // 처음 초점은 장난 단추 같은 카드 밖에 갈 수 있다: 설명 줄이 비지 않게 첫 열린 캐릭터를 펼쳐 둔다
+  // 처음 초점은 위의 장난 단추가 아니라 첫 열린 캐릭터에 (패드·키보드로 바로 고르게). 설명 줄도 그 캐릭터로
+  if (entering) overlay.querySelector<HTMLElement>("button.char:not(.locked)")?.focus({ preventScroll: true });
   const first = all.find((id) => isCharacterUnlocked(save, id));
   if (first && !detail.hasChildNodes()) showDetail(first);
 }
@@ -3165,6 +3169,11 @@ let padPrev: boolean[] = [];
 let padThrowHeld = false;
 let padAim: { x: number; y: number } | null = null;
 let padMenuAt = 0;
+let padMenuDir: PadDir | null = null;
+/** 지금 떠 있는 메뉴 판과 뜬 때: 던지려고 A를 연타하던 손이 새로 뜬 카드를 바로 고르지 않게 */
+let padPanel: Element | null = null;
+let padPanelAt = 0;
+const PAD_GUARD_MS = 350;
 function readPad(): Pad | null {
   const gp = (navigator.getGamepads?.() ?? []).find((p) => p && p.connected && p.mapping === "standard") ?? null;
   if (!gp) return null;
@@ -3179,6 +3188,12 @@ function padMenu(now: number): void {
   padPrevMenu = pad.b;
   const pressed = (i: number): boolean => !!pad.b[i] && !prev[i];
   const menuOpen = !overlay.hidden;
+  const panel = menuOpen ? overlay.firstElementChild : null;
+  if (panel !== padPanel) {
+    // 판(메뉴 없음)에서 넘어온 첫 메뉴만 막는다. 메뉴끼리 넘나들 때는 바로 눌린다
+    if (panel && !padPanel) padPanelAt = now;
+    padPanel = panel;
+  }
   if (pressed(9) && screen === "play") {
     if (paused) resume();
     else if (!choiceShown) renderPause();
@@ -3190,17 +3205,25 @@ function padMenu(now: number): void {
   if (!overlay.hidden) {
     // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
     const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")];
-    const dir = pad.b[13] || pad.b[15] || pad.ly > 0.5 || pad.lx > 0.5 ? 1 : pad.b[12] || pad.b[14] || pad.ly < -0.5 || pad.lx < -0.5 ? -1 : 0;
-    if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
-      padMenuAt = now;
+    // 방향 패드가 먼저, 스틱은 더 많이 기운 쪽
+    const stick = Math.max(Math.abs(pad.lx), Math.abs(pad.ly)) > 0.5 ? (Math.abs(pad.lx) > Math.abs(pad.ly) ? (pad.lx > 0 ? "right" : "left") : pad.ly > 0 ? "down" : "up") : null;
+    const dir: PadDir | null = pad.b[12] ? "up" : pad.b[13] ? "down" : pad.b[14] ? "left" : pad.b[15] ? "right" : stick;
+    if (dir !== padMenuDir) {
+      padMenuDir = dir;
+      padMenuAt = 0;
+    }
+    // 처음 한 번은 바로, 계속 기울이고 있으면 잠깐 뒤부터 잇달아 (짧게 튕겨도 두 칸 가지 않게)
+    if (dir && now >= padMenuAt && btns.length > 0) {
+      padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
+      const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
       // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
-      btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
+      btns[next]?.focus({ focusVisible: true } as FocusOptions);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
-    if (pressed(0)) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
+    if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
   }
 }
