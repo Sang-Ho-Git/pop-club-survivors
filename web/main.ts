@@ -4155,7 +4155,9 @@ function renderHud(game: Game): void {
  * 성능 점검(tools/perf.ts, CPU 감속)에서 병목은 시뮬·그리기 코드가 아니라 칠하는 픽셀 수였다.
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
-const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
+const deviceScale = (): number => Math.min(2, window.devicePixelRatio || 1);
+/** 창을 배율이 다른 모니터로 옮기면 바뀐다 */
+let maxRenderScale = deviceScale();
 const FX_KEY = "pop-shepherd-effects";
 let fxMode: FxMode = (() => {
   try {
@@ -4165,13 +4167,13 @@ let fxMode: FxMode = (() => {
     return "auto";
   }
 })();
-const quality = newQuality(MAX_RENDER_SCALE);
+const quality = newQuality(maxRenderScale);
 /** 창에 초점이 있는가, 마지막으로 돌아온 시각 (화질 판정에서 뺄 프레임) */
 let appFocused = true;
 let returnedAt = -Infinity;
 /** 처음 단계부터 다시 잰다 (새 판, 설정 바꿈) */
 function resetQuality(): void {
-  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  Object.assign(quality, newQuality(maxRenderScale));
   applyEffects();
   resize();
 }
@@ -4192,7 +4194,7 @@ function setFxMode(mode: FxMode): void {
 }
 
 function adaptResolution(gap: number): void {
-  if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
+  if (adapt(quality, gap, fxMode, maxRenderScale)) {
     resize();
     applyEffects();
   }
@@ -4203,7 +4205,22 @@ function resize(): void {
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
-addEventListener("resize", resize);
+// 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
+function onResize(): void {
+  if (deviceScale() !== maxRenderScale) {
+    maxRenderScale = deviceScale();
+    resetQuality();
+  } else resize();
+}
+addEventListener("resize", onResize);
+/** 창 크기는 그대로인 채 배율만 바뀌면 resize가 오지 않을 수 있다 */
+function watchScale(): void {
+  globalThis.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener("change", () => {
+    onResize();
+    watchScale();
+  }, { once: true });
+}
+watchScale();
 // 창 크기 이벤트 없이 캔버스 폭이 바뀔 때도 있다 (메뉴의 세로 스크롤 막대가 생기고 없어질 때)
 new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
@@ -4739,7 +4756,7 @@ const dbg: PopDebug = {
 (globalThis as { __pop?: PopDebug }).__pop = dbg;
 // 점검용: 조작이 시뮬에 닿았는지 본다 (게임패드·키보드 점검)
 Object.assign(dbg, {
-  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
+  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
 let fpsAcc = 0;
