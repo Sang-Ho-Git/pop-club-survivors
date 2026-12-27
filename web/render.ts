@@ -828,6 +828,72 @@ function dangerSign(ctx: CanvasRenderingContext2D, x: number, y: number, r: numb
   }), x, y, s);
 }
 
+/** 예고 하나의 판정 영역 (q: 차오른 비율). 자리와 각도는 부른 쪽이 맞춰 둔다 */
+function hazardPath(ctx: CanvasRenderingContext2D, h: Game["hazards"][number], u: number, q: number): void {
+  ctx.beginPath();
+  if (h.kind === "circle") ctx.arc(0, 0, h.r * u * q, 0, Math.PI * 2);
+  else if (h.kind === "line") ctx.rect(0, -h.r * u, h.len * u * q, h.r * 2 * u);
+  else {
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, h.len * u * q, -h.spread, h.spread);
+    ctx.closePath();
+  }
+}
+/** 느낌표가 놓이는 자리(중심에서 앞으로)와 크기 */
+function hazardSign(h: Game["hazards"][number], k: number, pulse: number): [number, number] {
+  const at = h.kind === "circle" ? 0 : h.kind === "line" ? h.len * 0.5 : h.len * 0.66;
+  const room = h.kind === "circle" ? h.r : h.kind === "line" ? h.r * 1.5 : h.len * 0.66 * Math.sin(h.spread) * 1.4;
+  return [at, Math.min(17, room * 0.5) * (0.85 + 0.3 * k + 0.08 * pulse * k)];
+}
+
+/**
+ * 예고의 테두리와 느낌표를 방울·무기·효과·안개 위에 한 번 더 긋는다. 바닥 칠만으로는 방울 떼와 색 줄기, 회오리 날에 덮여
+ * 어디까지가 위험한지 안 보였다. 칠은 바닥에만 두어 방울을 가리지 않는다.
+ */
+function drawHazardEdges(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  const [px, py] = toScreen(v, g.player.x, g.player.y);
+  if (g.hazards.length === 0) return;
+  // 선이 주인공과 대장·엘리트의 얼굴을 가로지르지 않게 그 자리는 비운다
+  const faces = new Path2D();
+  faces.rect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  for (const { x, y, r } of [{ x: g.player.x, y: g.player.y, r: g.player.radius * 1.5 }, ...g.enemies.filter((e) => e.rank !== "normal" && !e.dead).map((e) => ({ x: e.x, y: e.y, r: e.radius * 1.12 }))]) {
+    const [fx, fy] = toScreen(v, x, y);
+    faces.moveTo(fx + r * u, fy);
+    faces.arc(fx, fy, r * u, 0, Math.PI * 2);
+  }
+  // 안개 속의 예고는 어렴풋하게만 (안개 맵의 재미는 남기되 갑자기 맞지는 않게)
+  const seen = (x: number, y: number): number => (g.stage?.fog && Math.hypot(x - px, y - py) > RULES.terrain.fogRadius * u ? 0.4 : 1);
+  for (const h of g.hazards) {
+    const k = Math.max(0, Math.min(1, 1 - h.t / h.total));
+    const pulse = 0.5 + 0.5 * Math.sin(time * 18);
+    const [x, y] = toScreen(v, h.x, h.y);
+    ctx.save();
+    ctx.clip(faces, "evenodd");
+    ctx.translate(x, y);
+    if (h.kind !== "circle") ctx.rotate(h.ang);
+    ctx.globalAlpha = seen(x, y);
+    hazardPath(ctx, h, u, 1);
+    ctx.lineJoin = "round";
+    for (const [col, w] of [["rgba(23,15,58,0.55)", 6.5], [`rgba(255,${Math.round(74 + 40 * pulse)},92,0.95)`, 4], [`rgba(255,236,224,${(0.55 + 0.4 * k).toFixed(2)})`, 1.6]] as const) {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = Math.max(1, w * u);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const [at, size] = hazardSign(h, k, pulse);
+    const a = h.kind === "circle" ? 0 : h.ang;
+    const sx = x + Math.cos(a) * at * u;
+    const sy = y + Math.sin(a) * at * u;
+    // 주인공 위에는 덮지 않는다
+    if (size > 6 && Math.hypot(sx - px, sy - py) > 48 * u) {
+      ctx.globalAlpha = seen(sx, sy);
+      dangerSign(ctx, sx, sy, size * u);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
 /** 보스·엘리트 공격 예고: 바닥 빨간 영역이 차오른다 (가득 차면 판정). 색만이 아니라 빗금과 느낌표로도 알린다. 탄은 솜사탕 뭉치 */
 function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const u = v.scale;
@@ -838,17 +904,7 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
     ctx.save();
     ctx.translate(x, y);
     if (h.kind !== "circle") ctx.rotate(h.ang);
-    // 판정 영역 (q: 차오른 비율)
-    const area = (q: number): void => {
-      ctx.beginPath();
-      if (h.kind === "circle") ctx.arc(0, 0, h.r * u * q, 0, Math.PI * 2);
-      else if (h.kind === "line") ctx.rect(0, -h.r * u, h.len * u * q, h.r * 2 * u);
-      else {
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, h.len * u * q, -h.spread, h.spread);
-        ctx.closePath();
-      }
-    };
+    const area = (q: number): void => hazardPath(ctx, h, u, q);
     area(1);
     ctx.fillStyle = `rgba(255,50,70,${0.16 + 0.1 * k})`;
     ctx.fill();
@@ -874,9 +930,7 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
       ctx.stroke();
     }
     // 느낌표: 영역 가운데, 터질 때가 가까울수록 커지며 떤다
-    const at = h.kind === "circle" ? 0 : h.kind === "line" ? h.len * 0.5 : h.len * 0.66;
-    const room = h.kind === "circle" ? h.r : h.kind === "line" ? h.r * 1.5 : h.len * 0.66 * Math.sin(h.spread) * 1.4;
-    const size = Math.min(17, room * 0.5) * (0.85 + 0.3 * k + 0.08 * pulse * k);
+    const [at, size] = hazardSign(h, k, pulse);
     if (size > 6) {
       ctx.translate(at * u, 0);
       if (h.kind !== "circle") ctx.rotate(-h.ang);
@@ -2179,6 +2233,34 @@ function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY
   ctx.stroke();
 }
 
+/** 주인공 둘레의 밝은 테 (원화 픽셀). 방울·막대사탕·회오리와 크기와 색이 비슷해 떼 속에서 묻히던 것 */
+const RIM = 13;
+const rims = new WeakMap<object, HTMLCanvasElement>();
+/** 주인공 그림의 윤곽을 남색, 그 안쪽을 크림색으로 넓힌 판. 그림마다 한 번만 굽는다 */
+function heroRim(art: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | null {
+  const hit = rims.get(art);
+  if (hit) return hit;
+  if (art instanceof HTMLImageElement && !ready(art)) return null;
+  const w = art.width;
+  const out = document.createElement("canvas");
+  const one = document.createElement("canvas");
+  out.width = out.height = one.width = one.height = w + RIM * 2;
+  const o = out.getContext("2d");
+  const c = one.getContext("2d");
+  if (!o || !c) return null;
+  for (const [col, d] of [["rgba(23,15,58,0.9)", RIM - 1], ["#fffbe6", RIM - 5]] as const) {
+    c.globalCompositeOperation = "source-over";
+    c.clearRect(0, 0, one.width, one.height);
+    for (let k = 0; k < 24; k++) c.drawImage(art, RIM + Math.cos((k / 24) * Math.PI * 2) * d, RIM + Math.sin((k / 24) * Math.PI * 2) * d, w, w);
+    c.globalCompositeOperation = "source-in";
+    c.fillStyle = col;
+    c.fillRect(0, 0, one.width, one.height);
+    o.drawImage(one, 0, 0);
+  }
+  rims.set(art, out);
+  return out;
+}
+
 function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
   const plain = ART.heroes[id] ?? placeholderHero(id);
   if (!plain) return;
@@ -2190,9 +2272,82 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.scale((1 - bob) * heroSide, 1 + bob);
   // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
   if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  const rim = heroRim(art);
+  if (rim) {
+    const u = r / HERO_ART.r;
+    ctx.drawImage(rim, -(HERO_ART.cx + RIM) * u, -r - (HERO_ART.cy + RIM) * u, rim.width * u, rim.height * u);
+  }
   sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
   heroFace(ctx, r, faceX, faceY);
   ctx.restore();
+}
+
+/**
+ * 쓰러진 순간 (age: 지난 초). 주인공만 남기고 둘레가 어두워지며, 주인공은 톡 튀어 올랐다 옆으로 눕는다. 0.6초 안에 끝난다.
+ * calm이면 움직임 없이 끝 모습. label은 이미 옮긴 글
+ */
+export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string): void {
+  const [x, y] = toScreen(v, g.player.x, g.player.y);
+  const u = v.scale;
+  const k = calm ? 1 : Math.min(1, age / 0.45);
+  const ease = 1 - (1 - k) ** 3;
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const R = (900 - 730 * ease) * u;
+  const dark = ctx.createRadialGradient(x, y, R * 0.55, x, y, R);
+  dark.addColorStop(0, "rgba(16,10,46,0)");
+  dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease).toFixed(3)})`);
+  ctx.fillStyle = dark;
+  ctx.fillRect(0, 0, w, h);
+  const r = g.player.radius * u * (1 + 0.45 * ease);
+  const hop = calm ? 0 : Math.sin(Math.min(1, age / 0.42) * Math.PI) * 74 * u;
+  groundShadow(ctx, x, y + r * 0.98, r * 1.1, r * 0.32);
+  ctx.save();
+  ctx.translate(x, y - hop);
+  ctx.rotate(1.35 * ease);
+  drawHero(ctx, g.player.charId, 0, 0, r, 1, 0, 0);
+  ctx.restore();
+  // 머리 위를 도는 별 셋
+  if (k > 0.6)
+    for (let q = 0; q < 3; q++) {
+      const a = (q / 3) * Math.PI * 2 + (calm ? 0.5 : age * 5);
+      ctx.fillStyle = "#ffe14d";
+      starShape(ctx, x + Math.cos(a) * r * 1.3, y - hop - r * 1.5 + Math.sin(a) * r * 0.32, 9 * u, a);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2 * u;
+      ctx.stroke();
+    }
+  const t = calm ? 1 : Math.max(0, Math.min(1, (age - 0.2) / 0.22));
+  if (t > 0) {
+    ctx.save();
+    ctx.globalAlpha = t;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `${Math.round(58 * u * (1 + 0.6 * (1 - t) ** 2))}px Jua, "Gowun Dodum", sans-serif`;
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 11 * u;
+    ctx.strokeStyle = INK;
+    // 화면 위 끝에서 쓰러지면 글은 아래에
+    const ty = y - r * 1.5 < 170 * u ? y + r + 92 * u : y - r - 104 * u;
+    const half = ctx.measureText(label).width / 2 + 20 * u;
+    const tx = Math.max(half, Math.min(w - half, x));
+    ctx.strokeText(label, tx, ty);
+    ctx.fillStyle = "#ff8fa3";
+    ctx.fillText(label, tx, ty);
+    ctx.restore();
+  }
+}
+
+/** 주인공 발밑의 옅은 빛: 어두운 바닥과 색 줄기 속에서도 눈이 먼저 가게 */
+function heroPool(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
+  if (lowFx) return;
+  const R = r * 2.7;
+  const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, R);
+  g.addColorStop(0, "rgba(255,248,214,0.26)");
+  g.addColorStop(1, "rgba(255,248,214,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - R, y - R, R * 2, R * 2);
 }
 
 /**
@@ -2847,6 +3002,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
   drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);
+  if (!g.player.dead) heroPool(ctx, ...toScreen(v, g.player.x, g.player.y), g.player.radius * v.scale);
   // 적 (보스는 맨 위에)
   // 화면 밖 적은 건너뛴다 (폰 세로 화면은 경기장의 1/3쯤만 보인다). 잔상·가시·표식이 닿는 여유를 두어 보이는 것은 그대로
   const onScreen = (e: Enemy): boolean => {
@@ -3067,7 +3223,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   const [px, py] = toScreen(v, p.x, p.y);
   const pr = p.radius * v.scale;
   // 조준선과 손에 든 공
-  if (aim && g.ball) {
+  if (aim && g.ball && !p.dead) {
     const ang = Math.atan2(aim.y - p.y, aim.x - p.x);
     if (aim.line) {
       // 당구 조준선: 쿠션(울타리·바위·반사벽)에서 꺾이는 길을 미리 보여 준다. 꺾인 곳마다 작은 점
@@ -3092,14 +3248,15 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       }
     }
   }
-  if (!(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
+  // 쓰러진 뒤에는 drawDowned가 맨 위에 그린다
+  if (!p.dead && !(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
     drawPerks(ctx, g, v, pr, time);
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
     drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);
   }
   // 손에 든 공: 소품에 가려지지 않게 주인공 위에 그린다
-  if (aim && g.ball) {
+  if (aim && g.ball && !p.dead) {
     const ang = Math.atan2(aim.y - p.y, aim.x - p.x);
     const hx = px + Math.cos(ang) * (pr + 12 * v.scale);
     const hy = py + Math.sin(ang) * (pr + 12 * v.scale) - heroLift * v.scale;
@@ -3199,7 +3356,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
 
   // 효과
   placedText.length = 0;
-  for (const f of fx) {
+  // 그림 효과 → 위험의 테두리와 느낌표 → 글 차례. 위험이 색 줄기와 조각에 묻히지 않고, 글은 그 위에서 읽힌다
+  for (const f of [...fx.filter((q) => q.kind !== "text"), null, ...fx.filter((q) => q.kind === "text")]) {
+    if (!f) {
+      drawHazardEdges(ctx, g, v, time);
+      continue;
+    }
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
     if (f.t < 0 || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
