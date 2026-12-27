@@ -1,5 +1,5 @@
 /**
- * 도감의 업적 그림: assets/store/achievements의 달성 아이콘을 작게 줄여 한 장(web/art/badges.webp)에 모은다.
+ * 도감의 업적 그림: assets/store/achievements의 달성 아이콘을 작게 줄여 한 장(web/art/badges.avif)에 모은다.
  *   node tools/build-badges.mjs   (업적을 더하거나 그림을 바꾼 뒤)
  * 잠긴 모습은 화면에서 흑백으로 그린다. 시트에 없는 업적은 화면이 기본 아이콘을 쓴다.
  */
@@ -30,7 +30,7 @@ const url = await page.evaluate(async ({ pngs, CELL, COLS }) => {
   return c.toDataURL("image/png");
 }, { pngs: ids.map((id) => `data:image/png;base64,${readFileSync(new URL(`${id}.png`, dir)).toString("base64")}`), CELL, COLS });
 await browser.close();
-writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.25));
+writeFileSync(new URL("../web/art/badges.avif", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.35, "avif"));
 writeFileSync(new URL("../web/badges.ts", import.meta.url), `// tools/build-badges.mjs가 만든 파일
 export const BADGE_COLS = ${COLS};
 export const BADGE_IDS: readonly string[] = ${JSON.stringify(ids)};

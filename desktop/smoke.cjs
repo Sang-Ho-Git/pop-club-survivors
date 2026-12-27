@@ -95,7 +95,7 @@ fs.rmSync(file("save.json.tmp"), { force: true });
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), file("save.json"));
 const shown = launch("새 화면", { SMOKE_USER_DATA: dir, SMOKE_SCREENS: "1" });
 for (const [name, result] of Object.entries(shown.screens ?? {})) check(`화면: ${name}`, result === "ok", result);
-check("화면 열한 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 11 && shown.errors?.length === 0, JSON.stringify(shown.errors));
+check("화면 열두 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 12 && shown.errors?.length === 0, JSON.stringify(shown.errors));
 // 그림 시트가 디코드되고 불투명한 칸이 있다 (AVIF를 못 읽는 Electron이면 아이콘이 통째로 빈다)
 check("아이콘·배지 그림 시트가 실제로 그려진다", shown.sheets?.icons > 0.2 && shown.sheets?.badges > 0.2 && shown.sheets?.failed.length === 0, JSON.stringify(shown.sheets));
 check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));

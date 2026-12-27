@@ -31,16 +31,16 @@ import heroYoyo from "./art/hero-yoyo.webp";
 import ice from "./art/ice.webp";
 import keg from "./art/keg.webp";
 import menu from "./art/menu.webp";
-import portraitShepherd from "./art/portrait-shepherd.webp";
-import portraitCue from "./art/portrait-cue.webp";
-import portraitOlly from "./art/portrait-olly.webp";
-import portraitPale from "./art/portrait-pale.webp";
-import portraitFrost from "./art/portrait-frost.webp";
-import portraitBoomer from "./art/portrait-boomer.webp";
-import portraitBreeze from "./art/portrait-breeze.webp";
-import portraitSpark from "./art/portrait-spark.webp";
-import portraitSprout from "./art/portrait-sprout.webp";
-import portraitYoyo from "./art/portrait-yoyo.webp";
+import portraitShepherd from "./art/portrait-shepherd.avif";
+import portraitCue from "./art/portrait-cue.avif";
+import portraitOlly from "./art/portrait-olly.avif";
+import portraitPale from "./art/portrait-pale.avif";
+import portraitFrost from "./art/portrait-frost.avif";
+import portraitBoomer from "./art/portrait-boomer.avif";
+import portraitBreeze from "./art/portrait-breeze.avif";
+import portraitSpark from "./art/portrait-spark.avif";
+import portraitSprout from "./art/portrait-sprout.avif";
+import portraitYoyo from "./art/portrait-yoyo.avif";
 import heroTwinkle from "./art/hero-twinkle.webp";
 import heroPrank from "./art/hero-prank.webp";
 import heroGulp from "./art/hero-gulp.webp";
@@ -49,18 +49,18 @@ import heroStack from "./art/hero-stack.webp";
 import heroThump from "./art/hero-thump.webp";
 import heroString from "./art/hero-string.webp";
 import heroWave from "./art/hero-wave.webp";
-import portraitString from "./art/portrait-string.webp";
-import portraitWave from "./art/portrait-wave.webp";
+import portraitString from "./art/portrait-string.avif";
+import portraitWave from "./art/portrait-wave.avif";
 import heroClap from "./art/hero-clap.webp";
 import heroSand from "./art/hero-sand.webp";
-import portraitClap from "./art/portrait-clap.webp";
-import portraitSand from "./art/portrait-sand.webp";
-import portraitThump from "./art/portrait-thump.webp";
-import portraitStack from "./art/portrait-stack.webp";
-import portraitGulp from "./art/portrait-gulp.webp";
-import portraitEcho from "./art/portrait-echo.webp";
-import portraitTwinkle from "./art/portrait-twinkle.webp";
-import portraitPrank from "./art/portrait-prank.webp";
+import portraitClap from "./art/portrait-clap.avif";
+import portraitSand from "./art/portrait-sand.avif";
+import portraitThump from "./art/portrait-thump.avif";
+import portraitStack from "./art/portrait-stack.avif";
+import portraitGulp from "./art/portrait-gulp.avif";
+import portraitEcho from "./art/portrait-echo.avif";
+import portraitTwinkle from "./art/portrait-twinkle.avif";
+import portraitPrank from "./art/portrait-prank.avif";
 import glove from "./art/glove.webp";
 import post from "./art/post.webp";
 import shadow from "./art/shadow.webp";
@@ -118,7 +118,7 @@ export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, c
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
- * 그림(web/art/hero-<id>.webp, portrait-<id>.webp)을 넣고 위 heroes·PORTRAITS에 연결하면 이 표는 쓰이지 않는다.
+ * 그림(web/art/hero-<id>.webp, portrait-<id>.avif)을 넣고 위 heroes·PORTRAITS에 연결하면 이 표는 쓰이지 않는다.
  */
 export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   frost: { base: "cue", filter: "hue-rotate(170deg) saturate(0.8) brightness(1.15)" },

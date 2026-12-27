@@ -479,6 +479,9 @@ export interface WeaponInstance {
   ripples?: { x: number; y: number; t: number }[];
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
+  /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
+  beatN?: number;
+  beatDue?: boolean;
   def: WeaponDef;
   level: WeaponLevel;
   cd: number;
@@ -611,6 +614,8 @@ export type GameEvent =
   /** 볼주머니: from 자리의 방울들을 삼켜 (x, y) 쪽으로 뿜었다 */
   | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number; boss?: { x: number; y: number } }
   | { type: "echo"; x: number; y: number }
+  /** 방울 갑옷의 두근: (x, y) 둘레 radius를 밀어냈다 */
+  | { type: "beat"; x: number; y: number; radius: number }
   /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */
   | { type: "bank"; x: number; y: number; radius: number }
   /** 실타래가 묶은 것을 내려놓았다 */
@@ -811,6 +816,8 @@ export interface Game {
   eventsDone: number;
   /** 레벨업 카드 고르기 (없으면 기본 봇 규칙) */
   chooseCard: ((cards: Card[], g: Game) => number) | null;
+  /** 측정용: 봇이 카드·상점 품목에 매기는 점수에 더한다 (tools/card-value.ts) */
+  cardBias?: (c: Card) => number;
   /** true면 레벨업·상자 선택을 choices에 쌓고 멈춘다 (화면에서 사람이 고른다). false면 봇 규칙으로 바로 고른다 */
   manualChoices: boolean;
   /** 사람이 골라야 할 선택지 (앞에서부터). 비어 있지 않으면 진행을 멈춘다 */

@@ -78,6 +78,13 @@ const dense = ({ keep = 3, from = 5, secs = 90, ok, score } = {}) => async (p, s
   if (!best) throw new Error("조건에 맞는 순간이 없다");
   console.log(`  ${shot.scene}: 방울 ${best.on} · 0.5초 팝 ${best.pops} · 곁 ${best.near} · ${best.at.toFixed(1)}초${best.sand ? ` · 모래 ${best.sand}(${best.scolors}색)` : ""}${best.boss ? ` · 대장 (${best.bx.toFixed(2)}, ${best.by.toFixed(2)}) 체력 ${Math.round(best.bhp * 100)}%` : ""}`);
 };
+// 그림 세션이 고른 순간: 시각(keep을 부른 뒤부터)에 바로 한 장. 시뮬·데이터가 바뀌면 어긋나니 docs/shots/2026-12-27-store-picks.jpg와 견준다
+const exact = (keep, sec) => async (p, shot) => {
+  await skip(p, 1000);
+  await p.evaluate((n) => window.__pop.keep(n), keep);
+  await skip(p, sec * 1000);
+  await shot();
+};
 const still = async (p, shot) => {
   await p.mouse.move(2, 2);
   await p.waitForTimeout(900);
@@ -86,17 +93,17 @@ const still = async (p, shot) => {
 
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
-  // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 첫 장은 보통 난이도에 연쇄 가장자리 빛(×5부터)이 켜진 순간
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 11, run: dense({ keep: 2, secs: 115, ok: (v) => !v.hit && v.glow > 0.2 && v.on >= 35, score: (v, pops) => (v.on * (pops + 1) * (pops + 1)) / (1 + v.near) }) },
+  // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2, run: exact(2, 112) },
   { name: "cushion", file: "02-cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 5, run: dense({ secs: 100 }) },
-  { name: "endless", file: "03-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70 }) },
-  { name: "late", file: "04-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120, ok: (v) => !v.hit && v.near <= 1 }) },
-  { name: "boss10", file: "05-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 5, run: dense({ keep: 1, from: 40, secs: 260, ok: (v) => v.boss && v.warn >= 7 && v.on >= 40, score: (v, pops) => v.on * (pops + 1) * (v.warn >= 9 ? 2 : 1) * (Math.abs(v.bx - 0.5) < 0.2 && v.by > 0.3 && v.by < 0.65 ? 4 : 1) }) },
-  { name: "select", file: "06-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70 }) },
+  { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120, ok: (v) => !v.hit && v.near <= 1 }) },
+  { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 5, run: exact(1, 101.8) },
+  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
-  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 5, run: dense({ keep: 2, from: 20, secs: 200, ok: (v) => v.boss && v.overlap === 0, score: (v, pops) => v.on * v.on * (pops + 1) * (v.bhp < 0.5 ? 2 : 1) * (v.by < 0.45 && Math.abs(v.bx - 0.5) < 0.25 && v.hy > v.by ? 3 : 1) }) },
+  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 7, run: exact(1, 31.8) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
-  { name: "newhero", file: "08-newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
+  { name: "newhero", file: "05-newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
   {
     // 새 무기나 갈래가 섞인 카드가 나올 때까지 고른다
     name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나", hash: "stage3-olly", seed: 5,
@@ -117,7 +124,7 @@ const SCENES = [
     },
   },
   {
-    name: "fork", file: "10-fork", show: "대장을 잡은 뒤의 갈림길", hash: "auto-olly-x4-s5-holdfork-god",
+    name: "fork", file: "11-fork", show: "대장을 잡은 뒤의 갈림길", hash: "auto-olly-x4-s5-holdfork-god",
     run: async (p, shot) => {
       await p.waitForTimeout(2500);
       await p.evaluate(() => window.__pop.win(true));
@@ -126,7 +133,7 @@ const SCENES = [
     },
   },
   {
-    name: "result", file: "11-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
+    name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     run: async (p, shot) => {
       // 숫자가 진짜인 화면이어야 해서 자동 플레이가 한 판을 다 하게 둔다 (몇 분 걸린다)
       await press(p, /^(시작|Play)$/);
@@ -137,9 +144,9 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "weekly", file: "12-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, /^(주간 도전|Weekly Challenge)$/); await still(p, shot); } },
+  { name: "weekly", file: "13-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, /^(주간 도전|Weekly Challenge)$/); await still(p, shot); } },
   // -cdark: 소동 '깜깜 시간'. 불이 꺼지고 방울만 빛나는 것이 그림 한 장으로 읽힌다 (둘러싸기 고리·줄 행진은 화면에서 모양이 안 보였다)
-  { name: "commotion", file: "13-commotion", show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 9, run: dense({ secs: 110, ok: (v) => v.uproar && !v.hit }) },
+  { name: "commotion", file: "06-commotion", show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 5, run: exact(3, 84) },
   {
     name: "evolve", extra: true, show: "상자에서 무기 진화", hash: "stage9-olly",
     run: async (p, shot) => {
