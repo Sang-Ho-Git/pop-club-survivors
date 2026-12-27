@@ -2156,9 +2156,9 @@ function renderSelect(endless = false): void {
         b.setAttribute("aria-label", `${CHAR_NAME[id] ?? id}: 잠김. ${rule?.text ?? ""}`);
         if (rule) {
           b.append(el("span", "cond", `열리는 조건 · ${rule.text}`));
-          // 가장 많이 채운 조건부터 보여 준다
+          // 가장 많이 채운 조건 하나의 진행만 보인다: 다른 길은 조건 글에 적혀 있고, 다 적으면 카드가 720p를 넘는다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
-          b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
+          b.append(el("span", "cond-progress", conditionText(sorted[0]!)));
           // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
           if (near?.id === id) {
             b.classList.add("near");
