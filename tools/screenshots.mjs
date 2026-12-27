@@ -87,7 +87,7 @@ const still = async (p, shot) => {
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 첫 장은 보통 난이도
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 115, ok: (v) => !v.hit && v.overlap === 0 && v.on >= 45, score: (v, pops) => (v.on * (pops + 1) * (pops + 1)) / (1 + v.near) }) },
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 115, ok: (v) => !v.hit && v.overlap === 0 && v.on >= 45, score: (v, pops) => (v.on * (pops + 1) * (pops + 1) * (v.glow > 0.2 ? 4 : 1)) / (1 + v.near) }) },
   { name: "cushion", file: "02-cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 5, run: dense({ secs: 100 }) },
   { name: "endless", file: "03-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70 }) },
   { name: "late", file: "04-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120, ok: (v) => !v.hit && v.near <= 1 }) },
