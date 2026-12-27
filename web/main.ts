@@ -3029,7 +3029,7 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
-    ...(desktop?.openFolder ? [line("save", "폴더", button("세이브 폴더 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 폴더 열기", () => desktop.openFolder!("logs"), "btn ghost toggle"))] : []),
+    ...(desktop?.openFolder ? [line("save", "파일 위치", button("세이브 위치 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 위치 열기", () => desktop.openFolder!("logs"), "btn ghost toggle"))] : []),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
     ...(paused ? [] : [line("save", "세이브", button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle"))]),
     ], "set-grid"),
