@@ -60,7 +60,7 @@ export interface Resume<R extends ResumeRun = ResumeRun> {
 }
 
 export const resumeMeta = (run: ResumeRun, profile: MetaProfile): { character: CharacterDef; specials: MetaSpecials } =>
-  run.daily ? dailyMeta(run.daily) : applyMeta(CHARACTERS[run.character]!, profile);
+  run.daily ? dailyMeta(run.daily) : applyMeta(CHARACTERS[run.character]!, profile, run.hard === true);
 
 const stageName = (n: number): string => `stage${String(n).padStart(2, "0")}`;
 

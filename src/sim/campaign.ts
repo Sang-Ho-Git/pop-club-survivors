@@ -259,7 +259,7 @@ export function carryOf(g: Game): Carry {
 export function runCampaign(seed: number, characterId: string, stages: string[] = CAMPAIGN, opts: CampaignOptions = {}): CampaignReport {
   const out: StageResult[] = [];
   let carry: Carry | null = null;
-  const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta) : null);
+  const meta = opts.applied ?? (opts.meta ? applyMeta(character(characterId), opts.meta, opts.hard === true && !opts.endless) : null);
   let forked: ForkState | undefined;
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {

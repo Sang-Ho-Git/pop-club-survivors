@@ -1297,6 +1297,7 @@ export const EN: Record<string, string> = {
   "같은 색 무리에 던지면 공까지 3마리가 되어 터진다": "Throw at a group of the same color: 3 with your ball and it pops",
   "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다": "Keep moving before you get boxed in. Puff to push them away",
   "다음엔 이렇게": "Next time, try this",
+  "낮은 막대 칸(덧댄 단계)은 하드 모드에서는 붙지 않는다.": "Extra steps (the short pips) do not apply in Hard mode.",
   "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.": "Yellow prices are upgrades you can buy now. They apply from your next run.",
   /* ── 꾸미기 ── */
   "꾸미기": "Decorate",
