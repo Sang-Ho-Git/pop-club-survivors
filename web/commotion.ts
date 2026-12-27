@@ -141,7 +141,8 @@ export function drawCommotionFloor(ctx: CanvasRenderingContext2D, g: Game, v: Vi
   } else if (c.id === "mono" || c.id === "cherry") {
     // 바닥에 그 색이 옅게 배고, 소나기(빗줄기)나 꽃잎이 내린다
     const k = Math.max(on, c.state === "warn" ? warn * 0.7 : 0);
-    ctx.globalAlpha = k * 0.13;
+    // 체리 비의 분홍은 청록 바닥과 섞이면 잿빛이 된다: 꽃잎과 체리가 알려 주니 아주 옅게
+    ctx.globalAlpha = k * (c.id === "cherry" ? 0.04 : 0.13);
     ctx.fillStyle = tint;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
     if (!calm) {
