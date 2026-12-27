@@ -72,6 +72,7 @@ export type OnRun = (r: { run: number; char: string; hard: boolean; before: Save
 export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
   let save = newSave();
   let prankWins = 0;
+  let pactTen = 0;
   const rows: FlowRow[] = [];
   const all = Object.keys(UNLOCKS.characters);
   for (let run = 1; run <= maxRuns; run++) {
@@ -82,12 +83,15 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
     // 아직 완주로 남기지 못한 장난을 켠다
     const prank = save.wins > 0 && !fresh && !save.unlocked.includes("prank") && run % NEW_MODE_EVERY === 3 ? BOT_PRANKS.find((p) => !save.feats.prankKinds.includes(p)) : undefined;
     const { char, hard } = endless || prank ? { char: strongest(save, run), hard: false } : picked;
-    // 넘실이 잠겨 있으면 세 판에 한 번은 갈림길에서 대가를 치르는 길을 고른다
-    const pact = !save.unlocked.includes("wave") && !hard && !endless && run % 3 === 0;
+    // 넘실이 잠겨 있으면 세 판에 한 번은 갈림길에서 대가를 치르는 길을 고른다.
+    // PACT=always는 갈림길마다 고르는 사람(처음 세 판에는 갈림길이 없다), PACT=never는 한 번도 안 고르는 사람
+    const mode = process.env.PACT;
+    const pact = !hard && !endless && (mode === "always" ? save.runs >= 3 : mode !== "never" && !save.unlocked.includes("wave") && run % 3 === 0);
     const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], ...(pact ? { fork: "pact" as const } : {}) });
     const before = save;
     const recorded = recordRun(save, { ...r, pact, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
     save = botSpend(recorded, char);
+    if (pact && r.reached >= 10) pactTen++;
     onRun?.({ run, char, hard, before, recorded, after: save, result: r });
     if (prank && r.won) prankWins++;
     rows.push({
@@ -117,6 +121,9 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
         prankKinds: save.feats.prankKinds.length,
         quests: all.reduce((a, c) => a + questsDone(save, c), 0),
         pactWins: save.feats.pactWins,
+        pactTen,
+        won: r.won ? 1 : 0,
+        pact: pact ? 1 : 0,
         prankWins,
       },
     });
