@@ -1641,7 +1641,7 @@ export const EN: Record<string, string> = {
   "한 판에 7000마리 담기": "Catch 7,000 in one run",
   "큰 팝 모두 3000번": "3,000 big pops in total",
   "소동 모두 합쳐 110번 버티기": "Survive 110 commotions in total",
-  "하드 완주 3번 (또는 도전 도장 12개)": "Win Hard 3 times (or 12 challenge stamps)",
+  "도전 도장 12개 (또는 하드 완주 3번)": "Earn 12 challenge stamps (or win Hard 3 times)",
   "박수": "Hand Clap",
   "기본: 박수를 치면 둘레의 방울이 가까운 같은 색 쪽으로 한 걸음 다가간다": "Base: a clap makes nearby bubbles hop toward their own color",
   "더 자주 친다": "Claps more often",
