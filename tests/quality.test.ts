@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapt, backdropScale, floorBlit, fogRects, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality } from "../web/quality.ts";
+import { adapt, backdropScale, floorBlit, fogRects, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality, newRefresh, observeGap, refreshMs } from "../web/quality.ts";
 import type { FxMode, Quality } from "../web/quality.ts";
 
 const feed = (q: Quality, gap: number, n: number, mode: FxMode = "auto", max = 1): void => {
@@ -66,6 +66,9 @@ describe("그리기 값", () => {
   it("1:1 복사는 원본 좌표가 정수, 늘릴 때는 그대로", () => {
     expect(floorBlit(-500.4, -300.6, 0, 0, 1920, 1080, 1)).toEqual([500, 301, 1920, 1080]);
     expect(floorBlit(-500, -300, 0, 0, 100, 100, 0.5)).toEqual([250, 150, 50, 50]);
+    // 원본 끝을 넘지 않는다
+    expect(floorBlit(-1423.5, -0.5, 0, 0, 1921, 1080, 1, 3344, 1881)).toEqual([1423, 1, 1921, 1080]);
+    expect(floorBlit(-1423.6, 0, 0, 0, 1921, 1080, 1, 3344, 1881)[0]).toBe(1423);
   });
 
   it("안개 조각은 겹치지 않고, 안쪽 원 가운데만 빼고 화면을 다 덮는다", () => {
@@ -88,5 +91,43 @@ describe("그리기 값", () => {
       // 단색 칸은 바깥 원 밖 (원래도 끝 색)
       for (const [x, y, w, h] of solid) expect(Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h))).toBeGreaterThanOrEqual(outer - 1);
     }
+  });
+});
+
+describe("화면 갱신 간격에 맞춘 문턱", () => {
+  const play = (hz: number, gap: number, frames = 600): Quality => {
+    const r = newRefresh();
+    const q = newQuality(1);
+    for (let i = 0; i < 120; i++) observeGap(r, 1000 / hz);
+    for (let i = 0; i < frames; i++) {
+      observeGap(r, gap);
+      adapt(q, gap, "auto", 1, refreshMs(r));
+    }
+    return q;
+  };
+
+  it("30Hz·50Hz·60Hz·144Hz에서 화면을 다 채우면 낮추지 않는다", () => {
+    for (const hz of [30, 50, 60, 144]) {
+      const q = play(hz, 1000 / hz + 0.2);
+      expect([hz, q.scale, q.autoLow]).toEqual([hz, 1, false]);
+    }
+  });
+
+  it("그 화면에서도 정말 느리면 낮춘다", () => {
+    expect(play(30, 50).scale).toBe(MIN_SCALE);
+    expect(play(50, 30).scale).toBe(MIN_SCALE);
+    expect(play(60, 33.4).scale).toBe(MIN_SCALE);
+    expect(play(144, 25).autoLow).toBe(true);
+  });
+
+  it("도중에 30Hz로 바뀌면 낮췄던 것을 1분쯤 뒤 되돌린다", () => {
+    const r = newRefresh();
+    const q = newQuality(1);
+    for (let i = 0; i < 120; i++) observeGap(r, 1000 / 60);
+    for (let i = 0; i < 30 * 180; i++) {
+      observeGap(r, 33.4);
+      adapt(q, 33.4, "auto", 1, refreshMs(r));
+    }
+    expect([q.scale, q.autoLow]).toEqual([1, false]);
   });
 });

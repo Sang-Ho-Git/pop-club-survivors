@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } fr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt } from "./quality.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt, newRefresh, observeGap, refreshMs } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
@@ -4277,8 +4277,10 @@ function setFxMode(mode: FxMode): void {
   resetQuality();
 }
 
+/** 화면 갱신 간격 (30·50Hz 화면을 느린 기기로 보지 않게) */
+const refresh = newRefresh();
 function adaptResolution(gap: number): void {
-  if (adapt(quality, gap, fxMode, maxRenderScale)) {
+  if (adapt(quality, gap, fxMode, maxRenderScale, refreshMs(refresh))) {
     resize();
     applyEffects();
   }
@@ -4344,6 +4346,7 @@ function frame(now: number): void {
     last = now;
     return;
   }
+  if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
