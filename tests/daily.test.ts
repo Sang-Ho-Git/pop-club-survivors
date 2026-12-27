@@ -3,6 +3,7 @@ import { stateHash } from "../src/core/game.ts";
 import { CHARACTERS } from "../src/data/index.ts";
 import { better, BOONS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily, DAILY_BONUS } from "../src/progression/daily.ts";
 import type { DailyRecord } from "../src/progression/daily.ts";
+import { weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import { startStage } from "../src/sim/campaign.ts";
 
@@ -66,5 +67,22 @@ describe("오늘의 도전", () => {
   it("완주한 뒤에 열린다", () => {
     expect(isDailyUnlocked(newSave())).toBe(false);
     expect(isDailyUnlocked(recordRun(newSave(), { character: "olly", reached: 15, won: true, coins: 0 }))).toBe(true);
+  });
+});
+
+describe("도전의 캐릭터 뽑기", () => {
+  const day = (i: number): string => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10);
+  it("60일 동안 모두 두 번 넘게 네 번 아래로 나오고, 잇달아 같은 친구가 없다", () => {
+    const list = Array.from({ length: 60 }, (_, i) => dailyChallenge(day(i)).character);
+    for (const id of Object.keys(CHARACTERS)) {
+      const n = list.filter((c) => c === id).length;
+      expect(n).toBeGreaterThanOrEqual(2);
+      expect(n).toBeLessThanOrEqual(4);
+    }
+    expect(Array.from({ length: 2000 }, (_, i) => dailyChallenge(day(i)).character).filter((c, i, a) => c === a[i - 1])).toEqual([]);
+  });
+  it("주간 도전은 12주 동안 열 명 넘게 다른 친구가 나온다", () => {
+    const list = Array.from({ length: 12 }, (_, i) => weeklyChallenge(weekKey(new Date(2027, 0, 4 + 7 * i))).character);
+    expect(new Set(list).size).toBe(12);
   });
 });

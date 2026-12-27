@@ -3,6 +3,7 @@ import { ACHIEVEMENTS, THRESHOLD } from "./achievements.ts";
 import { SHINE_STARS, starCount, starsOf, MASTERY } from "./mastery.ts";
 import { questsOf } from "./quests.ts";
 import type { SaveData } from "./save.ts";
+import { isWeeklyUnlocked, stampsOf } from "./weekly.ts";
 import { nextUnlock, statValue, type UnlockCondition } from "./unlocks.ts";
 
 /**
@@ -11,7 +12,8 @@ import { nextUnlock, statValue, type UnlockCondition } from "./unlocks.ts";
  * 나머지는 앞으로 걸릴 판 수가 가장 적어 보이는 것을 고른다. 값과 해금 조건은 바꾸지 않고 보여 주기만 한다.
  */
 export interface Target {
-  kind: "quest" | "unlock" | "star" | "award";
+  /** record: 끝없는 밤 기록, weekly: 이번 주 도장 (셋이 안 찰 때만) */
+  kind: "quest" | "unlock" | "star" | "award" | "record" | "weekly";
   /** 캐릭터 (unlock은 열릴 캐릭터, quest·star는 판을 한 캐릭터) */
   char: string;
   /** quest·star·award의 할 일 글 */
@@ -104,7 +106,32 @@ function pick(list: Target[]): Target | undefined {
   return list.filter((t) => t.value < t.goal).sort((a, b) => cost(a) - cost(b) || b.delta - a.delta)[0];
 }
 
-export function nextTargets(before: SaveData, after: SaveData, char: string, run: RunValues = {}): Target[] {
+/** 다 채워 가는 사람에게 빈 자리를 메울 것: 다른 친구의 남은 짝 과제, 끝없는 밤 기록, 이번 주 도장 */
+function fillers(before: SaveData, after: SaveData, char: string, run: RunValues, week: string | undefined, hasQuest: boolean): Target[] {
+  const out: (Target | undefined)[] = [];
+  if (!hasQuest) {
+    const others = chars().filter((c) => c !== char).map((c) => {
+      const old = questsOf(before, c);
+      const now = questsOf(after, c);
+      const done = now.filter((q) => q.done).length;
+      const runs = after.characters[c]?.runs ?? 0;
+      return pick(now.map((q, i) => make({ kind: "quest", char: c, text: q.text, value: q.value, was: old[i]!.value, goal: q.n, done, ...(q.mode === "best" ? { best: q.stat } : { runs }) }, {})));
+    });
+    out.push(pick(others.filter((t): t is Target => t !== undefined)));
+  }
+  const best = after.characters[char]?.endlessBest ?? 0;
+  // 50(별바다)까지는 열 단위로, 그 뒤는 자기 기록 하나 넘기
+  const goal = best >= 50 ? best + 1 : (Math.floor(best / 10) + 1) * 10;
+  out.push(make({ kind: "record", char, text: `끝없는 밤에서 ${goal}스테이지를 넘긴다`, value: best, was: before.characters[char]?.endlessBest ?? 0, goal, best: "endless" }, run));
+  if (week !== undefined && isWeeklyUnlocked(after)) {
+    const stamps = (s: SaveData): number => stampsOf(s.weekly.history.find((x) => x.date === week));
+    out.push(pick([make({ kind: "weekly", char, text: "이번 주 도장 셋 받기", value: stamps(after), was: stamps(before), goal: 3, best: "stamps" }, {})]));
+  }
+  return out.filter((t): t is Target => t !== undefined);
+}
+
+/** week: 이번 주 월요일 날짜 (주간 도장 줄에 쓴다) */
+export function nextTargets(before: SaveData, after: SaveData, char: string, run: RunValues = {}, week?: string): Target[] {
   const charRuns = after.characters[char]?.runs ?? 0;
   const oldQuests = questsOf(before, char);
   const now = questsOf(after, char);
@@ -134,5 +161,9 @@ export function nextTargets(before: SaveData, after: SaveData, char: string, run
     if (!p || a.met(after)) continue;
     marks.push(make({ kind: "award", char, text: a.desc, value: p.at(after), was: p.at(before), goal: p.goal, ...(p.best ? { best: p.best } : { runs: after.runs }) }, run));
   }
-  return [pick(quests), unlock, pick(marks)].filter((t): t is Target => t !== undefined);
+  const quest = pick(quests);
+  const list = [quest, unlock, pick(marks)].filter((t): t is Target => t !== undefined);
+  // 완주해 본 사람만: 처음에는 위의 셋으로 넉넉하다
+  if (list.length < 3 && after.wins > 0) list.push(...fillers(before, after, char, run, week, quest !== undefined).slice(0, 3 - list.length));
+  return list;
 }

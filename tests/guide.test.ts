@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
+import { guidesSeen, markGuide, wantsFirst, wantsGuide } from "../src/progression/guide.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 
 describe("캐릭터별 첫 판 길잡이", () => {
@@ -23,4 +23,16 @@ describe("캐릭터별 첫 판 길잡이", () => {
     const back = parseSave(serializeSave(markGuide(newSave(), "frost")));
     expect(back.ok && back.save.guides).toEqual(["frost"]);
   });
+});
+
+it("처음 만나는 화면의 한 줄은 한 번만, 옛 세이브로 여러 판 한 사람에게는 띄우지 않는다", () => {
+  const fresh = newSave();
+  expect(wantsFirst(fresh, "@chest")).toBe(true);
+  expect(wantsFirst(markGuide(fresh, "@chest"), "@chest")).toBe(false);
+  // 첫 판 안내를 본 새 사람은 뒤늦게 처음 만나는 것도 본다
+  expect(wantsFirst({ ...markGuide(fresh, "olly"), runs: 30 }, "@commotion")).toBe(true);
+  const old = { ...fresh, runs: 30 };
+  delete old.guides;
+  expect(wantsFirst(old, "@chest")).toBe(false);
+  expect(wantsFirst({ ...old, guides: [] }, "@chest")).toBe(true);
 });

@@ -15,7 +15,7 @@
 - 열다섯 스테이지 30~40분, 창을 닫아도 정비 상점부터 이어 하기
 - 끝없는 밤, 오늘의 도전, 주간 도전
 - 영구 강화, 캐릭터마다 짝 과제와 솜씨 별, 업적 48개
-- 키보드·마우스와 게임패드, 조준 도움, 색약 보정, 한국어·영어
+- 키보드·마우스와 게임패드, 조준 도움, 색약 보정, 세이브 내보내기·가져오기, 한국어·영어
 
 ## 4. 긴 소개
 **팡클럽**은 색 맞추기와 서바이벌을 섞은 한 판 30~40분짜리 아케이드 게임이다.
@@ -62,7 +62,7 @@
 - 첫 판이 일찍 끝나도 영구 강화 하나는 바로 살 수 있고, "바로 다시"로 곧장 다음 판을 시작한다.
 - 한 번 완주하면 "오늘의 장난" 규칙(맨몸의 밤, 체리 없는 밤 등 여섯)을 골라 더 어렵게, 코인은 더 많이.
 - 코인으로 메뉴 배경을 꾸미는 장식 열 가지. 캐릭터마다 솜씨 별 다섯을 모으면 새 옷과 왕관.
-- 날마다 조건이 바뀌는 "오늘의 도전"과, 한 주 동안 같은 판으로 동·은·금 도장을 모으는 "주간 도전" (한 번 완주하면 열림).
+- 날마다 조건이 바뀌는 "오늘의 도전"(한 번 완주하면 열림)과, 한 주 동안 같은 판으로 동·은·금 도장을 모으는 "주간 도전"(세 번 완주하면 열림).
 - 두 무기를 함께 들면 붙는 짝 효과, 결과 화면의 "이번 판 한마디".
 - 캐릭터마다 짝 과제 셋: 깰 때마다 코인과 이름표 색, 발자국, 발밑 빛무리.
 - 도감과 스팀 업적 48개.
@@ -70,10 +70,11 @@
 
 **PC판**
 - 키보드·마우스와 게임패드, 키 바꾸기, 색약 보정, 화면 배율, 전체 화면, 효과 줄이기(느린 PC에서는 자동).
+- 저장 파일이 깨지면 직전 저장으로 되돌리고, 설정에서 세이브를 내보내고 가져올 수 있다.
 
 ## 5. 그림 요청용 설명 (영문, 이미지 생성기에 맨 처음 붙여 넣기)
 ```
-"Pop Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are twenty round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg), Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan), and nine more for lightning, sprouts, yo-yo, stars, pranks, snacks (caramel pudding hat, puffy cheeks), echoes (snowy peak hat, golden horn), saving (piggy bank), bravery (bubble armor), knitting (yarn hat with two needles) waves (curling wave hair, striped swim ring), clapping (cheerful, clapping hands) and hourglasses (sleepy, holding an hourglass). Bosses are a giant cotton-candy bubble, a full-moon bubble with a crescent crown and a rainbow king bubble.
+"Pop Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are twenty round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg), Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan), and nine more for lightning, sprouts, yo-yo, stars, pranks, snacks (caramel pudding hat, puffy cheeks), echoes (snowy peak hat, golden horn), saving (piggy bank), bravery (bubble armor), knitting (yarn hat with two needles), waves (curling wave hair, striped swim ring), clapping (cheerful, clapping hands) and hourglasses (sleepy, holding an hourglass). Bosses are a giant cotton-candy bubble, a full-moon bubble with a crescent crown and a rainbow king bubble.
 Mood: cheerful, cute, night-time arcade, neon candy. Palette: deep navy and purple backgrounds with pink (#ff6fb5), cyan (#7ee8ff) and yellow (#ffd43b) accents; bubble colors red #ff5470, blue #42a5ff, yellow #ffd43b, green #3ddc84.
 Style: polished 2D casual game art, glossy candy shapes, thick dark navy outlines (#170f3a), soft gradients and highlights. Backgrounds stay dark and calm so the bright bubbles stand out. Never add text or watermarks.
 ```

@@ -26,9 +26,10 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const ids = Object.keys(read("../data/characters.json"));
-const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
+// guides를 비워 처음 만나는 화면의 한 줄(강화 카드·상자·정비 상점)까지 붙은, 가장 긴 모습으로 잰다
+const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids, guides: [] };
 /** 길게 스크롤하는 것이 정상인 화면 */
-const LONG = /^(meta|dex|decor)/;
+const LONG = /^(meta|dex|decor|about)/;
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -126,6 +127,8 @@ async function run([lang, [w, h]]) {
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
   await menu(p, "settings", byText("설정", "Settings"));
+  await p.locator(byText("라이선스", "licenses")).first().click();
+  await measure(p, "about");
   await menu(p, "meta", byText("영구 강화", "Upgrades"));
   await menu(p, "dex-0", byText("도감", "Collection"));
   for (let i = 1; i < 5; i++) {

@@ -53,7 +53,7 @@ export function storyLines(s: RunStory, firsts: string[] = []): string[] {
  * 처음 몇 판에 일찍 쓰러졌을 때 한마디 대신 알려 줄 것 하나: 공을 안 던졌다 → 거의 못 터뜨렸다 → 둘러싸였다.
  */
 export function rookieTip(thrown: number, popped: number): string {
-  if (thrown < 3) return "색 공을 던져 보자: 겨눈 곳으로 클릭하거나 톡 친다";
+  if (thrown < 3) return "색 공을 던져 보자: 겨눈 곳을 클릭하거나 화면을 톡 친다";
   if (popped < 30) return "같은 색 무리에 던지면 공까지 3마리가 되어 터진다";
   return "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다";
 }
