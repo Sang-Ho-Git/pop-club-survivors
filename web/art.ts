@@ -124,7 +124,7 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
   twinkle: { base: "frost", filter: "hue-rotate(70deg) saturate(1.5) brightness(0.95)" },
   prank: { base: "boomer", filter: "hue-rotate(280deg) saturate(1.2) brightness(1.1)" },
-  // 들썩·느긋: 그림 세션이 그리기 전까지의 임시
+  // 신나·느긋: 그림 세션이 그리기 전까지의 임시
   clap: { base: "gulp", filter: "hue-rotate(340deg) saturate(1.4)" },
   sand: { base: "cue", filter: "hue-rotate(200deg) saturate(0.9) brightness(1.1)" },
 };
@@ -219,7 +219,7 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   twinkle_quilt: "own", twinkle_lamp: "own", twinkle_moon: "own",
   prank_shoes: "own", prank_bag: "own", prank_grin: "own",
   hand_clap: "boon", hour_glass: "boon",
-  clap_wristband: "own", clap_glove: "own", clap_parade: "own", sand_blanket: "own", sand_bag: "own", sand_noon: "own",
+  clap_horn: "own", clap_glove: "own", clap_parade: "own", sand_blanket: "own", sand_bag: "own", sand_noon: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
