@@ -753,7 +753,7 @@
   .unlock-card { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .unlock-row { gap: 10px 28px; }
   /* 결과 화면: 알림이 많아 길어져도 단추는 늘 화면 아래에 보인다 */
-  .panel.result-in > .result-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 8px; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
+  .panel.result-in > .result-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 14px; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
   /* 결과를 한 화면에 (web/result-fit.ts가 넘칠 때 차례로 붙인다) */
   .panel.fit-tight { gap: 6px; padding-block: 10px; }
   .panel.fit-tight .result-face { width: 92px; border-radius: 16px; }
@@ -770,7 +770,7 @@
   .panel.fit-tight .unlock-card .unlock-new { font-size: 17px; }
   .panel.fit-tight p { margin-block: 0; }
   .panel.fit-tight .coins-count { padding-block: 0; }
-  .panel.fit-tight > .result-foot { gap: 4px; padding-block: 4px; }
+  .panel.fit-tight > .result-foot { gap: 14px; padding-block: 4px 6px; }
   .panel.fit-tight .next-targets { gap: 1px 9px; font-size: 13px; }
   .panel.fit-aside > p.small, .panel.fit-aside > .contrib:not([open]) { display: none; }
   .panel.fit-two .next-targets .target:nth-of-type(4) { display: none; }

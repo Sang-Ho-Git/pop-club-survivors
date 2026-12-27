@@ -197,6 +197,24 @@ async function run([lang, [w, h]]) {
       await p.waitForTimeout(1800);
       console.log(`${lang} ${w}×${h} 소식 많은 완주: 소식 ${await p.locator(".unlock-new.line").count()}줄, 맞춤 ${await p.evaluate(() => `${document.querySelector("#overlay .panel").className} zoom=${document.querySelector("#overlay .panel").style.zoom || "-"}`)}`);
       await measure(p, "news-result");
+      // 다음 목표 마지막 줄과 단추 사이, 그리고 코인 줄이 제 크기로 다 보이는지
+      for (const still of [false, true]) {
+        if (still) {
+          await p.emulateMedia({ reducedMotion: "reduce" });
+          await p.waitForTimeout(300);
+        }
+        const m = await p.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect();
+          const rows = [...document.querySelectorAll(".next-targets span")].filter((e) => e.offsetParent).map((e) => box(e).bottom);
+          const top = Math.min(...[...document.querySelectorAll(".result-foot button")].map((e) => box(e).top));
+          const coin = document.querySelector(".coins-count");
+          const c = coin && box(coin);
+          return { gap: Math.round(top - Math.max(...rows)), coin: c ? `${Math.round(c.width)}×${Math.round(c.height)} 투명도 ${getComputedStyle(coin).opacity} 글자 ${getComputedStyle(coin).fontSize} "${coin.textContent}"` : "없음" };
+        });
+        console.log(`${lang} ${w}×${h} 목표-단추 ${m.gap}px · 코인 ${m.coin}${still ? " (움직임 줄이기)" : ""}`);
+        if (m.gap < 8 || m.coin === "없음") bad++;
+        if (shots && still) await p.screenshot({ path: `${shots}/news-still-${w}-${lang}.png` });
+      }
     }
   }
   await p.context().close();
