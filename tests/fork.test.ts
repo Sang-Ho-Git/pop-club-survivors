@@ -21,10 +21,6 @@ describe("갈림길", () => {
     const later = startStage(1, "olly", "stage11", null, null, false, true, { fork });
     expect(later.goldMul).toBeUndefined();
     expect(forkStage(plain.stage!, "pass")).toBe(plain.stage);
-    // 하드는 붐비는 길이 더 약하다
-    const hard = forkStage(plain.stage!, "crowd", true);
-    expect(hard.contactMul).toBeCloseTo((plain.stage!.contactMul ?? 1) * RULES.fork.crowd.hard.contactMul);
-    expect(hard.spawn[0]!.interval).toBeCloseTo(plain.stage!.spawn[0]!.interval * RULES.fork.crowd.hard.intervalMul);
   });
 
   it("대가를 치르는 길: 최대 체력이 줄고 무기가 한 단계 오른다. 효과가 끝나면 체력 한도가 돌아온다", () => {
