@@ -176,6 +176,18 @@ export function firstRunGift(save: SaveData, characterId: string, coins: number)
   return Math.max(0, Math.min(...costs) - save.coins - Math.max(0, Math.round(coins)));
 }
 
+/**
+ * 첫 판들 덤: 새 세이브의 2~5판에 얹는 코인. 첫 판은 선물이 첫 강화를 주지만, 그 뒤 1스테이지만 넘기면 판당 5코인이라
+ * 두 번째 강화가 여섯 판 뒤에야 왔다. 다섯 판만 붙어서 오래 한 사람의 수입은 그대로다.
+ * 바로 접은 판(한 스테이지도 못 깨고 100마리도 못 터뜨림)에는 주지 않는다.
+ */
+export function earlyBonus(save: SaveData, r: Pick<RunResult, "reached" | "poppedEnemies" | "endless">): number {
+  const c = META.coins;
+  if (save.runs < 1 || save.runs >= (c.earlyRuns ?? 0) || r.endless) return 0;
+  if (r.reached < 1 && (r.poppedEnemies ?? 0) < 100) return 0;
+  return c.earlyBonus ?? 0;
+}
+
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
 export function recordRun(save: SaveData, r: RunResult): SaveData {
   // 끝없는 밤의 기록은 따로 (일반 모드의 도달·완주 기록을 바꾸지 않는다)
@@ -199,7 +211,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     feats,
     totals,
     bests,
-    coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) : 0),
+    coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) + earlyBonus(save, r) : 0),
     runs: save.runs + 1,
     wins: save.wins + (won ? 1 : 0),
     bestStage: Math.max(save.bestStage, normal),
