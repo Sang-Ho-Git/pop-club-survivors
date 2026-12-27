@@ -1512,6 +1512,8 @@ function finishRun(won: boolean): RunNews | null {
     requestAnimationFrame(tick);
   }
   const played = run.character;
+  // 최고 기록형 목표에 보일 이번 판의 값
+  const runValues = { ...run.extras, level: g.player.level, maxChain: run.bestChain, poppedEnemies: run.popped, cushionPops: run.cushionPops, threeCushions: run.threeCushions, weaponHits: run.weaponHits ?? 0, weaponFires: run.weaponFires ?? 0, reached, ...(endless ? { endless: reached } : {}) };
   const hard = run.hard === true;
   const pranks = run.pranks ?? [];
   show([
@@ -1547,11 +1549,11 @@ function finishRun(won: boolean): RunNews | null {
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
-    ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played))),
+    ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues))),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   // 창이 화면보다 길어지면 셋째 목표는 뺀다
-  const extra = overlay.querySelector(".next-targets p:nth-of-type(4)");
+  const extra = overlay.querySelector(".next-targets .target:nth-of-type(4)");
   if (extra && (document.documentElement.scrollHeight > innerHeight + 2 || document.body.scrollHeight > innerHeight + 2 || overlay.scrollHeight > innerHeight + 2)) extra.remove();
   if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
   if (!botOnly()) {
@@ -2220,11 +2222,21 @@ function targetBox(list: Target[]): HTMLElement[] {
   box.append(el("p", "head", "다음에 노릴 것"));
   for (const t of list) {
     const line = el("p", "target");
-    line.append(el("b", "", TARGET_KIND[t.kind]));
-    if (t.kind === "unlock") line.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "what", conditionText(t.cond!)));
-    else line.append(el("span", "what", t.text!));
-    if (t.delta > 0) line.append(el("em", "", `+${t.delta}`));
-    line.append(el("span", "left", `${t.goal - t.value} 남음`));
+    line.append(el("b", "", t.kind === "quest" ? `짝 과제 ${t.done}/3` : TARGET_KIND[t.kind]));
+    const what = el("span", "what");
+    if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
+    else what.append(el("span", "", t.text!));
+    // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
+    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${t.run}`) : el("em")) : el("em", "", t.delta > 0 ? `+${t.delta}` : "");
+    const pct = Math.min(99, Math.floor((100 * t.value) / t.goal));
+    const bar = el("span", "bar");
+    const fill = el("i");
+    fill.style.width = `${pct}%`;
+    bar.append(fill);
+    const eta = t.eta !== undefined && t.eta <= 99 ? (t.eta === 1 ? "약 1판" : `약 ${t.eta}판`) : "";
+    const left = el("span", "left");
+    left.append(el("span", "", `${pct}%`), ...(eta ? [el("span", "", eta)] : []), el("small", "", `${t.value}/${t.goal}`));
+    line.append(what, gain, bar, left);
     box.append(line);
   }
   return [box];

@@ -95,7 +95,7 @@ function play(seed: number, runs: number): Row[] {
     const record = before.runs > 0 && (reached > (rec?.bestStage ?? 0) || after.bests.maxChain > before.bests.maxChain || after.bests.poppedEnemies > before.bests.poppedEnemies || after.bests.threeCushions > before.bests.threeCushions);
     const has = (p: string): boolean => news.some((n) => n.startsWith(p));
     const lines = [has("캐릭터:"), has("무기:"), ["모드:끝없는 밤·도전·장난", "모드:주간 도전", "모드:하드"].some((m) => news.includes(m)), quest, has("업적:"), record].filter(Boolean).length;
-    const gain = before.runs >= 3 && nextTargets(before, recorded, char).some((t) => t.delta > 0);
+    const gain = before.runs >= 3 && nextTargets(before, recorded, char, {}).some((t) => t.delta > 0);
     rows.push({ run, char, reached, gain, news, coins: recorded.coins - before.coins, can: affordable(recorded, char), lines, goal: goalOf(after), left: snapshot(after) });
   });
   return rows;
