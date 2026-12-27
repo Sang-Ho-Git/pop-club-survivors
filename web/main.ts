@@ -3611,6 +3611,8 @@ function levelUpFx(game: Game, level: number): void {
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
+    // 점검 도구용: 마지막으로 일어난 사건의 판 시각
+    if (auto) (dbg.seen ??= {})[e.type] = game.time;
     switch (e.type) {
       case "pop": {
         lastPopAt = game.time;
@@ -3867,6 +3869,12 @@ function handleEvents(game: Game): void {
         // 두근: 갑옷 색 고리 두 겹 (갑옷이 깨질 때보다 조용하게)
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#9fe3ff", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.12, life: 0.35, color: "#ff9ecb", radius: e.radius * 0.7 });
+        // 고리만으로는 얇아 잘 안 보였다: 옅은 번쩍과 사방으로 튀는 분홍 방울 조각
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: "#ff9ecb", radius: 44 });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          fx.push({ kind: "bubble", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ff9ecb", radius: 6, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230 });
+        }
         if ((weaponNameShown["beat"] = (weaponNameShown["beat"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 56, t: 0, life: 1, color: "#9fe3ff", text: "두근!" });
         break;
       }
@@ -4902,6 +4910,8 @@ let auto: AutoState | null = null;
 const botOnly = (): boolean => !!auto && !auto.human;
 
 interface PopDebug {
+  /** 점검용: 사건 종류마다 마지막으로 일어난 판 시각 */
+  seen?: Record<string, number>;
   screen: string;
   stage: number;
   time: number;
