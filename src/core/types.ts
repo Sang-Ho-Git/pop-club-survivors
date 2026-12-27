@@ -147,6 +147,8 @@ export interface Enemy {
   trait: string | null;
   /** 마지막으로 이 적을 움직이거나 칠한 것 (무기 id, ball, whistle, chain:무기 …). 팝을 누가 일으켰는지 세는 데 쓴다 */
   cause: string | null;
+  /** 실타래에 묶여 있는 동안의 끝 시각: 그때까지 내 공이 통과한다 */
+  strungUntil?: number;
   maxHp: number;
   /** 칠한 물감이 마르는 남은 시간 (s). 0보다 크면 매치에 끼지 않는다 */
   wetT: number;

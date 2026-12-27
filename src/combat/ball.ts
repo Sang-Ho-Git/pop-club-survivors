@@ -47,7 +47,7 @@ export function initBall(g: Game): void {
  * 공간 해시를 쓰지 않는다: 화면 그리기·던지기는 해시를 다시 채우기 전에 불리므로, 적 목록을 직접 훑는다.
  */
 export function readyClusters(g: Game, color: MatchColor, minSize = 2): { x: number; y: number; ids: number[] }[] {
-  const list = g.enemies.filter((e) => !e.dead && e.rank === "normal" && (e.color === color || e.color === "rainbow") && !guarded(g, e));
+  const list = g.enemies.filter((e) => !e.dead && e.rank === "normal" && (e.color === color || e.color === "rainbow") && !guarded(g, e) && !strung(g, e));
   const out: { x: number; y: number; ids: number[] }[] = [];
   const seen = new Set<Enemy>();
   for (const start of list) {
@@ -291,7 +291,7 @@ export function tickBalls(g: Game): void {
       let hitD = Infinity;
       for (const j of buf) {
         const e = g.enemies[j] as Enemy;
-        if (e.dead || e.id === ball.lastHit) continue;
+        if (e.dead || e.id === ball.lastHit || strung(g, e)) continue;
         const d = Math.hypot(e.x - ball.x, e.y - ball.y);
         if (d <= e.radius + r && d < hitD) {
           hitIdx = j;
@@ -310,6 +310,11 @@ export function tickBalls(g: Game): void {
     keep.push(ball);
   }
   g.balls = keep;
+}
+
+/** 실에 묶여 있어 공이 통과하는 방울 */
+function strung(g: Game, e: Enemy): boolean {
+  return e.strungUntil !== undefined && e.strungUntil > g.time;
 }
 
 /** 공이 적에 맞았을 때. 공이 계속 굴러가면 true (당구처럼 맞고 튕김), 끝나면 false */
@@ -447,7 +452,7 @@ export function bankShots(g: Game, minC: number, maxC: number): BankShot[] {
       let bd = Infinity;
       for (const j of buf) {
         const e = g.enemies[j] as Enemy;
-        if (e.dead) continue;
+        if (e.dead || strung(g, e)) continue;
         const ex = e.x - ball.x;
         const ey = e.y - ball.y;
         const reach = e.radius + r;
