@@ -1,5 +1,5 @@
 /**
- * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 아래)와 Tab 키로 화면마다 초점을 돌려,
+ * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 Tab 키로 화면마다 초점을 돌려,
  * 켜진 단추·펼침 줄 가운데 닿지 않는 것, 초점 표시가 안 보이는 것, 화면 밖에 남는 것을 적는다.
  *   node tools/focus-check.mjs   (npm run build:web 뒤. 문제가 있으면 종료 코드 1)
  */
@@ -58,7 +58,8 @@ let problems = 0;
 /** 지금 초점: 몇 번째 대상인지, 표시(테두리·그림자)가 보이는지, 화면 안인지 */
 const probe = (p) =>
   p.evaluate(() => {
-    const all = [...document.querySelectorAll("#overlay button:not(:disabled), #overlay summary")];
+    // 게임의 패드 이동과 같은 대상: 숨은 것은 뺀다
+    const all = [...document.querySelectorAll("#overlay button:not(:disabled), #overlay summary")].filter((e) => e.getClientRects().length > 0);
     const a = document.activeElement;
     const i = all.indexOf(a);
     if (i < 0) return { i, total: all.length };
@@ -102,16 +103,33 @@ for (const [name, steps] of SCREENS) {
     const total = (await probe(p)).total;
     const reached = new Set();
     const bad = [];
-    for (let k = 0; k < total + 4; k++) {
-      if (way === "패드") await press(p, 13);
-      else await p.keyboard.press("Tab");
+    const look = async () => {
       const s = await probe(p);
-      if (s.i < 0) continue;
+      if (s.i < 0) return -1;
       if (!reached.has(s.i)) {
         if (!s.ring) bad.push(`초점 표시 없음: ${s.label}`);
         if (!s.seen) bad.push(`화면 밖: ${s.label}`);
       }
       reached.add(s.i);
+      return s.i;
+    };
+    if (way === "패드") {
+      // 패드는 화면에 놓인 자리를 따라 움직인다: 닿은 칸마다 네 방향을 눌러 넓혀 간다
+      await press(p, 13);
+      const todo = [await look()].filter((i) => i >= 0);
+      for (const from of todo)
+        for (const dir of [12, 13, 14, 15]) {
+          await p.evaluate((i) => [...document.querySelectorAll("#overlay button:not(:disabled), #overlay summary")].filter((e) => e.getClientRects().length > 0)[i]?.focus(), from);
+          await press(p, dir);
+          const known = reached.size;
+          const at = await look();
+          if (reached.size > known) todo.push(at);
+        }
+    } else {
+      for (let k = 0; k < total + 4; k++) {
+        await p.keyboard.press("Tab");
+        await look();
+      }
     }
     if (reached.size < total) bad.push(`닿지 않음 ${total - reached.size}/${total}`);
     bad.push(...errors.map((e) => `오류: ${e}`));
