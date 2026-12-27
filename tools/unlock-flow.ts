@@ -5,7 +5,8 @@
  * 하드가 열리면 HARD_EVERY판에 한 번은 완주해 본 캐릭터 중 가장 많이 키운 것으로 하드를 한다.
  * 끝없는 밤·장난으로 여는 캐릭터가 잠겨 있으면, 첫 완주 뒤 NEW_MODE_EVERY판에 한 번씩 끝없는 밤 한 판과 장난 하나를 켠 판을 한다
  * (사람처럼 완주해 본 것 중 많이 키운 캐릭터로, 장난은 아직 안 깬 것 중 견딜 만한 것부터).
- * 오늘의 도전은 하지 않는다.
+ * 오늘의·주간 도전은 하지 않는다. CHALLENGE=3을 주면 (첫 완주 뒤) 세 판에 한 번은 도전 판을 한다:
+ * 오늘의 도전과 주간 도전을 번갈아(주간은 열린 뒤), 도전 한 번마다 날짜가 하루 지난다. 도전 판은 누적 기록에 안 들어가고 도장만 남는다.
  * 코인은 판이 끝날 때마다 방금 한 캐릭터의 영구 강화에 싼 것부터 쓴다.
  * 결과의 판 번호는 "그 판이 끝나며 열렸다" (첫 판 = 1).
  */
@@ -13,11 +14,14 @@ import { fork } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { CAMPAIGN } from "../src/data/index.ts";
+import { RULES } from "../src/core/rules.ts";
+import { dailyChallenge, dailyKey, dailyMeta, recordDaily } from "../src/progression/daily.ts";
+import { isWeeklyUnlocked, recordWeekly, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { botSpend, newSave, profileOf, recordRun, treeProgress } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import type { PrankId } from "../src/progression/pranks.ts";
 import { questsDone } from "../src/progression/quests.ts";
-import { isHardUnlocked, lockedWeapons, newlyUnlocked, UNLOCKS } from "../src/progression/unlocks.ts";
+import { isHardUnlocked, lockedWeapons, newlyUnlocked, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
 
@@ -75,7 +79,23 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
   let pactTen = 0;
   const rows: FlowRow[] = [];
   const all = Object.keys(UNLOCKS.characters);
+  const challengeEvery = Number(process.env.CHALLENGE ?? 0);
+  let challenges = 0;
   for (let run = 1; run <= maxRuns; run++) {
+    if (challengeEvery > 0 && save.wins > 0 && run % challengeEvery === 0) {
+      const date = new Date(2027, 0, 4 + challenges);
+      const week = challenges % 2 === 1 && isWeeklyUnlocked(save);
+      challenges++;
+      const c = week ? weeklyChallenge(weekKey(date)) : dailyChallenge(dailyKey(date));
+      // 같은 주의 도전은 같은 판이지만, 사람은 다시 할 때 다르게 움직인다: 봇 판의 시드만 날마다 바꾼다
+      const r = runCampaign(c.seed + (week ? challenges * 31 : 0), c.character, CAMPAIGN, { ballMode: true, applied: dailyMeta(c), pranks: c.pranks, prankScale: RULES.pranks.dailyPower, commotion: true });
+      const rec = { date: c.date, reached: r.reached, won: r.won, time: 1, pops: 0, character: c.character };
+      const before = save;
+      save = botSpend(week ? recordWeekly(save, rec).save : recordDaily(save, rec).save, c.character);
+      rows.push({ run, char: c.character, hard: false, reached: r.reached, opened: newlyUnlocked(before, save), stats: { ...rows.at(-1)!.stats, stamps: statValue(save, "total", "stamps"), won: r.won ? 1 : 0, pact: 0 } });
+      if (all.every((id) => save.unlocked.includes(id))) break;
+      continue;
+    }
     const picked = pickChar(save, run, seed + run);
     // 새로 연 캐릭터를 해 보는 판은 건드리지 않는다
     const fresh = !save.characters[picked.char]?.runs;
@@ -122,6 +142,7 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
         quests: all.reduce((a, c) => a + questsDone(save, c), 0),
         pactWins: save.feats.pactWins,
         pactTen,
+        stamps: statValue(save, "total", "stamps"),
         commotions: save.totals.commotions,
         won: r.won ? 1 : 0,
         pact: pact ? 1 : 0,
