@@ -102,3 +102,7 @@ export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number): 
   }
   return false;
 }
+
+/** 한 프레임에 흘려보내는 시간(초)의 상한: 가려졌던 창이 돌아온 첫 프레임에 게임이 건너뛰지 않게 */
+export const MAX_FRAME_DT = 0.1;
+export const frameDt = (now: number, last: number): number => Math.min(MAX_FRAME_DT, Math.max(0, (now - last) / 1000));
