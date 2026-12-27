@@ -14,6 +14,9 @@ import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
 import badgesUrl from "./art/badges.webp";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
+import { watchSheet } from "./sheets.ts";
+
+watchSheet(badgesUrl, "no-badges");
 import { enemyPortrait } from "./render.ts";
 import { uiIcon, type UiIcon } from "./ui-icons.ts";
 
