@@ -2196,7 +2196,7 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
   const r = 27 * u;
-  const side = Math.min(3, Math.floor((room - 16 * u) / (84 * u)));
+  const side = Math.min(5, Math.floor((room - 16 * u) / (84 * u)));
   if (side <= 0) return;
   // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
   cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin }, i) => {
