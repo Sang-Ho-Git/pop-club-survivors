@@ -2617,9 +2617,17 @@ let colorAssist = (() => {
 })();
 setColorAssist(colorAssist);
 installUiIcons();
+/**
+ * UI 배율. 자동이면 어느 화면에서나 메뉴가 1280×720에서 보던 만큼 화면을 채운다 (1080p 1.5배, 1440p 2배, 4K 3배).
+ * 전에는 높이 ÷ 900이라 1080p에서 창이 화면 너비의 절반도 안 됐다. 옆이 좁은 화면(4:3)에서는 너비를 따른다.
+ * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
+ */
+const UI_BASE = { w: 1280, h: 720 };
 function applyUiScale(): void {
-  const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
-  document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
+  const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
+  const ui = uiPref > 0 ? uiPref : auto0;
+  document.documentElement.style.setProperty("--ui", ui.toFixed(3));
+  document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }
 // 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
 function fullscreenOn(): boolean {
