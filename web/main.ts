@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } fr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality } from "./quality.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
@@ -30,7 +30,7 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
-import { forkAfter, forkOpen, pactWeapon, takeFork, crowdRule } from "../src/progression/fork.ts";
+import { crowdCard, forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
@@ -1105,6 +1105,7 @@ function renderFork(): void {
   screen = "shop";
   const gg = g;
   const up = pactWeapon(gg);
+  const crowd = crowdCard(run.hard === true);
   const stages = RULES.fork.stages;
   // 갈림길은 다섯 스테이지를 바꾸고 되돌릴 수 없다. 레벨업 카드와 같은 자리에 뜨므로 앞 화면 더블클릭의
   // 두 번째 클릭이 길을 골랐다: 뜨고 잠깐은 받지 않는다
@@ -1133,7 +1134,7 @@ function renderFork(): void {
     el("h2", "", "갈림길"),
     el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
     row([
-      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / crowdRule(run.hard === true).intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((crowdRule(run.hard === true).contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("crowd", 0, icon("fork_crowd"), `방울이 ${crowd.more}% 더 자주 몰려오고, 받는 피해 +${crowd.hurt}%`, `골드 +${crowd.gold}%`),
       card("pact", 1, icon("fork_pact"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
       card("pass", 2, icon("fork_pass"), "아무것도 바뀌지 않는다", "지금 그대로"),
     ], "cards fork-cards"),
@@ -4174,7 +4175,7 @@ function frame(now: number): void {
     perf.gaps.push(now - last);
     if (measurable({ gap: now - last, playing: overlay.hidden, focused: appFocused && document.hasFocus(), sinceReturn: now - returnedAt })) adaptResolution(now - last);
   }
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = frameDt(now, last);
   last = now;
   let tSim = 0;
   let tDraw = 0;

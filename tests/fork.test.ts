@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RULES } from "../src/core/rules.ts";
-import { forkAfter, forkOpen, forkStage, pactWeapon, takeFork } from "../src/progression/fork.ts";
+import { crowdCard, forkAfter, forkOpen, forkStage, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 
 describe("갈림길", () => {
@@ -51,4 +51,21 @@ describe("갈림길", () => {
     expect(takeFork(g, "pact")).toEqual({ weapon: null, gold: RULES.fork.pact.gold });
     expect(g.player.gold).toBe(gold + RULES.fork.pact.gold);
   });
+});
+
+it("카드에 적는 %는 일반·하드에서 실제로 걸리는 값과 같다. 끝없는 밤·도전에는 갈림길이 없다", () => {
+  const plain = startStage(1, "olly", "stage06", null, null, false, true);
+  for (const hard of [false, true]) {
+    const fork = { id: "crowd" as const, until: 10 };
+    const off = startStage(1, "olly", "stage06", null, null, false, true, { hard });
+    const on = startStage(1, "olly", "stage06", null, null, false, true, { hard, fork });
+    const card = crowdCard(hard);
+    expect(Math.round((off.stage!.spawn[0]!.interval / on.stage!.spawn[0]!.interval - 1) * 100)).toBe(card.more);
+    expect(Math.round(((on.stage!.contactMul ?? 1) / (off.stage!.contactMul ?? 1) - 1) * 100)).toBe(card.hurt);
+    expect(Math.round((on.goldMul! - 1) * 100)).toBe(card.gold);
+  }
+  // 일반과 하드는 값이 다르다. 오늘·주간 도전은 일반 값도 하드 값도 아니라 갈림길 자체가 없다
+  expect([crowdCard(false).hurt, crowdCard(true).hurt, crowdCard(false).more, crowdCard(true).more]).toEqual([45, 15, 30, 25]);
+  expect([forkOpen(9, { endless: true }), forkOpen(9, { daily: {} })]).toEqual([false, false]);
+  expect(plain.goldMul).toBeUndefined();
 });

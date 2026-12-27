@@ -28,6 +28,12 @@ export const forkOpen = (runs: number, run: { endless?: boolean; daily?: unknown
 /** 붐비는 길의 배율. 하드는 이미 빠듯해서 약한 값을 쓴다 */
 export const crowdRule = (hard: boolean): { intervalMul: number; contactMul: number } => (hard ? RULES.fork.crowd.hard : RULES.fork.crowd);
 
+/** 붐비는 길 카드에 적는 %: 더 자주 몰려오는 정도, 더 받는 피해, 더 버는 골드 (적용하는 값에서 셈한다) */
+export function crowdCard(hard: boolean): { more: number; hurt: number; gold: number } {
+  const r = crowdRule(hard);
+  return { more: Math.round((1 / r.intervalMul - 1) * 100), hurt: Math.round((r.contactMul - 1) * 100), gold: Math.round((RULES.fork.crowd.goldMul - 1) * 100) };
+}
+
 export function forkStage(st: StageDef, id: ForkId, hard = false): StageDef {
   if (id !== "crowd") return st;
   const { intervalMul, contactMul } = crowdRule(hard);
