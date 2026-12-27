@@ -7,6 +7,10 @@
  */
 export const EN: Record<string, string> = {
   /* ── 이름 ── */
+  "다음에 노릴 것": "Next up",
+  "새 친구": "New friend",
+  "솜씨 별": "Mastery star",
+  "{0} 남음": "{0} to go",
   팡클럽: "Pop Club",
   뽀글: "Fizzy",
   통통: "Bouncy",
