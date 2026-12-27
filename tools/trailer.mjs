@@ -9,7 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { freezeClock, seedRandom } from "./shot-clock.mjs";
+import { freezeClock, seedRandom, skip as skip100 } from "./shot-clock.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const arg = (k, d) => {
@@ -51,10 +51,18 @@ const dense = (keep, at) => async (p) => {
   await skip(p, at * 1000);
 };
 
+// 그림 세션이 시각을 잰 장면은 스크린샷 도구와 같은 세이브·100ms 넘기기로 (다르면 판이 갈라져 시각이 어긋난다)
+const shotWeak = { ...JSON.parse(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8")), meta: {}, coins: 0 };
+const exact = (keep, at) => async (p) => {
+  await skip100(p, 1000);
+  await p.evaluate((n) => window.__pop.keep(n), keep);
+  await skip100(p, at * 1000);
+};
+
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
-  // 처음부터 연쇄가 터지게: 방울이 모인 때부터 (2.5초 안에 큰 연쇄)
-  { name: "early", hash: "auto-olly-s6-god-hard-ccherry", seed: 5, sec: 4, weak: true, prep: dense(2, 38.5) },
+  // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×10 연쇄 조금 앞부터
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 2, sec: 4, save: shotWeak, prep: exact(2, 111.2) },
   { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 5, sec: 4, weak: true, prep: dense(3, 76.5) },
   {
     // 신나: 장갑이 마주치는 순간부터
@@ -71,6 +79,8 @@ const SCENES = [
       console.log("  방울이 몰린 박수 순간을 못 잡았다");
     },
   },
+  // 무지개 대왕 3초: 앞쪽에 (31.6초부터 ×6·×7)
+  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 7, sec: 3, weak: true, prep: dense(1, 30.4) },
   { name: "late", hash: "auto-olly-s12-god-hard-ccherry", seed: 9, sec: 6, weak: true, prep: dense(3, 85.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
   {
@@ -107,8 +117,8 @@ const SCENES = [
     },
     during: [0.4, (p) => p.locator('button[data-fork="crowd"]').hover().catch(() => {})],
   },
-  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 9, sec: 4, weak: true, prep: dense(3, 68) },
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 5, sec: 5, weak: true, prep: dense(2, 137) },
+  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 9, sec: 3, save: shotWeak, prep: exact(3, 69.8) },
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 5, sec: 3, save: shotWeak, prep: exact(1, 101.2) },
   {
     name: "select", hash: "", seed: 3, sec: 3,
     prep: async (p) => {
@@ -130,7 +140,7 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
   await ctx.addInitScript((save) => {
     localStorage.setItem("pop-shepherd-save-v1", save);
     localStorage.setItem("pop-shepherd-hints-seen", "3");
-  }, JSON.stringify(s.weak ? weak : full));
+  }, JSON.stringify(s.save ?? (s.weak ? weak : full)));
   await seedRandom(ctx, s.seed);
   const p = await ctx.newPage();
   const errors = [];

@@ -198,6 +198,10 @@ export function botChooseCard(cards: Card[], g: Game): number {
 
 /** 봇이 카드(또는 상점 품목) 하나에 매기는 점수. 0 이하는 원하지 않음. */
 export function botCardScore(c: Card, g: Game): number {
+  return baseCardScore(c, g) + (g.cardBias?.(c) ?? 0);
+}
+
+function baseCardScore(c: Card, g: Game): number {
     switch (c.kind) {
       case "weaponUp": {
         const w = g.weapons.find((x) => x.def.id === c.id);
