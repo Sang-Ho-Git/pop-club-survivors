@@ -26,9 +26,6 @@ export function rollCommotion(seed: number, stageNumber: number, st: StageDef): 
   return { id: r.pick(COMMOTION_IDS), at: Math.round(st.duration * C.at), color: r.pick(st.colors), state: "wait" };
 }
 
-/** 지금 벌어지는 중인 소동 */
-export const commotionNow = (g: Game): Commotion | undefined => (g.commotion?.state === "on" ? g.commotion : undefined);
-
 const inside = (g: Game, x: number, y: number): [number, number] => [Math.min(g.arena.w - 20, Math.max(20, x)), Math.min(g.arena.h - 20, Math.max(20, y))];
 
 /** 시작하는 순간의 배치. 방울을 더 넣은 만큼 평소 소환을 미뤄, 총수는 같고 모양만 다르다 */

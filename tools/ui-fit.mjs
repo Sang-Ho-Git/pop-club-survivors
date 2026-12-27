@@ -1,0 +1,189 @@
+/**
+ * 화면마다 창 크기를 바꿔 가며 넘치는지, 화면을 얼마나 채우는지 잰다 (UI 배율을 바꾼 뒤에).
+ *   npm run build:web && node tools/ui-fit.mjs [빌드 html] [--sizes 1280x720,1920x1080] [--langs ko,en] [--ui 1.35] [--shots 폴더]
+ * --ui는 설정의 UI 크기를 그 값으로 (0이면 자동). 옆으로 넘치거나, 한 화면에 들어야 하는 화면이 아래로 넘치면 종료 코드 1.
+ * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다. 칸에 잘린 글도 실패로 센다.
+ * 상자 화면은 판을 넘기다 나오면 잰다.
+ */
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const args = process.argv.slice(2);
+const opt = (name, def) => {
+  const i = args.indexOf(name);
+  return i < 0 ? def : args.splice(i, 2)[1];
+};
+const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440").split(",").map((s) => s.split("x").map(Number));
+const langs = opt("--langs", "ko,en").split(",");
+const ui = opt("--ui", "0");
+const shots = opt("--shots", null);
+const html = args[0] ? resolve(args[0]) : fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+if (shots) mkdirSync(shots, { recursive: true });
+
+const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
+const ids = Object.keys(read("../data/characters.json"));
+const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
+/** 길게 스크롤하는 것이 정상인 화면 */
+const LONG = /^(meta|dex|result|decor)/;
+
+const browser = await chromium.launch();
+let bad = 0;
+const jobs = [];
+for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
+const rows = [];
+async function run([lang, [w, h]]) {
+  const open = async (save, hash = "") => {
+    const context = await browser.newContext({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "ko-KR" });
+    const page = await context.newPage();
+    page.on("pageerror", (e) => (bad++, console.log(`오류 ${lang} ${w}×${h}: ${e}`)));
+    await page.addInitScript(([s, u]) => {
+      if (!localStorage.getItem("pop-shepherd-save-v1") && s) localStorage.setItem("pop-shepherd-save-v1", s);
+      localStorage.setItem("pop-shepherd-hints-seen", "3");
+      if (u !== "0") localStorage.setItem("pop-shepherd-ui-scale", u);
+    }, [save && JSON.stringify({ ...save, lang }), ui]);
+    await page.goto(`file://${html}${hash}`);
+    await page.waitForTimeout(600);
+    return page;
+  };
+  const measure = async (page, name) => {
+    await page.waitForTimeout(350);
+    const m = await page.evaluate(() => {
+      const o = document.getElementById("overlay");
+      const p = document.querySelector("#overlay .panel")?.getBoundingClientRect();
+      const doc = document.documentElement;
+      // 칸보다 넘치거나 숨김에 걸려 잘린 글 (제목 로고 h1은 글자를 기울여 늘 걸리므로 뺀다)
+      const clip = [];
+      for (const e of o.hidden ? [] : o.querySelectorAll("button, strong, span, p, h2, small, .stat, .card")) {
+        const s = getComputedStyle(e);
+        if (!e.offsetParent || e.closest("h1")) continue;
+        const cut = (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.display !== "inline") || ((s.overflow === "hidden" || s.overflowY === "hidden") && e.scrollHeight > e.clientHeight + 2);
+        if (cut) clip.push(e.textContent.trim().slice(0, 30));
+      }
+      return { clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
+    });
+    const fail = m.wide > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
+    if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);
+    if (fail) bad++;
+    rows.push({ lang, size: `${w}×${h}`, name, ...m, fail });
+    if (shots) await page.screenshot({ path: `${shots}/${name}-${w}-${lang}.png` });
+  };
+  const menu = async (page, name, sel) => {
+    await page.reload();
+    await page.waitForTimeout(500);
+    await page.locator(sel).first().click();
+    await measure(page, name);
+  };
+  const byText = (ko, en) => `#overlay button:has-text("${lang === "en" ? en : ko}")`;
+
+  let p = await open(null);
+  await measure(p, "title-new");
+  await p.context().close();
+  p = await open(base);
+  await measure(p, "title");
+  await menu(p, "select", ".btn.start");
+  await p.locator(byText("오늘의 장난", "pranks")).first().click();
+  await measure(p, "select-pranks");
+  await menu(p, "daily", ".btn.daily");
+  await menu(p, "weekly", ".btn.weekly");
+  await menu(p, "decor", ".btn.deco");
+  await menu(p, "settings", byText("설정", "Settings"));
+  await menu(p, "meta", byText("영구 강화", "Upgrades"));
+  await menu(p, "dex-0", byText("도감", "Collection"));
+  for (let i = 1; i < 5; i++) {
+    await p.locator(".dex-tabs .ctab").nth(i).click();
+    await measure(p, `dex-${i}`);
+  }
+  await p.context().close();
+
+  // 판 안: HUD → 일시정지 → 레벨업
+  p = await open(base, "#stage6-cue");
+  await p.waitForTimeout(2600);
+  await measure(p, "hud");
+  await p.keyboard.press("Escape");
+  await measure(p, "pause");
+  await p.keyboard.press("Escape");
+  await p.evaluate(() => __pop.xp(900));
+  await p.waitForSelector("#overlay .card", { timeout: 9000 }).catch(() => {});
+  await measure(p, "levelup");
+  await p.context().close();
+
+  // 진짜 판: 1스테이지를 넘기면 저장되는 '이어 하기'의 스테이지를 고쳐 갈림길(5 뒤)과 결과(15 뒤)로 건너뛴다
+  p = await open(base);
+  await p.locator(".btn.start").click();
+  await p.locator(".char:not(.locked)").first().click();
+  let chest = false;
+  /** 판을 넘기며 sel이 뜰 때까지 (중간의 카드·상자·상점은 첫 단추나 다음 스테이지로) */
+  const until = async (sel) => {
+    for (let i = 0; i < 40; i++) {
+      const at = await p.evaluate((sel) => (document.querySelector(sel) ? "here" : document.querySelector("#overlay").hidden ? "play" : "menu"), sel);
+      if (at === "here") return true;
+      if (at === "menu" && !chest && (await p.evaluate(() => /상자|chest/i.test(document.querySelector("#overlay h2")?.textContent ?? "")))) {
+        chest = true;
+        await measure(p, "chest");
+      }
+      if (at === "play") {
+        await p.evaluate(() => __pop.win());
+        await p.waitForTimeout(1500);
+      } else {
+        await p.evaluate(() => {
+          const list = [...document.querySelectorAll("#overlay button")].filter((x) => !x.disabled && !x.classList.contains("later"));
+          (list.find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent)) ?? list[0])?.click();
+        });
+        await p.waitForTimeout(500);
+      }
+    }
+    console.log(`${lang} ${w}×${h}: ${sel}이 뜨지 않았다`);
+    bad++;
+    return false;
+  };
+  let first = "";
+  const jump = async (stageIndex) => {
+    first ||= await p.evaluate(() => localStorage.getItem("pop-shepherd-save-v1"));
+    const s = JSON.parse(first);
+    s.resume.run.stageIndex = stageIndex;
+    await p.context().close();
+    p = await open(s);
+  };
+  if (await until(".later")) {
+    await jump(3);
+    await measure(p, "title-resume");
+    // 이어 할 판이 있는데 새로 시작하면 버릴지 묻는다
+    await p.locator(".btn.start-new").click();
+    await p.locator(".char:not(.locked)").first().click();
+    await measure(p, "discard");
+    await p.reload();
+    await p.waitForTimeout(500);
+    await p.locator("#overlay .resume").click();
+    await p.waitForTimeout(500);
+    await measure(p, "shop");
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.waitForTimeout(400);
+    if (await until("[data-fork]")) await measure(p, "fork");
+    await jump(13);
+    await p.locator("#overlay .resume").click();
+    await p.waitForTimeout(500);
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.waitForTimeout(400);
+    if (await until(".result-head")) {
+      await p.waitForTimeout(1800);
+      await measure(p, "result");
+    }
+  }
+  await p.context().close();
+}
+for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(run));
+await browser.close();
+for (const lang of langs) {
+  console.log(`\n[${lang}] 화면 너비를 채우는 비율 % (↓ 아래로 넘친 px, → 옆으로 넘친 px)`);
+  const names = [...new Set(rows.map((r) => r.name))];
+  console.log(["화면".padEnd(12), ...sizes.map(([w, h]) => `${w}×${h}`.padEnd(14))].join(""));
+  for (const n of names) console.log([n.padEnd(12), ...sizes.map(([w, h]) => {
+    const r = rows.find((x) => x.lang === lang && x.name === n && x.size === `${w}×${h}`);
+    return (r ? `${r.fail ? "✗" : ""}${r.fill}${r.tall > 0 ? ` ↓${r.tall}` : ""}${r.wide > 0 ? ` →${r.wide}` : ""}` : "없음").padEnd(14);
+  })].join(""));
+}
+console.log(bad ? `\n넘치거나 오류 난 곳 ${bad}` : "\n모두 맞음");
+process.exit(bad ? 1 : 0);

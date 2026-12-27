@@ -268,16 +268,6 @@ function kickToward(g: Game, e: Enemy): [number, number] {
   return [(best.x - e.x) / bestD, (best.y - e.y) / bestD];
 }
 
-/** 범위 안에서 가장 많은 매치 색 (동률이면 MATCH_COLORS 순서) */
-export function dominantColor(enemies: Enemy[]): { color: MatchColor; count: number } | null {
-  let best: { color: MatchColor; count: number } | null = null;
-  for (const c of MATCH_COLORS) {
-    const n = enemies.filter((e) => e.color === c).length;
-    if (n > 0 && (!best || n > best.count)) best = { color: c, count: n };
-  }
-  return best;
-}
-
 /**
  * zone (자석 토템): 플레이어 자리에 토템을 세우고, 범위 안에서 가장 많은 색 하나를 지속 시간 동안 끌어모은다.
  * 그 색이 2마리 이상 있을 때만 세운다.

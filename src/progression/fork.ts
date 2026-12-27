@@ -25,12 +25,15 @@ export const forkAfter = (stageIndex: number): boolean => (RULES.fork.after as r
 /** 이 판에서 갈림길이 열리는가 (처음 세 판은 뺀다) */
 export const forkOpen = (runs: number, run: { endless?: boolean; daily?: unknown }): boolean => runs >= RULES.fork.minRuns && !run.endless && !run.daily;
 
-/** 붐비는 길의 배율. 하드는 이미 빠듯해서 약한 값을 쓴다 */
-export const crowdRule = (hard: boolean): { intervalMul: number; contactMul: number } => (hard ? RULES.fork.crowd.hard : RULES.fork.crowd);
+/** 붐비는 길 카드에 적는 %: 더 자주 몰려오는 정도, 더 받는 피해, 더 버는 골드 (적용하는 값에서 셈한다) */
+export function crowdCard(): { more: number; hurt: number; gold: number } {
+  const r = RULES.fork.crowd;
+  return { more: Math.round((1 / r.intervalMul - 1) * 100), hurt: Math.round((r.contactMul - 1) * 100), gold: Math.round((r.goldMul - 1) * 100) };
+}
 
-export function forkStage(st: StageDef, id: ForkId, hard = false): StageDef {
+export function forkStage(st: StageDef, id: ForkId): StageDef {
   if (id !== "crowd") return st;
-  const { intervalMul, contactMul } = crowdRule(hard);
+  const { intervalMul, contactMul } = RULES.fork.crowd;
   return { ...st, spawn: st.spawn.map((p) => ({ ...p, interval: p.interval * intervalMul })), contactMul: (st.contactMul ?? 1) * contactMul };
 }
 
