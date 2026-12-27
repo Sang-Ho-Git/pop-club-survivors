@@ -223,7 +223,7 @@ function secondRun() {
 async function faults(win, run) {
   win.showInactive();
   await run(`await wait(800); setTimeout(() => { throw new Error("점검용 오류 " + location.href); }); void Promise.reject(new Error("점검용 거부")); await wait(400);`);
-  await run(`button("설정").click(); await wait(300); button("세이브 폴더 열기").click(); button("기록 폴더 열기").click(); await wait(300);`);
+  await run(`button("설정").click(); await wait(300); button("세이브 위치 열기").click(); button("기록 위치 열기").click(); await wait(300);`);
   await run(`button("뒤로").click(); await wait(300); button("시작").click(); await wait(300); button("몽글").click(); await wait(800);`);
   powerMonitor.emit("suspend");
   const paused = await run(`await wait(400); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
