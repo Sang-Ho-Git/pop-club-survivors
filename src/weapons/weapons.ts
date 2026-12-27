@@ -1968,7 +1968,13 @@ function tickBeat(g: Game, w: WeaponInstance): void {
   w.beatDue = false;
   const p = g.player;
   const radius = param(w.level, "beatRadius") * p.stats.area;
-  w.hits += shockwave(g, p.x, p.y, radius, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
+  // 충격파(shockwave)를 쓰면 내 공이 날려 날아가는 방울의 원인까지 덮어 부딪혀도 안 터진다. 그런 방울은 건너뛴다
+  const buf: number[] = [];
+  for (const e of enemiesWithin(g, p.x, p.y, radius, buf)) {
+    if (e.state === "launched" && e.cause === "ball") continue;
+    launch(e, e.x - p.x, e.y - p.y, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
+    w.hits++;
+  }
   w.fires++;
   g.events.push({ type: "beat", x: p.x, y: p.y, radius });
 }
@@ -1976,6 +1982,7 @@ function tickBeat(g: Game, w: WeaponInstance): void {
 /** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 다 안 차도 첫 방울을 묶고 이 시간이 지나면 내려놓는다 (s) */
 const BEAD_GAP = 26;
 const STRAND_MAX_WAIT = 4;
+const DROP_HOLD = 1.5;
 /** 가까운 같은 색 방울 하나를 실에 묶는다 (첫 알의 색을 따른다) */
 function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
   const p = g.player;
@@ -1998,8 +2005,10 @@ function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
 function tickStrand(g: Game, w: WeaponInstance): void {
   if (!w.strand?.length) return;
   const p = g.player;
-  // 묶인 방울은 충격파에 맞아도 실에 남는다. 내 공이 날린 것만 놓아 준다 (놓지 않으면 공이 부딪혀도 터지지 않는다)
-  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && !(e.state === "launched" && e.cause === "ball")));
+  // 묶인 방울은 충격파에 맞아도 실에 남는다. 내 공이 날린 것은 놓아 준다 (놓지 않으면 공이 부딪혀도 터지지 않는다)
+  // 대장이 나오는 스테이지에서는 충격파에 맞으면 풀린다: 묶음이 남으면 대장전 탈락이 크게 늘었다 (9스테이지 빌드 48판에 15 → 24)
+  const loose = g.stage?.boss !== undefined;
+  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && !(e.state === "launched" && (loose || e.cause === "ball"))));
   w.strand = beads.map((e) => e.id);
   if (beads.length === 0) return;
   const d = Math.hypot(p.faceX, p.faceY) || 1;
@@ -2009,6 +2018,9 @@ function tickStrand(g: Game, w: WeaponInstance): void {
   if (!full) {
     beads.forEach((e, k) => {
       hold(e, 0.15);
+      // 뒤에 줄지은 묶음이 뒤로 던지는 공을 막지 않게
+      // 공이 지나가는 것은 대장 단계에서만: 거기서는 매달린 방울이 대장을 겨눈 공을 가로막고, 평소에는 함께 맞히는 편이 낫다
+      if (g.stage?.boss) e.strungUntil = g.time + 0.1;
       e.x = p.x - fx * (p.radius + e.radius + 6 + k * BEAD_GAP);
       e.y = p.y - fy * (p.radius + e.radius + 6 + k * BEAD_GAP);
     });
@@ -2022,7 +2034,8 @@ function tickStrand(g: Game, w: WeaponInstance): void {
     const a = k <= 6 ? ((k - 1) / 6) * Math.PI * 2 : ((k - 7) / 6) * Math.PI * 2 + Math.PI / 6;
     e.x = cx + Math.cos(a) * ring * e.radius * 1.9;
     e.y = cy + Math.sin(a) * ring * e.radius * 1.9;
-    hold(e, param(w.level, "hold"));
+    // 내려놓은 묶음은 조금 더 멈춰 있다: 곧바로 걸어오면 앞길을 막아 탈락이 늘었다
+    hold(e, param(w.level, "hold") + DROP_HOLD);
   });
   w.strand = [];
   g.events.push({ type: "thread", x: cx, y: cy, n: beads.length });
