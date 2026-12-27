@@ -160,7 +160,8 @@ export const EN: Record<string, string> = {
   "이동 누르고 끌기 · 던지기 톡 · 공 바꾸기 '바꾸기' 버튼 · 입바람 '후!' 버튼": "Drag to move · Tap to throw · 'Swap' button · 'Puff!' button",
   "이동 {0}{1}{2}{3}/방향키 · 조준 마우스 · 던지기 클릭/{4} · 공 바꾸기 오른쪽 클릭/{5} · 입바람 {6} · 일시정지 Esc · 카드 1/2/3":
     "Move {0}{1}{2}{3}/arrows · Aim mouse · Throw click/{4} · Swap right-click/{5} · Puff {6} · Pause Esc · Cards 1/2/3",
-  "키 설정": "Controls",
+  "키 설정": "Key bindings",
+  "끝없는 밤 순위 · 가장 멀리 간 친구부터": "Endless Night ranking · farthest first",
   "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다.": "Press the new key (Esc cancels). A key already in use is swapped.",
   "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다.": "Pick an action, then press a key. Arrows, mouse, Esc and number keys stay fixed.",
   "키를 누르세요…": "Press a key…",
@@ -481,7 +482,7 @@ export const EN: Record<string, string> = {
   "코인 {0} (모든 캐릭터 공용)": "Coins {0} (shared by all)",
   "{0} 트리 {1}% · 산 강화는 {2}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 {3}% 싸다.": "{0} tree {1}% · upgrades apply to {2} only. Common ones another character has are {3}% off.",
   "{0}로 시작": "Play as {0}",
-  처음으로: "Title",
+  처음으로: "Main menu",
   "튼튼한 몸": "Sturdy body",
   "체력 +8%": "HP +8%",
   "체력 +8% (5단계부터는 4분의 1)": "HP +8% (levels 5+ add a quarter)",
@@ -1020,8 +1021,8 @@ export const EN: Record<string, string> = {
   /* ── 새 방울 ── */
   "우산 접힘!": "Umbrella down!",
   "무겁고 잘 안 밀린다. 무리에 끼워 터뜨리면 충격파가 크다.": "Heavy and hard to push. Pop it in a group for a bigger blast.",
-  "터지면 같은 색 아기 둘로 갈라진다.": "Splits into two same-color babies when popped.",
-  "터지면 같은 색 아기 방울 둘로 갈라진다.": "Splits into two same-color babies when popped.",
+  "터지면 같은 색 아기 둘로 갈라진다.": "Pops into two babies of the same color.",
+  "터지면 같은 색 아기 방울 둘로 갈라진다.": "Pops into two babies of the same color.",
   "쌍둥이 방울": "Twin Bubble",
   "쌍둥이에게서 나온 작고 빠른 방울.": "A small, quick bubble born from a twin.",
   "아기 방울": "Baby Bubble",
@@ -1105,7 +1106,7 @@ export const EN: Record<string, string> = {
   /* ── 오늘의 도전 ── */
   "오늘의 도전 한 날": "Daily Challenge days",
   "오늘의 도전 ·": "Daily · ",
-  "클리어 {0}": "cleared {0}",
+  "클리어 {0}": "Cleared {0}",
   "오늘의 도전 · {0}": "Daily Challenge · {0}",
   "오늘은 {0}": "Today: {0}",
   "시작 덤 · {0}: {1}": "Starting perk · {0}: {1}",

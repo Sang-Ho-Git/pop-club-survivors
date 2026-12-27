@@ -2880,8 +2880,7 @@ function toggleFullscreen(): void {
 function renderKeys(back: () => void): void {
   const again = (): void => renderKeys(back);
   show([
-    el("p", "eyebrow", "KEYS"),
-    el("h2", "", "키 설정"),
+    row([el("h2", "", "키 설정")], "set-head"),
     el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
     row(ACTIONS.map((a) => {
       const waiting = rebinding?.action === a.id;
