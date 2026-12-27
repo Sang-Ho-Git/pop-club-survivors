@@ -7,7 +7,7 @@
  * (사람처럼 완주해 본 것 중 많이 키운 캐릭터로, 장난은 아직 안 깬 것 중 견딜 만한 것부터).
  * 오늘의·주간 도전은 하지 않는다. CHALLENGE=3을 주면 (첫 완주 뒤) 세 판에 한 번은 도전 판을 한다:
  * 오늘의 도전과 주간 도전을 번갈아(주간은 열린 뒤), 도전 한 번마다 날짜가 하루 지난다. 도전 판은 누적 기록에 안 들어가고 도장만 남는다.
- * 도전 판은 '대가를 치르는 길' 판(3의 배수)과 겹치지 않게 3으로 나눠 1 남는 판에 한다 (겹치면 파도가 영영 안 열린다).
+ * 하드·끝없는 밤·장난·대가 길의 차례는 도전이 아닌 판만 세어 정한다 (도전이 그 차례를 가로채면 파도·총총이 안 열린다).
  * 코인은 판이 끝날 때마다 방금 한 캐릭터의 영구 강화에 싼 것부터 쓴다.
  * 결과의 판 번호는 "그 판이 끝나며 열렸다" (첫 판 = 1).
  */
@@ -97,17 +97,19 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
       if (all.every((id) => save.unlocked.includes(id))) break;
       continue;
     }
-    const picked = pickChar(save, run, seed + run);
+    // 봇의 차례(하드·끝없는 밤·장난·대가 길)는 도전이 아닌 판만 센다: 도전이 그 차례를 가로채지 않게
+    const n = run - challenges;
+    const picked = pickChar(save, n, seed + run);
     // 새로 연 캐릭터를 해 보는 판은 건드리지 않는다
     const fresh = !save.characters[picked.char]?.runs;
-    const endless = save.wins > 0 && !fresh && !save.unlocked.includes("twinkle") && run % NEW_MODE_EVERY === 1;
+    const endless = save.wins > 0 && !fresh && !save.unlocked.includes("twinkle") && n % NEW_MODE_EVERY === 1;
     // 아직 완주로 남기지 못한 장난을 켠다
-    const prank = save.wins > 0 && !fresh && !save.unlocked.includes("prank") && run % NEW_MODE_EVERY === 3 ? BOT_PRANKS.find((p) => !save.feats.prankKinds.includes(p)) : undefined;
-    const { char, hard } = endless || prank ? { char: strongest(save, run), hard: false } : picked;
+    const prank = save.wins > 0 && !fresh && !save.unlocked.includes("prank") && n % NEW_MODE_EVERY === 3 ? BOT_PRANKS.find((p) => !save.feats.prankKinds.includes(p)) : undefined;
+    const { char, hard } = endless || prank ? { char: strongest(save, n), hard: false } : picked;
     // 넘실이 잠겨 있으면 세 판에 한 번은 갈림길에서 대가를 치르는 길을 고른다.
     // PACT=always는 갈림길마다 고르는 사람(처음 세 판에는 갈림길이 없다), PACT=never는 한 번도 안 고르는 사람
     const mode = process.env.PACT;
-    const pact = !hard && !endless && (mode === "always" ? save.runs >= 3 : mode !== "never" && !save.unlocked.includes("wave") && run % 3 === 0);
+    const pact = !hard && !endless && (mode === "always" ? save.runs >= 3 : mode !== "never" && !save.unlocked.includes("wave") && n % 3 === 0);
     const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], commotion: !endless && save.runs >= 3, ...(pact ? { fork: "pact" as const } : {}) });
     const before = save;
     const recorded = recordRun(save, { ...r, pact, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
