@@ -200,7 +200,10 @@
   .step-mark { width: 1.25em; height: 1.25em; vertical-align: -0.3em; filter: drop-shadow(0 1px 0 var(--ink)); }
   .step-marks { display: inline-flex; gap: 2px; margin-right: 7px; }
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
-  .char.locked > :not(.cond):not(.cond-progress) { opacity: 0.55; }
+  .char.locked > :not(.cond):not(.cond-progress):not(.near-tag):not(.near-bar) { opacity: 0.55; }
+  .char.locked.near { position: relative; border-style: solid; border-color: #ffe14d; }
+  .char .near-tag { position: absolute; top: -11px; right: 4px; padding: 0 6px; font: 10px/13px var(--display) !important; color: var(--ink) !important; background: #ffe14d; border: 2px solid var(--ink); border-radius: 10px; white-space: nowrap; }
+  .char .near-bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 5px; border-radius: 3px; border: 1px solid var(--cream); background: linear-gradient(90deg, #ffe14d var(--p), transparent var(--p)); }
   /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */
   .panel.select.rookie .chars:not(.hush) .char { width: min(100%, 300px); grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 14px 16px; }
   .panel.select.rookie .chars:not(.hush) .char .portrait { width: 104px; grid-row: 1 / span 4; align-self: center; }
