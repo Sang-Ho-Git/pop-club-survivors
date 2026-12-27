@@ -1119,12 +1119,13 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
       c.lineTo(cx + Math.cos(a + 0.09) * w, cy + Math.sin(a + 0.09) * w);
       c.fill();
     }
-    ["255,96,120", "255,170,80", "255,226,100", "96,226,150", "90,170,255", "176,120,255"].forEach((col, i) => ring((390 - i * 27) * u, 27, `rgba(${col},0.19)`));
+    ["255,96,120", "255,170,80", "255,226,100", "96,226,150", "90,170,255", "176,120,255"].forEach((col, i) => ring((390 - i * 27) * u, 27, `rgba(${col},0.16)`));
     disc(240 * u, [[0, "rgba(64,38,120,0.6)"], [1, "rgba(52,34,112,0.55)"]]);
-    ring(404 * u, 4, "rgba(255,240,200,0.32)");
-    ring(238 * u, 4, "rgba(255,240,200,0.3)");
-    c.fillStyle = "rgba(255,216,110,0.34)";
-    c.strokeStyle = "rgba(255,244,200,0.4)";
+    ring(404 * u, 3, "rgba(255,240,200,0.2)");
+    ring(238 * u, 3, "rgba(255,240,200,0.18)");
+    // 왕관은 바닥 무늬로만: 진하면 대장과 방울보다 먼저 보인다
+    c.fillStyle = "rgba(255,216,110,0.13)";
+    c.strokeStyle = "rgba(255,244,200,0.2)";
     c.lineWidth = 5 * u;
     c.lineJoin = "round";
     c.beginPath();
