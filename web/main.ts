@@ -3608,13 +3608,12 @@ function handleEvents(game: Game): void {
       }
       case "clap": {
         sfx.clap();
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ffb14a", radius: e.radius });
-        if ((weaponNameShown["clap"] = (weaponNameShown["clap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 46, t: 0, life: 1, color: "#ffd08a", text: "짝짝!" });
+        fx.push({ kind: "clap", x: e.x, y: e.y, t: 0, life: 0.5, color: "#ffd86b", radius: e.radius });
+        if ((weaponNameShown["clap"] = (weaponNameShown["clap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 92, t: 0, life: 1, color: "#ffd08a", text: "짝짝!" });
         break;
       }
       case "sand": {
         sfx.sand();
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#e8c56a", radius: e.radius });
         break;
       }
       case "bank": {
