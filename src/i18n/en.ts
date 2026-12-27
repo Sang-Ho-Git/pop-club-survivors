@@ -7,6 +7,14 @@
  */
 export const EN: Record<string, string> = {
   /* ── 이름 ── */
+  "다음에 노릴 것": "Next up",
+  "새 친구": "New friend",
+  "솜씨 별": "Mastery star",
+  "짝 과제 {0}/3": "Partner tasks {0}/3",
+  "이번 판 {0}": "This run {0}",
+  "약 1판": "~1 run",
+  "약 {0}판": "~{0} runs",
+  "새 소식 {0}개 보기": "Show {0} updates",
   팡클럽: "Pop Club",
   뽀글: "Fizzy",
   통통: "Bouncy",
@@ -1561,7 +1569,7 @@ export const EN: Record<string, string> = {
   "방울 15000번 얼리기": "Freeze bubbles 15,000 times",
   "한 판에 10000번 얼리기": "10,000 freezes in one run",
   "긴 연쇄 모두 270번": "270 long chains in total",
-  "폭죽에 방울 2800번 휘말리게 하기": "Catch bubbles in blasts 2,800 times",
+  "폭죽에 방울 50000번 휘말리게 하기": "Catch bubbles in blasts 50,000 times",
   "한 판에 폭죽 통 850번 놓기": "Drop 850 kegs in one run",
   "큰 팝 모두 2700번": "2,700 big pops in total",
   "바람으로 방울 120000번 밀기": "Push bubbles 120,000 times with wind",

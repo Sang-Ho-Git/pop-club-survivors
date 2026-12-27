@@ -48,6 +48,7 @@ import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pic
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
+import { nextTargets, type Target } from "../src/progression/targets.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
@@ -67,6 +68,7 @@ import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { ART, icon, portrait, skinFilter } from "./art.ts";
+import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
@@ -1545,6 +1547,8 @@ function finishRun(won: boolean): RunNews | null {
     requestAnimationFrame(tick);
   }
   const played = run.character;
+  // 최고 기록형 목표에 보일 이번 판의 값
+  const runValues = { ...run.extras, level: g.player.level, maxChain: run.bestChain, poppedEnemies: run.popped, cushionPops: run.cushionPops, threeCushions: run.threeCushions, weaponHits: run.weaponHits ?? 0, weaponFires: run.weaponFires ?? 0, reached, ...(endless ? { endless: reached } : {}) };
   const hard = run.hard === true;
   const pranks = run.pranks ?? [];
   show([
@@ -1579,9 +1583,14 @@ function finishRun(won: boolean): RunNews | null {
     ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
-    ...(run.dev ? [] : nextUnlockLine()),
-    resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
+    // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
+    // 다음 목표와 단추는 한 덩이로 아래에 붙는다
+    row([
+      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues))),
+      resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
+    ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  fitResultScreen();
   if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
   if (!botOnly()) {
     if (won) sfx.win();
@@ -2242,6 +2251,35 @@ function goalLine(): HTMLElement[] {
   return [el("p", "small goal-line", text)];
 }
 
+const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적" };
+
+/** 결과 화면의 '다음에 노릴 것': 줄마다 종류 · 할 일 · 이번 판에 나아간 양 · 남은 양 (targets.ts) */
+function targetBox(list: Target[]): HTMLElement[] {
+  if (list.length === 0) return [];
+  const box = el("div", "next-targets");
+  box.append(el("p", "head", "다음에 노릴 것"));
+  for (const t of list) {
+    const line = el("p", "target");
+    line.append(el("b", "", t.kind === "quest" ? `짝 과제 ${t.done}/3` : TARGET_KIND[t.kind]));
+    const what = el("span", "what");
+    if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
+    else what.append(el("span", "", t.text!));
+    // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
+    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${t.run}`) : el("em")) : el("em", "", t.delta > 0 ? `+${t.delta}` : "");
+    const pct = Math.min(99, Math.floor((100 * t.value) / t.goal));
+    const bar = el("span", "bar");
+    const fill = el("i");
+    fill.style.width = `${pct}%`;
+    bar.append(fill);
+    const eta = t.eta !== undefined && t.eta <= 99 ? (t.eta === 1 ? "약 1판" : `약 ${t.eta}판`) : "";
+    const left = el("span", "left");
+    left.append(el("span", "", `${pct}%`), ...(eta ? [el("span", "", eta)] : []), el("small", "", `${t.value}/${t.goal}`));
+    line.append(what, gain, bar, left);
+    box.append(line);
+  }
+  return [box];
+}
+
 function nextUnlockLine(): HTMLElement[] {
   const near = nextUnlock(save);
   return near ? [el("p", "small", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${conditionText(near.cond)}`)] : [];
@@ -2669,6 +2707,11 @@ installUiIcons();
  * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
  */
 const UI_BASE = { w: 1280, h: 720 };
+/** 결과 화면은 한 화면에 (result-fit.ts) */
+function fitResultScreen(): void {
+  fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+}
+
 function applyUiScale(): void {
   const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
   const ui = uiPref > 0 ? uiPref : auto0;
@@ -4232,6 +4275,8 @@ addEventListener("gamepaddisconnected", () => {
 });
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
 addEventListener("resize", applyUiScale);
+// 창 크기가 바뀌면 결과 화면을 다시 맞춘다
+addEventListener("resize", () => screen === "result" && fitResultScreen());
 applyUiScale();
 applyEffects();
 resize();
