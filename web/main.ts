@@ -72,6 +72,7 @@ import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
+import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -2906,6 +2907,26 @@ function keyTable(): HTMLElement {
   return box;
 }
 
+/** 버전과 제3자 저작물 고지 (글꼴 라이선스는 게임 안에서도 볼 수 있어야 한다) */
+function renderAbout(back: () => void): void {
+  settingsAgain = () => renderAbout(back);
+  show([
+    el("p", "eyebrow", "ABOUT"),
+    el("h2", "", "정보"),
+    el("p", "", `팡클럽 · 버전 ${__APP_VERSION__}`),
+    el("p", "small", "만든 곳 Pop Club"),
+    row([button("뒤로", back)]),
+    noticeText(),
+  ], "panel about");
+}
+
+/** 고지 글은 원문 그대로: 영어 화면의 번역기가 긴 글을 훑으면 화면이 멈췄다 */
+function noticeText(): HTMLElement {
+  const pre = el("pre", "notices", notices);
+  pre.dataset.noTranslate = "";
+  return pre;
+}
+
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
   settingsAgain = again;
@@ -3033,7 +3054,7 @@ function renderSettings(back: () => void): void {
     ...(paused ? [] : [line("save", "세이브", button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle"))]),
     ], "set-grid"),
     keyTable(),
-    row([button("뒤로", back)]),
+    row([button("뒤로", back), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about")]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
     ...(desktop ? [] : [row([button(`개발자 도구: ${devTools ? "켜짐" : "꺼짐"}`, () => {
       setDevTools(!devTools);

@@ -36,8 +36,12 @@
       "window.cjs",
       "smoke-screens.cjs",
       "game.html",
+      "THIRD-PARTY-NOTICES.txt",
       "steam_appid.txt",
       "build/icon.png"
+    ],
+    "extraFiles": [
+      "THIRD-PARTY-NOTICES.txt"
     ],
     "win": {
       "target": [
