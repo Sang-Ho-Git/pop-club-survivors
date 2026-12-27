@@ -99,8 +99,8 @@
 
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
-| `trailer/trailer-ko.webm` | 한국어 | 45초 | 1920×1080, 30fps (VP9) | 9.9MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 45초 | 1920×1080, 30fps (VP9) | 10.2MB | **없음** |
+| `trailer/trailer-ko.webm` | 한국어 | 45초 | 1920×1080, 30fps (VP9) | 10.1MB | **없음** |
+| `trailer/trailer-en.webm` | 영어 | 45초 | 1920×1080, 30fps (VP9) | 9.9MB | **없음** |
 
 - 장면(12/27 촬영):
 
