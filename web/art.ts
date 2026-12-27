@@ -20,7 +20,7 @@ import heroShepherd from "./art/hero-shepherd.webp";
 import heroCue from "./art/hero-cue.webp";
 import heroOlly from "./art/hero-olly.webp";
 import heroPale from "./art/hero-pale.webp";
-import icons from "./art/icons.webp";
+import icons from "./art/icons.avif";
 import heroFrost from "./art/hero-frost.webp";
 import heroBoomer from "./art/hero-boomer.webp";
 import heroBreeze from "./art/hero-breeze.webp";
