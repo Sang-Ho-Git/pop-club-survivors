@@ -51,7 +51,7 @@
 | 08-card | 레벨업 카드 |
 | 09-endless | 끝없는 밤 30 |
 | 10-early | 첫 방울 터뜨리기 |
-| 11-select | 열여덟 친구 선택 화면 |
+| 11-select | 열여덟 친구 선택 화면 (다음 촬영부터 스무 명) |
 | 12-result | 15스테이지를 지킨 결과 화면 (자동 플레이 한 판의 실제 숫자) |
 | 13-weekly | 주간 도전과 도장 |
 
@@ -74,7 +74,7 @@
 | evolve | 상자에서 무기 진화 |
 | shop | 정비 상점 |
 | result | 15스테이지를 지킨 결과 화면 |
-| select | 열여덟 친구 선택 화면 |
+| select | 스무 친구 선택 화면 (10×2) |
 | meta | 영구 강화 |
 | dex | 도감 |
 | weekly | 주간 도전과 도장 |
@@ -117,6 +117,6 @@
 | boss | 5 | 보름달 방울의 월식 |
 | endless | 3.5 | 끝없는 밤 30 |
 | resume | 3 | 이어 하기 단추가 뜬 제목 |
-| select | 3.5 | 열여덟 친구 선택 |
+| select | 3.5 | 스무 친구 선택 |
 - 다시 만들기: `npm run build:web && node tools/trailer.mjs --lang ko|en` (ffmpeg 필요, 하나에 6~7분). 게임 시계를 1/30초씩 넘기며 한 장씩 찍어 GPU 없이도 끊기지 않고, 난수를 고정해 같은 장면이 나온다. 장면 주소·길이는 파일 안 `SCENES` 표에서 고친다. 저장소 용량을 위해 화면이 크게 바뀐 때만 다시 넣는다.
 - 스팀에 올리기 전에: mp4 변환(`ffmpeg -i trailer-ko.webm -c:v libx264 -crf 18 -pix_fmt yuv420p trailer-ko.mp4`), 배경 음악, 끝 화면(제목·출시일).
