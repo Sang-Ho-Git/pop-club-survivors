@@ -1468,9 +1468,9 @@ export const EN: Record<string, string> = {
   /* ── 두근 ── */
   "두근": "Thumpy",
   "두근 (용기)": "Thumpy (Brave)",
-  "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아온다.": "Fearless kid. A bubble shield takes hits for them. Long chains bring it back sooner.",
+  "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근 하며 둘레를 밀어낸다.": "Fearless kid. A bubble shield takes hits for them. Long chains bring it back sooner and set off a heartbeat push.",
   "갑옷이 대신 맞아 준다": "Armor takes the hit",
-  "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 많이 내면 더 빨리 다시 생긴다": "Thumpy: the bubble shield takes one hit. Long chains bring it back sooner",
+  "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 내면 두근, 둘레를 밀어내고 갑옷이 돌아온다": "Thumpy: the bubble shield takes one hit. Chains make your heart thump, pushing bubbles away, and bring the shield back",
   "막았다!": "Blocked!",
   "방울 갑옷": "Bubble Armor",
   "기본: 방울 갑옷 한 겹이 닿는 피해를 대신 맞고 둘레를 밀어낸다. 연쇄를 여러 번 내거나 오래 지나면 다시 생긴다": "Basic: a bubble layer takes a hit and shoves bubbles away. It returns after many chains, or slowly by itself",
