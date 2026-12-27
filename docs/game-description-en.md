@@ -60,6 +60,8 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Stacky (saver): banks popped bubbles, then pops every group at once.
 - Thumpy (brave): a bubble shield takes a hit for them; long chains bring it back sooner.
 - Echo (yodel): every so often your thrown ball echoes once more.
+- Stringy (knitter): ties same-color bubbles onto a thread and sets them down in one pile.
+- Wavy (splash): leaves ripples where bubbles pop; pops inside a ripple spread wider.
 - Stringy (knitter): strings same-color bubbles along and sets them down in a clump ahead.
 - Wavy (splash): pops leave ripples, and pops inside a ripple spread wider.
 
