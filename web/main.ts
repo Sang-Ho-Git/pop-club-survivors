@@ -22,6 +22,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
 import { readResume, RESUME_VERSION, resumeGame, resumeMeta } from "../src/sim/resume.ts";
@@ -29,7 +30,7 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
-import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
+import { forkAfter, forkOpen, pactWeapon, takeFork, crowdRule } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
@@ -45,7 +46,7 @@ import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pic
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
@@ -112,6 +113,7 @@ const desktop = (window as unknown as {
     toggleFullscreen(): void;
     isFullscreen(): boolean;
     onFocus(cb: (on: boolean) => void): void;
+    onMinimize(cb: (on: boolean) => void): void;
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
@@ -1131,7 +1133,7 @@ function renderFork(): void {
     el("h2", "", "갈림길"),
     el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
     row([
-      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / crowdRule(run.hard === true).intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((crowdRule(run.hard === true).contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
       card("pact", 1, icon("fork_pact"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
       card("pass", 2, icon("fork_pass"), "아무것도 바뀌지 않는다", "지금 그대로"),
     ], "cards fork-cards"),
@@ -1773,33 +1775,9 @@ function renderDecor(): void {
   ], "panel meta decor-panel");
 }
 
-/** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
-const STAT_LABEL: Record<string, string> = {
-  reached: "클리어 스테이지",
-  cushionPops: "쿠션 팝",
-  threeCushions: "3쿠션 팝",
-  bombPops: "터뜨린 색 폭탄",
-  bigPops: "큰 팝",
-  longChains: "긴 연쇄",
-  cherries: "주운 체리",
-  cleanStages: "안 맞고 넘긴 스테이지",
-  poppedEnemies: "터뜨린 방울",
-  maxChain: "연쇄",
-  runs: "판",
-  wins: "완주",
-  evolved: "진화해 본 무기",
-  winChars: "완주한 캐릭터",
-  hardWins: "하드 완주",
-  endlessBest: "끝없는 밤 스테이지",
-  prankKinds: "해 본 장난",
-  elites: "쓰러뜨린 엘리트",
-  questsDone: "끝낸 짝 과제",
-  pactWins: "대가를 치르고 완주",
-  evolutions: "진화 횟수",
-};
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
-  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
+  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} ${v}/${c.n}`;
 }
 
 const PRANK_KEY = "pop-shepherd-pranks";
@@ -3075,6 +3053,9 @@ function onBlur(): void {
 addEventListener("blur", onBlur);
 addEventListener("focus", onFocusBack);
 desktop?.onFocus((on) => (on ? onFocusBack() : onBlur()));
+/** 데스크톱 창이 최소화됐다: 그리기를 쉰다 */
+let minimized = false;
+desktop?.onMinimize((on) => (minimized = on));
 desktop?.onFullscreen(() => {
   if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
 });
@@ -4180,6 +4161,12 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  if (minimized) {
+    // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
@@ -4491,6 +4478,8 @@ interface AutoState {
   god?: boolean;
   /** 점검용: 갈림길에서 자동 조작을 멈춘다 (-holdfork, 사람 입력을 시험한다) */
   holdFork?: boolean;
+  /** 점검용: 소동 종류를 지정한다 (-cdark, -ccherry …) */
+  commotion?: CommotionId;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -4541,6 +4530,8 @@ interface PopDebug {
   whistles?: number;
   /** 점검용(영상 시점): 월식이 시작된 횟수 */
   eclipses?: number;
+  /** 점검용: 지금 스테이지 소동의 상태 */
+  commotion?: string;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
@@ -4697,6 +4688,7 @@ function parseAuto(): AutoState | null {
     else if (t === "nonews") st.nonews = true;
     else if (t === "god") st.god = true;
     else if (t === "holdfork") st.holdFork = true;
+    else if ((COMMOTION_IDS as readonly string[]).includes(t.slice(1)) && t.startsWith("c")) st.commotion = t.slice(1) as CommotionId;
     else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
@@ -4716,6 +4708,8 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 function autoTick(dt: number): void {
   const a = auto!;
   if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
+  if (a.commotion && g?.commotion) g.commotion.id = a.commotion;
+  dbg.commotion = g?.commotion?.state ?? "";
   fpsAcc += dt;
   fpsN++;
   if (fpsAcc >= 1) {

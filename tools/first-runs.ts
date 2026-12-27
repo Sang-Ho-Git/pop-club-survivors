@@ -1,19 +1,25 @@
 /**
  * 새 플레이어의 첫 15판: 판마다 새로 열린 것·처음 본 화면·번 코인·살 수 있던 강화.
+ * 45판까지 보면 결과 화면 소식 줄 수, 남는 목표, '다음 목표' 줄이 가리킨 것과 실제로 다음에 열린 캐릭터도 낸다.
  *   node tools/first-runs.ts [--seeds 8] [--runs 15] [--jobs 4] [--show 1]
  * 흐름은 tools/unlock-flow.ts의 봇(번 코인으로 그때그때 강화를 산다). 봇은 사람보다 잘하므로 사람에게는 더 늦게 온다.
  */
 import { fork } from "node:child_process";
-import { availableParallelism } from "node:os";
+import { mkdtempSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { RULES } from "../src/core/rules.ts";
+import { CHARACTERS, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS, grant } from "../src/progression/achievements.ts";
 import { DECOR_UNLOCK, upgradeCount } from "../src/progression/decor.ts";
 import { costFor, isUnlocked, nodesFor } from "../src/progression/meta.ts";
-import { profileOf } from "../src/progression/save.ts";
+import { allTreesProgress, profileOf } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
-import { isHardUnlocked, lockedWeapons } from "../src/progression/unlocks.ts";
-import { WEAPONS } from "../src/data/index.ts";
+import { conditionProgress, isHardUnlocked, lockedWeapons, UNLOCKS } from "../src/progression/unlocks.ts";
+import { nextGoal } from "../src/progression/goal.ts";
+import { starCount } from "../src/progression/mastery.ts";
+import { QUESTS, questsDone, questsOf } from "../src/progression/quests.ts";
 import { isWeeklyUnlocked } from "../src/progression/weekly.ts";
 import { flow } from "./unlock-flow.ts";
 
@@ -24,6 +30,26 @@ interface Row {
   news: string[];
   coins: number;
   can: number;
+  /** 결과 화면 소식 줄 (종류마다 한 줄: 새 친구·무기·모드·짝 과제·업적·신기록) */
+  lines: number;
+  /** '다음 목표' 줄: 가리킨 캐릭터·종류와 그 진행 */
+  goal: { kind: string; char: string; text: string } | null;
+  left: { locked: string[]; quests: number; stars: number; tree: number };
+}
+
+const snapshot = (s: SaveData): Row["left"] => ({
+  locked: Object.keys(UNLOCKS.characters).filter((c) => !s.unlocked.includes(c)).map((c) => `${c} ${Math.round(100 * Math.max(...UNLOCKS.characters[c]!.any.map((k) => conditionProgress(s, k))))}%`),
+  quests: Object.keys(CHARACTERS).reduce((a, c) => a + questsDone(s, c), 0),
+  stars: Object.keys(CHARACTERS).reduce((a, c) => a + starCount(s, c), 0),
+  tree: Math.round(100 * allTreesProgress(s)),
+});
+
+function goalOf(s: SaveData): Row["goal"] {
+  const g = nextGoal(s);
+  if (!g) return null;
+  if (g.kind === "weekly") return { kind: g.kind, char: "", text: "주간 도장" };
+  const text = g.kind === "unlock" ? `${g.cond.stat} ${g.cond.n}` : `${g.text}${g.goal !== undefined ? ` ${g.value}/${g.goal}` : ""}`;
+  return { kind: g.kind, char: g.char, text };
 }
 
 const affordable = (s: SaveData, ch: string): number =>
@@ -61,7 +87,12 @@ function play(seed: number, runs: number): Row[] {
     const g = grant({ ...after, achieved }, {});
     for (const id of g.fresh) news.push(`업적:${ACHIEVEMENTS.find((a) => a.id === id)!.name}`);
     achieved = g.save.achieved;
-    rows.push({ run, char, reached, news, coins: recorded.coins - before.coins, can: affordable(recorded, char) });
+    const quest = questsOf(after, char).filter((q) => q.done).length > questsOf(before, char).filter((q) => q.done).length;
+    const rec = before.characters[char];
+    const record = before.runs > 0 && (reached > (rec?.bestStage ?? 0) || after.bests.maxChain > before.bests.maxChain || after.bests.poppedEnemies > before.bests.poppedEnemies || after.bests.threeCushions > before.bests.threeCushions);
+    const has = (p: string): boolean => news.some((n) => n.startsWith(p));
+    const lines = [has("캐릭터:"), has("무기:"), ["모드:끝없는 밤·도전·장난", "모드:주간 도전", "모드:하드"].some((m) => news.includes(m)), quest, has("업적:"), record].filter(Boolean).length;
+    rows.push({ run, char, reached, news, coins: recorded.coins - before.coins, can: affordable(recorded, char), lines, goal: goalOf(after), left: snapshot(after) });
   });
   return rows;
 }
@@ -71,7 +102,11 @@ const arg = (k: string, d: string): string => {
   return i >= 0 ? (process.argv[i + 1] ?? d) : d;
 };
 
-if (process.argv.includes("--worker")) process.on("message", (m) => process.send!(play((m as { seed: number }).seed, Number(arg("runs", "15")))));
+if (process.argv.includes("--worker")) {
+  // 캐릭터를 다 연 뒤에도 45판까지 이어 가게 한다 (unlock-flow는 SAVES가 있으면 45판까지 돈다)
+  process.env.SAVES ??= mkdtempSync(join(tmpdir(), "first-runs-"));
+  process.on("message", (m) => process.send!(play((m as { seed: number }).seed, Number(arg("runs", "15")))));
+}
 else {
   const seeds = Number(arg("seeds", "8"));
   const all: Row[][] = [];
@@ -114,4 +149,33 @@ else {
   const first = new Map<string, number[]>();
   for (const x of all) for (const r of x) for (const n of r.news) if (!n.startsWith("업적:")) first.set(n, [...(first.get(n) ?? []), r.run]);
   console.log("처음 오는 판(중앙, 오는 시드 수):", [...first].map(([k, v]) => `${k} ${v.sort((a, b) => a - b)[v.length >> 1]}(${v.length})`).sort().join(" · "));
+
+  // 45판 흐름 (해금 흐름 점검)
+  const med = (xs: number[]): number => [...xs].sort((a, b) => a - b)[xs.length >> 1]!;
+  console.log(`\n소식 줄이 다섯 이상인 판(시드별 "판(줄)"): ${all.map((x) => x.filter((r) => r.lines >= 5).map((r) => `${r.run}(${r.lines})`).join(" ") || "-").join(" / ")}`);
+  console.log(`소식 줄 가장 많은 수(시드별): ${all.map((x) => Math.max(...x.map((r) => r.lines))).join(", ")}`);
+  for (const at of [15, 30, 40, 45].filter((n) => n <= runs)) {
+    const l = all.map((x) => x[at - 1]!.left);
+    console.log(`${at}판: 잠긴 캐릭터 ${med(l.map((v) => v.locked.length))} · 짝 과제 ${med(l.map((v) => v.quests))}/${Object.keys(QUESTS.chars).length * 3} · 별 ${med(l.map((v) => v.stars))}/${Object.keys(CHARACTERS).length * 5} · 트리 ${med(l.map((v) => v.tree))}% (시드 중앙) · 시드1 잠김: ${l[0]!.locked.join(", ") || "-"}`);
+  }
+  // '다음 목표'가 해금을 가리킨 판마다: 실제로 다음에 열린 캐릭터와 같은가
+  let hit = 0, total = 0, waitGoal = 0, waitReal = 0;
+  const miss = new Map<string, number>();
+  for (const x of all) {
+    const opened = x.map((r) => r.news.filter((n) => n.startsWith("캐릭터:")).map((n) => n.slice(4)));
+    x.forEach((r, i) => {
+      if (r.goal?.kind !== "unlock") return;
+      const j = opened.findIndex((o, k) => k > i && o.length > 0);
+      if (j < 0) return;
+      total++;
+      const k = opened.findIndex((o, n) => n > i && o.includes(r.goal!.char));
+      waitReal += j - i;
+      waitGoal += (k < 0 ? runs : k) - i;
+      if (opened[j]!.includes(r.goal.char)) hit++;
+      else miss.set(r.goal.char, (miss.get(r.goal.char) ?? 0) + 1);
+    });
+  }
+  console.log(`\n'다음 목표'가 실제로 다음에 열린 캐릭터: ${hit}/${total} (${Math.round((100 * hit) / Math.max(1, total))}%) · 가리킨 캐릭터까지 평균 ${(waitGoal / Math.max(1, total)).toFixed(1)}판, 다음 해금까지 평균 ${(waitReal / Math.max(1, total)).toFixed(1)}판`);
+  console.log(`빗나간 가리킴(캐릭터 판 수): ${[...miss].sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${n}`).join(", ") || "-"}`);
+  console.log("\n시드 1의 '다음 목표' 줄: " + show.map((r) => `${r.run}:${r.goal ? `${r.goal.kind === "star" ? "별 " : ""}${r.goal.char} ${r.goal.text}` : "-"}`).join(" | "));
 }

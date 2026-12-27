@@ -116,6 +116,10 @@ app.whenReady().then(() => {
   };
   win.on("blur", tell("app-focus", false));
   win.on("minimize", tell("app-focus", false));
+  // 창을 숨겨도 화면은 계속 돌아서(backgroundThrottling: false) 최소화 중에는 그리기를 쉬게 알린다
+  win.on("minimize", tell("app-minimized", true));
+  win.on("restore", tell("app-minimized", false));
+  win.on("focus", tell("app-minimized", false));
   win.on("focus", tell("app-focus", true));
   win.on("enter-full-screen", tell("app-fullscreen", true));
   win.on("leave-full-screen", tell("app-fullscreen", false));
@@ -224,6 +228,16 @@ function smoke(win) {
             } catch (e) { return String(e.message || e); }`);
         }
       }
+      // 최소화한 동안 그리기를 쉰다
+      const draws = () => run(`const c = CanvasRenderingContext2D.prototype; if (!window.__draws) { window.__draws = { n: 0 }; for (const k of ["fill", "drawImage", "fillRect"]) { const o = c[k]; c[k] = function (...a) { window.__draws.n++; return o.apply(this, a); }; } } const from = window.__draws.n; await wait(500); return window.__draws.n - from;`);
+      win.showInactive();
+      const shown = await draws();
+      win.emit("minimize");
+      await run(`await wait(200);`);
+      const hidden = await draws();
+      win.emit("restore");
+      await run(`await wait(200);`);
+      const minimize = { shown, hidden, back: await draws() };
       const second = process.env.SMOKE_SECOND ? await secondRun() : null;
       // 창을 가장 작게·크게 바꾸고 전체 화면을 오가도 화면이 창을 따라온다.
       // 크기(outer)는 테두리·제목 줄까지라 화면 안쪽(inner)은 운영체제마다 다르다 (윈도우 960×540 → 944×501)
@@ -253,7 +267,7 @@ function smoke(win) {
       }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
-      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, opened, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, minimize, opened, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
       win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
       win.webContents.reload();

@@ -60,6 +60,10 @@ describe("다음 해금 안내 (열넷)", () => {
     s.hardWins = 1;
     // 색 폭탄 절반(남은 약 7판)이 하드 1/2(남은 약 20판)보다 가깝다
     expect(nextUnlock(s)?.id).toBe("pale");
+    // 끝없는 밤 22/25는 비율로는 코앞이지만 바닥값 때문에 색 폭탄 150/250보다 뒤다
+    s.totals.bombPops = 150;
+    s.endlessBest = 22;
+    expect(nextUnlock(s)?.id).toBe("pale");
     s.totals.cleanStages = 39;
     expect(nextUnlock(s)?.id).toBe("breeze");
     s.unlocked = chars.filter((c) => c !== "yoyo");
