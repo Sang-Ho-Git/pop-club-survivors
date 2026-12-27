@@ -9,6 +9,7 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { findBest, freezeClock, seedRandom, skip } from "./shot-clock.mjs";
 
 const arg = (k, d) => {
   const i = process.argv.indexOf(`--${k}`);
@@ -57,24 +58,16 @@ const advance = async (p, stop, boss = false) => {
   }
   return false;
 };
-/** 판 장면: 조건이 맞을 때마다 count장. min은 화면이 비지 않게 살아 있는 방울이 그만큼은 있을 때만 */
-const frames = (cond, start, count = 4, gap = 4, min = 0) => async (p, shot) => {
-  await p.waitForTimeout(start * 1000);
-  const until = Date.now() + 120_000;
-  for (let n = 0; Date.now() < until && n < count; ) {
-    const ok = await p.evaluate(([c, min]) => {
-      if ((window.__pop?.enemies ?? 0) < min) return false;
-      const o = document.querySelector("#overlay");
-      if (c === "card") return !!o && !o.hidden && !!o.querySelector("button.card[data-key]") && !o.querySelector(".panel.shop, button[data-fork]");
-      if (!o || !o.hidden) return false;
-      return c === "boss" ? !!window.__pop?.boss : true;
-    }, [cond, min]);
-    if (ok) {
-      n++;
-      await shot();
-      await p.waitForTimeout(Math.max(gap, 2.5) * 1000);
-    } else await p.waitForTimeout(cond === "card" ? 60 : 500);
-  }
+/**
+ * 판 장면: 시계를 손으로 넘기며 (화면 안 방울 수 × 방금 0.5초의 팝 수)가 가장 큰 순간을 한 장 남긴다 (shot-clock.mjs).
+ * 난수를 고정해 ko·en이 같은 순간이 된다. keep은 무기를 그만큼만 남겨 방울이 쌓이게 한다.
+ */
+const dense = ({ keep = 3, from = 5, secs = 90, ok, score } = {}) => async (p, shot) => {
+  await skip(p, 1000);
+  await p.evaluate((n) => window.__pop.keep(n), keep);
+  const best = await findBest(p, { from, secs, ...(score ? { score } : {}), ok: (v) => !v.banner && (v.boss || v.left > 6) && Math.abs(v.hx - 0.5) < 0.3 && Math.abs(v.hy - 0.5) < 0.3 && (!ok || ok(v)), on: () => shot(true) });
+  if (!best) throw new Error("조건에 맞는 순간이 없다");
+  console.log(`  ${shot.scene}: 방울 ${best.on} · 0.5초 팝 ${best.pops} · ${best.at.toFixed(1)}초${best.sand ? ` · 모래 자리 ${best.sand}` : ""}`);
 };
 const still = async (p, shot) => {
   await p.mouse.move(2, 2);
@@ -83,35 +76,47 @@ const still = async (p, shot) => {
 };
 
 /** 장면: 파일 이름, 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법 */
+const weak = JSON.stringify({ ...JSON.parse(save), meta: {}, coins: 0 });
+
 const SCENES = [
-  { name: "early", show: "첫 방울 터뜨리기: 색 공과 연쇄 (몽글)", hash: "auto-olly-x2-s3", run: frames("play", 20) },
-  { name: "cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 8스테이지)", hash: "auto-cue-x2-s8", run: frames("play", 18) },
-  { name: "late", show: "후반의 꽉 찬 화면과 진화 무기 (알록, 13스테이지)", hash: "auto-pale-x2-s13", run: frames("play", 18) },
-  // -ccherry: 깜깜 시간 같은 소동이 새 친구의 효과를 가리지 않게
-  { name: "newhero", show: "새 친구의 다른 놀이 (느긋의 모래 자리)", hash: "auto-sand-x2-s9-ccherry", run: frames("play", 26, 4, 3, 25) },
-  { name: "boss10", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-x2-s10", run: frames("boss", 24, 4, 5, 30) },
-  { name: "boss15", show: "마지막 대장 무지개 대왕", hash: "auto-olly-x2-s15", run: frames("boss", 20, 4, 5) },
-  { name: "card", show: "레벨업 카드 셋 중 하나", hash: "stage6-cue", run: async (p, shot) => {
-    await p.waitForTimeout(5000);
+  // 판 장면은 영구 강화 없는 세이브 + 하드로 방울이 쌓이게 하고(-god이라 쓰러지지 않는다), 시드를 고정해 고른다
+  { name: "early", show: "방울 떼와 색 공의 연쇄 (몽글, 6스테이지)", hash: "auto-olly-s6-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 100 }) },
+  { name: "cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 5, run: dense({ secs: 100 }) },
+  { name: "late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120 }) },
+  // 느긋: 모래 자리에 쌓인 방울이 많고 주인공이 화면 가운데에 있을 때
+  { name: "newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ secs: 150, ok: (v) => v.sand >= 10 && Math.abs(v.hx - 0.5) < 0.17 && Math.abs(v.hy - 0.5) < 0.17 && v.texts <= 1, score: (v) => v.sand * 10 + v.on }) },
+  { name: "boss10", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 5, run: dense({ keep: 2, from: 90, secs: 80, ok: (v) => v.boss && !v.banner }) },
+  { name: "boss15", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 5, run: dense({ keep: 2, from: 20, secs: 100, ok: (v) => v.boss && !v.banner && v.overlap === 0 }) },
+  { name: "card", show: "레벨업 카드 셋 중 하나", hash: "stage6-cue", seed: 5, run: async (p, shot) => {
+    await skip(p, 5000);
     await p.evaluate(() => window.__pop.xp(600));
-    await p.waitForSelector("#overlay button.card", { timeout: 20000 });
+    for (let i = 0; i < 100 && !(await p.locator("#overlay button.card").count()); i++) await skip(p, 100);
+    await skip(p, 1000);
     await still(p, shot);
   } },
-  { name: "endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-x2-endless-s30", run: frames("play", 16) },
+  { name: "endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70, ok: (v) => !v.banner }) },
+  // -cring: 두 언어에서 같은 소동(둘러싸기). 예고 띠가 걷힌 직후, 고리가 주인공을 감싼 순간
   {
-    // -cring: 두 언어에서 같은 소동(둘러싸기)이 오게 종류를 정한다
-    name: "commotion", show: "판 중간의 소동 (둘러싸기)", hash: "auto-olly-x1-s9-cring",
+    name: "commotion", show: "판 중간의 소동 (둘러싸기)", hash: "auto-olly-s6-god-hard-cring", save: weak, seed: 2,
     run: async (p, shot) => {
-      await p.waitForTimeout(1500);
-      await p.evaluate(() => window.__pop.seek(Math.round(120 * 0.55) - 1));
-      // 예고 띠는 2.6초만 뜨니 소동이 적히는 대로 곧바로 찍는다
-      await p.waitForFunction(() => window.__pop.log.some((x) => /^소동 /.test(x)), null, { timeout: 30000 });
-      await p.waitForTimeout(150);
-      await shot();
-      for (const gap of [700, 3000]) {
-        await p.waitForTimeout(gap);
-        await shot();
+      await skip(p, 1000);
+      await p.evaluate(() => window.__pop.keep(1));
+      // 판이 아직 빈 때로 당겨야 고리가 또렷하다
+      await p.evaluate(() => window.__pop.seek(Math.round(110 * 0.55) - 1));
+      for (let i = 0; i < 200; i++) {
+        await skip(p, 100);
+        const v = await p.evaluate(() => window.__pop.shot);
+        if (v.uproar && !v.banner) {
+          console.log(`  commotion: 방울 ${v.on}`);
+          // 주인공이 깜박이는 순간도 있어 몇 장 남겨 고른다
+          for (let k = 0; k < 4; k++) {
+            await shot();
+            await skip(p, 300);
+          }
+          return;
+        }
       }
+      throw new Error("소동이 오지 않았다");
     },
   },
   {
@@ -176,15 +181,19 @@ const worker = async () => {
       if (!sessionStorage.getItem("seeded")) localStorage.setItem("pop-shepherd-save-v1", data);
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem("pop-shepherd-hints-seen", "3");
-    }, s.save ? JSON.stringify(s.save) : save);
+    }, s.save ? (typeof s.save === "string" ? s.save : JSON.stringify(s.save)) : save);
+    if (s.seed !== undefined) await seedRandom(ctx, s.seed);
     const p = await ctx.newPage();
+    if (s.seed !== undefined) await freezeClock(p);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
     let n = 0;
-    const shot = () => p.screenshot({ path: `${out}/${s.name}-${++n}.jpg`, type: "jpeg", quality: 92 });
+    // 고른 순간을 덮어쓰는 장면은 shot(true)
+    const shot = (replace = false) => p.screenshot({ path: `${out}/${s.name}-${replace ? (n = 1) : ++n}.jpg`, type: "jpeg", quality: 92 });
+    shot.scene = s.name;
     try {
       await p.goto(`file://${page}${s.hash ? `#${s.hash}` : ""}`);
-      await p.waitForTimeout(1000);
+      if (s.seed === undefined) await p.waitForTimeout(1000);
       await s.run(p, shot);
     } catch (e) {
       errors.push(String(e.message).split("\n")[0]);
