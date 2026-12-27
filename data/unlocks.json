@@ -105,13 +105,13 @@
       "at": 34
     },
     "stack": {
-      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }],
-      "text": "무기 진화 모두 합쳐 90번",
+      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 63}],
+      "text": "무기 진화 모두 합쳐 90번 (또는 한 판에 색 폭탄 63번)",
       "at": 29
     },
     "thump": {
-      "any": [{ "kind": "total", "stat": "reached", "n": 450 }],
-      "text": "스테이지 모두 합쳐 450개 넘기기",
+      "any": [{ "kind": "total", "stat": "reached", "n": 450 }, {"kind": "best", "stat": "cleanStages", "n": 6}],
+      "text": "스테이지 모두 합쳐 450개 (또는 한 판에 안 맞고 6개) 넘기기",
       "at": 38
     },
     "string": {
@@ -135,13 +135,13 @@
       "at": 60
     },
     "gulp": {
-      "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
-      "text": "체리 600개 줍기",
+      "any": [{ "kind": "total", "stat": "cherries", "n": 600 }, {"kind": "best", "stat": "cherries", "n": 97}],
+      "text": "체리 600개 (또는 한 판에 97개) 줍기",
       "at": 15
     },
     "echo": {
-      "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }],
-      "text": "3쿠션 팝 130번 (또는 쿠션 팝 2500번)",
+      "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 73}],
+      "text": "3쿠션 팝 130번 (또는 한 판 73번, 쿠션 팝 2500번)",
       "at": 28
     },
     "twinkle": {
