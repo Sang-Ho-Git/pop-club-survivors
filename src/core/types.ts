@@ -262,6 +262,8 @@ export interface PassiveDef {
   chars?: string[];
   /** 레벨마다 더해지는 능력치 */
   perLevel: Partial<CharacterStats>;
+  /** 조건부 효과 (combat/procs.ts). on: ball = 색 공으로 터뜨릴 때, chain = 연쇄 단계가 minDepth 이상일 때 */
+  proc?: { on: "ball" | "chain"; minDepth: number; cooldown: number; radius: number; radiusPerLevel: number; knock: number; knockPerLevel: number };
   note: string;
 }
 
@@ -320,6 +322,8 @@ export interface Player {
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
   ballCooldownCut?: number;
   cushionBonusUp?: number;
+  /** 조건부 패시브가 마지막으로 발동한 시각 */
+  procAt?: Record<string, number>;
   /** 영구 강화의 접촉 피해 감소 비율 (무기의 guard와 곱해진다) */
   contactCut?: number;
   /** 마지막으로 겨눈 방향(단위 벡터)과 그 시각 (부채 바람이 쓴다) */
@@ -614,6 +618,10 @@ export type GameEvent =
   /** 볼주머니: from 자리의 방울들을 삼켜 (x, y) 쪽으로 뿜었다 */
   | { type: "gulp"; from: { x: number; y: number }[]; x: number; y: number; boss?: { x: number; y: number } }
   | { type: "echo"; x: number; y: number }
+  /** 길잡이 별: (x, y)로 같은 색 방울을 모았다 */
+  | { type: "star-pull"; x: number; y: number; radius: number }
+  /** 원심 장치: (x, y) 둘레를 빙글 날렸다 */
+  | { type: "spin"; x: number; y: number; radius: number }
   /** 방울 갑옷의 두근: (x, y) 둘레 radius를 밀어냈다 */
   | { type: "beat"; x: number; y: number; radius: number }
   /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */

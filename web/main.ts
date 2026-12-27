@@ -3931,6 +3931,24 @@ function handleEvents(game: Game): void {
         if ((weaponNameShown["beat"] = (weaponNameShown["beat"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 56, t: 0, life: 1, color: "#9fe3ff", text: "두근!" });
         break;
       }
+      case "star-pull": {
+        // 길잡이 별: 바깥에서 안으로 모이는 별빛
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: "#ffe066", radius: e.radius * 0.6 });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          fx.push({ kind: "bubble", x: e.x + Math.cos(a) * e.radius, y: e.y + Math.sin(a) * e.radius, t: 0, life: 0.35, color: "#ffe066", radius: 6, vx: -Math.cos(a) * e.radius * 2.2, vy: -Math.sin(a) * e.radius * 2.2 });
+        }
+        break;
+      }
+      case "spin": {
+        // 원심 장치: 돌며 퍼지는 바람
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#8ce99a", radius: e.radius });
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2;
+          fx.push({ kind: "bubble", x: e.x + Math.cos(a) * e.radius * 0.4, y: e.y + Math.sin(a) * e.radius * 0.4, t: 0, life: 0.4, color: "#d3f9d8", radius: 6, vx: (Math.cos(a) - Math.sin(a)) * e.radius * 1.6, vy: (Math.sin(a) + Math.cos(a)) * e.radius * 1.6 });
+        }
+        break;
+      }
       case "thread": {
         sfx.thread();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ff9ecb", radius: 60 });

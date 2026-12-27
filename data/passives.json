@@ -38,7 +38,8 @@
     "perLevel": {
       "knock_power": 0.08
     },
-    "note": "날리는 힘 +8% / 레벨 (진화: 회오리·요요)"
+    "proc": { "on": "chain", "minDepth": 2, "cooldown": 3, "radius": 110, "radiusPerLevel": 20, "knock": 200, "knockPerLevel": 30 },
+    "note": "날리는 힘 +8% / 레벨, 연쇄 ×3이 터지면 둘레를 빙글 날린다 (진화: 회오리·요요)"
   },
   "mirror_shard": {
     "id": "mirror_shard",
@@ -90,7 +91,8 @@
     "perLevel": {
       "aim_assist": 40
     },
-    "note": "색 공이 조준 방향 둘레의 같은 색 무리 쪽으로 꺾인다 (레벨당 ±40°, 5레벨이면 완전 자동) (진화: 브레이크 샷·메아리 나팔)"
+    "proc": { "on": "ball", "minDepth": 0, "cooldown": 1.5, "radius": 130, "radiusPerLevel": 20, "knock": 170, "knockPerLevel": 20 },
+    "note": "공이 같은 색 무리 쪽으로 꺾이고 (±40°/레벨), 공으로 터뜨린 자리에 같은 색이 모인다 (진화: 브레이크 샷·메아리 나팔)"
   },
   "swift_hooves": {
     "id": "swift_hooves",
