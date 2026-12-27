@@ -37,7 +37,7 @@ else {
           const j = jobs[next++];
           if (j) child.send(j);
           else {
-            child.kill();
+            child.disconnect();
             done();
           }
         };

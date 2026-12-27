@@ -16,6 +16,7 @@ import { DECOR_UNLOCK, upgradeCount } from "../src/progression/decor.ts";
 import { costFor, isUnlocked, nodesFor } from "../src/progression/meta.ts";
 import { allTreesProgress, profileOf } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
+import { nextTargets } from "../src/progression/targets.ts";
 import { conditionProgress, isHardUnlocked, lockedWeapons, UNLOCKS } from "../src/progression/unlocks.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { starCount } from "../src/progression/mastery.ts";
@@ -32,6 +33,8 @@ interface Row {
   can: number;
   /** 결과 화면 소식 줄 (종류마다 한 줄: 새 친구·무기·모드·짝 과제·업적·신기록) */
   lines: number;
+  /** 결과 화면의 '다음에 노릴 것' 세 줄에 이번 판에 나아간 것(+N)이 있다 (처음 세 판은 안 뜬다) */
+  gain: boolean;
   /** '다음 목표' 줄: 가리킨 캐릭터·종류와 그 진행 */
   goal: { kind: string; char: string; text: string } | null;
   left: { locked: string[]; quests: number; stars: number; tree: number };
@@ -92,7 +95,8 @@ function play(seed: number, runs: number): Row[] {
     const record = before.runs > 0 && (reached > (rec?.bestStage ?? 0) || after.bests.maxChain > before.bests.maxChain || after.bests.poppedEnemies > before.bests.poppedEnemies || after.bests.threeCushions > before.bests.threeCushions);
     const has = (p: string): boolean => news.some((n) => n.startsWith(p));
     const lines = [has("캐릭터:"), has("무기:"), ["모드:끝없는 밤·도전·장난", "모드:주간 도전", "모드:하드"].some((m) => news.includes(m)), quest, has("업적:"), record].filter(Boolean).length;
-    rows.push({ run, char, reached, news, coins: recorded.coins - before.coins, can: affordable(recorded, char), lines, goal: goalOf(after), left: snapshot(after) });
+    const gain = before.runs >= 3 && nextTargets(before, recorded, char).some((t) => t.delta > 0);
+    rows.push({ run, char, reached, gain, news, coins: recorded.coins - before.coins, can: affordable(recorded, char), lines, goal: goalOf(after), left: snapshot(after) });
   });
   return rows;
 }
@@ -118,7 +122,7 @@ else {
         let mine = 0;
         const feed = (): void => {
           if (next > seeds) {
-            child.kill();
+            child.disconnect();
             done();
           } else {
             mine = next++;
@@ -158,6 +162,11 @@ else {
     const l = all.map((x) => x[at - 1]!.left);
     console.log(`${at}판: 잠긴 캐릭터 ${med(l.map((v) => v.locked.length))} · 짝 과제 ${med(l.map((v) => v.quests))}/${Object.keys(QUESTS.chars).length * 3} · 별 ${med(l.map((v) => v.stars))}/${Object.keys(CHARACTERS).length * 5} · 트리 ${med(l.map((v) => v.tree))}% (시드 중앙) · 시드1 잠김: ${l[0]!.locked.join(", ") || "-"}`);
   }
+  const dull = (f: (r: Row) => boolean): number[] => all.map((x) => x.filter(f).length);
+  const longest = (f: (r: Row) => boolean): number[] => all.map((x) => x.reduce((a, r) => ((a.now = f(r) ? a.now + 1 : 0), (a.max = Math.max(a.max, a.now)), a), { now: 0, max: 0 }).max);
+  const none = (r: Row): boolean => r.news.length === 0;
+  const blank = (r: Row): boolean => none(r) && !r.gain;
+  console.log(`\n진전이 안 보이는 판(시드별 / 합): 새 것 없는 판 ${dull(none).join(" ")} / ${dull(none).reduce((a, b) => a + b, 0)} → '+N' 줄까지 치면 ${dull(blank).join(" ")} / ${dull(blank).reduce((a, b) => a + b, 0)} · 가장 긴 구간 ${longest(none).join(" ")} → ${longest(blank).join(" ")}`);
   // '다음 목표'가 해금을 가리킨 판마다: 실제로 다음에 열린 캐릭터와 같은가
   let hit = 0, total = 0, waitGoal = 0, waitReal = 0;
   const miss = new Map<string, number>();

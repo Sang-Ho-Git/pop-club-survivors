@@ -1,5 +1,5 @@
 /**
- * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
+ * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음(시드·난이도에 따라 meta2500 또는 트리 끝까지)으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
  *   node tools/fuzz.ts [--seeds 30] [--from 1] [--chars olly,cue] [--jobs 4] [--mode bot,chaos,god] [--all-modes] [--json 파일]
  * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
@@ -22,11 +22,13 @@ import type { Card, Game, Input } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, PASSIVES, passiveAllowed, weaponAllowed, WEAPONS } from "../src/data/index.ts";
 import { openHeldChest, grantEvolutionChest, settleChests } from "../src/progression/chest.ts";
 import { botChooseCard, canEvolve, cardLabel, needsBranch, resolveChoice, surgeMax, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
-import { applyMeta } from "../src/progression/meta.ts";
+import { applyMeta, nodesFor } from "../src/progression/meta.ts";
 import { recomputeStats } from "../src/progression/passives.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import { botShop, buy, openShop, refreshShop, reroll } from "../src/progression/shop.ts";
+import { FORK_IDS, forkAfter, takeFork } from "../src/progression/fork.ts";
+import type { ForkState } from "../src/progression/fork.ts";
 import { botInput } from "../src/sim/bot.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
@@ -254,6 +256,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
   let carry: Carry | null = null;
   let ticks = 0;
   let reached = 0;
+  let forked: ForkState | undefined;
   const prints: string[] = [];
   const coverage: Record<string, number> = {};
   const weaponStats: Record<string, WeaponStat> = {};
@@ -286,7 +289,8 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless });
+      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless, fork: forked });
+      if (forked && i < forked.until) note(`갈림길 스테이지:${forked.id}`);
       if (f?.commotion && g.commotion) g.commotion.id = f.commotion;
       if (g.commotion) note(`소동:${g.commotion.id}`);
       checkFresh(g, bad);
@@ -388,6 +392,14 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
         } else for (const x of botShop(g, opts).bought) note(`상점:${x}`);
       }
       if (g.player.hp > g.player.maxHp + 1e-6 || g.player.gold < 0) bad("상점 뒤 값", `hp ${g.player.hp}/${g.player.maxHp} gold ${g.player.gold}`);
+      // 갈림길: 화면처럼 5·10스테이지 뒤에 한 길을 고른다 (시드·캐릭터에 따라 세 길이 고루 돌게)
+      if (!f && !o.endless && forkAfter(i)) {
+        const id = FORK_IDS[(o.seed + i + (manual ? r.int(0, FORK_IDS.length - 1) : o.character.length)) % FORK_IDS.length]!;
+        takeFork(g, id);
+        checkBuild(g, bad);
+        forked = { id, until: i + 1 + RULES.fork.stages };
+        note(`갈림길:${id}`);
+      }
       carry = carryOf(g);
     } catch (e) {
       bad("예외", String((e as Error).stack ?? e).split("\n").slice(0, 4).join(" | "));
@@ -431,7 +443,9 @@ interface Job {
   stages?: number;
 }
 
-function strongMeta(character: string): MetaProfile {
+/** full이면 트리를 끝까지 올린 강화 (저장해 둔 meta2500은 효과가 덜 붙는 꼬리 단계를 밟지 않는다) */
+function strongMeta(character: string, full = false): MetaProfile {
+  if (full) return Object.fromEntries(nodesFor(character).map((n) => [n.id, n.maxLevel]));
   const save = parseSave(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8"));
   if (!save.ok) throw new Error(save.error);
   return save.save.meta[character] ?? {};
@@ -481,7 +495,7 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[]): 
 }
 
 function runJob(j: Job): FuzzResult & { job: Job; deterministic: boolean | null } {
-  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
+  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character, (j.seed + (j.hard ? 1 : 0)) % 2 === 0) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
   const a = fuzzCampaign(opts);
   // 다섯 시드에 하나는 두 번 돌려 결과가 같은지 본다
   const deterministic = j.seed % 5 === 1 ? fuzzCampaign(opts).fingerprint === a.fingerprint : null;
@@ -524,7 +538,7 @@ async function main(): Promise<void> {
           const j = jobs[next++];
           if (j) child.send(j);
           else {
-            child.kill();
+            child.disconnect();
             done();
           }
         };
