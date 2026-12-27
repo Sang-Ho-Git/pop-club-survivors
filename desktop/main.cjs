@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, screen } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { readSave, writeSave, migrateSave } = require("./savefile.cjs");
+const { readSave, readBackup, writeSave, migrateSave } = require("./savefile.cjs");
 const { centered, restore } = require("./window.cjs");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
@@ -37,8 +37,13 @@ try {
 ipcMain.on("save-read", (ev) => {
   ev.returnValue = readSave(fs, saveFile());
 });
-ipcMain.on("save-write", (_ev, text) => {
-  if (!writeSave(fs, saveFile(), String(text))) console.log("세이브 파일 쓰기 실패");
+ipcMain.on("save-backup", (ev) => {
+  ev.returnValue = readBackup(fs, saveFile());
+});
+ipcMain.on("save-write", (ev, text) => {
+  const ok = writeSave(fs, saveFile(), String(text));
+  if (!ok) console.log("세이브 파일 쓰기 실패");
+  ev.sender.send("save-result", ok);
 });
 ipcMain.on("achieve", (_ev, id) => {
   try {

@@ -30,6 +30,8 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
+import { padNext } from "./padnav.ts";
+import type { PadDir } from "./padnav.ts";
 import { crowdCard, forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
@@ -42,7 +44,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -108,6 +110,8 @@ const hud = $<HTMLDivElement>("hud");
 const desktop = (window as unknown as {
   popDesktop?: {
     initialSave: string | null;
+    backupSave?: string | null;
+    onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
     achieve(id: string): void;
     quit(): void;
@@ -124,8 +128,17 @@ const SAVE_KEY = "pop-shepherd-save-v1";
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
 /** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
 let saveBroken = false;
+/** 깨진 세이브 대신 한 번 전에 저장한 것으로 되돌렸다 */
+let saveRecovered = false;
+/** 읽지 못한 것이 더 새 버전의 저장이다 */
+let saveNewer = false;
 function keepBroken(text: string): void {
   saveBroken = true;
+  try {
+    saveNewer = Number((JSON.parse(text) as { version?: unknown }).version) > SAVE_VERSION;
+  } catch {
+    // JSON이 아니면 그냥 깨진 것
+  }
   try {
     localStorage.setItem(BROKEN_KEY, text);
   } catch {
@@ -135,7 +148,8 @@ function keepBroken(text: string): void {
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
   if (desktop) {
-    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY), desktop.backupSave ?? null);
+    saveRecovered = picked.recovered === true;
     if (picked.rejected !== null) {
       keepBroken(picked.rejected);
       desktop.backupBroken(picked.rejected);
@@ -147,15 +161,35 @@ try {
 } catch {
   // 저장소를 못 써도 게임은 된다
 }
+/** 저장하지 못하면 화면 아래에 띄워 두고, 다시 저장되면 거둔다 */
+let saveWarning: HTMLElement | null = null;
+function saveResult(ok: boolean): void {
+  if (ok) {
+    saveWarning?.remove();
+    saveWarning = null;
+  } else if (!saveWarning) {
+    saveWarning = document.createElement("p");
+    saveWarning.className = "notice save-failed";
+    saveWarning.textContent = "저장하지 못했다. 디스크나 저장 공간을 비우자.";
+    document.body.append(saveWarning);
+  }
+}
 const store = ((): ReturnType<typeof browserStore> => {
   const base = browserStore(SAVE_KEY);
-  if (!desktop) return base;
+  if (!desktop) return { ...base, write: (text: string) => {
+    const ok = base.write(text);
+    saveResult(ok);
+    return ok;
+  } };
+  desktop.onSaveResult?.(saveResult);
+  // 데스크톱판은 파일이 기준이라 파일 쓰기의 결과를 알린다
   return { ...base, write: (text: string) => {
-    base.write(text);
+    const ok = base.write(text);
     desktop.saveWritten(text);
+    return ok;
   } };
 })();
-let save: SaveData = loadSave(store, keepBroken);
+let save: SaveData = loadSave(store, keepBroken, () => (saveRecovered = true));
 // 언어: 고른 적이 없으면 기기 언어로 (한국어 기기만 한국어)
 setLang(save.lang ?? defaultLang(navigator.language));
 
@@ -1750,7 +1784,7 @@ function renderTitle(): void {
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(lost ? [lostNotice()] : []),
-      ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
+      ...(saveBroken || saveRecovered ? [el("p", "notice", saveNewer ? "더 새 버전의 게임에서 저장한 기록이라 읽지 못했다. 게임을 최신으로 올리자. 원본은 따로 남겨 두었다." : saveRecovered ? "저장된 기록을 읽지 못해 한 번 전에 저장한 것으로 되돌렸다." : "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
   );
@@ -2077,6 +2111,7 @@ function renderSelect(endless = false): void {
     const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
     return el("span", "small locked-weapon", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
   });
+  const entering = shownScreen !== "select" || overlay.hidden;
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
@@ -2090,7 +2125,8 @@ function renderSelect(endless = false): void {
     ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], rookieSelect() ? "panel select rookie" : "panel select");
-  // 처음 초점은 장난 단추 같은 카드 밖에 갈 수 있다: 설명 줄이 비지 않게 첫 열린 캐릭터를 펼쳐 둔다
+  // 처음 초점은 위의 장난 단추가 아니라 첫 열린 캐릭터에 (패드·키보드로 바로 고르게). 설명 줄도 그 캐릭터로
+  if (entering) overlay.querySelector<HTMLElement>("button.char:not(.locked)")?.focus({ preventScroll: true });
   const first = all.find((id) => isCharacterUnlocked(save, id));
   if (first && !detail.hasChildNodes()) showDetail(first);
 }
@@ -3215,6 +3251,11 @@ let padPrev: boolean[] = [];
 let padThrowHeld = false;
 let padAim: { x: number; y: number } | null = null;
 let padMenuAt = 0;
+let padMenuDir: PadDir | null = null;
+/** 지금 떠 있는 메뉴 판과 뜬 때: 던지려고 A를 연타하던 손이 새로 뜬 카드를 바로 고르지 않게 */
+let padPanel: Element | null = null;
+let padPanelAt = 0;
+const PAD_GUARD_MS = 350;
 function readPad(): Pad | null {
   const gp = (navigator.getGamepads?.() ?? []).find((p) => p && p.connected && p.mapping === "standard") ?? null;
   if (!gp) return null;
@@ -3229,6 +3270,12 @@ function padMenu(now: number): void {
   padPrevMenu = pad.b;
   const pressed = (i: number): boolean => !!pad.b[i] && !prev[i];
   const menuOpen = !overlay.hidden;
+  const panel = menuOpen ? overlay.firstElementChild : null;
+  if (panel !== padPanel) {
+    // 판(메뉴 없음)에서 넘어온 첫 메뉴만 막는다. 메뉴끼리 넘나들 때는 바로 눌린다
+    if (panel && !padPanel) padPanelAt = now;
+    padPanel = panel;
+  }
   if (pressed(9) && screen === "play") {
     if (paused) resume();
     else if (!choiceShown) renderPause();
@@ -3239,18 +3286,27 @@ function padMenu(now: number): void {
   }
   if (!overlay.hidden) {
     // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
-    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")];
-    const dir = pad.b[13] || pad.b[15] || pad.ly > 0.5 || pad.lx > 0.5 ? 1 : pad.b[12] || pad.b[14] || pad.ly < -0.5 || pad.lx < -0.5 ? -1 : 0;
-    if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
-      padMenuAt = now;
+    // 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다
+    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
+    // 방향 패드가 먼저, 스틱은 더 많이 기운 쪽
+    const stick = Math.max(Math.abs(pad.lx), Math.abs(pad.ly)) > 0.5 ? (Math.abs(pad.lx) > Math.abs(pad.ly) ? (pad.lx > 0 ? "right" : "left") : pad.ly > 0 ? "down" : "up") : null;
+    const dir: PadDir | null = pad.b[12] ? "up" : pad.b[13] ? "down" : pad.b[14] ? "left" : pad.b[15] ? "right" : stick;
+    if (dir !== padMenuDir) {
+      padMenuDir = dir;
+      padMenuAt = 0;
+    }
+    // 처음 한 번은 바로, 계속 기울이고 있으면 잠깐 뒤부터 잇달아 (짧게 튕겨도 두 칸 가지 않게)
+    if (dir && now >= padMenuAt && btns.length > 0) {
+      padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
+      const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
       // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
-      btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
+      btns[next]?.focus({ focusVisible: true } as FocusOptions);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
-    if (pressed(0)) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
+    if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
   }
 }
@@ -4160,7 +4216,9 @@ function renderHud(game: Game): void {
  * 성능 점검(tools/perf.ts, CPU 감속)에서 병목은 시뮬·그리기 코드가 아니라 칠하는 픽셀 수였다.
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
-const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
+const deviceScale = (): number => Math.min(2, window.devicePixelRatio || 1);
+/** 창을 배율이 다른 모니터로 옮기면 바뀐다 */
+let maxRenderScale = deviceScale();
 const FX_KEY = "pop-shepherd-effects";
 let fxMode: FxMode = (() => {
   try {
@@ -4170,13 +4228,13 @@ let fxMode: FxMode = (() => {
     return "auto";
   }
 })();
-const quality = newQuality(MAX_RENDER_SCALE);
+const quality = newQuality(maxRenderScale);
 /** 창에 초점이 있는가, 마지막으로 돌아온 시각 (화질 판정에서 뺄 프레임) */
 let appFocused = true;
 let returnedAt = -Infinity;
 /** 처음 단계부터 다시 잰다 (새 판, 설정 바꿈) */
 function resetQuality(): void {
-  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  Object.assign(quality, newQuality(maxRenderScale));
   applyEffects();
   resize();
 }
@@ -4197,7 +4255,7 @@ function setFxMode(mode: FxMode): void {
 }
 
 function adaptResolution(gap: number): void {
-  if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
+  if (adapt(quality, gap, fxMode, maxRenderScale)) {
     resize();
     applyEffects();
   }
@@ -4208,7 +4266,22 @@ function resize(): void {
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
-addEventListener("resize", resize);
+// 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
+function onResize(): void {
+  if (deviceScale() !== maxRenderScale) {
+    maxRenderScale = deviceScale();
+    resetQuality();
+  } else resize();
+}
+addEventListener("resize", onResize);
+/** 창 크기는 그대로인 채 배율만 바뀌면 resize가 오지 않을 수 있다 */
+function watchScale(): void {
+  globalThis.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener("change", () => {
+    onResize();
+    watchScale();
+  }, { once: true });
+}
+watchScale();
 // 창 크기 이벤트 없이 캔버스 폭이 바뀔 때도 있다 (메뉴의 세로 스크롤 막대가 생기고 없어질 때)
 new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
@@ -4746,7 +4819,7 @@ const dbg: PopDebug = {
 (globalThis as { __pop?: PopDebug }).__pop = dbg;
 // 점검용: 조작이 시뮬에 닿았는지 본다 (게임패드·키보드 점검)
 Object.assign(dbg, {
-  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
+  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
 let fpsAcc = 0;

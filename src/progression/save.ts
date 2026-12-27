@@ -411,7 +411,10 @@ function readStats(v: unknown): RunStats {
 /** 저장 장소 (브라우저 localStorage, 파일, 테스트용 메모리) */
 export interface SaveStore {
   read(): string | null;
-  write(text: string): void;
+  /** 쓰지 못하면 false */
+  write(text: string): boolean | void;
+  /** 한 번 전에 저장한 것 */
+  readBackup?(): string | null;
 }
 
 export function memoryStore(initial: string | null = null): SaveStore & { text: string | null; backup: string | null } {
@@ -419,15 +422,18 @@ export function memoryStore(initial: string | null = null): SaveStore & { text: 
     text: initial,
     backup: null as string | null,
     read: () => s.text,
+    readBackup: () => s.backup,
     write: (t: string) => {
+      if (s.text !== null && s.text !== t && parseSave(s.text).ok) s.backup = s.text;
       s.text = t;
     },
   };
   return s;
 }
 
-/** 브라우저 localStorage. 막혀 있으면(사생활 보호 모드 등) 읽기는 null, 쓰기는 조용히 실패한다. */
-export function browserStore(key = "pop-shepherd-save"): SaveStore {
+/** 브라우저 localStorage. 막혀 있으면(사생활 보호 모드 등) 읽기는 null, 쓰기는 false. 한 번 전 저장을 key-prev에 남긴다. */
+export function browserStore(key = "pop-shepherd-save"): { read(): string | null; write(text: string): boolean; readBackup(): string | null } {
+  const prevKey = `${key}-prev`;
   const ls = (): Storage | null => {
     try {
       return (globalThis as { localStorage?: Storage }).localStorage ?? null;
@@ -435,46 +441,74 @@ export function browserStore(key = "pop-shepherd-save"): SaveStore {
       return null;
     }
   };
+  const get = (k: string): string | null => {
+    try {
+      return ls()?.getItem(k) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const set = (k: string, v: string): boolean => {
+    try {
+      const s = ls();
+      s?.setItem(k, v);
+      return !!s;
+    } catch {
+      return false;
+    }
+  };
   return {
-    read: () => {
-      try {
-        return ls()?.getItem(key) ?? null;
-      } catch {
-        return null;
-      }
-    },
+    read: () => get(key),
+    readBackup: () => get(prevKey),
     write: (t) => {
+      const before = get(key);
+      if (before !== null && before !== t && parseSave(before).ok) set(prevKey, before);
+      if (set(key, t)) return true;
+      // 자리가 모자라면 한 벌 전 것을 버리고 지금 것을 남긴다
       try {
-        ls()?.setItem(key, t);
+        ls()?.removeItem(prevKey);
       } catch {
-        // 저장 공간이 막혀 있으면 이번 판 기록만 잃는다
+        return false;
       }
+      return set(key, t);
     },
   };
 }
 
 /**
  * 세이브를 읽는다. 없으면 새로 만든다.
- * 깨져 있으면 새로 시작하되, 원본은 onCorrupt로 넘겨 따로 보관할 수 있게 한다 (덮어쓰기 전에).
+ * 깨져 있으면 원본은 onCorrupt로 넘겨 따로 보관할 수 있게 하고 (덮어쓰기 전에),
+ * 한 번 전에 저장한 것이 온전하면 그것으로 되돌린다 (onRecover). 그것도 없으면 새로 시작한다.
  */
-export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: string) => void): SaveData {
+export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: string) => void, onRecover?: () => void): SaveData {
   const text = store.read();
-  if (text === null) return newSave();
-  const r = parseSave(text);
-  if (r.ok) return r.save;
-  onCorrupt?.(text, r.error);
+  if (text !== null) {
+    const r = parseSave(text);
+    if (r.ok) return r.save;
+    onCorrupt?.(text, r.error);
+  }
+  const prev = store.readBackup?.() ?? null;
+  const back = prev === null ? null : parseSave(prev);
+  if (back?.ok) {
+    onRecover?.();
+    return back.save;
+  }
   return newSave();
 }
 
 /**
  * 데스크톱판: 세이브 파일과 브라우저 저장 중 어느 쪽으로 시작할지. 파일이 읽히면 파일이 기준이다.
  * 파일이 깨져 있으면 브라우저 저장을 그대로 두고, 깨진 내용은 rejected로 돌려준다 (따로 보관한다).
+ * 둘 다 못 읽으면 한 번 전에 저장한 파일(backup)로 되돌린다.
  */
-export function pickSaveText(fileText: string | null | undefined, localText: string | null): { text: string | null; rejected: string | null } {
-  if (!fileText) return { text: localText, rejected: null };
-  return parseSave(fileText).ok ? { text: fileText, rejected: null } : { text: localText, rejected: fileText };
+export function pickSaveText(fileText: string | null | undefined, localText: string | null, backup: string | null = null): { text: string | null; rejected: string | null; recovered?: true } {
+  if (fileText && parseSave(fileText).ok) return { text: fileText, rejected: null };
+  const rejected = fileText || null;
+  if (localText !== null && parseSave(localText).ok) return { text: localText, rejected };
+  if (backup !== null && parseSave(backup).ok) return { text: backup, rejected, recovered: true };
+  return { text: localText, rejected };
 }
 
-export function writeSave(store: SaveStore, save: SaveData): void {
-  store.write(serializeSave(save));
+export function writeSave(store: SaveStore, save: SaveData): boolean {
+  return store.write(serializeSave(save)) !== false;
 }
