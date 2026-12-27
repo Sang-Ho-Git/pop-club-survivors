@@ -894,7 +894,10 @@
     font-size: 14px; color: var(--cream); letter-spacing: -2px; box-shadow: 0 0 0 2px rgba(255,255,255,0.3);
   }
   @media (hover: hover) and (pointer: fine) { #whistle, #swap, #pausebtn { display: none; } }
+  /* 줄이기 설정: 화면마다 따로 적으면 새 연출이 빠지기 쉬워 한꺼번에 막는다. 움직임은 바로 끝 모습이 된다 */
+  body.low-fx :is(#overlay, #hud, #hint) *, body.low-fx :is(#overlay, #hud, #hint) *::before, body.low-fx :is(#overlay, #hud, #hint) *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   @media (prefers-reduced-motion: reduce) {
+    :is(#overlay, #hud, #hint) *, :is(#overlay, #hud, #hint) *::before, :is(#overlay, #hud, #hint) *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
     .btn:active:not(:disabled) { transform: none; }
     .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { transform: none; }
     h1.logo span { animation: none; }
