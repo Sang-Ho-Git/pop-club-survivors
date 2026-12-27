@@ -2756,7 +2756,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
       button("파일로 저장", () => {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
-        a.download = "pangclub-save.json";
+        a.download = "popclub-save.json";
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         // 막힌 곳(웹 미리보기 등)에서는 아무 일도 안 일어날 수 있어 복사 길을 함께 알린다
