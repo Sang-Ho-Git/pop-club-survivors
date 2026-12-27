@@ -1,0 +1,674 @@
+[
+  {
+    "apiName": "WIN_RUN",
+    "displayName": {
+      "koreana": "밤을 지켰다",
+      "english": "Night Guardian"
+    },
+    "description": {
+      "koreana": "15스테이지를 완주한다",
+      "english": "Clear all 15 stages"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WIN_RUN.png",
+    "iconUnachieved": "assets/store/achievements/WIN_RUN_locked.png"
+  },
+  {
+    "apiName": "WIN_HARD",
+    "displayName": {
+      "koreana": "매운 밤도 거뜬",
+      "english": "Spicy Night"
+    },
+    "description": {
+      "koreana": "하드 모드로 완주한다",
+      "english": "Win in Hard mode"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WIN_HARD.png",
+    "iconUnachieved": "assets/store/achievements/WIN_HARD_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_SHEPHERD",
+    "displayName": {
+      "koreana": "뽀글 합류",
+      "english": "Fizzy joins"
+    },
+    "description": {
+      "koreana": "뽀글을 연다",
+      "english": "Unlock Fizzy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_SHEPHERD.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_SHEPHERD_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_CUE",
+    "displayName": {
+      "koreana": "통통 합류",
+      "english": "Bouncy joins"
+    },
+    "description": {
+      "koreana": "통통을 연다",
+      "english": "Unlock Bouncy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_CUE.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_CUE_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_PALE",
+    "displayName": {
+      "koreana": "알록 합류",
+      "english": "Dotty joins"
+    },
+    "description": {
+      "koreana": "알록을 연다",
+      "english": "Unlock Dotty"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_PALE.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_PALE_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_FROST",
+    "displayName": {
+      "koreana": "꽁꽁 합류",
+      "english": "Chilly joins"
+    },
+    "description": {
+      "koreana": "꽁꽁을 연다",
+      "english": "Unlock Chilly"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_FROST.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_FROST_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_BOOMER",
+    "displayName": {
+      "koreana": "펑펑 합류",
+      "english": "Boomy joins"
+    },
+    "description": {
+      "koreana": "펑펑을 연다",
+      "english": "Unlock Boomy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_BOOMER.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_BOOMER_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_BREEZE",
+    "displayName": {
+      "koreana": "살랑 합류",
+      "english": "Breezy joins"
+    },
+    "description": {
+      "koreana": "살랑을 연다",
+      "english": "Unlock Breezy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_BREEZE.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_BREEZE_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_SPARK",
+    "displayName": {
+      "koreana": "파직 합류",
+      "english": "Zappy joins"
+    },
+    "description": {
+      "koreana": "파직을 연다",
+      "english": "Unlock Zappy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_SPARK.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_SPARK_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_SPROUT",
+    "displayName": {
+      "koreana": "새록 합류",
+      "english": "Sprouty joins"
+    },
+    "description": {
+      "koreana": "새록을 연다",
+      "english": "Unlock Sprouty"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_SPROUT.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_SPROUT_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_YOYO",
+    "displayName": {
+      "koreana": "빙글 합류",
+      "english": "Twirly joins"
+    },
+    "description": {
+      "koreana": "빙글을 연다",
+      "english": "Unlock Twirly"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_YOYO.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_YOYO_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_TWINKLE",
+    "displayName": {
+      "koreana": "총총 합류",
+      "english": "Twinkly joins"
+    },
+    "description": {
+      "koreana": "총총을 연다",
+      "english": "Unlock Twinkly"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_TWINKLE.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_TWINKLE_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_PRANK",
+    "displayName": {
+      "koreana": "까불 합류",
+      "english": "Cheeky joins"
+    },
+    "description": {
+      "koreana": "까불을 연다",
+      "english": "Unlock Cheeky"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_PRANK.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_PRANK_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_GULP",
+    "displayName": {
+      "koreana": "후룩 합류",
+      "english": "Gulpy joins"
+    },
+    "description": {
+      "koreana": "후룩을 연다",
+      "english": "Unlock Gulpy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_GULP.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_GULP_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_ECHO",
+    "displayName": {
+      "koreana": "야호 합류",
+      "english": "Echo joins"
+    },
+    "description": {
+      "koreana": "야호을 연다",
+      "english": "Unlock Echo"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_ECHO.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_ECHO_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_STACK",
+    "displayName": {
+      "koreana": "차곡 합류",
+      "english": "Stacky joins"
+    },
+    "description": {
+      "koreana": "차곡을 연다",
+      "english": "Unlock Stacky"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_STACK.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_STACK_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_THUMP",
+    "displayName": {
+      "koreana": "두근 합류",
+      "english": "Thumpy joins"
+    },
+    "description": {
+      "koreana": "두근을 연다",
+      "english": "Unlock Thumpy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_THUMP.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_THUMP_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_STRING",
+    "displayName": {
+      "koreana": "주렁 합류",
+      "english": "Stringy joins"
+    },
+    "description": {
+      "koreana": "주렁을 연다",
+      "english": "Unlock Stringy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_STRING.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_STRING_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_WAVE",
+    "displayName": {
+      "koreana": "넘실 합류",
+      "english": "Wavy joins"
+    },
+    "description": {
+      "koreana": "넘실을 연다",
+      "english": "Unlock Wavy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_WAVE.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_WAVE_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_CLAP",
+    "displayName": {
+      "koreana": "신나 합류",
+      "english": "Clappy joins"
+    },
+    "description": {
+      "koreana": "신나을 연다",
+      "english": "Unlock Clappy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_CLAP.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_CLAP_locked.png"
+  },
+  {
+    "apiName": "UNLOCK_SAND",
+    "displayName": {
+      "koreana": "느긋 합류",
+      "english": "Sandy joins"
+    },
+    "description": {
+      "koreana": "느긋을 연다",
+      "english": "Unlock Sandy"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/UNLOCK_SAND.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_SAND_locked.png"
+  },
+  {
+    "apiName": "CHAIN_6",
+    "displayName": {
+      "koreana": "팡팡 연쇄",
+      "english": "Pop Pop Chain"
+    },
+    "description": {
+      "koreana": "연쇄 ×6을 만든다",
+      "english": "Make a ×6 chain"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/CHAIN_6.png",
+    "iconUnachieved": "assets/store/achievements/CHAIN_6_locked.png"
+  },
+  {
+    "apiName": "CHAIN_12",
+    "displayName": {
+      "koreana": "연쇄 장인",
+      "english": "Chain Artist"
+    },
+    "description": {
+      "koreana": "연쇄 ×12를 만든다",
+      "english": "Make a ×12 chain"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/CHAIN_12.png",
+    "iconUnachieved": "assets/store/achievements/CHAIN_12_locked.png"
+  },
+  {
+    "apiName": "LEVEL_40",
+    "displayName": {
+      "koreana": "레벨 부자",
+      "english": "Level Legend"
+    },
+    "description": {
+      "koreana": "한 판에서 레벨 40이 된다",
+      "english": "Reach level 40 in one run"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/LEVEL_40.png",
+    "iconUnachieved": "assets/store/achievements/LEVEL_40_locked.png"
+  },
+  {
+    "apiName": "NO_HIT_STAGE",
+    "displayName": {
+      "koreana": "털끝 하나 안 닿고",
+      "english": "Untouchable"
+    },
+    "description": {
+      "koreana": "3스테이지부터, 한 번도 안 맞고 넘긴다",
+      "english": "Clear a stage (from 3 on) without being hit"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/NO_HIT_STAGE.png",
+    "iconUnachieved": "assets/store/achievements/NO_HIT_STAGE_locked.png"
+  },
+  {
+    "apiName": "FIRST_EVOLVE",
+    "displayName": {
+      "koreana": "반짝 진화",
+      "english": "Shiny Evolution"
+    },
+    "description": {
+      "koreana": "무기를 진화시킨다",
+      "english": "Evolve a weapon"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/FIRST_EVOLVE.png",
+    "iconUnachieved": "assets/store/achievements/FIRST_EVOLVE_locked.png"
+  },
+  {
+    "apiName": "FIRST_BOSS",
+    "displayName": {
+      "koreana": "첫 대장 처치",
+      "english": "First Boss Down"
+    },
+    "description": {
+      "koreana": "5스테이지 보스를 쓰러뜨린다",
+      "english": "Defeat the stage 5 boss"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/FIRST_BOSS.png",
+    "iconUnachieved": "assets/store/achievements/FIRST_BOSS_locked.png"
+  },
+  {
+    "apiName": "MISSION_3",
+    "displayName": {
+      "koreana": "도전왕",
+      "english": "Goal Getter"
+    },
+    "description": {
+      "koreana": "한 판에서 도전에 3번 성공한다",
+      "english": "Complete 3 goals in one run"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/MISSION_3.png",
+    "iconUnachieved": "assets/store/achievements/MISSION_3_locked.png"
+  },
+  {
+    "apiName": "POP_50000",
+    "displayName": {
+      "koreana": "방울 5만 팡",
+      "english": "50,000 Pops"
+    },
+    "description": {
+      "koreana": "방울을 모두 합쳐 50,000마리 터뜨린다",
+      "english": "Pop 50,000 bubbles in total"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/POP_50000.png",
+    "iconUnachieved": "assets/store/achievements/POP_50000_locked.png"
+  },
+  {
+    "apiName": "ELITE_100",
+    "displayName": {
+      "koreana": "엘리트 해결사",
+      "english": "Elite Buster"
+    },
+    "description": {
+      "koreana": "엘리트를 모두 합쳐 100마리 쓰러뜨린다",
+      "english": "Defeat 100 elites in total"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ELITE_100.png",
+    "iconUnachieved": "assets/store/achievements/ELITE_100_locked.png"
+  },
+  {
+    "apiName": "ALL_EVOLVE",
+    "displayName": {
+      "koreana": "진화 도감",
+      "english": "Evolution Album"
+    },
+    "description": {
+      "koreana": "무기 27종을 모두 한 번씩 진화시킨다",
+      "english": "Evolve all 27 weapons"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ALL_EVOLVE.png",
+    "iconUnachieved": "assets/store/achievements/ALL_EVOLVE_locked.png"
+  },
+  {
+    "apiName": "META_FULL",
+    "displayName": {
+      "koreana": "끝까지 키웠다",
+      "english": "Fully Grown"
+    },
+    "description": {
+      "koreana": "한 캐릭터의 영구 강화를 100% 채운다",
+      "english": "Max one character's upgrades"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/META_FULL.png",
+    "iconUnachieved": "assets/store/achievements/META_FULL_locked.png"
+  },
+  {
+    "apiName": "ALL_WIN",
+    "displayName": {
+      "koreana": "스무 친구의 밤",
+      "english": "Twenty Friends"
+    },
+    "description": {
+      "koreana": "스무 캐릭터 모두로 완주한다",
+      "english": "Win with all twenty characters"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ALL_WIN.png",
+    "iconUnachieved": "assets/store/achievements/ALL_WIN_locked.png"
+  },
+  {
+    "apiName": "ALL_HARD_WIN",
+    "displayName": {
+      "koreana": "스무 친구의 매운 밤",
+      "english": "Twenty Spicy Friends"
+    },
+    "description": {
+      "koreana": "스무 캐릭터 모두로 하드를 완주한다",
+      "english": "Win Hard with all twenty characters"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ALL_HARD_WIN.png",
+    "iconUnachieved": "assets/store/achievements/ALL_HARD_WIN_locked.png"
+  },
+  {
+    "apiName": "STAR_FIVE",
+    "displayName": {
+      "koreana": "별 다섯 친구",
+      "english": "Five-Star Friend"
+    },
+    "description": {
+      "koreana": "한 캐릭터의 솜씨 별 다섯을 모두 채운다",
+      "english": "Earn all five mastery stars with one character"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/STAR_FIVE.png",
+    "iconUnachieved": "assets/store/achievements/STAR_FIVE_locked.png"
+  },
+  {
+    "apiName": "STAR_ALL",
+    "displayName": {
+      "koreana": "모두의 별 셋",
+      "english": "Three Stars for Everyone"
+    },
+    "description": {
+      "koreana": "모든 캐릭터의 솜씨 별을 셋 이상 채운다",
+      "english": "Earn at least three mastery stars with every character"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/STAR_ALL.png",
+    "iconUnachieved": "assets/store/achievements/STAR_ALL_locked.png"
+  },
+  {
+    "apiName": "ENDLESS_20",
+    "displayName": {
+      "koreana": "잠 못 드는 밤",
+      "english": "Sleepless Night"
+    },
+    "description": {
+      "koreana": "끝없는 밤에서 20스테이지를 넘긴다",
+      "english": "Pass stage 20 in Endless Night"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ENDLESS_20.png",
+    "iconUnachieved": "assets/store/achievements/ENDLESS_20_locked.png"
+  },
+  {
+    "apiName": "ENDLESS_25",
+    "displayName": {
+      "koreana": "새벽이 올 때까지",
+      "english": "Until Dawn"
+    },
+    "description": {
+      "koreana": "끝없는 밤에서 25스테이지를 넘긴다",
+      "english": "Pass stage 25 in Endless Night"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ENDLESS_25.png",
+    "iconUnachieved": "assets/store/achievements/ENDLESS_25_locked.png"
+  },
+  {
+    "apiName": "PRANK_3",
+    "displayName": {
+      "koreana": "장난꾸러기",
+      "english": "Little Rascal"
+    },
+    "description": {
+      "koreana": "오늘의 장난을 3개 이상 켜고 완주한다",
+      "english": "Win with 3 or more pranks on"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/PRANK_3.png",
+    "iconUnachieved": "assets/store/achievements/PRANK_3_locked.png"
+  },
+  {
+    "apiName": "PRANK_ALL",
+    "displayName": {
+      "koreana": "장난의 달인",
+      "english": "Master Prankster"
+    },
+    "description": {
+      "koreana": "오늘의 장난을 모두 켜고 완주한다",
+      "english": "Win with every prank on"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/PRANK_ALL.png",
+    "iconUnachieved": "assets/store/achievements/PRANK_ALL_locked.png"
+  },
+  {
+    "apiName": "DAILY_FIRST",
+    "displayName": {
+      "koreana": "오늘도 팡",
+      "english": "Daily Pop"
+    },
+    "description": {
+      "koreana": "오늘의 도전을 한 번 끝낸다",
+      "english": "Finish one Daily Challenge"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/DAILY_FIRST.png",
+    "iconUnachieved": "assets/store/achievements/DAILY_FIRST_locked.png"
+  },
+  {
+    "apiName": "DAILY_7",
+    "displayName": {
+      "koreana": "일곱 번의 오늘",
+      "english": "A Week of Dailies"
+    },
+    "description": {
+      "koreana": "서로 다른 날 7번 오늘의 도전을 끝낸다",
+      "english": "Finish the Daily Challenge on 7 different days"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/DAILY_7.png",
+    "iconUnachieved": "assets/store/achievements/DAILY_7_locked.png"
+  },
+  {
+    "apiName": "WEEKLY_FIRST",
+    "displayName": {
+      "koreana": "이번 주의 첫 도장",
+      "english": "First Stamp of the Week"
+    },
+    "description": {
+      "koreana": "주간 도전에서 도장을 처음 받는다",
+      "english": "Earn your first Weekly Challenge stamp"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WEEKLY_FIRST.png",
+    "iconUnachieved": "assets/store/achievements/WEEKLY_FIRST_locked.png"
+  },
+  {
+    "apiName": "WEEKLY_GOLD",
+    "displayName": {
+      "koreana": "금빛 한 주",
+      "english": "A Golden Week"
+    },
+    "description": {
+      "koreana": "주간 도전에서 금 도장을 받는다",
+      "english": "Earn a gold stamp in the Weekly Challenge"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WEEKLY_GOLD.png",
+    "iconUnachieved": "assets/store/achievements/WEEKLY_GOLD_locked.png"
+  },
+  {
+    "apiName": "WEEKLY_GOLD_4",
+    "displayName": {
+      "koreana": "네 번의 금빛",
+      "english": "Four Golden Weeks"
+    },
+    "description": {
+      "koreana": "서로 다른 주에 금 도장을 4번 받는다",
+      "english": "Earn gold stamps in 4 different weeks"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WEEKLY_GOLD_4.png",
+    "iconUnachieved": "assets/store/achievements/WEEKLY_GOLD_4_locked.png"
+  },
+  {
+    "apiName": "WEEKLY_STAMPS_10",
+    "displayName": {
+      "koreana": "도장 수집가",
+      "english": "Stamp Collector"
+    },
+    "description": {
+      "koreana": "주간 도전 도장을 모두 합쳐 10개 모은다",
+      "english": "Collect 10 Weekly Challenge stamps in total"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/WEEKLY_STAMPS_10.png",
+    "iconUnachieved": "assets/store/achievements/WEEKLY_STAMPS_10_locked.png"
+  },
+  {
+    "apiName": "ENDLESS_30",
+    "displayName": {
+      "koreana": "보라색 한밤",
+      "english": "Violet Midnight"
+    },
+    "description": {
+      "koreana": "끝없는 밤에서 30스테이지를 넘긴다",
+      "english": "Pass stage 30 in Endless Night"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/ENDLESS_30.png",
+    "iconUnachieved": "assets/store/achievements/ENDLESS_30_locked.png"
+  },
+  {
+    "apiName": "DECOR_ALL",
+    "displayName": {
+      "koreana": "방울 나라 꾸미기 왕",
+      "english": "Decorator of Bubble Land"
+    },
+    "description": {
+      "koreana": "꾸미기 장식 10가지를 모두 산다",
+      "english": "Buy all 10 menu decorations"
+    },
+    "hidden": false,
+    "iconAchieved": "assets/store/achievements/DECOR_ALL.png",
+    "iconUnachieved": "assets/store/achievements/DECOR_ALL_locked.png"
+  }
+]
