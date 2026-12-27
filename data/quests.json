@@ -126,9 +126,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 2800,
+     "n": 50000,
      "mode": "total",
-     "text": "폭죽에 방울 2800번 휘말리게 하기"
+     "text": "폭죽에 방울 50000번 휘말리게 하기"
     },
     {
      "stat": "weaponFires",
@@ -417,6 +417,52 @@
      "n": 650,
      "mode": "total",
      "text": "긴 연쇄 모두 650번"
+    }
+   ]
+  },
+  "clap": {
+   "color": "#ffb14a",
+   "quests": [
+    {
+     "stat": "weaponHits",
+     "n": 4000,
+     "mode": "total",
+     "text": "방울 4000마리 모으기"
+    },
+    {
+     "stat": "weaponHits",
+     "n": 1200,
+     "mode": "best",
+     "text": "한 판에 1200마리 모으기"
+    },
+    {
+     "stat": "bigPops",
+     "n": 5000,
+     "mode": "total",
+     "text": "큰 팝 모두 5000번"
+    }
+   ]
+  },
+  "sand": {
+   "color": "#e8c56a",
+   "quests": [
+    {
+     "stat": "weaponHits",
+     "n": 4000,
+     "mode": "total",
+     "text": "모래에 4000마리 담기"
+    },
+    {
+     "stat": "weaponHits",
+     "n": 1500,
+     "mode": "best",
+     "text": "한 판에 1500마리 담기"
+    },
+    {
+     "stat": "cleanStages",
+     "n": 300,
+     "mode": "total",
+     "text": "안 맞고 넘긴 스테이지 모두 300개"
     }
    ]
   }

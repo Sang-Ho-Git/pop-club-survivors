@@ -1579,6 +1579,30 @@ function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
   }
 }
 
+/** 모래 자리: 모래색 원판과 점선 테두리, 남은 시간만큼 줄어드는 안쪽 고리 (바닥 층) */
+function drawSands(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  for (const w of g.weapons) {
+    const R = (w.level.params.radius ?? 0) * g.player.stats.area * v.scale;
+    for (const s of w.sands ?? []) {
+      const [x, y] = toScreen(v, s.x, s.y);
+      const left = Math.max(0, Math.min(1, s.t / (w.level.params.duration ?? 1)));
+      ctx.fillStyle = "rgba(232,197,106,0.16)";
+      ctx.beginPath();
+      ctx.arc(x, y, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255,224,150,0.7)";
+      ctx.lineWidth = 2.5 * v.scale;
+      ctx.setLineDash([9 * v.scale, 7 * v.scale]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "rgba(255,224,150,0.45)";
+      ctx.beginPath();
+      ctx.arc(x, y, R * left, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+}
+
 /**
  * 잔물결: 넘실대는 가장자리(반지름은 판정과 같다)와 안에서 퍼지는 물살. 바닥 층이라 방울·예고 아래에 깔린다.
  * 자석 원은 점선, 위험 예고는 붉은 빗금이라 구불구불한 물빛 선은 그것들과 갈린다. 남은 시간이 줄면 옅어진다.
@@ -2491,6 +2515,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, boss ? ART.chestBoss : ART.chest, x, y, s * 2.83, 0.5, 0.52);
   }
 
+  drawSands(ctx, g, v);
   drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛

@@ -25,6 +25,8 @@
     "stack": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" },
     "thump": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
     "string": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" },
-    "wave": { "stat": "maxChain", "n": 13, "text": "한 판에서 13연쇄" }
+    "wave": { "stat": "maxChain", "n": 13, "text": "한 판에서 13연쇄" },
+    "clap": { "stat": "bigPops", "n": 1500, "text": "한 판에 큰 팝 1500번" },
+    "sand": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" }
   }
 }
