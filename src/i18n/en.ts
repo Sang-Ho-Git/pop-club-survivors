@@ -1596,4 +1596,5 @@ export const EN: Record<string, string> = {
   "물결 안에서 4200번 터뜨리기": "4,200 pops inside ripples",
   "한 판에 물결 팝 2000번": "2,000 ripple pops in one run",
   "긴 연쇄 모두 650번": "650 long chains in total",
+  "다음 목표": "Next goal",
 };

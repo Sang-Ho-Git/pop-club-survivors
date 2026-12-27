@@ -10,8 +10,8 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const dir = new URL("../assets/store/achievements/", import.meta.url);
 const ids = readdirSync(dir).filter((f) => f.endsWith(".png") && !f.endsWith("_locked.png")).map((f) => f.slice(0, -4)).sort();
-// 2560×1440이나 배율 2 화면에서 100px 넘게 뜬다. 화질을 높이는 것보다 칸을 키우는 쪽이 같은 용량에서 선명하다
-const CELL = 88;
+// 4K에서 168px로 뜬다. 화질을 높이는 것보다 칸을 키우는 쪽이 같은 용량에서 선명하다
+const CELL = 120;
 const COLS = 6;
 const browser = await chromium.launch();
 const page = await browser.newPage();
@@ -30,7 +30,7 @@ const url = await page.evaluate(async ({ pngs, CELL, COLS }) => {
   return c.toDataURL("image/png");
 }, { pngs: ids.map((id) => `data:image/png;base64,${readFileSync(new URL(`${id}.png`, dir)).toString("base64")}`), CELL, COLS });
 await browser.close();
-writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.4));
+writeFileSync(new URL("../web/art/badges.webp", import.meta.url), toWebp(Buffer.from(url.split(",")[1], "base64"), 0.25));
 writeFileSync(new URL("../web/badges.ts", import.meta.url), `// tools/build-badges.mjs가 만든 파일
 export const BADGE_COLS = ${COLS};
 export const BADGE_IDS: readonly string[] = ${JSON.stringify(ids)};

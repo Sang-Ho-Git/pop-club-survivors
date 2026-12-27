@@ -30,7 +30,7 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
-import { forkAfter, forkOpen, pactWeapon, takeFork, crowdRule } from "../src/progression/fork.ts";
+import { forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
 import { activeCombos, combosWith } from "../src/progression/combos.ts";
@@ -1133,7 +1133,7 @@ function renderFork(): void {
     el("h2", "", "갈림길"),
     el("p", "lede", `고른 길은 다음 ${stages}스테이지 동안 이어진다`),
     row([
-      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / crowdRule(run.hard === true).intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((crowdRule(run.hard === true).contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
+      card("crowd", 0, icon("fork_crowd"), `방울이 ${Math.round((1 / RULES.fork.crowd.intervalMul - 1) * 100)}% 더 자주 몰려오고, 받는 피해 +${Math.round((RULES.fork.crowd.contactMul - 1) * 100)}%`, `골드 +${Math.round((RULES.fork.crowd.goldMul - 1) * 100)}%`),
       card("pact", 1, icon("fork_pact"), `최대 체력이 ${Math.round((1 - RULES.fork.pact.hpMul) * 100)}% 준다`, weapon ? `${weaponName(weapon.def.id)} +1단계` : `골드 +${RULES.fork.pact.gold}`),
       card("pass", 2, icon("fork_pass"), "아무것도 바뀌지 않는다", "지금 그대로"),
     ], "cards fork-cards"),
@@ -1966,6 +1966,7 @@ function renderSelect(endless = false): void {
   screen = "select";
   selectEndless = endless;
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
+  const near = nextUnlock(save);
   const detail = el("div", "char-detail");
   // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
   const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
@@ -2030,6 +2031,14 @@ function renderSelect(endless = false): void {
           // 가장 많이 채운 조건부터 보여 준다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
           b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
+          // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
+          if (near?.id === id) {
+            b.classList.add("near");
+            const bar = el("i", "near-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.setProperty("--p", `${Math.round(conditionProgress(save, near.cond) * 100)}%`);
+            b.append(el("span", "near-tag", "다음 목표"), bar);
+          }
         }
       }
       if (stars < SHINE_STARS) return b;
@@ -2617,9 +2626,17 @@ let colorAssist = (() => {
 })();
 setColorAssist(colorAssist);
 installUiIcons();
+/**
+ * UI 배율. 자동이면 어느 화면에서나 메뉴가 1280×720에서 보던 만큼 화면을 채운다 (1080p 1.5배, 1440p 2배, 4K 3배).
+ * 전에는 높이 ÷ 900이라 1080p에서 창이 화면 너비의 절반도 안 됐다. 옆이 좁은 화면(4:3)에서는 너비를 따른다.
+ * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
+ */
+const UI_BASE = { w: 1280, h: 720 };
 function applyUiScale(): void {
-  const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
-  document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
+  const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
+  const ui = uiPref > 0 ? uiPref : auto0;
+  document.documentElement.style.setProperty("--ui", ui.toFixed(3));
+  document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }
 // 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
 function fullscreenOn(): boolean {
