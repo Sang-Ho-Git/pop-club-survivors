@@ -361,6 +361,10 @@
   .unseen { filter: brightness(0) opacity(0.6) !important; }
   .badge { border-radius: 20%; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
   .badge.locked { filter: grayscale(1) brightness(0.6); }
+  /* 그림 시트를 못 읽는 환경(web/sheets.ts): 빈 칸 대신 색 점과 별 */
+  .no-icons .ico, .no-icons .prank strong::before, .no-icons .pranks > button::before, .no-icons .daily .lede::before { background-image: none; background-color: var(--gold); border-radius: 50%; }
+  .no-badges .badge { background: #3a3480 !important; }
+  .no-badges .badge::before { content: "★"; }
   .ctab {
     display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; text-align: left;
     background: var(--card); border: 3px solid var(--card-edge); border-radius: 14px; padding: 8px 12px; box-shadow: 0 0 0 3px var(--ink);

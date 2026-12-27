@@ -749,7 +749,7 @@ const HEROES = {
   string: { tint: "#e978dc", deep: "#8c2c9c", bg: ["#2f7a70", "#1c2456"] },
   wave: { tint: "#25c4c8", deep: "#0c5c9c", bg: ["#c8784a", "#3a2468"] },
   clap: { tint: "#ff7a6b", deep: "#d02c50", bg: ["#5a62d8", "#2a1c6c"] },
-  sand: { tint: "#7fd6b8", deep: "#2a8a86", bg: ["#d08a58", "#4a2460"] },
+  sand: { tint: "#7fd6b8", deep: "#2a8a86", bg: ["#2c86b4", "#2c2478"] },
 };
 /** 표정: 눈·입·볼. mood = calm(둥근 눈 웃음) | brave(눈썹) | wink | joy(입 벌림) | blow(호 부는 입) | grin(이 보이는 웃음) | serene(눈 감은 웃음)
  * | zap(송곳니 웃음) | bloom(속눈썹) | tongue(윙크하며 메롱)
@@ -1618,7 +1618,7 @@ const ASSETS = [
   ["cotton", cottonSvg(), 96, 96, 0.78],
   ["glove", gloveSvg(), 96, 96, 0.78],
   ["drop", dropSvg(), 108, 72, 0.78],
-  ["icons", iconsSvg(), 640, 1360, 0.68],
+  ["icons", iconsSvg(), 640, 1360, 0.55, "web/art", "avif"],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
@@ -1651,14 +1651,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const browser = await chromium.launch();
   const page = await browser.newPage();
   let total = 0;
-  for (const [name, src, w, h, q, dir = "web/art"] of ASSETS) {
+  for (const [name, src, w, h, q, dir = "web/art", ext = "webp"] of ASSETS) {
     if (only.length && !only.includes(name)) continue;
     // 게임 그림은 용량이 빠듯해 png로 구운 뒤 따로 압축한다
-    const buf = dir === "web/art" ? toWebp(await bake(page, src, w, h, 1, "image/png"), q) : await bake(page, src, w, h, q);
+    const buf = dir === "web/art" ? toWebp(await bake(page, src, w, h, 1, "image/png"), q, ext) : await bake(page, src, w, h, q);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(`${dir}/${name}.webp`, buf);
+    writeFileSync(`${dir}/${name}.${ext}`, buf);
     if (dir === "web/art") total += buf.length;
-    console.log(`${name}.webp ${w}×${h} ${(buf.length / 1024).toFixed(1)}KB`);
+    console.log(`${name}.${ext} ${w}×${h} ${(buf.length / 1024).toFixed(1)}KB`);
   }
   await browser.close();
   console.log(`게임에 들어가는 그림 모두 ${(total / 1024).toFixed(0)}KB`);

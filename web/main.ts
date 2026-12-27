@@ -4110,7 +4110,8 @@ function renderHud(game: Game): void {
   const uproar = p.hp > 0 ? commotionStage(game) : null;
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
   const uproarKey = uproar ? `${uproar.c.id}${uproar.c.state}` : reward ? "gold" : "";
-  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
+  // 배율이 바뀌면 한 줄에 드는 길이도 다시 잰다
+  const sig = `${document.documentElement.style.getPropertyValue("--ui")}|${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
@@ -4169,17 +4170,33 @@ function renderHud(game: Game): void {
     });
     const whistle = el("span", "w whistle-cd", whistleText);
     ws.append(whistle);
+    // 영어는 글이 나중에 옮겨지므로(web/i18n.ts) 폭을 재기 전에 먼저 옮겨 둔다
+    const say = (s: string): string => (currentLang() === "en" ? translate(s) : s);
+    whistle.textContent = say(whistleText);
     let cur: HTMLElement | null = null;
     let next: HTMLElement | null = null;
     if (game.ball) {
       const ball = el("span", "w balls");
       cur = el("span", "dot", "");
       next = el("span", "dot", "");
-      ball.append(el("span", "", "공"), cur, el("span", "", "다음"), next);
+      ball.append(el("span", "", say("공")), cur, el("span", "", say("다음")), next);
       ws.append(ball);
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
+    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
+    if (!narrow) {
+      const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
+      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => (c.lastChild!.nodeValue = say(f(game.weapons[k]!, k))));
+      // 입바람 글이 "준비"에서 "12초"로 바뀌며 조금 늘어도 꺾이지 않게 여유를 둔다
+      const fits = (): boolean => {
+        const last = ws.lastElementChild!.getBoundingClientRect();
+        return last.top < ws.firstElementChild!.getBoundingClientRect().bottom && last.right + ws.clientWidth * 0.015 <= ws.getBoundingClientRect().right;
+      };
+      write((_, k) => weaponTexts[k]!);
+      if (!fits()) write((w) => `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`);
+      if (!fits()) write((w) => (w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`));
+    }
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
     hudTop = Math.max(top.getBoundingClientRect().bottom, uproarEl?.getBoundingClientRect().bottom ?? 0);
     // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
