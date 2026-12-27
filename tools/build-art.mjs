@@ -1607,7 +1607,7 @@ const ASSETS = [
   ["ice", iceSvg(), 128, 128, 0.82],
   ...Object.keys(HEROES).flatMap((id) => [
     [`hero-${id}`, heroSvg(id), 176, 176, 0.78],
-    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.45],
+    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.35, "web/art", "avif"],
   ]),
   ...["wool_giant", "moon_bubble", "rainbow_shepherd"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.78]),
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.78]),
