@@ -46,6 +46,7 @@ import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pic
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
+import { nextTargets, type Target } from "../src/progression/targets.ts";
 import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
@@ -1545,9 +1546,13 @@ function finishRun(won: boolean): RunNews | null {
     ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
-    ...(run.dev ? [] : nextUnlockLine()),
+    // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
+    ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played))),
     resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
+  // 창이 화면보다 길어지면 셋째 목표는 뺀다
+  const extra = overlay.querySelector(".next-targets p:nth-of-type(4)");
+  if (extra && (document.documentElement.scrollHeight > innerHeight + 2 || document.body.scrollHeight > innerHeight + 2 || overlay.scrollHeight > innerHeight + 2)) extra.remove();
   if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
   if (!botOnly()) {
     if (won) sfx.win();
@@ -2204,6 +2209,25 @@ function goalLine(): HTMLElement[] {
   const name = goal.kind === "weekly" ? "" : (CHAR_NAME[goal.char] ?? goal.char);
   const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도전 도장" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
   return [el("p", "small goal-line", text)];
+}
+
+const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적" };
+
+/** 결과 화면의 '다음에 노릴 것': 줄마다 종류 · 할 일 · 이번 판에 나아간 양 · 남은 양 (targets.ts) */
+function targetBox(list: Target[]): HTMLElement[] {
+  if (list.length === 0) return [];
+  const box = el("div", "next-targets");
+  box.append(el("p", "head", "다음에 노릴 것"));
+  for (const t of list) {
+    const line = el("p", "target");
+    line.append(el("b", "", TARGET_KIND[t.kind]));
+    if (t.kind === "unlock") line.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "what", conditionText(t.cond!)));
+    else line.append(el("span", "what", t.text!));
+    if (t.delta > 0) line.append(el("em", "", `+${t.delta}`));
+    line.append(el("span", "left", `${t.goal - t.value} 남음`));
+    box.append(line);
+  }
+  return [box];
 }
 
 function nextUnlockLine(): HTMLElement[] {

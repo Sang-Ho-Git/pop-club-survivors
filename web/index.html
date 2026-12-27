@@ -523,6 +523,15 @@
 
   /* 결과 */
   .panel.result-in, .panel:has(> .result-head) { gap: 11px; }
+  .next-targets { display: flex; flex-direction: column; gap: 3px; text-align: left; font-size: 14px; }
+  .next-targets p { margin: 0; }
+  .next-targets .head { opacity: .7; }
+  .next-targets .target { display: flex; align-items: baseline; gap: 8px; }
+  .next-targets b { flex: none; min-width: 7.2em; font-weight: 400; font-family: var(--display); color: #7ee8ff; }
+  .next-targets .who { flex: none; }
+  .next-targets .what { flex: 1; min-width: 0; }
+  .next-targets em { flex: none; font-style: normal; color: #3ddc84; font-weight: 700; }
+  .next-targets .left { flex: none; opacity: .75; }
   .result-head { display: flex; align-items: center; gap: 20px; }
   .result-head h1 { font-size: clamp(34px, 5vw, 56px); }
   .result-head .who { margin: 2px 0 0; font-family: var(--display); font-size: 18px; color: var(--mute); }
