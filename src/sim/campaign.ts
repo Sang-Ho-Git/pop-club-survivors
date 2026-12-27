@@ -183,7 +183,7 @@ export function startStage(
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
   const fork = extra.fork && index < extra.fork.until ? extra.fork.id : "pass";
-  const st0 = forkStage(prankStage(dared, pranks, extra.prankScale), fork);
+  const st0 = forkStage(prankStage(dared, pranks, extra.prankScale), fork, extra.hard);
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
