@@ -12,7 +12,7 @@ import { questsOf } from "../src/progression/quests.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
-import badgesUrl from "./art/badges.webp";
+import badgesUrl from "./art/badges.avif";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
 import { watchSheet } from "./sheets.ts";
 

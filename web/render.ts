@@ -169,6 +169,12 @@ export function setLowEffects(on: boolean): void {
   lowFx = on;
 }
 
+/** 판 시작에 주인공이 내려오는 높이 (화면 전용, 월드 단위). 그림자는 제자리에 남는다 */
+let heroLift = 0;
+export function setHeroDrop(up: number): void {
+  heroLift = up;
+}
+
 export function setColorAssist(on: boolean): void {
   Object.assign(PALETTE, PALETTE_DEFAULT, on ? PALETTE_CVD : {});
   spriteCache.clear();
@@ -588,11 +594,12 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d");
-  const radius = size * (rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait ? 0.29 : 0.38);
+  // 보름달은 초승달 테와 별이 옆으로 넓어 조금 작게 (아래가 잘렸다)
+  const radius = size * (kind === "moon_bubble" ? 0.265 : rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait ? 0.29 : 0.38);
   // 엘리트도 보스로 그린다 (체력 막대 없이)
   const e = { id: 0, kind, rank: rank === "normal" ? rank : "boss", trait, color: DEX_COLOR[kind] ?? "red", x: 0, y: 0, vx: 1, vy: 0, radius, state: "walk", chainT: 0, chainDepth: 0, cause: null, wetT: 0, hp: 1, maxHp: 1, broken: true, dead: false } as unknown as Enemy;
   const off = trait === "sniper" ? -0.12 : 0;
-  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (rank !== "normal" || trait === "split" || trait === "guard" ? 0.6 : 0.52) };
+  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" ? 0.6 : 0.52) };
   const draw = (): void => {
     if (!ctx) return;
     ctx.clearRect(0, 0, size, size);
@@ -3089,13 +3096,13 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     drawPerks(ctx, g, v, pr, time);
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
-    drawHero(ctx, p.charId, px, py, pr, p.faceX, p.faceY, time);
+    drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);
   }
   // 손에 든 공: 소품에 가려지지 않게 주인공 위에 그린다
   if (aim && g.ball) {
     const ang = Math.atan2(aim.y - p.y, aim.x - p.x);
     const hx = px + Math.cos(ang) * (pr + 12 * v.scale);
-    const hy = py + Math.sin(ang) * (pr + 12 * v.scale);
+    const hy = py + Math.sin(ang) * (pr + 12 * v.scale) - heroLift * v.scale;
     const hr = RULES.ball.radius * v.scale * (g.ball.cd > 0 ? 0.7 : 1);
     if (!drawBubble(ctx, g.ball.current, hx, hy, hr, false)) {
       ctx.fillStyle = PALETTE[g.ball.current];
