@@ -87,7 +87,7 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
     // PACT=always는 갈림길마다 고르는 사람(처음 세 판에는 갈림길이 없다), PACT=never는 한 번도 안 고르는 사람
     const mode = process.env.PACT;
     const pact = !hard && !endless && (mode === "always" ? save.runs >= 3 : mode !== "never" && !save.unlocked.includes("wave") && run % 3 === 0);
-    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], ...(pact ? { fork: "pact" as const } : {}) });
+    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], commotion: !endless && save.runs >= 3, ...(pact ? { fork: "pact" as const } : {}) });
     const before = save;
     const recorded = recordRun(save, { ...r, pact, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
     save = botSpend(recorded, char);
@@ -122,6 +122,7 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
         quests: all.reduce((a, c) => a + questsDone(save, c), 0),
         pactWins: save.feats.pactWins,
         pactTen,
+        commotions: save.totals.commotions,
         won: r.won ? 1 : 0,
         pact: pact ? 1 : 0,
         prankWins,

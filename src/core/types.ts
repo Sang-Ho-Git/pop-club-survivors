@@ -471,6 +471,10 @@ export interface WeaponInstance {
   /** 실타래에 묶어 끌고 다니는 적 id와 마지막으로 묶은 때 */
   strand?: number[];
   strandAt?: number;
+  /** 박수: 한 번 더 칠 시각 */
+  encore?: number;
+  /** 모래시계: 깔린 자리, 남은 시간, 이미 센 적 */
+  sands?: { x: number; y: number; t: number; seen: number[] }[];
   /** 잔물결: 남아 있는 자리와 남은 시간 */
   ripples?: { x: number; y: number; t: number }[];
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
@@ -611,6 +615,10 @@ export type GameEvent =
   | { type: "bank"; x: number; y: number; radius: number }
   /** 실타래가 묶은 것을 내려놓았다 */
   | { type: "thread"; x: number; y: number; n: number }
+  /** 박수를 쳤다 (n마리가 움직였다) */
+  | { type: "clap"; x: number; y: number; radius: number; n: number }
+  /** 모래 자리를 깔았다 */
+  | { type: "sand"; x: number; y: number; radius: number }
   /** 방울 갑옷 한 겹이 대신 맞고 깨졌다 (left = 남은 겹) */
   | { type: "armor-break"; x: number; y: number; radius: number; left: number }
   /** 별가루가 떨어진 자리 */
@@ -709,6 +717,8 @@ export interface Stats {
   goldPicked: number;
   milkDrops: number;
   milkPicked: number;
+  /** 끝까지 버틴 소동 수 */
+  commotions?: number;
   /** 우유로 회복한 체력 합 */
   healed: number;
   poppedEnemies: number;

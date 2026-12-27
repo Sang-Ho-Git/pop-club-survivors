@@ -120,6 +120,7 @@ export interface CampaignReport {
   longChains: number;
   cherries: number;
   cleanStages: number;
+  commotions: number;
   /** 시작 무기가 맞힌 수와 움직인 횟수 (짝 과제) */
   weaponHits: number;
   weaponFires: number;
@@ -366,6 +367,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
     longChains: out.reduce((a, r) => a + r.extras.longChains, 0),
     cherries: out.reduce((a, r) => a + r.extras.cherries, 0),
     cleanStages: out.reduce((a, r) => a + r.extras.cleanStages, 0),
+    commotions: out.reduce((a, r) => a + r.extras.commotions, 0),
     weaponHits: out.reduce((a, r) => a + r.weaponHits, 0),
     weaponFires: out.reduce((a, r) => a + r.weaponFires, 0),
     maxChain: out.reduce((a, r) => Math.max(a, r.maxChain), 0),
