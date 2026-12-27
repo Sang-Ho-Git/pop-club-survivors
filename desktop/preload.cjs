@@ -14,5 +14,6 @@ contextBridge.exposeInMainWorld("popDesktop", {
   toggleFullscreen: () => ipcRenderer.send("toggle-fullscreen"),
   isFullscreen: () => fullscreen,
   onFocus: (cb) => ipcRenderer.on("app-focus", (_ev, on) => cb(on)),
+  onMinimize: (cb) => ipcRenderer.on("app-minimized", (_ev, on) => cb(on)),
   onFullscreen: (cb) => ipcRenderer.on("app-fullscreen", (_ev, on) => cb(on)),
 });

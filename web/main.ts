@@ -112,6 +112,7 @@ const desktop = (window as unknown as {
     toggleFullscreen(): void;
     isFullscreen(): boolean;
     onFocus(cb: (on: boolean) => void): void;
+    onMinimize(cb: (on: boolean) => void): void;
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
@@ -3051,6 +3052,9 @@ function onBlur(): void {
 addEventListener("blur", onBlur);
 addEventListener("focus", onFocusBack);
 desktop?.onFocus((on) => (on ? onFocusBack() : onBlur()));
+/** 데스크톱 창이 최소화됐다: 그리기를 쉰다 */
+let minimized = false;
+desktop?.onMinimize((on) => (minimized = on));
 desktop?.onFullscreen(() => {
   if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
 });
@@ -4156,6 +4160,12 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  if (minimized) {
+    // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
