@@ -1,9 +1,11 @@
 // 팡클럽 데스크톱판: 웹 빌드를 창에 띄우고, 세이브를 파일로도 남기고(스팀 클라우드용), 스팀 업적을 연결한다.
-const { app, BrowserWindow, ipcMain, screen } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { readSave, readBackup, writeSave, migrateSave } = require("./savefile.cjs");
 const { centered, restore } = require("./window.cjs");
+const { formatEntry, appendLog, limiter, logDir } = require("./errorlog.cjs");
+const os = require("node:os");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
 // 점검은 진짜 세이브를 건드리지 않게 따로 준 폴더를 쓴다
@@ -16,6 +18,33 @@ else {
   app.setPath("userData", dir);
 }
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
+
+/* 오류 기록: 출시 뒤 고장을 알아보게 (userData/logs/error.log, errorlog.cjs) */
+const allow = limiter();
+function logError(entry) {
+  try {
+    if (!allow(`${entry.kind} ${entry.message}`)) return;
+    let who = "";
+    try {
+      who = os.userInfo().username;
+    } catch {
+      // 계정 정보를 못 읽어도 기록은 남긴다
+    }
+    appendLog(fs, app.getPath("userData"), formatEntry({ ...entry, version: app.getVersion() }, [os.homedir(), who]));
+  } catch (e) {
+    console.log("오류 기록 실패:", String(e));
+  }
+}
+// 동작은 바꾸지 않고 지켜만 본다
+process.on("uncaughtExceptionMonitor", (e) => logError({ kind: "main", message: e && e.message, stack: e && e.stack }));
+process.on("unhandledRejection", (e) => {
+  console.log("처리 안 된 거부:", String(e));
+  logError({ kind: "main-rejection", message: String((e && e.message) || e), stack: e && e.stack });
+});
+// GPU·보조 프로세스가 죽은 것 (gpu-process-crashed를 대신하는 이벤트)
+app.on("child-process-gone", (_ev, d) => {
+  if (d.reason !== "clean-exit") logError({ kind: "child-gone", message: `${d.type} ${d.reason} ${d.exitCode}` });
+});
 
 // 두 번 켜면 두 창이 같은 세이브를 번갈아 덮어써 진행이 사라진다: 뒤에 켠 것은 끝내고 먼저 것을 앞으로
 const first = app.requestSingleInstanceLock();
@@ -53,6 +82,21 @@ ipcMain.on("achieve", (_ev, id) => {
   }
 });
 ipcMain.on("quit", () => app.quit());
+ipcMain.on("log-error", (_ev, entry) => {
+  if (entry && typeof entry === "object") logError(entry);
+});
+// 설정의 '기록 폴더'·'세이브 폴더' 단추. 점검 중에는 창을 띄우지 않고 무엇을 열려 했는지만 남긴다
+ipcMain.on("open-folder", (_ev, which) => {
+  const dir = which === "logs" ? logDir(app.getPath("userData")) : app.getPath("userData");
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch (e) {
+    console.log("폴더 만들기 실패:", String(e));
+  }
+  if (SMOKE) openedDirs.push(dir);
+  else void shell.openPath(dir);
+});
+const openedDirs = [];
 // 읽지 못한 세이브 원문은 파일로도 남긴다 (다음 저장이 save.json을 덮어쓰기 전에)
 ipcMain.on("save-broken", (_ev, text) => {
   try {
@@ -91,9 +135,35 @@ app.whenReady().then(() => {
   win.setMenu(null);
   // 저장해 둔 자리, 없으면 1280×720(안쪽)을 작업 영역 가운데에. 작은 화면에서는 작업 표시줄에 가리지 않게 줄인다
   win.setBounds(saved.bounds ?? centered(win.getBounds(), area));
-  win.setMinimumSize(Math.min(960, area.width), Math.min(540, area.height));
+  // 최소 크기는 화면 안쪽이 960×540이 되게 (바깥 크기로 걸면 윈도우에서 안쪽이 944×501이 되어 글이 9px 아래로 줄었다)
+  const outer = win.getBounds();
+  const [cw, ch] = win.getContentSize();
+  win.setMinimumSize(Math.min(960 + outer.width - cw, area.width), Math.min(540 + outer.height - ch, area.height));
   if (saved.maximized) win.maximize();
   if (saved.fullScreen) win.setFullScreen(true);
+  // 화면 쪽이 죽으면 빈 창만 남는다: 적고 다시 불러온다 (이어 할 판은 저장돼 있다). 1분에 한 번까지만
+  let reloadedAt = 0;
+  win.webContents.on("render-process-gone", (_ev, d) => {
+    if (d.reason === "clean-exit") return;
+    logError({ kind: "renderer-gone", message: `${d.reason} ${d.exitCode}` });
+    if (Date.now() - reloadedAt < 60000 || win.isDestroyed()) return;
+    reloadedAt = Date.now();
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.webContents.reload();
+    }, 500);
+  });
+  win.on("unresponsive", () => logError({ kind: "unresponsive", message: "window unresponsive" }));
+  // 절전에 들어가면 판을 멈춘다 (돌아온 첫 화면에서 맞고 있지 않게)
+  powerMonitor.on("suspend", () => {
+    if (!win.isDestroyed()) win.webContents.send("app-focus", false);
+  });
+  // 창이 있던 모니터가 빠지면 남은 화면 안으로 옮긴다
+  screen.on("display-removed", () => {
+    if (win.isDestroyed() || win.isFullScreen() || win.isMaximized()) return;
+    const b = win.getBounds();
+    const moved = restore(JSON.stringify({ bounds: b }), screen.getAllDisplays().map((d) => d.workArea)).bounds;
+    win.setBounds(moved ?? centered(b, screen.getPrimaryDisplay().workArea));
+  });
   win.on("close", () => {
     try {
       fs.writeFileSync(stateFile, JSON.stringify({ bounds: win.getNormalBounds(), maximized: win.isMaximized(), fullScreen: win.isFullScreen() }));
@@ -152,6 +222,47 @@ function secondRun() {
   });
 }
 
+/** 점검: 고장이 났을 때. 오류 기록, 폴더 단추, 절전, 모니터 분리, 화면 프로세스 죽음 */
+async function faults(win, run) {
+  win.showInactive();
+  await run(`await wait(800); setTimeout(() => { throw new Error("점검용 오류 " + location.href); }); void Promise.reject(new Error("점검용 거부")); await wait(400);`);
+  await run(`button("설정").click(); await wait(300); button("세이브 위치 열기").click(); button("기록 위치 열기").click(); await wait(300);`);
+  await run(`button("뒤로").click(); await wait(300); button("시작").click(); await wait(300); button("몽글").click(); await wait(800);`);
+  powerMonitor.emit("suspend");
+  const paused = await run(`await wait(400); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
+  // 창을 화면 밖으로 보낸 뒤 모니터가 빠졌다고 알린다
+  const area = screen.getPrimaryDisplay().workArea;
+  win.setBounds({ x: area.x + area.width + 2000, y: area.y, width: 1280, height: 720 });
+  await run(`await wait(300);`);
+  screen.emit("display-removed", {}, {});
+  await run(`await wait(300);`);
+  const b = win.getBounds();
+  const inside = b.x >= area.x && b.x < area.x + area.width && b.y >= area.y && b.y < area.y + area.height;
+  // 화면 프로세스를 죽인다: 다시 불러와 제목이 떠야 한다.
+  // forcefullyCrashRenderer는 코어 덤프를 남기는 죽음이라 CI(우분투)에서는 덤프가 끝날 때까지 죽음이 알려지지 않았다.
+  // 운영체제에서 바로 끝내면 덤프 없이 같은 길(render-process-gone → 기록 → 다시 불러오기)을 지난다.
+  const since = Date.now();
+  const trace = [];
+  win.webContents.once("render-process-gone", (_ev, d) => trace.push(`gone ${d.reason} ${Date.now() - since}ms`));
+  const again = new Promise((done) =>
+    win.webContents.once("did-finish-load", () => {
+      trace.push(`loaded ${Date.now() - since}ms`);
+      done(true);
+    }),
+  );
+  process.kill(win.webContents.getOSProcessId(), "SIGKILL");
+  const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 30000))]);
+  const title = reloaded ? await run(`await wait(800); return !!button("시작");`) : false;
+  let text = "";
+  try {
+    text = fs.readFileSync(require("./errorlog.cjs").logFile(app.getPath("userData")), "utf8");
+  } catch {
+    // 기록이 없으면 빈 글
+  }
+  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, trace, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
+  app.quit();
+}
+
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
   const errors = [];
@@ -162,7 +273,7 @@ function smoke(win) {
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
-  }, process.env.SMOKE_SCREENS ? 60000 : 30000);
+  }, process.env.SMOKE_SCREENS || process.env.SMOKE_FAULTS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
       // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
@@ -178,7 +289,12 @@ function smoke(win) {
             if (!o.hidden && !o.querySelector(".later")) [...o.querySelectorAll("button")].find((b) => !b.disabled)?.click();
           }
           return !!document.querySelector(".panel.shop .later");`);
-        console.log("SMOKE", JSON.stringify({ shop, errors }));
+        // 상점에서 다음 스테이지로 넘어가 판 도중에 닫는다: 이어 할 판(그 상점)은 남아야 한다
+        let playing = null;
+        if (process.env.SMOKE_RESUME_MID) {
+          playing = await run(`document.querySelector(".panel.shop .later").previousElementSibling.click(); await wait(1200); return document.querySelector("#overlay").hidden;`);
+        }
+        console.log("SMOKE", JSON.stringify({ shop, playing, errors }));
         win.close();
         return;
       }
@@ -192,6 +308,7 @@ function smoke(win) {
         win.close();
         return;
       }
+      if (process.env.SMOKE_FAULTS) return void (await faults(win, run));
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "UNLOCK_STRING", "UNLOCK_WAVE", "UNLOCK_CLAP", "UNLOCK_SAND", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
