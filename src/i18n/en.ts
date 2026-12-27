@@ -14,6 +14,7 @@ export const EN: Record<string, string> = {
   "이번 판 {0}": "This run {0}",
   "약 1판": "~1 run",
   "약 {0}판": "~{0} runs",
+  "새 소식 {0}개 보기": "Show {0} updates",
   팡클럽: "Pop Club",
   뽀글: "Fizzy",
   통통: "Bouncy",

@@ -66,6 +66,7 @@ import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { ART, icon, portrait, skinFilter } from "./art.ts";
+import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
@@ -1549,12 +1550,13 @@ function finishRun(won: boolean): RunNews | null {
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`)] : []),
     ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
-    ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues))),
-    resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
+    // 다음 목표와 단추는 한 덩이로 아래에 붙는다
+    row([
+      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues))),
+      resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
+    ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
-  // 창이 화면보다 길어지면 셋째 목표는 뺀다
-  const extra = overlay.querySelector(".next-targets .target:nth-of-type(4)");
-  if (extra && (document.documentElement.scrollHeight > innerHeight + 2 || document.body.scrollHeight > innerHeight + 2 || overlay.scrollHeight > innerHeight + 2)) extra.remove();
+  fitResultScreen();
   if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
   if (!botOnly()) {
     if (won) sfx.win();
@@ -2669,6 +2671,11 @@ installUiIcons();
  * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
  */
 const UI_BASE = { w: 1280, h: 720 };
+/** 결과 화면은 한 화면에 (result-fit.ts) */
+function fitResultScreen(): void {
+  fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+}
+
 function applyUiScale(): void {
   const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
   const ui = uiPref > 0 ? uiPref : auto0;
@@ -4196,6 +4203,8 @@ addEventListener("gamepaddisconnected", () => {
 });
 // 큰 모니터에서 메뉴·HUD가 작아 보이지 않게 화면 높이에 맞춰 키운다 (900px 아래는 그대로)
 addEventListener("resize", applyUiScale);
+// 창 크기가 바뀌면 결과 화면을 다시 맞춘다
+addEventListener("resize", () => screen === "result" && fitResultScreen());
 applyUiScale();
 applyEffects();
 resize();
