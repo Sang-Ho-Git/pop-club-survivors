@@ -81,7 +81,7 @@ const SCENES = [
   },
   // 무지개 대왕 3초: 앞쪽에 (31.6초부터 ×6·×7)
   { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 7, sec: 3, weak: true, prep: dense(1, 30.4) },
-  { name: "late", hash: "auto-olly-s12-god-hard-ccherry", seed: 9, sec: 6, weak: true, prep: dense(3, 85.5) },
+  { name: "late", hash: "auto-olly-s12-god-hard-ccherry", seed: 9, sec: 3, weak: true, prep: dense(3, 85.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
   {
     name: "card", hash: "stage6-olly", seed: 5, sec: 1.5,
@@ -117,7 +117,7 @@ const SCENES = [
     },
     during: [0.4, (p) => p.locator('button[data-fork="crowd"]').hover().catch(() => {})],
   },
-  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 9, sec: 3, save: shotWeak, prep: exact(3, 69.8) },
+  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 5, sec: 3.5, weak: true, prep: dense(3, 81.4) },
   { name: "boss", hash: "auto-olly-s10-god-hard", seed: 5, sec: 3, save: shotWeak, prep: exact(1, 101.2) },
   {
     name: "select", hash: "", seed: 3, sec: 3,
