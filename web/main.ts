@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } fr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt } from "./quality.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt, newRefresh, observeGap, refreshMs } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
@@ -70,6 +70,8 @@ import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
+import { watchErrors, type ErrorEntry } from "./errorlog.ts";
+import { autoUiScale } from "./uiscale.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -115,6 +117,8 @@ const desktop = (window as unknown as {
     saveWritten(text: string): void;
     achieve(id: string): void;
     quit(): void;
+    logError?(entry: ErrorEntry): void;
+    openFolder?(which: "logs" | "save"): void;
     backupBroken(text: string): void;
     toggleFullscreen(): void;
     isFullscreen(): boolean;
@@ -123,6 +127,8 @@ const desktop = (window as unknown as {
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
+// 데스크톱판: 화면에서 난 오류를 어느 화면·스테이지·캐릭터였는지와 함께 기록 파일에
+watchErrors(desktop?.logError?.bind(desktop), () => ({ screen, size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`, stage: run ? run.stageIndex + 1 : undefined, character: run?.character }));
 const SAVE_KEY = "pop-shepherd-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
@@ -2713,15 +2719,13 @@ installUiIcons();
  * 전에는 높이 ÷ 900이라 1080p에서 창이 화면 너비의 절반도 안 됐다. 옆이 좁은 화면(4:3)에서는 너비를 따른다.
  * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
  */
-const UI_BASE = { w: 1280, h: 720 };
 /** 결과 화면은 한 화면에 (result-fit.ts) */
 function fitResultScreen(): void {
   fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
 }
 
 function applyUiScale(): void {
-  const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
-  const ui = uiPref > 0 ? uiPref : auto0;
+  const ui = uiPref > 0 ? uiPref : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }
@@ -3024,6 +3028,7 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
+    ...(desktop?.openFolder ? [line("save", "파일 위치", button("세이브 위치 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 위치 열기", () => desktop.openFolder!("logs"), "btn ghost toggle"))] : []),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
     ...(paused ? [] : [line("save", "세이브", button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle"))]),
     ], "set-grid"),
@@ -4271,8 +4276,10 @@ function setFxMode(mode: FxMode): void {
   resetQuality();
 }
 
+/** 화면 갱신 간격 (30·50Hz 화면을 느린 기기로 보지 않게) */
+const refresh = newRefresh();
 function adaptResolution(gap: number): void {
-  if (adapt(quality, gap, fxMode, maxRenderScale)) {
+  if (adapt(quality, gap, fxMode, maxRenderScale, refreshMs(refresh))) {
     resize();
     applyEffects();
   }
@@ -4331,12 +4338,14 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  // 다음 프레임을 먼저 건다: 이번 프레임에서 오류가 나도 게임이 영영 멈추지 않게 (오류는 기록에 남는다)
+  requestAnimationFrame(frame);
   if (minimized) {
     // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
     last = now;
-    requestAnimationFrame(frame);
     return;
   }
+  if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
@@ -4620,7 +4629,6 @@ function frame(now: number): void {
     perf.total += total;
     perf.maxTotal = Math.max(perf.maxTotal, total);
   }
-  requestAnimationFrame(frame);
 }
 
 /* ───────────────────────── 자동 플레이 (점검용) ───────────────────────── */
@@ -4709,6 +4717,10 @@ interface PopDebug {
   flowers?: number;
   yoyos?: number;
   fans?: number;
+  /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number };
+  /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
+  keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
   give: (id: string, lv: number | "evo", branch?: string | null) => void;
   /** 점검용: 플레이어 무기 범위(area) 배율을 바꾼다 (범위 상한 확인용) */
@@ -4742,6 +4754,9 @@ const dbg: PopDebug = {
     if (!g || !def) return;
     g.weapons = g.weapons.filter((w) => w.def.id !== id);
     g.weapons.push(makeWeapon(def, lv, branch));
+  },
+  keep: (n) => {
+    if (g) g.weapons = g.weapons.slice(0, n);
   },
   setArea: (a) => {
     if (g) g.player.stats.area = a;
@@ -4913,6 +4928,31 @@ function autoTick(dt: number): void {
     dbg.yoyos = g.weapons.reduce((a, w) => a + (w.yoyos?.length ?? 0), 0);
     dbg.fans = g.weapons.reduce((a, w) => a + (w.def.id === "fan_wind" ? w.fires : 0), 0);
     dbg.phase = g.phase;
+    {
+      const v = computeView(g, canvas.width, canvas.height);
+      const at = (x: number, y: number): [number, number] => [(v.ox + (x - v.camX) * v.scale) / canvas.width, (v.oy + (y - v.camY) * v.scale) / canvas.height];
+      const inside = ([x, y]: [number, number]): boolean => x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      const words = fx.flatMap((f) => (f.kind === "text" && f.t < f.life * 0.8 ? [at(f.x, f.y)] : [])).filter(inside);
+      // 글 겹침은 글 너비(언어마다 다르다)가 아니라 자리 사이 거리로 본다
+      let overlap = 0;
+      for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) if (Math.abs(words[i]![0] - words[j]![0]) < 0.09 && Math.abs(words[i]![1] - words[j]![1]) < 0.045) overlap++;
+      const [hx, hy] = at(g.player.x, g.player.y);
+      dbg.shot = {
+        on: g.enemies.filter((e) => !e.dead && inside(at(e.x, e.y))).length,
+        popped: (run?.popped ?? 0) + g.stats.poppedEnemies,
+        banner: !!banner,
+        hx,
+        hy,
+        texts: words.length,
+        overlap,
+        edge: words.filter(([x, y]) => y > 0.82 || y < 0.08 || x < 0.07 || x > 0.93).length,
+        claps: g.weapons.reduce((a, w) => a + (w.def.id === "hand_clap" ? w.fires : 0), 0),
+        sand: Math.max(0, ...g.weapons.flatMap((w) => (w.sands ?? []).filter((s) => inside(at(s.x, s.y))).map((s) => g!.enemies.filter((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) <= Number(w.level.params.radius ?? 0) * g!.player.stats.area).length))),
+        uproar: g.commotion?.state === "on",
+        left: (g.stage?.duration ?? 999) - g.time,
+        boss: g.enemies.some((e) => !e.dead && e.rank === "boss" && ((q) => q[0] > 0.1 && q[0] < 0.9 && q[1] > 0.2 && q[1] < 0.75)(at(e.x, e.y))),
+      };
+    }
     const bs = g.enemies.find((e) => e.rank === "boss" && !e.dead)?.boss;
     dbg.boss = !bs ? "" : bs.groggy > 0 ? "groggy" : bs.shield > 0 ? "shield" : "walk";
   }

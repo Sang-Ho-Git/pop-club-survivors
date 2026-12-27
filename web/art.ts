@@ -21,6 +21,7 @@ import heroCue from "./art/hero-cue.webp";
 import heroOlly from "./art/hero-olly.webp";
 import heroPale from "./art/hero-pale.webp";
 import icons from "./art/icons.avif";
+import { watchSheet } from "./sheets.ts";
 import heroFrost from "./art/hero-frost.webp";
 import heroBoomer from "./art/hero-boomer.webp";
 import heroBreeze from "./art/hero-breeze.webp";
@@ -194,6 +195,7 @@ const ICONS = [
 /** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
 const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", bare: "thick_fleece", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
 const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 16) * 100}%`;
+watchSheet(icons, "no-icons");
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");

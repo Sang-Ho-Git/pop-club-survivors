@@ -163,3 +163,13 @@ it("판 기록 칸이 빠지거나 이상해도 기본값으로 채워 읽는다
   expect(back.run.dex.defeated).toEqual({});
   expect([back.run.fork, back.run.story]).toEqual([undefined, undefined]);
 }, 30_000);
+
+it("박수·모래시계 판도 무기·갈래·레벨째 이어진다", () => {
+  for (const [character, weapon] of [["clap", "hand_clap"], ["sand", "hour_glass"]] as const) {
+    const g = clearStage();
+    const base = snapshot(g, openShop(g));
+    const weapons = [{ id: weapon, lv: "evo" as const, branch: "B" }];
+    const r: Resume = { ...base, run: { ...base.run, character }, carry: { ...base.carry, weapons, passives: {} }, shop: { ...base.shop, items: [] }, sold: [] };
+    expect(carryOf(resumeGame(roundTrip(r))).weapons).toEqual(weapons);
+  }
+}, 60_000);

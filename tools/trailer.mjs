@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs"
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { freezeClock, seedRandom } from "./shot-clock.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const arg = (k, d) => {
@@ -40,39 +41,56 @@ const until = async (p, fn, max = 90000) => {
   return false;
 };
 
+// 판 장면의 세이브: 영구 강화가 없어 방울이 쌓인다 (-god이라 쓰러지지 않는다)
+const weak = { ...full, meta: {}, coins: 0 };
+/** 무기를 keep개만 남기고 at초까지 건너뛴다 (방울이 가장 많이 몰려 터지는 때를 screenshots.mjs의 방식으로 재서 정했다) */
+const dense = (keep, at) => async (p) => {
+  await skip(p, 1000);
+  await p.evaluate((n) => window.__pop.keep(n), keep);
+  await skip(p, at * 1000);
+};
+
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
-  { name: "title", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 1500) },
+  { name: "title", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1500) },
+  { name: "early", hash: "auto-olly-s6-god-hard-ccherry", seed: 5, sec: 4.5, weak: true, prep: dense(2, 37.5) },
+  { name: "late", hash: "auto-olly-s12-god-hard-ccherry", seed: 9, sec: 7.5, weak: true, prep: dense(3, 85.5) },
+  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 5, sec: 4, weak: true, prep: dense(3, 76.5) },
   {
-    // 판이 빈 순간을 피해 방울이 모였을 때부터 찍는다
-    name: "early", hash: "auto-olly-s3", seed: 11, sec: 4.5,
+    // 신나: 장갑이 마주치는 순간부터
+    name: "newhero", hash: "auto-clap-s12-god-hard-ccherry", seed: 5, sec: 3.5, weak: true,
     prep: async (p) => {
-      await skip(p, 22000);
-      if (!(await until(p, () => (window.__pop?.enemies ?? 0) >= 35, 60000))) console.log("  방울이 모인 순간을 못 잡았다");
+      await dense(3, 70)(p);
+      const claps = () => p.evaluate(() => window.__pop.shot?.claps ?? 0);
+      for (let i = 0; i < 1200; i++) {
+        const before = await claps();
+        await p.clock.runFor(33);
+        const v = await p.evaluate(() => window.__pop.shot);
+        if (v && v.claps > before && v.on >= 40 && !v.banner) return;
+      }
+      console.log("  방울이 몰린 박수 순간을 못 잡았다");
     },
   },
-  { name: "cushion", hash: "auto-cue-s8", seed: 21, sec: 4, prep: (p) => skip(p, 20000) },
-  { name: "newhero", hash: "auto-wave-s9", seed: 15, sec: 3.5, prep: (p) => skip(p, 30000) },
   {
-    // -cring으로 둘러싸기를 정한다 (55% 시점 = 66초 언저리에서 찍기 시작)
-    name: "commotion", hash: "auto-olly-s9-cring", seed: 2, sec: 5,
+    // -cring으로 둘러싸기를 정한다. 판이 아직 빈 때로 당겨 고리가 또렷하게, 고리가 생기는 순간부터
+    name: "commotion", hash: "auto-olly-s6-god-hard-cring", seed: 2, sec: 4.5, weak: true,
     prep: async (p) => {
-      await skip(p, 2000);
-      await p.evaluate(() => window.__pop.seek(63));
-      await skip(p, 2200);
+      await dense(1, 0)(p);
+      await p.evaluate(() => window.__pop.seek(Math.round(110 * 0.55) - 1));
+      for (let i = 0; i < 100 && !(await p.evaluate(() => window.__pop.shot?.uproar)); i++) await skip(p, 100);
     },
   },
   {
-    name: "card", hash: "stage6-olly", seed: 5, sec: 3,
+    name: "card", hash: "stage6-olly", seed: 5, sec: 1.5,
     prep: async (p) => {
       await skip(p, 5000);
       await p.evaluate(() => window.__pop.xp(600));
       await skip(p, 200);
     },
-    during: [2.2, (p) => p.locator("#overlay button.card").first().click().catch(() => {})],
+    during: [1, (p) => p.locator("#overlay button.card").first().click().catch(() => {})],
   },
   {
-    name: "evolve", hash: "stage9-olly", seed: 9, sec: 4,
+    name: "evolve", hash: "stage9-olly", seed: 9, sec: 2,
     prep: async (p) => {
       await skip(p, 2000);
       await p.evaluate(() => {
@@ -83,23 +101,36 @@ const SCENES = [
       await until(p, () => !!document.querySelector("#overlay button"), 8000);
       await skip(p, 300);
     },
-    during: [0.8, (p) => click(p, /상자 열기|Open chest/).catch(() => {})],
+    during: [0.4, (p) => click(p, /상자 열기|Open chest/).catch(() => {})],
   },
   {
-    name: "fork", hash: "auto-olly-s5-holdfork", seed: 13, sec: 3,
+    name: "fork", hash: "auto-olly-s5-holdfork", seed: 13, sec: 1.5,
     prep: async (p) => {
       await skip(p, 2000);
       await p.evaluate(() => window.__pop.win());
       if (!(await until(p, () => !!document.querySelector("button[data-fork]"), 30000))) console.log("  갈림길을 못 잡았다");
       await skip(p, 600);
     },
-    during: [2.2, (p) => p.locator('button[data-fork="crowd"]').click().catch(() => {})],
+    during: [1.1, (p) => p.locator('button[data-fork="crowd"]').click().catch(() => {})],
   },
-  { name: "boss", hash: "auto-olly-s10", seed: 31, sec: 5, prep: async (p) => { if (!(await until(p, () => (window.__pop?.eclipses ?? 0) > 0, 150000))) console.log("  월식을 못 잡았다"); } },
-  { name: "endless", hash: "auto-olly-endless-s30", seed: 41, sec: 3.5, prep: (p) => skip(p, 6000) },
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 5, sec: 4.5, weak: true, prep: dense(2, 137) },
+  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 5, sec: 3, weak: true, prep: dense(3, 63.5) },
+  {
+    // 한 판을 자동 플레이로 끝까지 해서 나온 결과 화면 (숫자가 진짜다. 몇 분 걸린다)
+    name: "result", hash: "auto-rec-x8-human", seed: 4, sec: 2,
+    prep: async (p) => {
+      await skip(p, 600);
+      await click(p, /^(시작|Play)$/);
+      await skip(p, 400);
+      await p.locator(".char:not(.locked)").nth(2).click();
+      for (let i = 0; i < 6000 && !(await p.locator(".result-head").count()); i++) await p.clock.runFor(200);
+      await skip(p, 2600);
+      if (!(await p.evaluate(() => /15\/15/.test(document.querySelector("#overlay").innerText)))) console.log("  완주하지 못한 판");
+    },
+  },
   {
     // 정비 상점에서 '나중에 이어 하기' → 제목의 이어 하기
-    name: "resume", hash: "", seed: 7, sec: 3,
+    name: "resume", hash: "", seed: 7, sec: 1.5,
     prep: async (p) => {
       await skip(p, 600);
       await click(p, /^(시작|Play)$/);
@@ -117,13 +148,13 @@ const SCENES = [
     },
   },
   {
-    name: "select", hash: "", seed: 3, sec: 3.5,
+    name: "select", hash: "", seed: 3, sec: 3,
     prep: async (p) => {
       await skip(p, 600);
       await click(p, /^(시작|Play)$/);
       await skip(p, 600);
     },
-    during: [1.2, (p) => p.locator(".char").nth(16).hover()],
+    during: [1, (p) => p.locator(".char").nth(16).hover()],
   },
 ];
 
@@ -132,24 +163,16 @@ const browser = await chromium.launch();
 let frame = 0;
 for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: lang === "en" ? "en-US" : "ko-KR" });
-  await ctx.addInitScript(([save, seed]) => {
+  await ctx.addInitScript((save) => {
     localStorage.setItem("pop-shepherd-save-v1", save);
     localStorage.setItem("pop-shepherd-hints-seen", "3");
-    // 난수 고정 (mulberry32)
-    let a = seed >>> 0;
-    Math.random = () => {
-      a = (a + 0x6d2b79f5) >>> 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }, [JSON.stringify(full), s.seed]);
+  }, JSON.stringify(s.weak ? weak : full));
+  await seedRandom(ctx, s.seed);
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
-  await p.clock.install({ time: new Date("2026-12-26T12:00:00Z") });
+  await freezeClock(p);
   await p.goto(`file://${page}${s.hash ? `#${s.hash}` : ""}`);
-  await p.clock.pauseAt(new Date("2026-12-26T12:00:05Z"));
   await s.prep?.(p);
   const n = Math.round(s.sec * FPS);
   const start = frame;
@@ -164,6 +187,6 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
 }
 await browser.close();
 mkdirSync(dirname(out), { recursive: true });
-execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(work, "f%05d.jpg"), "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "43", "-row-mt", "1", "-pix_fmt", "yuv420p", out]);
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(work, "f%05d.jpg"), "-c:v", "libvpx-vp9", "-b:v", "0", "-crf", "47", "-row-mt", "1", "-pix_fmt", "yuv420p", out]);
 console.log(`${out} ${(statSync(out).size / 1e6).toFixed(1)}MB · ${(frame / FPS).toFixed(1)}초 · 프레임 ${work}`);
 if (!process.argv.includes("--keep")) rmSync(work, { recursive: true, force: true });

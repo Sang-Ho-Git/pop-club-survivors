@@ -1,4 +1,5 @@
 import { RULES } from "../src/core/rules.ts";
+import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
@@ -1261,13 +1262,12 @@ const FLOOR_BANDS = 16;
 let floorNow: Floor | null = null;
 let floorNext: Floor | null = null;
 
-const floorScale = (aw: number, ah: number, scale: number): number => Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
 const floorId = (aw: number, ah: number, stage: number, night: number): string => `${aw}x${ah}n${night}s${stage}`;
 
 function newFloor(aw: number, ah: number, scale: number, stage: number, night: number): Floor | null {
   const img = ART.floors[floorTheme(stage)];
   if (typeof document === "undefined" || !img || !ready(img)) return null;
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(aw * rs);
   canvas.height = Math.ceil(ah * rs);
@@ -1302,7 +1302,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
   const { w: aw, h: ah } = RULES.arena;
   const scale = computeScale(cw, ch);
   const id = floorId(aw, ah, stage, night);
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   if (floorNow?.id === id && floorNow.rs >= rs) return;
   if (floorNext?.id !== id || floorNext.rs !== rs) {
     floorNext = newFloor(aw, ah, scale, stage, night);
@@ -1321,7 +1321,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
  */
 function grassImage(aw: number, ah: number, scale: number, night: number, stage: number): Floor | null {
   const id = floorId(aw, ah, stage, night);
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   if (floorNow?.id === id && floorNow.rs >= rs) return floorNow;
   const f = floorNext?.id === id && floorNext.rs >= rs ? floorNext : newFloor(aw, ah, scale, stage, night);
   if (!f) return null;
@@ -2346,7 +2346,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const dy = Math.max(0, Math.round(ay));
     const dw = Math.min(cw, Math.round(bx)) - dx;
     const dh = Math.min(ch, Math.round(by)) - dy;
-    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, (dx - ax) * k, (dy - ay) * k, dw * k, dh * k, dx, dy, dw, dh);
+    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, ...floorBlit(ax, ay, dx, dy, dw, dh, k, grass.canvas.width, grass.canvas.height), dx, dy, dw, dh);
   } else {
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
@@ -3032,8 +3032,11 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const grad = ctx.createRadialGradient(px, py, fr * 0.55, px, py, fr);
     grad.addColorStop(0, "rgba(8,10,36,0)");
     grad.addColorStop(1, "rgba(8,10,36,0.9)");
+    const fog = fogRects(px, py, fr, fr * 0.55, cw, ch);
+    ctx.fillStyle = "rgba(8,10,36,0.9)";
+    for (const r of fog.solid) ctx.fillRect(...r);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
+    for (const r of fog.shade) ctx.fillRect(...r);
   }
 
   // 화면 밖 엘리트·보스: 가장자리에 방향 표시 (그로기면 노랗게 깜빡임: 지금 때릴 틈)

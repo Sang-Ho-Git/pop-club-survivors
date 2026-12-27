@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("popDesktop", {
   saveWritten: (text) => ipcRenderer.send("save-write", text),
   achieve: (id) => ipcRenderer.send("achieve", id),
   quit: () => ipcRenderer.send("quit"),
+  logError: (entry) => ipcRenderer.send("log-error", entry),
+  openFolder: (which) => ipcRenderer.send("open-folder", which),
   backupBroken: (text) => ipcRenderer.send("save-broken", text),
   toggleFullscreen: () => ipcRenderer.send("toggle-fullscreen"),
   isFullscreen: () => fullscreen,
