@@ -1982,6 +1982,7 @@ function tickBeat(g: Game, w: WeaponInstance): void {
 /** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 다 안 차도 첫 방울을 묶고 이 시간이 지나면 내려놓는다 (s) */
 const BEAD_GAP = 26;
 const STRAND_MAX_WAIT = 4;
+const DROP_HOLD = 1.5;
 /** 가까운 같은 색 방울 하나를 실에 묶는다 (첫 알의 색을 따른다) */
 function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
   const p = g.player;
@@ -2028,7 +2029,8 @@ function tickStrand(g: Game, w: WeaponInstance): void {
     const a = k <= 6 ? ((k - 1) / 6) * Math.PI * 2 : ((k - 7) / 6) * Math.PI * 2 + Math.PI / 6;
     e.x = cx + Math.cos(a) * ring * e.radius * 1.9;
     e.y = cy + Math.sin(a) * ring * e.radius * 1.9;
-    hold(e, param(w.level, "hold"));
+    // 내려놓은 묶음은 조금 더 멈춰 있다: 곧바로 걸어오면 앞길을 막아 탈락이 늘었다
+    hold(e, param(w.level, "hold") + DROP_HOLD);
   });
   w.strand = [];
   g.events.push({ type: "thread", x: cx, y: cy, n: beads.length });
