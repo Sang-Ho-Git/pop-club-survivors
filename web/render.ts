@@ -4,6 +4,7 @@ import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
+import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -2390,11 +2391,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   // 바닥 아이템
   // 회복 아이템: 체리 한 쌍 (데이터 이름은 milks 그대로)
+  const drop = cherryHeight(g, lowFx);
   for (const m of g.milks) {
     const u = v.scale;
     const [x, y0] = toScreen(v, m.x, m.y);
     groundShadow(ctx, x, y0 + 12 * u, 11 * u, 3.5 * u);
-    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u, 32 * u, 0.5, 0.55);
+    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u - drop * u, 32 * u, 0.5, 0.55);
   }
   for (const gp of g.golds) {
     const [x, y0] = toScreen(v, gp.x, gp.y);
@@ -2459,6 +2461,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.fill();
     }
   }
+  // 소동: 종류마다 다른 바닥 효과. 공격 예고와 방울은 이 위에 그려 어두워지거나 가려지지 않는다
+  drawCommotionFloor(ctx, g, v, time, lowFx, [ax, ay, bx, by], (x, y) => toScreen(v, x, y));
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
   drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);

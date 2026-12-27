@@ -175,7 +175,13 @@ export function spawnGroup(g: Game, stage: StageDef): void {
   const [lo = RULES.spawn.pairsMin, hi = RULES.spawn.pairsMax] = stage.pairs ?? [];
   const pairs = g.rng.int(lo, hi);
   const base = g.rng.range(0, Math.PI * 2);
-  const colors = spawnColors(stage, g.time);
+  // 소동 '한 색 소나기'는 한 가지 색만, '무지개 손님'은 물결마다 무지개 하나를 더한다
+  const now = g.commotion?.state === "on" ? g.commotion : undefined;
+  const colors = now?.id === "mono" ? [now.color] : spawnColors(stage, g.time);
+  if (now?.id === "rainbow" && alive < stage.maxAlive) {
+    spawnEnemy(g, "jelly", "rainbow", at.x, at.y);
+    alive++;
+  }
   let prev: MatchColor | null = null;
   for (let k = 0; k < pairs && alive < stage.maxAlive; k++) {
     const ang = base + (k / pairs) * Math.PI * 2;

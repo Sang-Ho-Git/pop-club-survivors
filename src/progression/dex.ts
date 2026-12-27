@@ -21,6 +21,8 @@ export interface Dex {
   /** 적 종류별로 쓰러뜨린 수 */
   defeated: Record<string, number>;
   playSeconds: number;
+  /** 지나온 소동 */
+  commotions?: string[];
   /** 도감을 마지막으로 열었을 때 모은 칸 수 (제목의 "새 항목" 표시) */
   viewed?: number;
 }
@@ -40,6 +42,7 @@ export function mergeDex(a: Dex, b: Partial<Dex>): Dex {
     branches: union(a.branches, b.branches ?? []),
     seen: union(union(a.seen, b.seen ?? []), Object.keys(b.defeated ?? {})),
     defeated,
+    ...(a.commotions || b.commotions ? { commotions: union(a.commotions ?? [], b.commotions ?? []) } : {}),
     playSeconds: a.playSeconds + Math.max(0, b.playSeconds ?? 0),
   };
 }
@@ -51,7 +54,7 @@ export function readDex(v: unknown): Dex {
   const num = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0);
   const defeated: Record<string, number> = {};
   if (r.defeated && typeof r.defeated === "object") for (const [k, n] of Object.entries(r.defeated)) if (num(n) > 0) defeated[k] = num(n);
-  return { ...r, used: list(r.used), branches: list(r.branches), seen: list(r.seen), defeated, playSeconds: num(r.playSeconds) };
+  return { ...r, ...(r.commotions !== undefined ? { commotions: list(r.commotions) } : {}), used: list(r.used), branches: list(r.branches), seen: list(r.seen), defeated, playSeconds: num(r.playSeconds) };
 }
 
 /** 한 스테이지에 나오는 적 종류 (데이터의 어느 자리에 적혀 있든 찾는다. 말랑은 늘, 잿빛은 비율이 있으면) */
