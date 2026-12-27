@@ -3,9 +3,8 @@
  * 여러 번 다시 해 보며 익히는 판이라, 그 주의 최고 기록과 도장(동·은·금)만 남긴다.
  * 도장은 주마다 새로 받을 수 있어, 다 연 사람에게도 끝이 없다.
  */
-import { CHARACTERS } from "../data/index.ts";
 import { Rng } from "../core/rng.ts";
-import { better, BOONS, challengeSeed, dailyKey, HISTORY, readRecords } from "./daily.ts";
+import { bagCharacter, better, BOONS, challengeSeed, dayIndex, dailyKey, HISTORY, readRecords } from "./daily.ts";
 import type { BoonId, DailyChallenge, DailyRecord } from "./daily.ts";
 import { PRANK_IDS, validPranks } from "./pranks.ts";
 import { refreshUnlocks } from "./unlocks.ts";
@@ -40,7 +39,9 @@ export function weekKey(d: Date): string {
 export function weeklyChallenge(monday: string): DailyChallenge {
   const seed = challengeSeed(`pangclub-week-${monday}`);
   const rng = new Rng(seed);
-  const character = rng.pick(Object.keys(CHARACTERS));
+  rng.next();
+  // 주간은 스무 주마다 같은 차례를 돈다: 섞기를 바꾸지 않아야 잇단 스무 주가 모두 다르다
+  const character = bagCharacter((Math.floor(dayIndex(monday) / 7) % 20 + 20) % 20, "pangclub-week-bag");
   // 늘 장난 둘. 따끔따끔은 겹치면 너무 어려워 뺀다
   const pool = PRANK_IDS.filter((p) => p !== "prickly");
   const first = rng.pick(pool);
