@@ -3307,18 +3307,19 @@ function readPad(): Pad | null {
 }
 /** 메뉴에서 게임패드: 방향 패드·왼쪽 스틱으로 버튼 포커스 이동, A로 누르기, B로 뒤로. 플레이 중 Start는 일시정지 */
 function padMenu(now: number): void {
+  // 어느 메뉴가 떠 있는지는 패드가 없을 때도 따라간다: 메뉴에서 처음 패드를 잡은 사람의 첫 A가 '판에서 막 넘어온 메뉴'로 걸려 무시됐다
+  const panel = overlay.hidden ? null : overlay.firstElementChild;
+  if (panel !== padPanel) {
+    // 판(메뉴 없음)에서 넘어온 첫 메뉴만 막는다. 메뉴끼리 넘나들 때는 바로 눌린다
+    if (panel && !padPanel) padPanelAt = now;
+    padPanel = panel;
+  }
   const pad = readPad();
   if (!pad) return;
   const prev = padPrevMenu;
   padPrevMenu = pad.b;
   const pressed = (i: number): boolean => !!pad.b[i] && !prev[i];
   const menuOpen = !overlay.hidden;
-  const panel = menuOpen ? overlay.firstElementChild : null;
-  if (panel !== padPanel) {
-    // 판(메뉴 없음)에서 넘어온 첫 메뉴만 막는다. 메뉴끼리 넘나들 때는 바로 눌린다
-    if (panel && !padPanel) padPanelAt = now;
-    padPanel = panel;
-  }
   if (pressed(9) && screen === "play") {
     if (paused) resume();
     else if (!choiceShown) renderPause();
@@ -3343,7 +3344,9 @@ function padMenu(now: number): void {
       padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
       const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
-      // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
+      // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다. 갈 곳이 없어 제자리면 한 번 뗐다 다시 잡아야
+      // 테두리가 생긴다 (코드가 잡아 둔 첫 초점에는 테두리가 없어, 눌러도 어디가 골라졌는지 안 보였다)
+      if (btns[next] === document.activeElement) (document.activeElement as HTMLElement).blur();
       btns[next]?.focus({ focusVisible: true } as FocusOptions);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
