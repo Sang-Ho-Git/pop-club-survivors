@@ -45,7 +45,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -1570,6 +1570,7 @@ function finishRun(won: boolean): RunNews | null {
   let fresh: string[] = [];
   let achievedNow: string[] = [];
   let gift = 0;
+  let early = 0;
   let extras = { weapons: [] as string[], hard: false, endless: false };
   // 이번 판에 도감에 새로 들어간 것
   let found: string[] = [];
@@ -1589,6 +1590,7 @@ function finishRun(won: boolean): RunNews | null {
       if (run.threeCushions > (before.bests.threeCushions ?? 0)) broken.add("three"), records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
     }
     gift = botOnly() ? 0 : firstRunGift(save, run.character, coins);
+    early = botOnly() ? 0 : earlyBonus(save, { reached, poppedEnemies: run.popped, endless });
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -1673,6 +1675,7 @@ function finishRun(won: boolean): RunNews | null {
     ...(coins === 0 && gift > 0 ? [] : [coinLine]),
     ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
     ...(gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
+    ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
     ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
