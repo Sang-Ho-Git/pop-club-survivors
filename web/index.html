@@ -40,7 +40,7 @@
     padding-block: max(20px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-bottom, 0px));
     padding-left: max(16px, env(safe-area-inset-left, 0px));
     padding-right: max(16px, env(safe-area-inset-right, 0px));
-    background: rgba(11, 13, 42, 0.66);
+    background: rgba(11, 13, 42, 0.5);
   }
   #overlay.over-menu { background: rgba(11, 13, 42, 0.18); }
   .panel {
@@ -785,6 +785,42 @@
   .panel.fit-news > .unlock-new.line { display: none; }
   .notices { margin: 8px 0 0; text-align: left; white-space: pre-wrap; font: 12px/1.45 var(--body, sans-serif); opacity: .85; }
   .news-fold { align-self: flex-start; font-size: 14px; padding: 2px 14px; }
+  /* 결과: 신기록 칸은 금테에 딱지가 찍히고, 이번에 채운 솜씨 별은 하나씩 도장처럼 찍힌다 */
+  .stat-tile.record { position: relative; border-color: var(--gold); background: linear-gradient(180deg, rgba(120,84,20,0.55), rgba(60,36,70,0.7)); }
+  .stat-tile.record strong { color: #ffe27a; }
+  .rec-tag, .new-tag, .new-count { font-family: var(--display); font-weight: 400; color: var(--ink); background: linear-gradient(180deg, #fff29a, #ffc62e); border: 2px solid var(--ink); border-radius: 999px; line-height: 1.3; white-space: nowrap; }
+  .rec-tag { position: absolute; right: -5px; top: -11px; padding: 0 8px; font-size: 12px; rotate: 4deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) 1.1s backwards; }
+  .result-stars { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-left: auto; padding-right: 6px; }
+  .result-stars .stars { font-size: 34px; line-height: 38px; gap: 5px; }
+  .result-stars > span:last-child:not(.stars) { font-family: var(--display); font-size: 16px; color: var(--gold); }
+  .result-stars .fresh { animation: stampin .45s cubic-bezier(.3, 1.4, .5, 1) calc(.7s + var(--k) * .22s) backwards; }
+  @keyframes stampin { 0% { opacity: 0; transform: scale(2.6); } 60% { opacity: 1; transform: scale(.86); } 100% { transform: none; } }
+  .unlock-new.line.record-new { color: #ffe27a; background: linear-gradient(90deg, rgba(255,198,46,0.3), rgba(255,198,46,0) 75%); }
+  .panel.fit-tight .result-stars .stars { font-size: 26px; line-height: 28px; }
+  .panel.fit-tight .result-stars { gap: 1px; }
+  @media (max-width: 560px) { .result-stars .stars, .panel.fit-tight .result-stars .stars { font-size: 15px; line-height: 17px; gap: 1px; } .result-stars > span:last-child:not(.stars) { font-size: 12px; } }
+  /* 영구 강화를 산 순간 */
+  .node.bought { animation: boughtpop .38s cubic-bezier(.3, 1.6, .5, 1); z-index: 3; }
+  .node.bought .nhead .ico { animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1); }
+  .pips i.fresh { animation: pipfill .7s ease-out; }
+  .node.woke { animation: wokeup .7s ease-out .12s backwards; }
+  .buy-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
+  .buy-burst i { position: absolute; width: 15px; height: 15px; margin: -8px; border-radius: 50%; border: 2px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); animation: buybit .5s ease-out forwards; }
+  .coin-pill { position: relative; }
+  .coin-pill .spent { position: absolute; z-index: 2; left: calc(100% + 8px); top: 3px; padding: 0 12px; font-style: normal; font-size: 17px; white-space: nowrap; color: #ffc2b8; background: #17134a; border: 2px solid #ff8f7a; border-radius: 999px; pointer-events: none; opacity: 0; animation: spentup .9s ease-out; }
+  @keyframes boughtpop { 0% { scale: .94; filter: brightness(1.7); } 55% { scale: 1.045; } 100% { scale: 1; filter: none; } }
+  @keyframes pipfill { 0% { background: #fff; box-shadow: 0 0 0 0 rgba(255,240,160,.9); } 100% { box-shadow: 0 0 0 9px rgba(255,240,160,0); } }
+  @keyframes wokeup { 0% { opacity: .35; filter: grayscale(1); } 50% { opacity: 1; filter: brightness(1.6); } 100% { filter: none; } }
+  @keyframes buybit { 0% { transform: translate(0, 0) scale(.5); opacity: 1; } 70% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+  @keyframes spentup { 0% { opacity: 0; transform: translateY(10px); } 20%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-12px); } }
+  /* 도감: 지난번에 본 뒤로 새로 모은 칸 */
+  .dex-card.is-new { position: relative; border-color: var(--gold); box-shadow: 0 0 0 2px var(--ink), 0 0 14px rgba(255,212,59,0.4); }
+  .new-tag { position: absolute; left: 8px; top: 8px; padding: 0 9px; font-size: 13px; rotate: -6deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) .15s backwards; }
+  .dex-tabs .ctab { position: relative; }
+  .new-count { position: absolute; right: -4px; top: -8px; padding: 0 7px; font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) { .rec-tag, .new-tag, .result-stars .fresh { animation: none; } }
+  body.low-fx :is(.rec-tag, .new-tag, .result-stars .fresh) { animation: none; }
+
   /* 새 친구: 초상 뒤에서 빛살이 돈다 */
   .unlock-pic { position: relative; display: grid; place-items: center; width: 124px; height: 100px; }
   .unlock-pic::before { content: ""; position: absolute; width: 168px; height: 168px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,226,110,0.62) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 24%, transparent 68%); mask: radial-gradient(circle, #000 24%, transparent 68%); animation: unlockspin 14s linear infinite, rewardpop .7s cubic-bezier(.2, 1.6, .4, 1) .45s both; }
@@ -799,26 +835,30 @@
   @keyframes rewardbubble { 0% { transform: translate(0, 0) scale(.4); opacity: .95; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; } }
   #hud .bar.flash { animation: barflash .9s ease-out 2; }
   @keyframes barflash { 0%, 100% { filter: none; } 50% { filter: brightness(1.9) drop-shadow(0 0 8px #7ee8ff); } }
-  #hud .bottom { display: flex; flex-direction: column; gap: 6px; }
+  #hud .bottom { display: flex; flex-direction: column; gap: 5px; margin-bottom: -4px; }
   /* 넓은 화면에서 체력·경험치 줄이 끝에서 끝까지 늘어나지 않게 */
   #hud .top, #hud .bottom { width: min(100%, 1700px); margin-inline: auto; }
   /* 막대: 남색 굵은 테의 알약 + 윗면 윤기 줄 */
   .bar { position: relative; height: 20px; max-width: 360px; width: 100%; box-sizing: border-box; background: rgba(12,10,44,0.8); border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; box-shadow: 0 0 0 2px rgba(255,255,255,0.28); }
   .bar .fill::after { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.45); }
   #hud .bottom .bar { max-width: none; }
+  /* 경험치 줄은 화면 끝에서 끝까지라 얇게 (대장 막대는 읽어야 하니 그대로) */
+  #hud .bottom .bar.xp { height: 14px; border-width: 2px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.22); }
+  #hud .bottom .bar.xp .label { font-size: 12px; line-height: 10px; }
+  #hud .bottom .bar.xp .fill::after { top: 1px; height: 2px; }
   .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
   /* 블록으로: 줄 상자가 부모 글자 크기를 따라 커져 글자가 막대 아래로 밀려 잘리던 것 (폰에서 잘 보였다) */
   .bar .label { position: relative; display: block; padding-left: 10px; font-size: 12px; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
-  .weapons { display: flex; flex-wrap: wrap; gap: 6px; }
-  .weapons .w { font-size: 12px; background: rgba(23,15,58,0.85); border: 2px solid rgba(126,232,255,0.35); border-radius: 999px; padding: 2px 10px; }
+  .weapons { display: flex; flex-wrap: wrap; gap: 5px; }
+  .weapons .w { font-size: 12px; line-height: 17px; background: rgba(23,15,58,0.62); border: 1.5px solid rgba(126,232,255,0.28); border-radius: 999px; padding: 1px 9px; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink); }
   .weapons .w:has(.ico) { display: inline-flex; align-items: center; gap: 5px; }
-  .weapons .w .ico { margin: -2px 0 -2px -6px; }
+  .weapons .w .ico { margin: -2px 0 -2px -5px; }
   .weapons .w .ico.evo { margin-right: 3px; }
   .weapons .whistle-cd { color: var(--sky); }
   .weapons .balls { display: inline-flex; align-items: center; gap: 6px; }
-  .weapons .dot { position: relative; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
+  .weapons .dot { position: relative; width: 17px; height: 17px; box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
   /* 색약: 공 색마다 방울과 같은 모양 표식 */
-  .weapons .dot[data-c]::after { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; background: var(--ink); }
+  .weapons .dot[data-c]::after { content: ""; position: absolute; left: 2.5px; top: 2.5px; width: 8px; height: 8px; background: var(--ink); }
   .weapons .dot[data-c="red"]::after { border-radius: 50%; }
   .weapons .dot[data-c="yellow"]::after { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
   .weapons .dot[data-c="green"]::after { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }

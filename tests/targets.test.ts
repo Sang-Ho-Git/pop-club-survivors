@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
+import { ACHIEVEMENTS } from "../src/progression/achievements.ts";
+import { questsOf } from "../src/progression/quests.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { newSave, type SaveData } from "../src/progression/save.ts";
 import { nextTargets } from "../src/progression/targets.ts";
@@ -48,5 +50,36 @@ describe("다음에 노릴 것", () => {
     // 레벨 1로 끝난 첫 기록은 진전이 아니다
     const fresh = nextTargets(base, { ...base, feats: { ...base.feats, level: 1 } }, "olly", { level: 1 });
     for (const t of fresh.filter((x) => x.best && x.goal === 40)) expect(t.delta).toBe(0);
+  });
+});
+
+describe("다 채운 세이브", () => {
+  const all = Object.keys(CHARACTERS);
+  const full = () => {
+    const s = newSave();
+    s.wins = 40;
+    s.runs = 200;
+    s.endlessBest = 34;
+    s.unlocked = [...all];
+    s.achieved = ACHIEVEMENTS.map((a) => a.id);
+    for (const id of all) {
+      s.characters[id] = { runs: 10, wins: 2, bestStage: 15, endlessBest: 34 };
+      s.quests = { ...(s.quests ?? {}), [id]: questsOf(s, id).map((q) => q.n) };
+    }
+    return s;
+  };
+  it("솜씨 별까지 다 채워도 끝없는 밤 기록과 이번 주 도장이 남는다", () => {
+    const s = full();
+    const list = nextTargets(s, s, "olly", {}, "2027-01-04");
+    expect(list.map((t) => t.kind)).toContain("record");
+    expect(list.map((t) => t.kind)).toContain("weekly");
+    expect(list.find((t) => t.kind === "record")!.goal).toBe(40);
+    expect(list.length).toBeGreaterThanOrEqual(2);
+  });
+  it("다른 친구의 남은 짝 과제를 보여 준다", () => {
+    const s = full();
+    s.quests!.cue = [0, 0, 0];
+    const q = nextTargets(s, s, "olly", {}, "2027-01-04").find((t) => t.kind === "quest");
+    expect(q?.char).toBe("cue");
   });
 });
