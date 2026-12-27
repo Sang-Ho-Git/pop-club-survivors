@@ -43,12 +43,13 @@ const until = async (p, fn, max = 90000) => {
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
   { name: "title", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 1500) },
-  { name: "early", hash: "auto-olly-s3", seed: 11, sec: 4.5, prep: (p) => skip(p, 22000) },
+  // 방울이 가장 많이 모이는 구간 (6스테이지 시드 5, 74초부터 5초 동안 50마리 넘게)
+  { name: "early", hash: "auto-olly-s6", seed: 5, sec: 4.5, prep: (p) => skip(p, 74000) },
   { name: "cushion", hash: "auto-cue-s8", seed: 21, sec: 4, prep: (p) => skip(p, 20000) },
-  { name: "newhero", hash: "auto-wave-s9", seed: 15, sec: 3.5, prep: (p) => skip(p, 30000) },
+  { name: "newhero", hash: "auto-clap-s9-ccherry", seed: 15, sec: 3.5, prep: (p) => skip(p, 30000) },
   {
-    // 시드 2의 9스테이지 소동은 둘러싸기다 (55% 시점 = 66초 언저리에서 찍기 시작)
-    name: "commotion", hash: "auto-olly-s9", seed: 2, sec: 5,
+    // -cring으로 둘러싸기를 정한다 (55% 시점 = 66초 언저리에서 찍기 시작)
+    name: "commotion", hash: "auto-olly-s9-cring", seed: 2, sec: 5,
     prep: async (p) => {
       await skip(p, 2000);
       await p.evaluate(() => window.__pop.seek(63));

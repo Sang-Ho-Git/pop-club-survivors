@@ -1,4 +1,5 @@
 import { RULES } from "../src/core/rules.ts";
+import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
@@ -46,7 +47,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap";
   x: number;
   y: number;
   t: number;
@@ -1261,13 +1262,12 @@ const FLOOR_BANDS = 16;
 let floorNow: Floor | null = null;
 let floorNext: Floor | null = null;
 
-const floorScale = (aw: number, ah: number, scale: number): number => Math.min(scale, Math.sqrt(6_000_000 / (aw * ah)));
 const floorId = (aw: number, ah: number, stage: number, night: number): string => `${aw}x${ah}n${night}s${stage}`;
 
 function newFloor(aw: number, ah: number, scale: number, stage: number, night: number): Floor | null {
   const img = ART.floors[floorTheme(stage)];
   if (typeof document === "undefined" || !img || !ready(img)) return null;
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(aw * rs);
   canvas.height = Math.ceil(ah * rs);
@@ -1302,7 +1302,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
   const { w: aw, h: ah } = RULES.arena;
   const scale = computeScale(cw, ch);
   const id = floorId(aw, ah, stage, night);
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   if (floorNow?.id === id && floorNow.rs >= rs) return;
   if (floorNext?.id !== id || floorNext.rs !== rs) {
     floorNext = newFloor(aw, ah, scale, stage, night);
@@ -1321,7 +1321,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
  */
 function grassImage(aw: number, ah: number, scale: number, night: number, stage: number): Floor | null {
   const id = floorId(aw, ah, stage, night);
-  const rs = floorScale(aw, ah, scale);
+  const rs = backdropScale(aw, ah, scale);
   if (floorNow?.id === id && floorNow.rs >= rs) return floorNow;
   const f = floorNext?.id === id && floorNext.rs >= rs ? floorNext : newFloor(aw, ah, scale, stage, night);
   if (!f) return null;
@@ -1577,6 +1577,220 @@ function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
       ctx.stroke();
     }
   }
+}
+
+/**
+ * 모래 자리: 결이 진 모래밭과 가장자리에 흩어진 알갱이(반지름은 판정과 같다), 위쪽 가장자리의 작은 모래시계가 남은 시간. 바닥 층.
+ * 자석 원은 점선, 잔물결은 구불구불한 물빛 선이라 알갱이로 된 가장자리는 그것들과 갈린다.
+ */
+function drawSands(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const u = v.scale;
+  for (const w of g.weapons) {
+    if (!w.sands?.length) continue;
+    const R = (w.level.params.radius ?? 0) * g.player.stats.area * u;
+    const total = w.level.params.duration ?? 1;
+    for (const s of w.sands) {
+      const [x, y] = toScreen(v, s.x, s.y);
+      if (x < -R || y < -R || x > ctx.canvas.width + R || y > ctx.canvas.height + R) continue;
+      const left = Math.max(0, Math.min(1, s.t / total));
+      const age = total - s.t;
+      // 깔릴 때 0.25초에 걸쳐 퍼지고, 끝나기 0.5초 전부터 옅어진다
+      const open = lowFx ? 1 : Math.min(1, 0.4 + age * 2.4);
+      const fade = Math.min(1, s.t / 0.5) * (w.sands.length > 1 ? 0.8 : 1);
+      const r = R * open;
+      ctx.globalAlpha = fade;
+      const bed = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+      bed.addColorStop(0, "rgba(255,214,120,0.34)");
+      bed.addColorStop(0.8, "rgba(226,170,84,0.24)");
+      bed.addColorStop(1, "rgba(226,170,84,0.1)");
+      ctx.fillStyle = bed;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      // 바람결: 원 안에서만 휘는 줄
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "rgba(255,232,170,0.34)";
+      ctx.lineWidth = 2.4 * u;
+      ctx.beginPath();
+      for (let k = -2; k <= 2; k++) {
+        const dy = k * r * 0.34;
+        const half = Math.sqrt(Math.max(0, r * r - dy * dy)) * 0.78;
+        const off = (k % 2) * r * 0.08;
+        ctx.moveTo(x - half + off, y + dy);
+        ctx.quadraticCurveTo(x - half * 0.5 + off, y + dy - 9 * u, x + off, y + dy);
+        ctx.quadraticCurveTo(x + half * 0.5 + off, y + dy + 9 * u, x + half * 0.9 + off, y + dy);
+      }
+      ctx.stroke();
+      // 가장자리 알갱이: 두 겹으로 흩뿌려 원을 또렷하게
+      const n = Math.round(R / u / 2.7);
+      for (const [dark, size] of [[true, 3.6], [false, 2.3]] as const) {
+        ctx.fillStyle = dark ? "rgba(74,40,20,0.5)" : "#ffe3a0";
+        ctx.beginPath();
+        for (let k = 0; k < n; k++) {
+          const a = (k / n) * Math.PI * 2 + (lowFx ? 0 : time * 0.06);
+          const q = r - (1.5 + ((k * 7) % 5) * 2.2) * u;
+          const px = x + Math.cos(a) * q;
+          const py = y + Math.sin(a) * q;
+          const z = size * (0.75 + ((k * 3) % 4) * 0.16) * u;
+          ctx.moveTo(px + z, py);
+          ctx.arc(px, py, z, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      // 가운데는 방울이 모이는 곳이라 가려진다: 위쪽 가장자리에 세운다
+      hourglass(ctx, x, y - r + 4 * u, 14 * u, left);
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+/** 남은 만큼 위 칸이 찬 작은 모래시계 (h = 반 높이) */
+function hourglass(ctx: CanvasRenderingContext2D, x: number, y: number, h: number, left: number): void {
+  const wd = h * 0.68;
+  const bulb = (dir: number): void => {
+    ctx.beginPath();
+    ctx.moveTo(x - wd, y + dir * h);
+    ctx.lineTo(x + wd, y + dir * h);
+    ctx.lineTo(x, y);
+    ctx.closePath();
+  };
+  ctx.lineJoin = ctx.lineCap = "round";
+  for (const dir of [-1, 1]) {
+    bulb(dir);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = h * 0.42;
+    ctx.stroke();
+    ctx.fillStyle = "#e6f7ff";
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = "#f0a020";
+    // 위 칸은 남은 만큼 아래쪽부터, 아래 칸은 떨어진 만큼 바닥부터 찬다
+    if (dir < 0) ctx.fillRect(x - wd, y - h * left, wd * 2, h * left);
+    else ctx.fillRect(x - wd, y + h * left, wd * 2, h * (1 - left));
+    ctx.restore();
+  }
+  for (const [c, lw] of [[INK, h * 0.62], ["#e8a860", h * 0.26]] as const) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw;
+    ctx.beginPath();
+    for (const dir of [-1, 1]) {
+      ctx.moveTo(x - wd * 1.1, y + dir * h * 1.08);
+      ctx.lineTo(x + wd * 1.1, y + dir * h * 1.08);
+    }
+    ctx.stroke();
+  }
+}
+
+/** 박수로 한 걸음 옮긴 방울의 꼬리. 시뮬은 몇 마리인지만 알려 주므로, 앞 프레임의 자리와 견줘 갑자기 옮겨진 것을 찾는다 */
+const hopFrom = new Map<number, [number, number]>();
+let hops: { x: number; y: number; id: number; t: number; color: string }[] = [];
+let hopTime = 0;
+function drawHops(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  if (!g.weapons.some((w) => w.level.params.clap)) {
+    if (hopFrom.size > 0) hopFrom.clear();
+    hops = [];
+    return;
+  }
+  // 새 스테이지면 시간이 되돌아간다
+  if (g.time < hopTime) hopFrom.clear(), (hops = []);
+  const moved = g.time > hopTime;
+  const gap = g.time - hopTime;
+  hopTime = g.time;
+  const now = new Map<number, Enemy>();
+  for (const e of g.enemies) {
+    if (e.dead || e.rank !== "normal") continue;
+    now.set(e.id, e);
+    const was = hopFrom.get(e.id);
+    // 날아가지 않는 방울이 한 프레임에 걸음으로는 갈 수 없는 만큼 옮겨졌으면 박수에 끌린 것
+    if (was && e.state !== "launched" && gap < 0.1 && Math.hypot(e.x - was[0], e.y - was[1]) > 14 + 300 * gap) hops.push({ x: was[0], y: was[1], id: e.id, t: g.time, color: PALETTE[e.color] });
+    if (moved || !was) hopFrom.set(e.id, [e.x, e.y]);
+  }
+  for (const id of hopFrom.keys()) if (!now.has(id)) hopFrom.delete(id);
+  hops = hops.filter((h) => g.time - h.t < 0.4 && now.has(h.id));
+  if (lowFx) return;
+  for (const h of hops) {
+    const e = now.get(h.id)!;
+    const k = (g.time - h.t) / 0.4;
+    const [x1, y1] = toScreen(v, h.x + (e.x - h.x) * k, h.y + (e.y - h.y) * k);
+    const [x2, y2] = toScreen(v, e.x, e.y);
+    const a = Math.atan2(y2 - y1, x2 - x1);
+    const r = e.radius * 0.75 * v.scale;
+    ctx.globalAlpha = (1 - k) * 0.6;
+    ctx.fillStyle = h.color;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2 - Math.sin(a) * r, y2 + Math.cos(a) * r);
+    ctx.lineTo(x2 + Math.sin(a) * r, y2 - Math.cos(a) * r);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 솜 장갑 (왼손, 손끝이 위. 반 높이 약 24) */
+const MITT = typeof Path2D === "function" ? new Path2D("M-13 -18C-10 -30 10 -30 15 -18C23 -4 22 14 14 22C2 28 -10 22 -13 12Z M15 -4C22 -11 31 -4 27 4Q23 11 15 11") : null;
+/** 박수: 머리 위에서 두 장갑이 짝 마주치고, 톱니 고리 하나가 닿는 데까지 퍼진다 */
+function drawClap(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, k: number, u: number): void {
+  const spread = 1 - (1 - k) ** 2;
+  const r = R * (0.25 + 0.75 * spread);
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.beginPath();
+  for (let i = 0; i < 48; i++) {
+    const q = r - (i % 2 ? 9 * u : 0);
+    ctx.lineTo(x + Math.cos((i / 48) * Math.PI * 2) * q, y + Math.sin((i / 48) * Math.PI * 2) * q);
+  }
+  ctx.closePath();
+  for (const [c, lw, a] of [[INK, 7, 0.35], ["#ffd86b", 3.6, 0.9]] as const) {
+    ctx.globalAlpha = a * (1 - k);
+    ctx.strokeStyle = c;
+    ctx.lineWidth = lw * u;
+    ctx.stroke();
+  }
+  if (!MITT) return;
+  // 벌렸다가(0) 마주치고(0.3) 살짝 튕긴다
+  const gap = lowFx ? 0 : k < 0.3 ? 1 - k / 0.3 : Math.sin(((k - 0.3) / 0.7) * Math.PI) * 0.22;
+  const hy = y - 66 * u;
+  ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+  for (const s of [-1, 1]) {
+    ctx.save();
+    ctx.translate(x + s * (9 + 24 * gap) * u, hy);
+    ctx.rotate(s * (0.12 + 0.35 * gap));
+    ctx.scale(s * 0.7 * u, 0.7 * u);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6;
+    ctx.stroke(MITT);
+    // 소매 (없으면 이빨처럼 보인다)
+    ctx.beginPath();
+    ctx.roundRect(-14, 17, 30, 15, 4);
+    ctx.stroke();
+    ctx.fillStyle = "#ff7a6b";
+    ctx.fill();
+    ctx.fillStyle = "#ffe14d";
+    ctx.fillRect(-14, 23, 30, 4);
+    ctx.fillStyle = "#fffaf0";
+    ctx.fill(MITT);
+    ctx.strokeStyle = "#b9aede";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-3, -20);
+    ctx.lineTo(-3, -9);
+    ctx.moveTo(6, -20);
+    ctx.lineTo(6, -9);
+    ctx.stroke();
+    ctx.restore();
+  }
+  if (k > 0.25 && !lowFx) {
+    ctx.beginPath();
+    for (const a of [-2.3, -1.57, -0.85]) {
+      ctx.moveTo(x + Math.cos(a) * 25 * u, hy + Math.sin(a) * 25 * u);
+      ctx.lineTo(x + Math.cos(a) * (32 + 8 * k) * u, hy + Math.sin(a) * (32 + 8 * k) * u);
+    }
+    for (const [c, lw] of [[INK, 7], ["#ffe14d", 3.6]] as const) {
+      ctx.strokeStyle = c;
+      ctx.lineWidth = lw * u;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 /**
@@ -2132,7 +2346,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const dy = Math.max(0, Math.round(ay));
     const dw = Math.min(cw, Math.round(bx)) - dx;
     const dh = Math.min(ch, Math.round(by)) - dy;
-    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, (dx - ax) * k, (dy - ay) * k, dw * k, dh * k, dx, dy, dw, dh);
+    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, ...floorBlit(ax, ay, dx, dy, dw, dh, k, grass.canvas.width, grass.canvas.height), dx, dy, dw, dh);
   } else {
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
@@ -2491,6 +2705,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, boss ? ART.chestBoss : ART.chest, x, y, s * 2.83, 0.5, 0.52);
   }
 
+  drawSands(ctx, g, v, time);
+  drawHops(ctx, g, v);
   drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛
@@ -2816,8 +3032,11 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const grad = ctx.createRadialGradient(px, py, fr * 0.55, px, py, fr);
     grad.addColorStop(0, "rgba(8,10,36,0)");
     grad.addColorStop(1, "rgba(8,10,36,0.9)");
+    const fog = fogRects(px, py, fr, fr * 0.55, cw, ch);
+    ctx.fillStyle = "rgba(8,10,36,0.9)";
+    for (const r of fog.solid) ctx.fillRect(...r);
     ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cw, ch);
+    for (const r of fog.shade) ctx.fillRect(...r);
   }
 
   // 화면 밖 엘리트·보스: 가장자리에 방향 표시 (그로기면 노랗게 깜빡임: 지금 때릴 틈)
@@ -2865,7 +3084,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
     if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
-    if (f.kind === "flash") {
+    if (f.kind === "clap") drawClap(ctx, x, y, (f.radius ?? 100) * v.scale, k, v.scale);
+    else if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
       const rr = (f.radius ?? 40) * v.scale * (0.55 + 0.45 * k);
       // 가운데가 희고 가장자리로 스러지는 빛 (한 가지 색 원판은 넓게 뜰 때 탁한 얼룩처럼 보였다)

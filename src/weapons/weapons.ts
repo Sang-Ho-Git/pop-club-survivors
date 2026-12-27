@@ -812,6 +812,8 @@ export function fireWeapons(g: Game): void {
     }
     if (w.level.params.thread) tickStrand(g, w);
     if (w.level.params.ripple) tickRipples(w);
+    if (w.level.params.clap) tickEncore(g, w, buf);
+    if (w.level.params.sand) tickSands(g, w, buf);
     // 이동 울타리는 쿨다운 없이 늘 플레이어 앞에 있다
     if (w.level.params.attach) {
       tickHurdle(g, w, buf);
@@ -824,13 +826,13 @@ export function fireWeapons(g: Game): void {
     let hits: number;
     switch (w.def.behavior) {
       case "pulse":
-        hits = w.level.params.ripple ? fireRipple(g, w, buf) : w.level.params.armor ? fireArmor(g, w) : w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
+        hits = w.level.params.clap ? fireClap(g, w, buf) : w.level.params.ripple ? fireRipple(g, w, buf) : w.level.params.armor ? fireArmor(g, w) : w.level.params.bankpop ? fireBankPop(g, w, buf) : w.level.params.frost ? fireFrost(g, w, buf) : w.level.params.fuse ? fireKegs(g, w, buf) : firePulse(g, w, buf);
         break;
       case "directional":
         hits = w.level.params.fan ? fireFan(g, w, buf) : fireDirectional(g, w, buf);
         break;
       case "zone":
-        hits = w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
+        hits = w.level.params.sand ? fireSand(g, w, buf) : w.level.params.garden ? fireSeed(g, w, buf) : w.level.params.paint ? firePuddle(g, w, buf) : fireZone(g, w, buf);
         break;
       case "pull":
         hits = w.level.params.thread ? fireThread(g, w, buf) : w.level.params.swap ? fireSwap(g, w, buf) : w.level.params.gulp ? fireGulp(g, w, buf) : firePull(g, w, buf);
@@ -2041,4 +2043,123 @@ function tickRipples(w: WeaponInstance): void {
   if (!w.ripples?.length) return;
   for (const r of w.ripples) r.t -= DT;
   w.ripples = w.ripples.filter((r) => r.t > 0);
+}
+
+/** 박수 한 번: 가까운 같은 색 쪽으로 한 걸음 다가가게 한다. 움직인 마릿수를 돌려준다 */
+function clapOnce(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const radius = param(w.level, "radius") * p.stats.area;
+  const step = param(w.level, "step");
+  const near = enemiesWithin(g, p.x, p.y, radius, buf)
+    .filter((e) => matchable(e) && e.rank === "normal" && e.state === "walk" && !guarded(g, e))
+    .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
+  const used = new Set<Enemy>();
+  const anchors: Enemy[] = [];
+  const ids: number[] = [];
+  for (const e of near) {
+    if (ids.length >= param(w.level, "movers")) break;
+    if (used.has(e)) continue;
+    let to: Enemy | undefined;
+    let best = Infinity;
+    for (const o of near) {
+      if (o === e || o.color !== e.color) continue;
+      const d = Math.hypot(o.x - e.x, o.y - e.y);
+      if (d < best) {
+        best = d;
+        to = o;
+      }
+    }
+    if (!to) continue;
+    const gap = best - e.radius - to.radius;
+    // 이미 닿아 있거나 한 걸음으로는 어림없는 짝은 그냥 둔다
+    if (gap <= RULES.physics.contactSlack || gap > step * 2) continue;
+    const move = Math.min(step, gap);
+    e.x += ((to.x - e.x) / best) * move;
+    e.y += ((to.y - e.y) / best) * move;
+    hold(e, param(w.level, "hold"));
+    hold(to, param(w.level, "hold"));
+    markCause(e, w.def.id);
+    used.add(e);
+    used.add(to);
+    anchors.push(to);
+    ids.push(e.id);
+  }
+  if (ids.length === 0) return 0;
+  g.events.push({ type: "clap", x: p.x, y: p.y, radius, n: ids.length });
+  const popAt = param(w.level, "pop");
+  if (popAt) popGroups(g, w, near, anchors, popAt);
+  firedIds = ids;
+  return ids.length;
+}
+
+/** seeds가 든 같은 색 무리 가운데 min마리 이상인 것을 터뜨린다 */
+function popGroups(g: Game, w: WeaponInstance, list: Enemy[], seeds: Enemy[], min: number): void {
+  for (const seed of seeds) {
+    if (seed.dead) continue;
+    const group = touchingGroup(list.filter((e) => !e.dead), [seed], RULES.physics.contactSlack);
+    if (group.length >= min) popCluster(g, group.map((e) => g.enemies.indexOf(e)), seed, seed.color as MatchColor, { by: w.def.id });
+  }
+}
+
+function fireClap(g: Game, w: WeaponInstance, buf: number[]): number {
+  const n = clapOnce(g, w, buf);
+  if (n === 0) return -1;
+  if (param(w.level, "twice")) w.encore = g.time + 0.35;
+  return n;
+}
+
+function tickEncore(g: Game, w: WeaponInstance, buf: number[]): void {
+  if (w.encore === undefined || g.time < w.encore) return;
+  w.encore = undefined;
+  w.hits += clapOnce(g, w, buf);
+}
+
+/** 모래시계: 가장 큰 같은 색 무리(없으면 가까운 방울) 곁에 모래 자리를 깐다 */
+function fireSand(g: Game, w: WeaponInstance, buf: number[]): number {
+  const p = g.player;
+  const near = enemiesWithin(g, p.x, p.y, 320, buf).filter((e) => matchable(e) && e.rank === "normal").sort((a, b) => a.id - b.id);
+  if (near.length === 0) return -1;
+  let best: Enemy[] = [];
+  const seen = new Set<Enemy>();
+  for (const e of near) {
+    if (seen.has(e)) continue;
+    const group = touchingGroup(near, [e], RULES.physics.contactSlack);
+    for (const o of group) seen.add(o);
+    if (group.length > best.length) best = group;
+  }
+  const x = best.reduce((a, e) => a + e.x, 0) / best.length;
+  const y = best.reduce((a, e) => a + e.y, 0) / best.length;
+  const list = (w.sands ??= []);
+  list.push({ x, y, t: param(w.level, "duration"), seen: [] });
+  while (list.length > param(w.level, "max")) list.shift();
+  g.events.push({ type: "sand", x, y, radius: param(w.level, "radius") * p.stats.area });
+  firedIds = [];
+  return 0;
+}
+
+/** 모래 안의 방울은 느려진다. 다 떨어지면 갈래에 따라 잠깐 붙잡고(settle), 모인 무리를 터뜨린다(pop) */
+function tickSands(g: Game, w: WeaponInstance, buf: number[]): void {
+  if (!w.sands?.length) return;
+  const radius = param(w.level, "radius") * g.player.stats.area;
+  for (const s of w.sands) {
+    s.t -= DT;
+    const inside = enemiesWithin(g, s.x, s.y, radius, buf).filter((e) => e.rank === "normal");
+    for (const e of inside) {
+      slowEnemy(e, param(w.level, "slow"), 0.2);
+      if (!s.seen.includes(e.id)) {
+        s.seen.push(e.id);
+        markCause(e, w.def.id);
+        w.hits++;
+      }
+    }
+    if (s.t > 0) continue;
+    const settle = param(w.level, "settle");
+    if (settle) for (const e of inside) if (e.state === "walk" && !guarded(g, e)) hold(e, settle);
+    const popAt = param(w.level, "pop");
+    if (popAt) {
+      const live = inside.filter(matchable);
+      popGroups(g, w, live, live, popAt);
+    }
+  }
+  w.sands = w.sands.filter((s) => s.t > 0);
 }

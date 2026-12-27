@@ -45,6 +45,8 @@ import piggyBank from "../../data/weapons/piggy_bank.json" with { type: "json" }
 import bubbleArmor from "../../data/weapons/bubble_armor.json" with { type: "json" };
 import threadSpool from "../../data/weapons/thread_spool.json" with { type: "json" };
 import rippleDrop from "../../data/weapons/ripple_drop.json" with { type: "json" };
+import handClap from "../../data/weapons/hand_clap.json" with { type: "json" };
+import hourGlass from "../../data/weapons/hour_glass.json" with { type: "json" };
 import type { CharacterDef, EnemyDef, PassiveDef, StageDef, WeaponDef, WeaponLevel } from "../core/types.ts";
 
 /** data/ 아래 JSON을 타입이 붙은 정의로 묶는다. 값 검증은 tests/data.test.ts가 한다. */
@@ -72,7 +74,7 @@ export const STAGES: Record<string, StageDef> = {
   m1_proving: m1Proving as StageDef,
 };
 export const WEAPONS: Record<string, WeaponDef> = Object.fromEntries(
-  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall, hurdle, herdDog, breakShot, colorPuddle, frostBreath, fireworkKeg, fanWind, sparkWire, seedPot, yoyo, starDust, swapHand, cheekPouch, echoHorn, piggyBank, bubbleArmor, threadSpool, rippleDrop].map((w) => [w.id, w as unknown as WeaponDef]),
+  [shockwave, kick, magnetTotem, lasso, paintGun, whirlwind, reflectWall, hurdle, herdDog, breakShot, colorPuddle, frostBreath, fireworkKeg, fanWind, sparkWire, seedPot, yoyo, starDust, swapHand, cheekPouch, echoHorn, piggyBank, bubbleArmor, threadSpool, rippleDrop, handClap, hourGlass].map((w) => [w.id, w as unknown as WeaponDef]),
 );
 
 export interface Balance {

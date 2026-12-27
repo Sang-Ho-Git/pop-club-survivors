@@ -8,7 +8,7 @@ import type { SaveData } from "../src/progression/save.ts";
 
 const coins = Number(process.argv[2] ?? 2500);
 let save = JSON.parse(readFileSync(new URL("./saves/won.json", import.meta.url), "utf8")) as SaveData;
-for (const ch of ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave"]) {
+for (const ch of ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"]) {
   save = botSpend({ ...save, coins }, ch);
 }
 save = { ...save, coins: 0 };

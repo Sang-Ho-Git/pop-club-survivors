@@ -57,17 +57,18 @@ const advance = async (p, stop, boss = false) => {
   }
   return false;
 };
-/** 판 장면: 조건이 맞을 때마다 count장 */
-const frames = (cond, start, count = 4, gap = 4) => async (p, shot) => {
+/** 판 장면: 조건이 맞을 때마다 count장. min은 화면이 비지 않게 살아 있는 방울이 그만큼은 있을 때만 */
+const frames = (cond, start, count = 4, gap = 4, min = 0) => async (p, shot) => {
   await p.waitForTimeout(start * 1000);
   const until = Date.now() + 120_000;
   for (let n = 0; Date.now() < until && n < count; ) {
-    const ok = await p.evaluate((c) => {
+    const ok = await p.evaluate(([c, min]) => {
+      if ((window.__pop?.enemies ?? 0) < min) return false;
       const o = document.querySelector("#overlay");
       if (c === "card") return !!o && !o.hidden && !!o.querySelector("button.card[data-key]") && !o.querySelector(".panel.shop, button[data-fork]");
       if (!o || !o.hidden) return false;
       return c === "boss" ? !!window.__pop?.boss : true;
-    }, cond);
+    }, [cond, min]);
     if (ok) {
       n++;
       await shot();
@@ -86,8 +87,9 @@ const SCENES = [
   { name: "early", show: "첫 방울 터뜨리기: 색 공과 연쇄 (몽글)", hash: "auto-olly-x2-s3", run: frames("play", 20) },
   { name: "cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 8스테이지)", hash: "auto-cue-x2-s8", run: frames("play", 18) },
   { name: "late", show: "후반의 꽉 찬 화면과 진화 무기 (알록, 13스테이지)", hash: "auto-pale-x2-s13", run: frames("play", 18) },
-  { name: "newhero", show: "새 친구의 다른 놀이 (넘실의 잔물결)", hash: "auto-wave-x2-s9", run: frames("play", 30) },
-  { name: "boss10", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-x2-s10", run: frames("boss", 24, 4, 5) },
+  // -ccherry: 깜깜 시간 같은 소동이 새 친구의 효과를 가리지 않게
+  { name: "newhero", show: "새 친구의 다른 놀이 (느긋의 모래 자리)", hash: "auto-sand-x2-s9-ccherry", run: frames("play", 26, 4, 3, 25) },
+  { name: "boss10", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-x2-s10", run: frames("boss", 24, 4, 5, 30) },
   { name: "boss15", show: "마지막 대장 무지개 대왕", hash: "auto-olly-x2-s15", run: frames("boss", 20, 4, 5) },
   { name: "card", show: "레벨업 카드 셋 중 하나", hash: "stage6-cue", run: async (p, shot) => {
     await p.waitForTimeout(5000);
@@ -97,28 +99,18 @@ const SCENES = [
   } },
   { name: "endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-x2-endless-s30", run: frames("play", 16) },
   {
-    name: "commotion", show: "판 중간의 소동 (깜깜 시간이나 둘러싸기)", hash: "auto-olly-x1-s9",
+    // -cring: 두 언어에서 같은 소동(둘러싸기)이 오게 종류를 정한다
+    name: "commotion", show: "판 중간의 소동 (둘러싸기)", hash: "auto-olly-x1-s9-cring",
     run: async (p, shot) => {
-      // 종류는 판 시드로 정해지니 원하는 것이 나올 때까지 다시 연다
-      for (let i = 0; i < 24; i++) {
-        await p.waitForTimeout(1500);
-        await p.evaluate(() => window.__pop.seek(Math.round(120 * 0.55) - 1));
-        // 예고 띠는 2.6초만 뜨니 소동이 적히는 대로 곧바로 찍는다
-        let found = "";
-        for (let k = 0; k < 40 && !found; k++) {
-          await p.waitForTimeout(100);
-          found = await p.evaluate(() => window.__pop.log.find((x) => /^소동 /.test(x)) ?? "");
-        }
-        if (/깜깜|둘러싸기/.test(found)) {
-          await p.waitForTimeout(150);
-          await shot();
-          for (const gap of [700, 3000]) {
-            await p.waitForTimeout(gap);
-            await shot();
-          }
-          return;
-        }
-        await p.reload();
+      await p.waitForTimeout(1500);
+      await p.evaluate(() => window.__pop.seek(Math.round(120 * 0.55) - 1));
+      // 예고 띠는 2.6초만 뜨니 소동이 적히는 대로 곧바로 찍는다
+      await p.waitForFunction(() => window.__pop.log.some((x) => /^소동 /.test(x)), null, { timeout: 30000 });
+      await p.waitForTimeout(150);
+      await shot();
+      for (const gap of [700, 3000]) {
+        await p.waitForTimeout(gap);
+        await shot();
       }
     },
   },
@@ -167,9 +159,9 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "select", show: "열여덟 친구를 고르는 화면 (9×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   { name: "meta", show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, /^(영구 강화|Upgrades)/); await still(p, shot); } },
-  { name: "dex", show: "도감: 열여덟 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, /도감|Collection/); await still(p, shot); } },
+  { name: "dex", show: "도감: 스무 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, /도감|Collection/); await still(p, shot); } },
   { name: "weekly", show: "주간 도전과 동·은·금 도장", hash: "", save: full, run: async (p, shot) => { await press(p, /^(주간 도전|Weekly Challenge)$/); await still(p, shot); } },
 ];
 

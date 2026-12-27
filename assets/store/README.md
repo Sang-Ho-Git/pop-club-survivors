@@ -31,13 +31,13 @@
 
 ## 업적
 
-46개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
-46개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
+48개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
+48개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 저장소의 스크린샷 (12/27 촬영, 언어마다 13장, 1920×1080 jpg)
 
-`screenshots/`(한국어 3.5MB)와 `screenshots-en/`(영어 3.4MB)에 같은 이름·같은 차례로 있다. 상점에 올릴 때도 이 차례.
+`screenshots/`(한국어 3.7MB)와 `screenshots-en/`(영어 3.8MB)에 같은 이름·같은 차례로 있다. 상점에 올릴 때도 이 차례.
 
 | 파일 | 보여 주는 것 |
 | --- | --- |
@@ -45,13 +45,13 @@
 | 02-boss-rainbow | 마지막 대장 무지개 대왕 |
 | 03-boss-moon | 보름달 방울 대장전 |
 | 04-cushion | 당구처럼 쿠션으로 각 재기 (통통) |
-| 05-newhero | 넘실의 잔물결 |
-| 06-commotion | 판 중간의 소동 띠 (한국어 깜깜 시간, 영어 둘러싸기) |
+| 05-newhero | 새 친구 느긋의 모래 자리 |
+| 06-commotion | 판 중간의 소동 '둘러싸기' |
 | 07-fork | 갈림길 |
 | 08-card | 레벨업 카드 |
 | 09-endless | 끝없는 밤 30 |
 | 10-early | 첫 방울 터뜨리기 |
-| 11-select | 열여덟 친구 선택 화면 |
+| 11-select | 스무 친구 선택 화면 (10×2) |
 | 12-result | 15스테이지를 지킨 결과 화면 (자동 플레이 한 판의 실제 숫자) |
 | 13-weekly | 주간 도전과 도장 |
 
@@ -64,7 +64,7 @@
 | early | 첫 방울 터뜨리기: 색 공과 연쇄 (몽글) |
 | cushion | 쿠션으로 각 재기 (통통) |
 | late | 후반의 꽉 찬 화면과 진화 무기 (알록) |
-| newhero | 새 친구의 다른 놀이 (넘실의 잔물결) |
+| newhero | 새 친구의 다른 놀이 (느긋의 모래 자리) |
 | boss10 | 보름달 방울 대장전 |
 | boss15 | 마지막 대장 무지개 대왕 |
 | card | 레벨업 카드 |
@@ -74,7 +74,7 @@
 | evolve | 상자에서 무기 진화 |
 | shop | 정비 상점 |
 | result | 15스테이지를 지킨 결과 화면 |
-| select | 열여덟 친구 선택 화면 |
+| select | 스무 친구 선택 화면 (10×2) |
 | meta | 영구 강화 |
 | dex | 도감 |
 | weekly | 주간 도전과 도장 |
@@ -87,29 +87,29 @@
     node tools/build-store.mjs capsule logo    # 이름이 이 글자로 시작하는 것만
     node tools/build-art.mjs keyart            # 대표 그림
 
-주인공 18명이 다 나오는 것: 대표 그림, 헤더, 메인 캡슐, 라이브러리 히어로. 좁은 세로 캡슐과 라이브러리 캡슐에는 넷(세로: 파직·총총·몽글·펑펑, 라이브러리: 통통·까불·몽글·뽀글)과 보스 보름달 방울만 크게 넣었고, 작은 캡슐에는 로고만 있다.
+주인공 20명이 다 나오는 것: 대표 그림, 헤더, 메인 캡슐, 라이브러리 히어로. 좁은 세로 캡슐과 라이브러리 캡슐에는 넷(세로: 파직·총총·몽글·펑펑, 라이브러리: 통통·까불·몽글·뽀글)과 보스 보름달 방울만 크게 넣었고, 작은 캡슐에는 로고만 있다.
 구도(로고·주인공·방울 자리)는 `tools/build-store.mjs`의 `LAYOUT`에 크기마다 따로 있다. 주인공과 풍경 원화는 `tools/build-art.mjs`의 것을 같이 쓴다.
 로고 글자는 게임에 들어 있는 Jua(SIL Open Font License 1.1)의 윤곽선을 바탕으로 그렸다.
 
 ## 영어판 (12/26)
 - `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
-- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 13장은 12/27 빌드(열여덟 명).
+- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 13장은 12/27 빌드(스무 명).
 
 ## 예고 영상
 
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
-| `trailer/trailer-ko.webm` | 한국어 | 45초 | 1920×1080, 30fps (VP9) | 9.4MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 45초 | 1920×1080, 30fps (VP9) | 9.3MB | **없음** |
+| `trailer/trailer-ko.webm` | 한국어 | 45초 | 1920×1080, 30fps (VP9) | 10.1MB | **없음** |
+| `trailer/trailer-en.webm` | 영어 | 45초 | 1920×1080, 30fps (VP9) | 9.9MB | **없음** |
 
 - 장면(12/27 촬영):
 
 | 이름 | 초 | 보여 주는 것 |
 | --- | --- | --- |
 | title | 3 | 제목 |
-| early | 4.5 | 첫 연쇄 |
+| early | 4.5 | 방울이 몰린 판의 연쇄 (6스테이지) |
 | cushion | 4 | 쿠션으로 각 재기 |
-| newhero | 3.5 | 넘실의 잔물결 |
+| newhero | 3.5 | 새 친구 신나의 박수 |
 | commotion | 5 | 소동 '둘러싸기' |
 | card | 3 | 레벨업 카드 |
 | evolve | 4 | 상자에서 진화 |
@@ -117,6 +117,6 @@
 | boss | 5 | 보름달 방울의 월식 |
 | endless | 3.5 | 끝없는 밤 30 |
 | resume | 3 | 이어 하기 단추가 뜬 제목 |
-| select | 3.5 | 열여덟 친구 선택 |
+| select | 3.5 | 스무 친구 선택 |
 - 다시 만들기: `npm run build:web && node tools/trailer.mjs --lang ko|en` (ffmpeg 필요, 하나에 6~7분). 게임 시계를 1/30초씩 넘기며 한 장씩 찍어 GPU 없이도 끊기지 않고, 난수를 고정해 같은 장면이 나온다. 장면 주소·길이는 파일 안 `SCENES` 표에서 고친다. 저장소 용량을 위해 화면이 크게 바뀐 때만 다시 넣는다.
 - 스팀에 올리기 전에: mp4 변환(`ffmpeg -i trailer-ko.webm -c:v libx264 -crf 18 -pix_fmt yuv420p trailer-ko.mp4`), 배경 음악, 끝 화면(제목·출시일).

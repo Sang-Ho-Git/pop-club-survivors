@@ -124,6 +124,16 @@
       "text": "대가를 치르는 길로 5번 완주",
       "at": 44
     },
+    "clap": {
+      "any": [{ "kind": "total", "stat": "commotions", "n": 110 }],
+      "text": "소동 모두 합쳐 110번 버티기",
+      "at": 30
+    },
+    "sand": {
+      "any": [{ "kind": "total", "stat": "hardWins", "n": 3 }, { "kind": "total", "stat": "stamps", "n": 12 }],
+      "text": "하드 완주 3번 (또는 도전 도장 12개)",
+      "at": 60
+    },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",

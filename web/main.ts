@@ -11,7 +11,7 @@ import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } fr
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
-import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt } from "./quality.ts";
+import { adapt, FX_LABEL, FX_MODES, lowEffects, measurable, newQuality, frameDt, newRefresh, observeGap, refreshMs } from "./quality.ts";
 import type { FxMode } from "./quality.ts";
 import { runOutcome } from "../src/progression/outcome.ts";
 import { ENDLESS, endlessCoins, endlessStage, isEndlessUnlocked, bestGap, MILESTONES, newMilestone, nightRanks, nightStory, nextNight } from "../src/progression/endless.ts";
@@ -30,6 +30,8 @@ import type { Resume, ResumeRun } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
+import { padNext } from "./padnav.ts";
+import type { PadDir } from "./padnav.ts";
 import { crowdCard, forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
@@ -42,7 +44,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -68,6 +70,7 @@ import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
+import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -108,9 +111,13 @@ const hud = $<HTMLDivElement>("hud");
 const desktop = (window as unknown as {
   popDesktop?: {
     initialSave: string | null;
+    backupSave?: string | null;
+    onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
     achieve(id: string): void;
     quit(): void;
+    logError?(entry: ErrorEntry): void;
+    openFolder?(which: "logs" | "save"): void;
     backupBroken(text: string): void;
     toggleFullscreen(): void;
     isFullscreen(): boolean;
@@ -119,13 +126,24 @@ const desktop = (window as unknown as {
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
+// 데스크톱판: 화면에서 난 오류를 어느 화면·스테이지·캐릭터였는지와 함께 기록 파일에
+watchErrors(desktop?.logError?.bind(desktop), () => ({ screen, size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`, stage: run ? run.stageIndex + 1 : undefined, character: run?.character }));
 const SAVE_KEY = "pop-shepherd-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
 /** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
 let saveBroken = false;
+/** 깨진 세이브 대신 한 번 전에 저장한 것으로 되돌렸다 */
+let saveRecovered = false;
+/** 읽지 못한 것이 더 새 버전의 저장이다 */
+let saveNewer = false;
 function keepBroken(text: string): void {
   saveBroken = true;
+  try {
+    saveNewer = Number((JSON.parse(text) as { version?: unknown }).version) > SAVE_VERSION;
+  } catch {
+    // JSON이 아니면 그냥 깨진 것
+  }
   try {
     localStorage.setItem(BROKEN_KEY, text);
   } catch {
@@ -135,7 +153,8 @@ function keepBroken(text: string): void {
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
   if (desktop) {
-    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY), desktop.backupSave ?? null);
+    saveRecovered = picked.recovered === true;
     if (picked.rejected !== null) {
       keepBroken(picked.rejected);
       desktop.backupBroken(picked.rejected);
@@ -147,15 +166,35 @@ try {
 } catch {
   // 저장소를 못 써도 게임은 된다
 }
+/** 저장하지 못하면 화면 아래에 띄워 두고, 다시 저장되면 거둔다 */
+let saveWarning: HTMLElement | null = null;
+function saveResult(ok: boolean): void {
+  if (ok) {
+    saveWarning?.remove();
+    saveWarning = null;
+  } else if (!saveWarning) {
+    saveWarning = document.createElement("p");
+    saveWarning.className = "notice save-failed";
+    saveWarning.textContent = "저장하지 못했다. 디스크나 저장 공간을 비우자.";
+    document.body.append(saveWarning);
+  }
+}
 const store = ((): ReturnType<typeof browserStore> => {
   const base = browserStore(SAVE_KEY);
-  if (!desktop) return base;
+  if (!desktop) return { ...base, write: (text: string) => {
+    const ok = base.write(text);
+    saveResult(ok);
+    return ok;
+  } };
+  desktop.onSaveResult?.(saveResult);
+  // 데스크톱판은 파일이 기준이라 파일 쓰기의 결과를 알린다
   return { ...base, write: (text: string) => {
-    base.write(text);
+    const ok = base.write(text);
     desktop.saveWritten(text);
+    return ok;
   } };
 })();
-let save: SaveData = loadSave(store, keepBroken);
+let save: SaveData = loadSave(store, keepBroken, () => (saveRecovered = true));
 // 언어: 고른 적이 없으면 기기 언어로 (한국어 기기만 한국어)
 setLang(save.lang ?? defaultLang(navigator.language));
 
@@ -180,8 +219,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -200,6 +239,8 @@ const CHAR_BLURB: Record<string, string> = {
   echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
   string: "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 한 무더기로 내려놓는다. 공 하나면 팡.",
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
+  clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
+  sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
   thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아온다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
@@ -223,6 +264,8 @@ const CHAR_LINE: Record<string, string> = {
   thump: "갑옷이 대신 맞아 준다",
   string: "묶어 모아 내려놓는다",
   wave: "터진 자리에 물결이 남는다",
+  clap: "박수로 한 걸음씩 모은다",
+  sand: "느리게 만들어 겹쳐 모은다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -242,6 +285,8 @@ const CHAR_GUIDE: Record<string, string> = {
   echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
   string: "주렁: 같은 색 방울이 실에 줄줄이 묶인다. 앞에 내려놓이면 같은 색 공을 던지자",
   wave: "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자",
+  clap: "신나: 박수가 울리면 같은 색끼리 가까워진다. 울린 뒤에 던지자",
+  sand: "느긋: 모래 자리 안에서는 방울이 느려 겹친다. 모인 곳에 같은 색 공을 던지자",
   thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 많이 내면 더 빨리 다시 생긴다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
@@ -645,7 +690,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const hard = !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save)));
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId), hard);
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard, locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0, commotions: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard, locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   run.profile = force.daily ? {} : profileOf(save, characterId);
   // 도전은 누구에게나 같은 판이라 판 수와 상관없이 건다
@@ -1013,6 +1058,7 @@ function liveRun(): RunResult {
     longChains: run!.extras.longChains + now * x.longChains,
     cherries: run!.extras.cherries + now * x.cherries,
     cleanStages: run!.extras.cleanStages,
+    commotions: run!.extras.commotions,
     weaponHits: (run!.weaponHits ?? 0) + now * w.weaponHits,
     weaponFires: (run!.weaponFires ?? 0) + now * w.weaponFires,
   };
@@ -1744,7 +1790,7 @@ function renderTitle(): void {
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(lost ? [lostNotice()] : []),
-      ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
+      ...(saveBroken || saveRecovered ? [el("p", "notice", saveNewer ? "더 새 버전의 게임에서 저장한 기록이라 읽지 못했다. 게임을 최신으로 올리자. 원본은 따로 남겨 두었다." : saveRecovered ? "저장된 기록을 읽지 못해 한 번 전에 저장한 것으로 되돌렸다." : "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
   );
@@ -2071,6 +2117,7 @@ function renderSelect(endless = false): void {
     const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
     return el("span", "small locked-weapon", `🔒 ${weaponName(id)} · ${rule.text} · ${sorted.map(conditionText).join(" · ")}`);
   });
+  const entering = shownScreen !== "select" || overlay.hidden;
   show([
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
@@ -2084,7 +2131,8 @@ function renderSelect(endless = false): void {
     ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost")]),
   ], rookieSelect() ? "panel select rookie" : "panel select");
-  // 처음 초점은 장난 단추 같은 카드 밖에 갈 수 있다: 설명 줄이 비지 않게 첫 열린 캐릭터를 펼쳐 둔다
+  // 처음 초점은 위의 장난 단추가 아니라 첫 열린 캐릭터에 (패드·키보드로 바로 고르게). 설명 줄도 그 캐릭터로
+  if (entering) overlay.querySelector<HTMLElement>("button.char:not(.locked)")?.focus({ preventScroll: true });
   const first = all.find((id) => isCharacterUnlocked(save, id));
   if (first && !detail.hasChildNodes()) showDetail(first);
 }
@@ -2983,6 +3031,7 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
+    ...(desktop?.openFolder ? [line("save", "파일 위치", button("세이브 위치 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 위치 열기", () => desktop.openFolder!("logs"), "btn ghost toggle"))] : []),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
     ...(paused ? [] : [line("save", "세이브", button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle"))]),
     ], "set-grid"),
@@ -3210,6 +3259,11 @@ let padPrev: boolean[] = [];
 let padThrowHeld = false;
 let padAim: { x: number; y: number } | null = null;
 let padMenuAt = 0;
+let padMenuDir: PadDir | null = null;
+/** 지금 떠 있는 메뉴 판과 뜬 때: 던지려고 A를 연타하던 손이 새로 뜬 카드를 바로 고르지 않게 */
+let padPanel: Element | null = null;
+let padPanelAt = 0;
+const PAD_GUARD_MS = 350;
 function readPad(): Pad | null {
   const gp = (navigator.getGamepads?.() ?? []).find((p) => p && p.connected && p.mapping === "standard") ?? null;
   if (!gp) return null;
@@ -3224,6 +3278,12 @@ function padMenu(now: number): void {
   padPrevMenu = pad.b;
   const pressed = (i: number): boolean => !!pad.b[i] && !prev[i];
   const menuOpen = !overlay.hidden;
+  const panel = menuOpen ? overlay.firstElementChild : null;
+  if (panel !== padPanel) {
+    // 판(메뉴 없음)에서 넘어온 첫 메뉴만 막는다. 메뉴끼리 넘나들 때는 바로 눌린다
+    if (panel && !padPanel) padPanelAt = now;
+    padPanel = panel;
+  }
   if (pressed(9) && screen === "play") {
     if (paused) resume();
     else if (!choiceShown) renderPause();
@@ -3234,18 +3294,27 @@ function padMenu(now: number): void {
   }
   if (!overlay.hidden) {
     // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
-    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")];
-    const dir = pad.b[13] || pad.b[15] || pad.ly > 0.5 || pad.lx > 0.5 ? 1 : pad.b[12] || pad.b[14] || pad.ly < -0.5 || pad.lx < -0.5 ? -1 : 0;
-    if (dir !== 0 && now - padMenuAt > 180 && btns.length > 0) {
-      padMenuAt = now;
+    // 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다
+    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
+    // 방향 패드가 먼저, 스틱은 더 많이 기운 쪽
+    const stick = Math.max(Math.abs(pad.lx), Math.abs(pad.ly)) > 0.5 ? (Math.abs(pad.lx) > Math.abs(pad.ly) ? (pad.lx > 0 ? "right" : "left") : pad.ly > 0 ? "down" : "up") : null;
+    const dir: PadDir | null = pad.b[12] ? "up" : pad.b[13] ? "down" : pad.b[14] ? "left" : pad.b[15] ? "right" : stick;
+    if (dir !== padMenuDir) {
+      padMenuDir = dir;
+      padMenuAt = 0;
+    }
+    // 처음 한 번은 바로, 계속 기울이고 있으면 잠깐 뒤부터 잇달아 (짧게 튕겨도 두 칸 가지 않게)
+    if (dir && now >= padMenuAt && btns.length > 0) {
+      padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
+      const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
       // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다
-      btns[(i + dir + btns.length) % btns.length]?.focus({ focusVisible: true } as FocusOptions);
+      btns[next]?.focus({ focusVisible: true } as FocusOptions);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
-    if (pressed(0)) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
+    if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
   }
 }
@@ -3599,6 +3668,16 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ff9ecb", radius: 60 });
         fx.push({ kind: "line", x: game.player.x, y: game.player.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff9ecb", radius: 4 });
         if ((weaponNameShown["thread"] = (weaponNameShown["thread"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1, color: "#ff9ecb", text: "묶음!" });
+        break;
+      }
+      case "clap": {
+        sfx.clap();
+        fx.push({ kind: "clap", x: e.x, y: e.y, t: 0, life: 0.5, color: "#ffd86b", radius: e.radius });
+        if ((weaponNameShown["clap"] = (weaponNameShown["clap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 92, t: 0, life: 1, color: "#ffd08a", text: "짝짝!" });
+        break;
+      }
+      case "sand": {
+        sfx.sand();
         break;
       }
       case "bank": {
@@ -4039,7 +4118,8 @@ function renderHud(game: Game): void {
   const uproar = p.hp > 0 ? commotionStage(game) : null;
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
   const uproarKey = uproar ? `${uproar.c.id}${uproar.c.state}` : reward ? "gold" : "";
-  const sig = `${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
+  // 배율이 바뀌면 한 줄에 드는 길이도 다시 잰다
+  const sig = `${document.documentElement.style.getPropertyValue("--ui")}|${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
   const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
@@ -4098,17 +4178,33 @@ function renderHud(game: Game): void {
     });
     const whistle = el("span", "w whistle-cd", whistleText);
     ws.append(whistle);
+    // 영어는 글이 나중에 옮겨지므로(web/i18n.ts) 폭을 재기 전에 먼저 옮겨 둔다
+    const say = (s: string): string => (currentLang() === "en" ? translate(s) : s);
+    whistle.textContent = say(whistleText);
     let cur: HTMLElement | null = null;
     let next: HTMLElement | null = null;
     if (game.ball) {
       const ball = el("span", "w balls");
       cur = el("span", "dot", "");
       next = el("span", "dot", "");
-      ball.append(el("span", "", "공"), cur, el("span", "", "다음"), next);
+      ball.append(el("span", "", say("공")), cur, el("span", "", say("다음")), next);
       ws.append(ball);
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
+    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
+    if (!narrow) {
+      const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
+      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => (c.lastChild!.nodeValue = say(f(game.weapons[k]!, k))));
+      // 입바람 글이 "준비"에서 "12초"로 바뀌며 조금 늘어도 꺾이지 않게 여유를 둔다
+      const fits = (): boolean => {
+        const last = ws.lastElementChild!.getBoundingClientRect();
+        return last.top < ws.firstElementChild!.getBoundingClientRect().bottom && last.right + ws.clientWidth * 0.015 <= ws.getBoundingClientRect().right;
+      };
+      write((_, k) => weaponTexts[k]!);
+      if (!fits()) write((w) => `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`);
+      if (!fits()) write((w) => (w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`));
+    }
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
     hudTop = Math.max(top.getBoundingClientRect().bottom, uproarEl?.getBoundingClientRect().bottom ?? 0);
     // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
@@ -4145,7 +4241,9 @@ function renderHud(game: Game): void {
  * 성능 점검(tools/perf.ts, CPU 감속)에서 병목은 시뮬·그리기 코드가 아니라 칠하는 픽셀 수였다.
  * 빠른 기기에서는 해상도가 그대로라 화면이 전과 같다. 시뮬(결정론)에는 영향이 없다.
  */
-const MAX_RENDER_SCALE = Math.min(2, window.devicePixelRatio || 1);
+const deviceScale = (): number => Math.min(2, window.devicePixelRatio || 1);
+/** 창을 배율이 다른 모니터로 옮기면 바뀐다 */
+let maxRenderScale = deviceScale();
 const FX_KEY = "pop-shepherd-effects";
 let fxMode: FxMode = (() => {
   try {
@@ -4155,13 +4253,13 @@ let fxMode: FxMode = (() => {
     return "auto";
   }
 })();
-const quality = newQuality(MAX_RENDER_SCALE);
+const quality = newQuality(maxRenderScale);
 /** 창에 초점이 있는가, 마지막으로 돌아온 시각 (화질 판정에서 뺄 프레임) */
 let appFocused = true;
 let returnedAt = -Infinity;
 /** 처음 단계부터 다시 잰다 (새 판, 설정 바꿈) */
 function resetQuality(): void {
-  Object.assign(quality, newQuality(MAX_RENDER_SCALE));
+  Object.assign(quality, newQuality(maxRenderScale));
   applyEffects();
   resize();
 }
@@ -4181,8 +4279,10 @@ function setFxMode(mode: FxMode): void {
   resetQuality();
 }
 
+/** 화면 갱신 간격 (30·50Hz 화면을 느린 기기로 보지 않게) */
+const refresh = newRefresh();
 function adaptResolution(gap: number): void {
-  if (adapt(quality, gap, fxMode, MAX_RENDER_SCALE)) {
+  if (adapt(quality, gap, fxMode, maxRenderScale, refreshMs(refresh))) {
     resize();
     applyEffects();
   }
@@ -4193,7 +4293,22 @@ function resize(): void {
   canvas.width = Math.round(canvas.clientWidth * dpr);
   canvas.height = Math.round(canvas.clientHeight * dpr);
 }
-addEventListener("resize", resize);
+// 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
+function onResize(): void {
+  if (deviceScale() !== maxRenderScale) {
+    maxRenderScale = deviceScale();
+    resetQuality();
+  } else resize();
+}
+addEventListener("resize", onResize);
+/** 창 크기는 그대로인 채 배율만 바뀌면 resize가 오지 않을 수 있다 */
+function watchScale(): void {
+  globalThis.matchMedia?.(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener("change", () => {
+    onResize();
+    watchScale();
+  }, { once: true });
+}
+watchScale();
 // 창 크기 이벤트 없이 캔버스 폭이 바뀔 때도 있다 (메뉴의 세로 스크롤 막대가 생기고 없어질 때)
 new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
@@ -4226,12 +4341,14 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  // 다음 프레임을 먼저 건다: 이번 프레임에서 오류가 나도 게임이 영영 멈추지 않게 (오류는 기록에 남는다)
+  requestAnimationFrame(frame);
   if (minimized) {
     // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
     last = now;
-    requestAnimationFrame(frame);
     return;
   }
+  if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
@@ -4515,7 +4632,6 @@ function frame(now: number): void {
     perf.total += total;
     perf.maxTotal = Math.max(perf.maxTotal, total);
   }
-  requestAnimationFrame(frame);
 }
 
 /* ───────────────────────── 자동 플레이 (점검용) ───────────────────────── */
@@ -4731,7 +4847,7 @@ const dbg: PopDebug = {
 (globalThis as { __pop?: PopDebug }).__pop = dbg;
 // 점검용: 조작이 시뮬에 닿았는지 본다 (게임패드·키보드 점검)
 Object.assign(dbg, {
-  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
+  peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
 let fpsAcc = 0;

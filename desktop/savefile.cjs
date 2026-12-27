@@ -1,11 +1,23 @@
 // 세이브 파일 쓰기·읽기 (fs를 받아서 테스트할 수 있게 뺐다)
 // 쓰기: 임시 파일에 쓰고 이름을 바꾼다. 윈도우에서 백신·클라우드가 파일을 잡고 있으면 이름 바꾸기가 실패할 수 있어
 // 그때는 본 파일에 바로 덮어쓴다. 그것도 실패하면 임시 파일이 남고, 다음에 켤 때 더 새것이면 그것을 쓴다.
+// 임시 파일부터 못 쓰면(디스크 가득) 본 파일은 건드리지 않는다: 바로 덮어쓰면 멀쩡한 세이브가 잘렸다.
+// 덮어쓰기 전의 온전한 세이브는 .bak에 한 벌 남긴다.
 
 function writeSave(fs, file, text) {
   const tmp = file + ".tmp";
   try {
     fs.writeFileSync(tmp, text);
+  } catch {
+    try {
+      fs.unlinkSync(tmp);
+    } catch {
+      // 잘린 임시 파일은 readSave가 JSON이 아니라서 버린다
+    }
+    return false;
+  }
+  keepPrevious(fs, file, text);
+  try {
     fs.renameSync(tmp, file);
     return true;
   } catch {
@@ -21,6 +33,23 @@ function writeSave(fs, file, text) {
     }
     return true;
   }
+}
+
+/** 지금 본 파일이 온전하면 .bak에 (이것이 실패해도 저장은 한다) */
+function keepPrevious(fs, file, next) {
+  const main = read(fs, file);
+  if (!main || main.text === next || !isJson(main.text)) return;
+  try {
+    fs.writeFileSync(file + ".bak.tmp", main.text);
+    fs.renameSync(file + ".bak.tmp", file + ".bak");
+  } catch {
+    // 옛 .bak이 그대로 남는다
+  }
+}
+
+/** 한 번 전에 저장한 것 (없으면 null) */
+function readBackup(fs, file) {
+  return read(fs, file + ".bak")?.text ?? null;
 }
 
 function read(fs, file) {
@@ -71,4 +100,4 @@ function migrateSave(fs, path, oldDir, newDir) {
   return writeSave(fs, file, text);
 }
 
-module.exports = { writeSave, readSave, migrateSave };
+module.exports = { writeSave, readSave, readBackup, migrateSave };

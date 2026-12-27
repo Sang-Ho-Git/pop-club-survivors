@@ -422,5 +422,67 @@
     "startWeapon": "ripple_drop",
     "stats": {"max_hp": 95, "move_speed": 1, "knock_power": 1, "cooldown": 0, "area": 1, "chain_radius": 1.09, "direct_dmg": 1, "pickup": 1, "armor": 1, "regen": 0, "luck": 0, "heal_find": 0, "gold_find": 0, "bounce": 0, "rainbow": 0, "aim_assist": 0},
     "weaponPool": ["ripple_drop", "kick", "lasso", "magnet_totem", "reflect_wall", "shockwave"]
+  },
+  "clap": {
+    "id": "clap",
+    "name": "신나 (박수)",
+    "startWeapon": "hand_clap",
+    "stats": {
+      "max_hp": 92,
+      "move_speed": 1,
+      "knock_power": 1,
+      "cooldown": 0,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1.2,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "hand_clap",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "paint_gun",
+      "shockwave"
+    ]
+  },
+  "sand": {
+    "id": "sand",
+    "name": "느긋 (모래시계)",
+    "startWeapon": "hour_glass",
+    "stats": {
+      "max_hp": 92,
+      "move_speed": 1,
+      "knock_power": 1,
+      "cooldown": 0,
+      "area": 1,
+      "chain_radius": 1,
+      "direct_dmg": 1,
+      "pickup": 1.2,
+      "armor": 1,
+      "regen": 0,
+      "luck": 0,
+      "heal_find": 0,
+      "gold_find": 0,
+      "bounce": 0,
+      "rainbow": 0,
+      "aim_assist": 0
+    },
+    "weaponPool": [
+      "hour_glass",
+      "kick",
+      "lasso",
+      "magnet_totem",
+      "reflect_wall",
+      "shockwave"
+    ]
   }
 }

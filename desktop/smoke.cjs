@@ -95,6 +95,8 @@ fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), f
 const shown = launch("새 화면", { SMOKE_USER_DATA: dir, SMOKE_SCREENS: "1" });
 for (const [name, result] of Object.entries(shown.screens ?? {})) check(`화면: ${name}`, result === "ok", result);
 check("화면 열 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 10 && shown.errors?.length === 0, JSON.stringify(shown.errors));
+// 그림 시트가 디코드되고 불투명한 칸이 있다 (AVIF를 못 읽는 Electron이면 아이콘이 통째로 빈다)
+check("아이콘·배지 그림 시트가 실제로 그려진다", shown.sheets?.icons > 0.2 && shown.sheets?.badges > 0.2 && shown.sheets?.failed.length === 0, JSON.stringify(shown.sheets));
 check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));
 
 // 판 이어 하기: 정비 상점에서 창을 닫아도 남고, 저장소가 없어도 save.json만으로 돌아온다
@@ -110,6 +112,28 @@ fs.rmSync(path.join(rdir, "Local Storage"), { recursive: true, force: true });
 const fileOnly = launch("세이브 파일만으로 이어 하기", { SMOKE_USER_DATA: rdir, SMOKE_RESUME: "read" });
 check("save.json만으로도 이어 하기가 된다", fileOnly.shop === true, JSON.stringify(fileOnly));
 fs.rmSync(rdir, { recursive: true, force: true });
+
+// 판 도중에 닫아도(창 닫기·Alt+F4) 마지막 정비 상점의 판이 남는다
+const mdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-mid-"));
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(mdir, "save.json"));
+const mid = launch("판 도중에 창 닫기", { SMOKE_USER_DATA: mdir, SMOKE_RESUME: "make", SMOKE_RESUME_MID: "1" });
+const left = JSON.parse(fs.readFileSync(path.join(mdir, "save.json"), "utf8")).resume;
+check("판 도중에 닫아도 이어 할 판이 남는다", mid.playing === true && left?.run?.stageIndex === 0, JSON.stringify({ mid, stage: left?.run?.stageIndex }));
+fs.rmSync(mdir, { recursive: true, force: true });
+
+// 고장 대비: 오류 기록, 폴더 단추, 절전, 모니터 분리, 화면 프로세스 죽음
+const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-fault-"));
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(fdir, "save.json"));
+const fault = launch("고장 대비", { SMOKE_USER_DATA: fdir, SMOKE_FAULTS: "1" });
+const logged = (kind, text) => fault.log?.find((l) => l.kind === kind && l.message.includes(text));
+const whole = JSON.stringify(fault.log ?? []);
+check("화면의 오류·거부가 버전·화면 크기와 함께 기록 파일에 남는다", !!logged("error", "점검용 오류")?.version && !!logged("error", "점검용 오류")?.size && !!logged("rejection", "점검용 거부"), whole);
+check("기록에 폴더 경로가 없다", !whole.includes("file://") && !whole.includes(fault.home) && !whole.includes(__dirname), whole);
+check("설정의 폴더 단추가 세이브 폴더와 기록 폴더를 연다", fault.opened?.length === 2 && fault.opened[0] === fdir && fault.opened[1] === path.join(fdir, "logs"), JSON.stringify(fault.opened));
+check("절전에 들어가면 판이 멈춘다", fault.paused === true, JSON.stringify(fault));
+check("모니터가 빠지면 창이 남은 화면으로 온다", fault.inside === true, JSON.stringify(fault.bounds));
+check("화면 프로세스가 죽으면 적고 다시 불러온다", fault.reloaded === true && fault.title === true && !!fault.log?.some((l) => l.kind === "renderer-gone"), JSON.stringify(fault));
+fs.rmSync(fdir, { recursive: true, force: true });
 
 // 옛 한글 폴더의 세이브는 새 영문 폴더로 옮겨 오고, 옛 것은 남는다
 const appData = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-appdata-"));
