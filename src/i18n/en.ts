@@ -1447,6 +1447,7 @@ export const EN: Record<string, string> = {
   "터질 때의 충격파가 옆 무리를 날려 연쇄가 된다. 급하면 입바람으로 주변 방울을 밀어낸다": "Pop shockwaves start chains. In a pinch, puff nearby bubbles away",
   "보기 편하게": "Comfort",
   "전체 소리": "All sound",
+  "쓰러졌다!": "Down!",
   클릭: "Click",
   "이동": "Move",
   "{0}{1}{2}{3} · 방향키": "{0}{1}{2}{3} · Arrows",

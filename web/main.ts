@@ -75,7 +75,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -659,6 +659,8 @@ const CHAIN_SUMMARY_FROM = 6;
 let slowMo = 0;
 /** 쓰러진 뒤 결과 창까지 기다리는 시간 */
 let deathHold = 0;
+/** 쓰러진 뒤 흐른 시간 (연출용) */
+let downAge = 0;
 let bossDown = "";
 let hitFlash = 0;
 let shake = 0;
@@ -4295,7 +4297,8 @@ function handleEvents(game: Game): void {
         }
         shake = Math.min(22, shake + 12);
         hitStop = Math.max(hitStop, 0.18);
-        deathHold = botOnly() ? 0.3 : 1.3;
+        deathHold = botOnly() ? 0.3 : 0.75;
+        downAge = 0;
         // 쓰러지는 순간에는 떠 있던 배너를 지운다 (연출 위에 엘리트 배너가 겹쳤다)
         banner = null;
         slowMo = deathHold;
@@ -4789,6 +4792,10 @@ function frame(now: number): void {
       if (edgeLight.t >= EDGE_LIFE) edgeLight = null;
       // 체력 경고(붉은 가장자리)와 겹치면 경고가 먼저다
       else if (!calm && screen === "play" && g.player.hp >= g.player.maxHp * 0.3) drawEdgeLight(ctx, edgeLight.colors, edgeLight.power * (1 - edgeLight.t / EDGE_LIFE));
+    }
+    if (screen === "play" && g.player.dead) {
+      downAge += dt;
+      drawDowned(ctx, g, v, downAge, calm, currentLang() === "en" ? translate("쓰러졌다!") : "쓰러졌다!");
     }
     if (screen === "play") drawCommotionEdge(ctx, g, v.scale, lowEffects(quality, fxMode), clock);
     if (banner && screen === "play") {
