@@ -45,7 +45,7 @@ import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pic
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
@@ -1773,33 +1773,9 @@ function renderDecor(): void {
   ], "panel meta decor-panel");
 }
 
-/** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
-const STAT_LABEL: Record<string, string> = {
-  reached: "클리어 스테이지",
-  cushionPops: "쿠션 팝",
-  threeCushions: "3쿠션 팝",
-  bombPops: "터뜨린 색 폭탄",
-  bigPops: "큰 팝",
-  longChains: "긴 연쇄",
-  cherries: "주운 체리",
-  cleanStages: "안 맞고 넘긴 스테이지",
-  poppedEnemies: "터뜨린 방울",
-  maxChain: "연쇄",
-  runs: "판",
-  wins: "완주",
-  evolved: "진화해 본 무기",
-  winChars: "완주한 캐릭터",
-  hardWins: "하드 완주",
-  endlessBest: "끝없는 밤 스테이지",
-  prankKinds: "해 본 장난",
-  elites: "쓰러뜨린 엘리트",
-  questsDone: "끝낸 짝 과제",
-  pactWins: "대가를 치르고 완주",
-  evolutions: "진화 횟수",
-};
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
-  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
+  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} ${v}/${c.n}`;
 }
 
 const PRANK_KEY = "pop-shepherd-pranks";
