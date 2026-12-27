@@ -2005,8 +2005,10 @@ function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
 function tickStrand(g: Game, w: WeaponInstance): void {
   if (!w.strand?.length) return;
   const p = g.player;
-  // 묶인 방울은 충격파에 맞아도 실에 남는다. 내 공이 날린 것만 놓아 준다 (놓지 않으면 공이 부딪혀도 터지지 않는다)
-  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && !(e.state === "launched" && e.cause === "ball")));
+  // 묶인 방울은 충격파에 맞아도 실에 남는다. 내 공이 날린 것은 놓아 준다 (놓지 않으면 공이 부딪혀도 터지지 않는다)
+  // 대장이 나오는 스테이지에서는 충격파에 맞으면 풀린다: 묶음이 남으면 대장전 탈락이 크게 늘었다 (9스테이지 빌드 48판에 15 → 24)
+  const loose = g.stage?.boss !== undefined;
+  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && !(e.state === "launched" && (loose || e.cause === "ball"))));
   w.strand = beads.map((e) => e.id);
   if (beads.length === 0) return;
   const d = Math.hypot(p.faceX, p.faceY) || 1;
@@ -2016,6 +2018,8 @@ function tickStrand(g: Game, w: WeaponInstance): void {
   if (!full) {
     beads.forEach((e, k) => {
       hold(e, 0.15);
+      // 뒤에 줄지은 묶음이 뒤로 던지는 공을 막지 않게
+      e.strungUntil = g.time + 0.1;
       e.x = p.x - fx * (p.radius + e.radius + 6 + k * BEAD_GAP);
       e.y = p.y - fy * (p.radius + e.radius + 6 + k * BEAD_GAP);
     });
