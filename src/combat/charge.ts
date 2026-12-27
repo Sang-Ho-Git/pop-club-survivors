@@ -15,3 +15,26 @@ export function chargeOnPop(g: Game, size: number, depth: number): void {
     }
   }
 }
+
+/** 잔물결: (x, y)가 남아 있는 물결 안이면 충격파와 경험치에 곱할 배수 (없으면 1) */
+export function rippleAt(g: Game, x: number, y: number): { shock: number; xp: number } {
+  for (const w of g.weapons) {
+    if (!w.level.params.ripple) continue;
+    const r = (w.level.params.radius ?? 0) * g.player.stats.area;
+    if (w.ripples?.some((p) => (p.x - x) ** 2 + (p.y - y) ** 2 <= r * r)) {
+      w.hits++;
+      return { shock: w.level.params.boost ?? 1, xp: 1 + (w.level.params.bonus ?? 0) };
+    }
+  }
+  return { shock: 1, xp: 1 };
+}
+
+/** 터진 자리에 잔물결을 남긴다 (많으면 가장 오래된 것부터 사라진다) */
+export function addRipple(g: Game, x: number, y: number): void {
+  for (const w of g.weapons) {
+    if (!w.level.params.ripple) continue;
+    const list = (w.ripples ??= []);
+    list.push({ x, y, t: w.level.params.life ?? 2 });
+    while (list.length > (w.level.params.max ?? 3)) list.shift();
+  }
+}

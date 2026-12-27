@@ -468,6 +468,11 @@ export const NO_INPUT: Input = { moveX: 0, moveY: 0, whistle: false };
 export interface WeaponInstance {
   /** 저금통에 모인 방울 수 */
   charge?: number;
+  /** 실타래에 묶어 끌고 다니는 적 id와 마지막으로 묶은 때 */
+  strand?: number[];
+  strandAt?: number;
+  /** 잔물결: 남아 있는 자리와 남은 시간 */
+  ripples?: { x: number; y: number; t: number }[];
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
   def: WeaponDef;
@@ -604,6 +609,8 @@ export type GameEvent =
   | { type: "echo"; x: number; y: number }
   /** 저금통이 다 차서 (x, y) 둘레 radius의 무리를 터뜨렸다 */
   | { type: "bank"; x: number; y: number; radius: number }
+  /** 실타래가 묶은 것을 내려놓았다 */
+  | { type: "thread"; x: number; y: number; n: number }
   /** 방울 갑옷 한 겹이 대신 맞고 깨졌다 (left = 남은 겹) */
   | { type: "armor-break"; x: number; y: number; radius: number; left: number }
   /** 별가루가 떨어진 자리 */
@@ -630,6 +637,7 @@ export type GameEvent =
   | { type: "stage-clear"; vanished: number }
   | { type: "stall" }
   | { type: "stage-event"; name: string; sub: string }
+  | { type: "commotion"; what: "warn" | "start" | "end"; id: import("../combat/commotion.ts").CommotionId; color: MatchColor; gold?: number }
   | { type: "incident"; what: "altar-open" | "altar-taken" | "altar-gone" | "parade" }
   /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
   | { type: "guard-break"; id: number; x: number; y: number }
@@ -786,6 +794,8 @@ export interface Game {
   /** 우산이 멀쩡한 우산 방울들 (rebuildGrid가 채운다) */
   guards: Enemy[];
   /** 이 스테이지의 작은 사건 (없으면 없음). x·y·left·hold는 제단이 선 뒤에 쓴다 */
+  /** 스테이지 중간의 소동 */
+  commotion?: import("../combat/commotion.ts").Commotion;
   incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
   /** 지난 스테이지 사건 수 */
   eventsDone: number;

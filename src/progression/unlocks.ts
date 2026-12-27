@@ -1,3 +1,4 @@
+import { questsDone } from "./quests.ts";
 import unlocksJson from "../../data/unlocks.json" with { type: "json" };
 import { CHARACTERS } from "../data/index.ts";
 import type { SaveData } from "./save.ts";
@@ -34,9 +35,34 @@ export type RunTotals = RunStats & { reached: number };
 export const RUN_STAT_KEYS = ["poppedEnemies", "cushionPops", "threeCushions", "maxChain", "bombPops", "bigPops", "longChains", "cherries", "cleanStages"] as const satisfies readonly (keyof RunStats)[];
 
 /** 조건에 쓸 수 있는 기록: 런 기록 + 클리어 스테이지(reached), 런 수(runs) */
-export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins" | "elites" | "evolutions" | "endlessBest" | "prankKinds";
+export type UnlockStat = keyof RunStats | "reached" | "runs" | "wins" | "evolved" | "winChars" | "hardWins" | "elites" | "evolutions" | "endlessBest" | "prankKinds" | "questsDone" | "pactWins";
 /** evolved: 진화시켜 본 서로 다른 무기 수, winChars: 완주해 본 서로 다른 캐릭터 수, hardWins: 하드 완주 수, elites: 쓰러뜨린 엘리트 누적, evolutions: 진화 누적 횟수 (판마다 진화한 무기 수의 합) */
-export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins", "evolved", "winChars", "hardWins", "elites", "evolutions", "endlessBest", "prankKinds"];
+export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached", "runs", "wins", "evolved", "winChars", "hardWins", "elites", "evolutions", "endlessBest", "prankKinds", "questsDone", "pactWins"];
+
+/** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
+export const STAT_LABEL: Record<UnlockStat, string> = {
+  reached: "클리어 스테이지",
+  cushionPops: "쿠션 팝",
+  threeCushions: "3쿠션 팝",
+  bombPops: "터뜨린 색 폭탄",
+  bigPops: "큰 팝",
+  longChains: "긴 연쇄",
+  cherries: "주운 체리",
+  cleanStages: "안 맞고 넘긴 스테이지",
+  poppedEnemies: "터뜨린 방울",
+  maxChain: "연쇄",
+  runs: "판",
+  wins: "완주",
+  evolved: "진화해 본 무기",
+  winChars: "완주한 캐릭터",
+  hardWins: "하드 완주",
+  endlessBest: "끝없는 밤 스테이지",
+  prankKinds: "해 본 장난",
+  elites: "쓰러뜨린 엘리트",
+  evolutions: "진화 횟수",
+  questsDone: "끝낸 짝 과제",
+  pactWins: "대가를 치르고 완주",
+};
 
 export interface UnlockCondition {
   /** best: 한 판 최고 기록, total: 모든 판 누적 */
@@ -91,6 +117,8 @@ export function statValue(save: SaveData, kind: UnlockCondition["kind"], stat: U
   if (stat === "endlessBest") return save.endlessBest;
   // 오늘의 도전을 끝낸 적이 있으면 장난 하나로 친다
   if (stat === "prankKinds") return save.feats.prankKinds.length + (save.daily.days > 0 ? 1 : 0);
+  if (stat === "questsDone") return Object.keys(save.characters).reduce((a, id) => a + questsDone(save, id), 0);
+  if (stat === "pactWins") return save.feats.pactWins;
   if (stat === "runs") return save.runs; // 한 판 최고 런 수는 뜻이 없으니 best도 누적으로 본다
   if (stat === "reached") return kind === "best" ? save.bestStage : save.totals.reached;
   return kind === "best" ? save.bests[stat] : save.totals[stat];

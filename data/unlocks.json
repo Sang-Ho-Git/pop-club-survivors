@@ -114,6 +114,16 @@
       "text": "스테이지 모두 합쳐 450개 넘기기",
       "at": 38
     },
+    "string": {
+      "any": [{ "kind": "total", "stat": "questsDone", "n": 5 }],
+      "text": "짝 과제 모두 합쳐 5개 끝내기",
+      "at": 36
+    },
+    "wave": {
+      "any": [{ "kind": "total", "stat": "pactWins", "n": 5 }],
+      "text": "대가를 치르는 길로 5번 완주",
+      "at": 44
+    },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
       "text": "체리 600개 줍기",

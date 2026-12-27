@@ -1,3 +1,4 @@
+import { rollCommotion } from "../combat/commotion.ts";
 import { forkAfter, forkGame, forkStage, takeFork } from "../progression/fork.ts";
 import type { ForkId, ForkState } from "../progression/fork.ts";
 import { prankCoinMul, prankGame, prankStage } from "../progression/pranks.ts";
@@ -141,6 +142,8 @@ export interface CampaignOptions {
   shop?: boolean;
   /** 색 공 규칙 (실험) */
   ballMode?: boolean;
+  /** 버티기 스테이지의 소동 */
+  commotion?: boolean;
   /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
   fork?: ForkId;
   /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
@@ -170,7 +173,7 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 갈림길에서 고른 길 */ fork?: ForkState; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 소동을 건다 */ commotion?: boolean; /** 갈림길에서 고른 길 */ fork?: ForkState; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
@@ -229,6 +232,7 @@ export function startStage(
   }
   // 작은 사건: 소식이 없는 스테이지에서만 (한 번에 하나)
   if (!g.news) g.incident = rollIncident(seed, n, def);
+  if (extra.commotion) g.commotion = rollCommotion(seed, n, st0);
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;
   g.player.cushionBonusUp = meta?.specials.cushionBonusUp ?? 0;
@@ -259,7 +263,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   let forked: ForkState | undefined;
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked });
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion });
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;

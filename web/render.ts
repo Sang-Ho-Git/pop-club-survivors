@@ -4,6 +4,7 @@ import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
+import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -1522,6 +1523,110 @@ function drawWires(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
 
 /** 방울 갑옷의 겹 수와 바뀐 때 (다시 찬 겹이 안에서 부풀어 나오는 데 쓴다. 화면 전용) */
 const armorSeen = { n: 0, at: -9 };
+/**
+ * 실타래: 손에서 묶은 방울들을 차례로 잇는 꼬인 털실. 조준선(흰 점선)과 헷갈리지 않게 굵고 늘어진 두 색 실로 긋고,
+ * 방울 머리 꼭대기에 나비매듭을 묶는다. 얼굴과 표식은 가리지 않는다.
+ */
+function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  const u = v.scale;
+  for (const w of g.weapons) {
+    if (!w.strand?.length) continue;
+    const pts: [number, number, number][] = [[...toScreen(v, g.player.x, g.player.y + g.player.radius * 0.35), 0]];
+    for (const id of w.strand) {
+      const e = g.enemies.find((o) => o.id === id);
+      if (e) pts.push([...toScreen(v, e.x, e.y - e.radius * 0.95), e.radius * u]);
+    }
+    ctx.lineCap = ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(pts[0]![0], pts[0]![1]);
+    for (let k = 1; k < pts.length; k++) {
+      const [ax, ay] = pts[k - 1]!;
+      const [bx, by] = pts[k]!;
+      // 가운데가 살짝 처진다
+      ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + Math.min(12 * u, Math.hypot(bx - ax, by - ay) * 0.16), bx, by);
+    }
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 7.5 * u;
+    ctx.stroke();
+    ctx.strokeStyle = "#e978dc";
+    ctx.lineWidth = 4.4 * u;
+    ctx.stroke();
+    // 꼬임
+    ctx.setLineDash([3.5 * u, 5.5 * u]);
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "#ffd6f6";
+    ctx.lineWidth = 2.6 * u;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ff9ee9";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8 * u;
+    for (const [x, y] of pts.slice(1)) {
+      for (const d of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + d * 4 * u, y - 7 * u, x + d * 9 * u, y - 4.5 * u);
+        ctx.quadraticCurveTo(x + d * 10 * u, y + 1 * u, x + d * 8 * u, y + 4 * u);
+        ctx.quadraticCurveTo(x + d * 4 * u, y + 4 * u, x, y);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 2.6 * u, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * 잔물결: 넘실대는 가장자리(반지름은 판정과 같다)와 안에서 퍼지는 물살. 바닥 층이라 방울·예고 아래에 깔린다.
+ * 자석 원은 점선, 위험 예고는 붉은 빗금이라 구불구불한 물빛 선은 그것들과 갈린다. 남은 시간이 줄면 옅어진다.
+ */
+function drawRipples(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  for (const w of g.weapons) {
+    if (!w.ripples?.length) continue;
+    const R = (w.level.params.radius ?? 0) * g.player.stats.area * v.scale;
+    const life = w.level.params.life ?? 2;
+    // 여럿이 겹치면 옅게 (진화는 여덟까지)
+    const soft = w.ripples.length > 5 ? 0.45 : w.ripples.length > 3 ? 0.65 : 1;
+    /** 구불구불한 동그라미 */
+    const loop = (x: number, y: number, r: number, amp: number, turn: number): void => {
+      ctx.beginPath();
+      const n = lowFx ? 48 : 60;
+      for (let k = 0; k <= n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const q = r + Math.sin(a * 10 + turn) * amp;
+        ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+    };
+    for (const r of w.ripples) {
+      const [x, y] = toScreen(v, r.x, r.y);
+      if (x < -R || y < -R || x > ctx.canvas.width + R || y > ctx.canvas.height + R) continue;
+      const fade = Math.min(1, r.t / 0.7) * soft;
+      const age = life - r.t;
+      const amp = 2.6 * v.scale;
+      loop(x, y, R - amp, lowFx ? 1.6 * v.scale : amp, lowFx ? 0 : time * 2.4);
+      ctx.fillStyle = `rgba(80,200,255,${0.11 * fade})`;
+      ctx.fill();
+      ctx.strokeStyle = `rgba(16,40,96,${0.35 * fade})`;
+      ctx.lineWidth = 5 * v.scale;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(150,236,255,${0.6 * fade})`;
+      ctx.lineWidth = 2.2 * v.scale;
+      ctx.stroke();
+      if (lowFx) continue;
+      for (const o of [0, 0.5]) {
+        const k = (age * 0.55 + o) % 1;
+        loop(x, y, R * (0.12 + 0.8 * k), amp * 0.6, -time * 2 + o * 6);
+        ctx.strokeStyle = `rgba(200,246,255,${0.32 * fade * Math.sin(k * Math.PI)})`;
+        ctx.lineWidth = 1.8 * v.scale;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
 /** 방울 갑옷: 남은 겹만큼 방울막이 몸을 감싸고, 발밑 하트가 채운 겹과 빈 겹을 보여 준다 (색 없이도 센다) */
 function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   const w = g.weapons.find((x) => x.level.params.armor);
@@ -1814,18 +1919,8 @@ function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLIma
   return c;
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
-  const plain = ART.heroes[id] ?? placeholderHero(id);
-  if (!plain) return;
-  const art = heroSkin ? skinned(id, plain) : plain;
-  if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
-  const bob = Math.sin(time * 7) * 0.035;
-  ctx.save();
-  ctx.translate(x, y + r);
-  ctx.scale((1 - bob) * heroSide, 1 + bob);
-  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
-  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
-  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+/** 주인공의 눈·볼·입 (발밑이 (0, 0)) */
+function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY: number): void {
   // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
   const fx = Math.abs(faceX) * r * 0.16;
   const fy = -r + r * (0.08 + faceY * 0.07);
@@ -1852,7 +1947,60 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.beginPath();
   ctx.arc(fx, fy + r * 0.24, r * 0.1, Math.PI * 0.15, Math.PI * 0.85);
   ctx.stroke();
+}
+
+function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain) return;
+  const art = heroSkin ? skinned(id, plain) : plain;
+  if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
+  const bob = Math.sin(time * 7) * 0.035;
+  ctx.save();
+  ctx.translate(x, y + r);
+  ctx.scale((1 - bob) * heroSide, 1 + bob);
+  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  heroFace(ctx, r, faceX, faceY);
   ctx.restore();
+}
+
+/**
+ * 제목 화면에서 뛰노는 친구들: 메뉴 판 양옆의 언덕에 서서 저마다 다른 때에 깡충 뛴다. 안쪽(판 쪽)을 본다.
+ * room은 판 옆의 빈 폭(캔버스 px). 자리가 모자라면 덜 세우고, 폰 세로처럼 아예 없으면 그리지 않는다.
+ */
+export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { id: string; skin: boolean }[], room: number, crowded: boolean, time: number, calm: boolean): void {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const u = Math.min(w, h) / 720;
+  const r = 27 * u;
+  const side = Math.min(3, Math.floor((room - 16 * u) / (84 * u)));
+  if (side <= 0) return;
+  // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
+  cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin }, i) => {
+    const plain = ART.heroes[id] ?? placeholderHero(id);
+    if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
+    // 왼쪽·오른쪽 번갈아, 바깥쪽 언덕부터
+    const left = i % 2 === 0;
+    const slot = crowded ? side - 1 : Math.floor(i / 2);
+    const gap = (room - 16 * u) / side;
+    const beat = calm ? 0 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
+    // 앞 3할은 뛰고, 내려앉으며 납작해졌다가 돌아온다
+    const jump = beat < 0.3 ? Math.sin((beat / 0.3) * Math.PI) : 0;
+    const land = beat >= 0.3 && beat < 0.45 ? Math.sin(((beat - 0.3) / 0.15) * Math.PI) * 0.13 : 0;
+    const x0 = 16 * u + gap * (slot + 0.5);
+    const x = left ? x0 : w - x0;
+    const foot = h - (slot % 2 ? 15 : 34) * u;
+    groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
+    ctx.save();
+    ctx.translate(x, foot - jump * 30 * u);
+    ctx.scale((1 + land - jump * 0.05) * (left ? 1 : -1), 1 - land + jump * 0.06);
+    const art = skin ? skinned(id, plain) : plain;
+    if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+    sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+    heroFace(ctx, r, 0.7, 0);
+    ctx.restore();
+  });
 }
 
 /**
@@ -2286,11 +2434,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   // 바닥 아이템
   // 회복 아이템: 체리 한 쌍 (데이터 이름은 milks 그대로)
+  const drop = cherryHeight(g, lowFx);
   for (const m of g.milks) {
     const u = v.scale;
     const [x, y0] = toScreen(v, m.x, m.y);
     groundShadow(ctx, x, y0 + 12 * u, 11 * u, 3.5 * u);
-    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u, 32 * u, 0.5, 0.55);
+    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u - drop * u, 32 * u, 0.5, 0.55);
   }
   for (const gp of g.golds) {
     const [x, y0] = toScreen(v, gp.x, gp.y);
@@ -2342,6 +2491,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, boss ? ART.chestBoss : ART.chest, x, y, s * 2.83, 0.5, 0.52);
   }
 
+  drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛
   if (aim && aim.ready.size > 0) {
@@ -2354,6 +2504,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.fill();
     }
   }
+  // 소동: 종류마다 다른 바닥 효과. 공격 예고와 방울은 이 위에 그려 어두워지거나 가려지지 않는다
+  drawCommotionFloor(ctx, g, v, time, lowFx, [ax, ay, bx, by], (x, y) => toScreen(v, x, y));
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
   drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);
@@ -2420,6 +2572,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   drawYoyos(ctx, g, v, time);
   drawBankGauge(ctx, g, v, time);
   drawArmor(ctx, g, v, time);
+  drawThread(ctx, g, v);
   drawChainHints(ctx, g, v, time);
 
   // 회오리 칼날: 지나간 자리에 바람 꼬리. 색 공 규칙에서 이번 바퀴 cap을 다 쓰면 무뎌져 흐려진다
