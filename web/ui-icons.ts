@@ -22,7 +22,15 @@ const star = (x: number, y: number, r: number): string =>
 /** 주간 도장 하나: 물결 테두리 안의 짙은 동그라미와 무늬 */
 const stampArt = (rim: string, core: string, mark: string): string => P(seal(16, 16, 12.6, 12), rim) + `<circle cx="16" cy="16" r="9.6" fill="${core}" stroke-width="1.6"/>${mark}` + G("M7 12.5a10 10 0 0 1 3-4");
 
+const RING = Array.from({ length: 8 }, (_, i) => C(+(16 + Math.cos((i * Math.PI) / 4) * 11.2).toFixed(1), +(16 + Math.sin((i * Math.PI) / 4) * 11.2).toFixed(1), 3.2, i % 2 ? "#ffd43b" : "#5ff0c0")).join("");
 const DRAW = {
+  // 소동 여섯 (web/commotion.ts)
+  c_mono: [[8, 21], [16, 25], [24, 21]].map(([x, y]) => P(`M${x} ${y! - 5}c2.4 3 3.4 4.4 3.4 6a3.4 3.4 0 0 1-6.8 0c0-1.6 1-3 3.4-6z`, "#fff1d6")).join("") + P("M8 16a5.4 5.4 0 0 1 .6-10.7a7.6 7.6 0 0 1 14.3-.6A5.7 5.7 0 0 1 24 16z", "#a9c8ff") + G("M8.5 9.6a3 3 0 0 1 2-1.7"),
+  c_rainbow: L("M5 25a11 11 0 0 1 22 0", "#ff6f91", 4) + `<g fill="none" stroke-width="4"><path d="M9 25a7 7 0 0 1 14 0" stroke="#ffd43b"/><path d="M12.8 25a3.2 3.2 0 0 1 6.4 0" stroke="#4fc3ff"/></g>` + star(16, 7, 4.6),
+  c_march: L("M7 28V5", "#fff1d6", 2.6) + P("M7.5 5.5c5-2.5 8 2.5 14 0v9c-6 2.5-9-2.5-14 0z", "#ffb14a") + C(14, 25, 4.2, "#ff6f91") + C(24, 25, 4.2, "#ff6f91"),
+  c_cherry: `<path d="M10 20C11 12 15 7 21 4.5C20 10 21 15 22.5 19" fill="none"/>` + P("M21 4.5c4-1.5 7 0 8 3c-4 1.5-7 .5-8-3z", "#5fd87a") + C(9.5, 22.5, 6, "#ff4d6d") + C(22.5, 22, 6, "#ff4d6d") + G("M6.5 21.5a3 3 0 0 1 2-2M19.5 21a3 3 0 0 1 2-2"),
+  c_dark: P("M20 3.5A12.5 12.5 0 1 0 28.5 20A10 10 0 0 1 20 3.5z", "#8f7dff") + star(24.5, 9.5, 4.4) + G("M7 14a9 9 0 0 1 4-5.5"),
+  c_ring: RING + C(16, 16, 4.2, "#fff1d6"),
   coin: C(16, 16, 12.5, "#ffc62e") + `<circle cx="16" cy="16" r="8.4" fill="#ffe27a" stroke="#d98a10" stroke-width="1.6"/>` + `<path d="M16 9.6l1.9 4 4.4.5-3.3 3 .9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="#ff9f1a" stroke="none"/>` + G("M7.4 13.5a9 9 0 0 1 4-5"),
   lock: L("M10.5 15v-4a5.5 5.5 0 0 1 11 0v4", "#c9c6f2") + R(6, 14, 20, 14, 4, "#8f8bd0") + C(16, 20, 2.2, "#170f3a") + P("M16 21v3", "none"),
   check: C(16, 16, 12.5, "#2fc98a") + `<path d="M9.8 16.4l4.4 4.4 8.2-9" fill="none" stroke-width="7"/><path d="M9.8 16.4l4.4 4.4 8.2-9" fill="none" stroke="#fff" stroke-width="3.4"/>`,
@@ -62,10 +70,14 @@ const DRAW = {
 };
 export type UiIcon = keyof typeof DRAW;
 
+const HEAD = `<g stroke="#170f3a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">`;
+/** 캔버스에 그릴 때 쓰는 주소 (크기를 적어 두어야 어느 브라우저에서나 그려진다) */
+export const uiIconUrl = (k: UiIcon): string => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32">${HEAD}${DRAW[k]}</g></svg>`)}`;
+
 export function installUiIcons(): void {
   const s = document.createElement("style");
   s.textContent = `:root{${Object.entries(DRAW)
-    .map(([k, body]) => `--ui-${k}:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><g stroke="#170f3a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`)}")`)
+    .map(([k, body]) => `--ui-${k}:url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${HEAD}${body}</g></svg>`)}")`)
     .join(";")}}`;
   document.head.append(s);
 }

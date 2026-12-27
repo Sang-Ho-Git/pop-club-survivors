@@ -4,6 +4,7 @@ import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
+import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
 /**
@@ -1918,18 +1919,8 @@ function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLIma
   return c;
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
-  const plain = ART.heroes[id] ?? placeholderHero(id);
-  if (!plain) return;
-  const art = heroSkin ? skinned(id, plain) : plain;
-  if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
-  const bob = Math.sin(time * 7) * 0.035;
-  ctx.save();
-  ctx.translate(x, y + r);
-  ctx.scale((1 - bob) * heroSide, 1 + bob);
-  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
-  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
-  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+/** 주인공의 눈·볼·입 (발밑이 (0, 0)) */
+function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY: number): void {
   // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
   const fx = Math.abs(faceX) * r * 0.16;
   const fy = -r + r * (0.08 + faceY * 0.07);
@@ -1956,7 +1947,60 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.beginPath();
   ctx.arc(fx, fy + r * 0.24, r * 0.1, Math.PI * 0.15, Math.PI * 0.85);
   ctx.stroke();
+}
+
+function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain) return;
+  const art = heroSkin ? skinned(id, plain) : plain;
+  if (Math.abs(faceX) > 0.2) heroSide = faceX > 0 ? 1 : -1;
+  const bob = Math.sin(time * 7) * 0.035;
+  ctx.save();
+  ctx.translate(x, y + r);
+  ctx.scale((1 - bob) * heroSide, 1 + bob);
+  // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  heroFace(ctx, r, faceX, faceY);
   ctx.restore();
+}
+
+/**
+ * 제목 화면에서 뛰노는 친구들: 메뉴 판 양옆의 언덕에 서서 저마다 다른 때에 깡충 뛴다. 안쪽(판 쪽)을 본다.
+ * room은 판 옆의 빈 폭(캔버스 px). 자리가 모자라면 덜 세우고, 폰 세로처럼 아예 없으면 그리지 않는다.
+ */
+export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { id: string; skin: boolean }[], room: number, crowded: boolean, time: number, calm: boolean): void {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const u = Math.min(w, h) / 720;
+  const r = 27 * u;
+  const side = Math.min(3, Math.floor((room - 16 * u) / (84 * u)));
+  if (side <= 0) return;
+  // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
+  cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin }, i) => {
+    const plain = ART.heroes[id] ?? placeholderHero(id);
+    if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
+    // 왼쪽·오른쪽 번갈아, 바깥쪽 언덕부터
+    const left = i % 2 === 0;
+    const slot = crowded ? side - 1 : Math.floor(i / 2);
+    const gap = (room - 16 * u) / side;
+    const beat = calm ? 0 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
+    // 앞 3할은 뛰고, 내려앉으며 납작해졌다가 돌아온다
+    const jump = beat < 0.3 ? Math.sin((beat / 0.3) * Math.PI) : 0;
+    const land = beat >= 0.3 && beat < 0.45 ? Math.sin(((beat - 0.3) / 0.15) * Math.PI) * 0.13 : 0;
+    const x0 = 16 * u + gap * (slot + 0.5);
+    const x = left ? x0 : w - x0;
+    const foot = h - (slot % 2 ? 15 : 34) * u;
+    groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
+    ctx.save();
+    ctx.translate(x, foot - jump * 30 * u);
+    ctx.scale((1 + land - jump * 0.05) * (left ? 1 : -1), 1 - land + jump * 0.06);
+    const art = skin ? skinned(id, plain) : plain;
+    if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+    sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+    heroFace(ctx, r, 0.7, 0);
+    ctx.restore();
+  });
 }
 
 /**
@@ -2390,11 +2434,12 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   }
   // 바닥 아이템
   // 회복 아이템: 체리 한 쌍 (데이터 이름은 milks 그대로)
+  const drop = cherryHeight(g, lowFx);
   for (const m of g.milks) {
     const u = v.scale;
     const [x, y0] = toScreen(v, m.x, m.y);
     groundShadow(ctx, x, y0 + 12 * u, 11 * u, 3.5 * u);
-    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u, 32 * u, 0.5, 0.55);
+    sprite(ctx, ART.cherry, x, y0 + Math.sin(time * 3 + m.x) * 1.5 * u - drop * u, 32 * u, 0.5, 0.55);
   }
   for (const gp of g.golds) {
     const [x, y0] = toScreen(v, gp.x, gp.y);
@@ -2459,12 +2504,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.fill();
     }
   }
-  // 소동 '깜깜 시간': 바닥과 지형이 어두워져 방울과 공이 도드라진다. 공격 예고는 어둡히지 않는다. 들고 날 때 1초에 걸쳐 (효과 줄이기면 옅게)
-  const dim = g.commotion?.state === "on" && g.commotion.id === "dark" ? Math.min(1, g.time - g.commotion.at, g.commotion.at + RULES.commotion.duration - g.time) : 0;
-  if (dim > 0) {
-    ctx.fillStyle = `rgba(3,4,20,${(lowFx ? 0.45 : 0.72) * dim})`;
-    ctx.fillRect(ax, ay, bx - ax, by - ay);
-  }
+  // 소동: 종류마다 다른 바닥 효과. 공격 예고와 방울은 이 위에 그려 어두워지거나 가려지지 않는다
+  drawCommotionFloor(ctx, g, v, time, lowFx, [ax, ay, bx, by], (x, y) => toScreen(v, x, y));
   // 바닥 경고는 적 아래, 탄은 적 위에 (drawHazards가 둘 다 그리므로 경고 먼저)
   drawAltar(ctx, g, v, time);
   drawHazards(ctx, g, v, time);

@@ -1,6 +1,7 @@
 // 도감 화면: 모은 것과 남은 것. 목록은 데이터에서 읽는다 (캐릭터·무기·적·업적이 늘면 저절로 늘어난다).
 // main.ts의 화면 도구를 넘겨받는다 (main.ts와 덜 얽히게).
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
+import { COMMOTION_ICON, COMMOTION_TEXT } from "./commotion.ts";
 import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
@@ -235,7 +236,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["skull", "하드 완주", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
-    ["burst", "지나간 소동", `${d.commotions?.length ?? 0} / ${COMMOTION_IDS.length}`],
+    ["c_ring", "지나간 소동", `${d.commotions?.length ?? 0} / ${COMMOTION_IDS.length}`],
     ["weekly", "주간 도장 (동·은·금)", stamps],
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
@@ -248,6 +249,16 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
     ["level", "한 판 최고 레벨", n(save.feats.level)],
   ];
   const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), typeof v === "string" ? ui.el("strong", "", v) : v]));
+  // 소동 칸에는 여섯 그림을 함께: 지나온 것은 제 색, 아직인 것은 어둡게
+  const six = ui.el("div", "six");
+  for (const id of COMMOTION_IDS) {
+    const ic = uiIcon(COMMOTION_ICON[id]);
+    const seen = d.commotions?.includes(id) ?? false;
+    if (!seen) ic.classList.add("unseen");
+    ic.setAttribute("title", seen ? COMMOTION_TEXT[id][0] : "???");
+    six.append(ic);
+  }
+  stats[rows.findIndex((r) => r[0] === "c_ring")]!.append(six);
   // 끝없는 밤: 캐릭터마다 가장 멀리 간 기록과 그때 든 무기 (멀리 간 차례)
   const nights = nightRanks(save)
     .filter((x) => CHARACTERS[x.id])
