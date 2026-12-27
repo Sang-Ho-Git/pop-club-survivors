@@ -1,6 +1,7 @@
 /**
  * 화면마다 창 크기를 바꿔 가며 넘치는지, 화면을 얼마나 채우는지 잰다 (UI 배율을 바꾼 뒤에).
  *   npm run build:web && node tools/ui-fit.mjs [빌드 html] [--sizes 1280x720,1920x1080] [--langs ko,en] [--ui 1.35] [--shots 폴더]
+ * 판 중 아래 무기 줄이 두 줄로 꺾여도 실패다.
  * --ui는 설정의 UI 크기를 그 값으로 (0이면 자동). 옆으로 넘치거나, 한 화면에 들어야 하는 화면이 아래로 넘치면 종료 코드 1.
  * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다. 칸에 잘린 글도 실패로 센다.
  * 상자 화면은 판을 넘기다 나오면 잰다.
@@ -103,6 +104,16 @@ async function run([lang, [w, h]]) {
   // 판 안: HUD → 일시정지 → 레벨업
   p = await open(base, "#stage6-cue");
   await p.waitForTimeout(2600);
+  // 무기 넷이 모두 이름이 긴 갈래로 자란 후반 판과, 진화한 판에서도 아래 무기 줄은 한 줄이어야 한다
+  for (const lv of [7, "evo"]) {
+    const line = await p.evaluate(async (lv) => {
+      for (const id of ["cue_ball", "magnet_totem", "reflect_wall", "lasso", "whirlwind", "shockwave"]) try { __pop.give(id, lv, "A"); } catch { /* 없는 무기 */ }
+      await new Promise((r) => setTimeout(r, 600));
+      const chips = [...document.querySelectorAll("#hud .weapons .w")].map((e) => e.getBoundingClientRect());
+      return { n: chips.length, rows: new Set(chips.map((c) => Math.round(c.top / 6))).size, text: document.querySelector("#hud .weapons").textContent, wide: Math.round(Math.max(...chips.map((c) => c.right)) - innerWidth) };
+    }, lv);
+    if (line.rows > 1 || line.wide > 0) (bad++, console.log(`✗ ${lang} ${w}×${h}: 판 중 무기 줄이 ${line.rows}줄 (칸 ${line.n}, 넘침 ${line.wide}): ${line.text}`));
+  }
   await measure(p, "hud");
   await p.keyboard.press("Escape");
   await measure(p, "pause");
