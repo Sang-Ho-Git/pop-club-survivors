@@ -436,6 +436,7 @@ export const EN: Record<string, string> = {
   "도감에 새로: {0}{1}": "New in collection: {0}{1}",
   "외 {0}개": " and {0} more",
   "{0} 외 {1}개": "{0} and {1} more",
+  "첫 판들 덤 +{0} 코인": "Early-game bonus +{0} coins",
   "첫 판 선물 +{0} 코인 · 영구 강화 하나를 바로 살 수 있다": "First-run gift +{0} coins · enough for one upgrade",
   "첫 판 선물 +{0} 코인": "First-run gift +{0} coins",
   "코인 내역: 15스테이지까지 {0}": "Coins: {0} from stages 1-15",
