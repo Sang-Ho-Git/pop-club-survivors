@@ -50,6 +50,10 @@ import heroString from "./art/hero-string.webp";
 import heroWave from "./art/hero-wave.webp";
 import portraitString from "./art/portrait-string.webp";
 import portraitWave from "./art/portrait-wave.webp";
+import heroClap from "./art/hero-clap.webp";
+import heroSand from "./art/hero-sand.webp";
+import portraitClap from "./art/portrait-clap.webp";
+import portraitSand from "./art/portrait-sand.webp";
 import portraitThump from "./art/portrait-thump.webp";
 import portraitStack from "./art/portrait-stack.webp";
 import portraitGulp from "./art/portrait-gulp.webp";
@@ -90,7 +94,7 @@ export const ART = {
   chestBoss: load(chestBoss),
   post: load(post),
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
-  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho), stack: load(heroStack), thump: load(heroThump), string: load(heroString), wave: load(heroWave) } as Record<string, HTMLImageElement | null>,
+  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho), stack: load(heroStack), thump: load(heroThump), string: load(heroString), wave: load(heroWave), clap: load(heroClap), sand: load(heroSand) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
@@ -109,7 +113,7 @@ export const ART = {
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
-export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho, stack: portraitStack, thump: portraitThump, string: portraitString, wave: portraitWave };
+export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho, stack: portraitStack, thump: portraitThump, string: portraitString, wave: portraitWave, clap: portraitClap, sand: portraitSand };
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
@@ -124,9 +128,6 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
   twinkle: { base: "frost", filter: "hue-rotate(70deg) saturate(1.5) brightness(0.95)" },
   prank: { base: "boomer", filter: "hue-rotate(280deg) saturate(1.2) brightness(1.1)" },
-  // 신나·느긋: 그림 세션이 그리기 전까지의 임시
-  clap: { base: "gulp", filter: "hue-rotate(340deg) saturate(1.4)" },
-  sand: { base: "cue", filter: "hue-rotate(200deg) saturate(0.9) brightness(1.1)" },
 };
 
 /**
@@ -162,7 +163,7 @@ export function portrait(id: string): { src: string; filter: string } | null {
 }
 
 /**
- * 아이콘 시트(8×16칸, 끝의 두 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 아이콘 시트(8×17칸, 끝의 두 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
  * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
  * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 여덟의 무기와 강화, 바로 팡 카드 셋.
  */
@@ -188,10 +189,11 @@ const ICONS = [
   "piggy_bank", "stack_book", "stack_pocket", "stack_interest",
   "bubble_armor", "thump_padding", "thump_heart", "thump_courage", "fork_crowd", "fork_pact", "fork_pass",
   "thread_spool", "string_scarf", "string_needle", "string_basket", "ripple_drop", "wave_tube", "wave_shell", "wave_tide",
+  "hand_clap", "clap_horn", "clap_glove", "clap_parade", "hour_glass", "sand_blanket", "sand_bag", "sand_noon",
 ];
 /** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
 const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", bare: "thick_fleece", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
-const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 15) * 100}%`;
+const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 16) * 100}%`;
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
   const st = document.createElement("style");
@@ -218,8 +220,6 @@ const ICON_PLACEHOLDER: Record<string, string> = {
   star_dust: "boon", swap_hand: "boon",
   twinkle_quilt: "own", twinkle_lamp: "own", twinkle_moon: "own",
   prank_shoes: "own", prank_bag: "own", prank_grin: "own",
-  hand_clap: "boon", hour_glass: "boon",
-  clap_horn: "own", clap_glove: "own", clap_parade: "own", sand_blanket: "own", sand_bag: "own", sand_noon: "own",
 };
 /**
  * 아이콘 하나 (장식이라 글자가 없고 화면 읽기 프로그램에는 숨긴다). 크기는 CSS의 --ico로 정한다.
