@@ -126,9 +126,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 2800,
+     "n": 50000,
      "mode": "total",
-     "text": "폭죽에 방울 2800번 휘말리게 하기"
+     "text": "폭죽에 방울 50000번 휘말리게 하기"
     },
     {
      "stat": "weaponFires",
