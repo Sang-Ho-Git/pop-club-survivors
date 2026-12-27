@@ -1,6 +1,6 @@
 # Pop Club: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/26 build).
+Store and game text in English. Matches `docs/game-description.md` (12/27 build).
 
 ## Title (for the owner to decide)
 The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). The game currently shows **Pop Club** in English as a temporary name. Check trademarks and existing Steam titles before choosing; none of these were checked.
@@ -13,7 +13,16 @@ The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). T
 Gather three bubbles of one color and POP! Bank, herd and chain your way through the night in this arcade survival game.
 
 ## Short description (store summary)
-Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Use walls and bumpers for huge chains, build your weapons and cards, and burst the Rainbow King at the end of stage fifteen.
+Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Pick one of eighteen friends who each play differently, take the crossroads, ride out the commotions and burst the Rainbow King at the end of stage fifteen.
+
+## Features (store list)
+- Three of a color go POP! Bank shots like billiards to build chains
+- Eighteen heroes who play differently, 25 weapons with evolutions
+- Crossroads after bosses, six kinds of commotion mid-stage
+- Fifteen stages in 30 to 40 minutes; close the window and continue from the shop
+- Endless Night, Daily Challenge, Weekly Challenge
+- Permanent upgrades, partner tasks and mastery stars per hero, 46 achievements
+- Keyboard and mouse or gamepad, aim assist, colorblind colors, English and Korean
 
 ## Long description
 **Pop Club** is a color-matching survival arcade game. A full run takes 30 to 40 minutes.
@@ -26,12 +35,15 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 
 **A run**
 - 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King). The Full Moon Bubble is weak to chains and shrugs off all damage while eclipsed.
-- Level up and pick one of three cards. 23 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
+- Level up and pick one of three cards. 25 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
+- Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
+- Commotions drop in mid-stage: a one-color shower, parade lines, lights out, a ring around you and more.
+- The run is saved every time the shop opens, so you can close the window and continue later.
 - After your first win, Endless Night opens: how far can you go? From stages 30, 40 and 50 the night changes color, new swarms pass, and bosses can come in pairs.
 
-**Sixteen heroes**
+**Eighteen heroes**
 - Puffy (gather): your first friend. A buddy bubble herds one color together.
 - Fizzy (shield): bats bubbles back with a bumper shield.
 - Bouncy (billiards): plans bank shots with Break Shot.
@@ -48,11 +60,16 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Stacky (saver): banks popped bubbles, then pops every group at once.
 - Thumpy (brave): a bubble shield takes a hit for them; long chains bring it back sooner.
 - Echo (yodel): every so often your thrown ball echoes once more.
+- Stringy (knitter): ties same-color bubbles onto a thread and sets them down in one pile.
+- Wavy (splash): leaves ripples where bubbles pop; pops inside a ripple spread wider.
+- Stringy (knitter): strings same-color bubbles along and sets them down in a clump ahead.
+- Wavy (splash): pops leave ripples, and pops inside a ripple spread wider.
 
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - After your first win, a Daily Challenge: the same hero and rules for everyone, each day. And a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
+- Three partner tasks per hero: coins, a name color, footprints and a glow.
 - A collection screen tracks heroes, weapons, bubbles and achievements.
 - Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
 - Spend coins on ten menu decorations. Earn five mastery stars per hero for a new outfit and a crown.

@@ -379,21 +379,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 1500,
+     "n": 9000,
      "mode": "total",
-     "text": "방울 1500개 묶기"
+     "text": "방울 9000개 묶기"
     },
     {
      "stat": "weaponHits",
-     "n": 900,
+     "n": 4200,
      "mode": "best",
-     "text": "한 판에 900개 묶기"
+     "text": "한 판에 4200개 묶기"
     },
     {
      "stat": "bigPops",
-     "n": 2000,
+     "n": 6000,
      "mode": "total",
-     "text": "큰 팝 모두 2000번"
+     "text": "큰 팝 모두 6000번"
     }
    ]
   },
@@ -402,21 +402,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 1500,
+     "n": 4200,
      "mode": "total",
-     "text": "물결 안에서 1500번 터뜨리기"
+     "text": "물결 안에서 4200번 터뜨리기"
     },
     {
      "stat": "weaponHits",
-     "n": 600,
+     "n": 2000,
      "mode": "best",
-     "text": "한 판에 물결 팝 600번"
+     "text": "한 판에 물결 팝 2000번"
     },
     {
      "stat": "longChains",
-     "n": 400,
+     "n": 650,
      "mode": "total",
-     "text": "긴 연쇄 모두 400번"
+     "text": "긴 연쇄 모두 650번"
     }
    ]
   }

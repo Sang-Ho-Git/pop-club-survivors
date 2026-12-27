@@ -45,7 +45,7 @@ import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pic
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, stepDexTab } from "./dex.ts";
@@ -63,9 +63,9 @@ import type { PrankId } from "../src/progression/pranks.ts";
 import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
 import type { CharacterDef, StageDef } from "../src/core/types.ts";
-import { icon, portrait, skinFilter } from "./art.ts";
+import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
-import { computeView, drawBubble, drawMenuBackdrop, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -258,7 +258,12 @@ function statExtras(s: CharacterDef["stats"]): string {
 function el(tag: string, cls = "", text = ""): HTMLElement {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
-  if (text) e.textContent = text;
+  // 자물쇠는 시스템 그림 글자(컴퓨터마다 모양이 다르다) 대신 우리 그림으로
+  if (text.startsWith("🔒")) {
+    const lock = uiIcon("lock");
+    lock.classList.add("lock");
+    e.append(lock, text.slice("🔒".length).trimStart());
+  } else if (text) e.textContent = text;
   return e;
 }
 
@@ -1768,31 +1773,9 @@ function renderDecor(): void {
   ], "panel meta decor-panel");
 }
 
-/** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
-const STAT_LABEL: Record<string, string> = {
-  reached: "클리어 스테이지",
-  cushionPops: "쿠션 팝",
-  threeCushions: "3쿠션 팝",
-  bombPops: "터뜨린 색 폭탄",
-  bigPops: "큰 팝",
-  longChains: "긴 연쇄",
-  cherries: "주운 체리",
-  cleanStages: "안 맞고 넘긴 스테이지",
-  poppedEnemies: "터뜨린 방울",
-  maxChain: "연쇄",
-  runs: "판",
-  wins: "완주",
-  evolved: "진화해 본 무기",
-  winChars: "완주한 캐릭터",
-  hardWins: "하드 완주",
-  endlessBest: "끝없는 밤 스테이지",
-  prankKinds: "해 본 장난",
-  elites: "쓰러뜨린 엘리트",
-  evolutions: "진화 횟수",
-};
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
-  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat] ?? c.stat} ${v}/${c.n}`;
+  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} ${v}/${c.n}`;
 }
 
 const PRANK_KEY = "pop-shepherd-pranks";
@@ -1846,6 +1829,18 @@ function prankPicker(): HTMLElement {
 /** 새 옷은 솜씨 별 셋부터 */
 function wearsSkin(id: string): boolean {
   return (save.skins?.includes(id) ?? false) && starCount(save, id) >= SHINE_STARS;
+}
+/** 제목 화면에 나와 노는 친구들: 열린 캐릭터 가운데 여섯까지 (켤 때마다 다른 여섯). 새 옷을 입혔으면 입고 나온다 */
+/** 언덕에 서는 장식 (켜져 있으면 친구들이 자리를 내준다) */
+const GROUND_DECOR: readonly string[] = ["trees", "friends"];
+const menuTurn = Math.floor(Math.random() * 1000);
+let menuTick = 0;
+let menuRoom = 0;
+function menuCast(): { id: string; skin: boolean }[] {
+  const ids = Object.keys(CHARACTERS).filter((id) => save.unlocked.includes(id));
+  // 넷씩 건너뛰며 뽑아 옆자리끼리 늘 같은 짝이 되지 않게 한다
+  const step = [5, 7, 11, 1].find((k) => ids.length % k !== 0) ?? 1;
+  return Array.from({ length: Math.min(6, ids.length) }, (_, i) => ids[(menuTurn + i * step) % ids.length]!).map((id) => ({ id, skin: wearsSkin(id) }));
 }
 /** 캐릭터 그림 (새 옷이면 색을 돌려서) */
 function face(id: string): HTMLImageElement | null {
@@ -3936,6 +3931,7 @@ interface HudRefs {
   goal: HTMLElement;
   gold: HTMLElement;
   chests: HTMLElement;
+  chestText: HTMLElement;
   boss: BarRefs | null;
   lv: BarRefs;
   whistle: HTMLElement;
@@ -3987,6 +3983,10 @@ function renderHud(game: Game): void {
     const goalEl = el("div", "goal", goal);
     const goldEl = el("span", "", goldText);
     const chestsEl = el("span", "chests-hud", "");
+    const box = el("i", "box");
+    box.style.backgroundImage = `url("${ART.chest?.src ?? ""}")`;
+    const chestText = el("span");
+    chestsEl.append(box, chestText);
     const right = el("div", "gold");
     right.append(chestsEl, goldEl);
     // 지금 몇 스테이지인지 (하드 모드면 HARD도) 목표 위에 작게 보여 준다
@@ -4041,7 +4041,7 @@ function renderHud(game: Game): void {
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
-    hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
+    hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
     hudTop = Math.max(top.getBoundingClientRect().bottom, uproarEl?.getBoundingClientRect().bottom ?? 0);
     // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
     document.documentElement.style.setProperty("--hud-bottom", `${Math.ceil(innerHeight - bottom.getBoundingClientRect().top)}px`);
@@ -4053,7 +4053,8 @@ function renderHud(game: Game): void {
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
   const heldElite = game.held.length - heldBoss;
-  setText(r.chests, game.held.length > 0 ? `🎁${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? ` ★보스×${heldBoss}` : ""}  ` : "");
+  r.chests.hidden = game.held.length === 0;
+  setText(r.chestText, `${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? ` ★보스×${heldBoss}` : ""}`);
   r.chests.classList.toggle("has-boss", heldBoss > 0);
   if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
   setBar(r.lv, lvFrac, `Lv${p.level} `);
@@ -4401,6 +4402,11 @@ function frame(now: number): void {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
     drawMenuBackdrop(ctx, clock, nightMenu);
     drawDecor(ctx, shownDecor(save), clock);
+    if (screen === "title") {
+      // 판의 자리는 가끔만 잰다 (프레임마다 재면 배치를 다시 셈한다)
+      if (menuTick++ % 20 === 0) menuRoom = Math.max(0, (overlay.querySelector(".panel")?.getBoundingClientRect().left ?? 0) * (canvas.width / innerWidth));
+      drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode));
+    }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;
