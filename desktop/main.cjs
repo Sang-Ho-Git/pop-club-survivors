@@ -238,10 +238,20 @@ async function faults(win, run) {
   await run(`await wait(300);`);
   const b = win.getBounds();
   const inside = b.x >= area.x && b.x < area.x + area.width && b.y >= area.y && b.y < area.y + area.height;
-  // 화면 프로세스를 죽인다: 다시 불러와 제목이 떠야 한다
-  const again = new Promise((done) => win.webContents.once("did-finish-load", () => done(true)));
-  win.webContents.forcefullyCrashRenderer();
-  const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 8000))]);
+  // 화면 프로세스를 죽인다: 다시 불러와 제목이 떠야 한다.
+  // forcefullyCrashRenderer는 코어 덤프를 남기는 죽음이라 CI(우분투)에서는 덤프가 끝날 때까지 죽음이 알려지지 않았다.
+  // 운영체제에서 바로 끝내면 덤프 없이 같은 길(render-process-gone → 기록 → 다시 불러오기)을 지난다.
+  const since = Date.now();
+  const trace = [];
+  win.webContents.once("render-process-gone", (_ev, d) => trace.push(`gone ${d.reason} ${Date.now() - since}ms`));
+  const again = new Promise((done) =>
+    win.webContents.once("did-finish-load", () => {
+      trace.push(`loaded ${Date.now() - since}ms`);
+      done(true);
+    }),
+  );
+  process.kill(win.webContents.getOSProcessId(), "SIGKILL");
+  const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 30000))]);
   const title = reloaded ? await run(`await wait(800); return !!button("시작");`) : false;
   let text = "";
   try {
@@ -249,7 +259,7 @@ async function faults(win, run) {
   } catch {
     // 기록이 없으면 빈 글
   }
-  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
+  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, trace, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
   app.quit();
 }
 
@@ -263,7 +273,7 @@ function smoke(win) {
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
-  }, process.env.SMOKE_SCREENS ? 60000 : 30000);
+  }, process.env.SMOKE_SCREENS || process.env.SMOKE_FAULTS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
       // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
