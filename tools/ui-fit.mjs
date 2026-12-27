@@ -26,7 +26,8 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const ids = Object.keys(read("../data/characters.json"));
-const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
+// guides를 비워 처음 만나는 화면의 한 줄(강화 카드·상자·정비 상점)까지 붙은, 가장 긴 모습으로 잰다
+const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids, guides: [] };
 /** 길게 스크롤하는 것이 정상인 화면 */
 const LONG = /^(meta|dex|decor|about)/;
 
