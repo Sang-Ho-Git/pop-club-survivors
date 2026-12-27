@@ -3660,6 +3660,13 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "text", x: e.x, y: e.y - 66, t: 0, life: 0.9, color: "#9fe3ff", text: "막았다!", size: 1.2 });
         break;
       }
+      case "beat": {
+        // 두근: 갑옷 색 고리 두 겹 (갑옷이 깨질 때보다 조용하게)
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#9fe3ff", radius: e.radius });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.12, life: 0.35, color: "#ff9ecb", radius: e.radius * 0.7 });
+        if ((weaponNameShown["beat"] = (weaponNameShown["beat"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 56, t: 0, life: 1, color: "#9fe3ff", text: "두근!" });
+        break;
+      }
       case "thread": {
         sfx.thread();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ff9ecb", radius: 60 });

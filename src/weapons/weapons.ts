@@ -36,7 +36,7 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
 }
 
 /** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
-export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per"]);
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per", "beat"]);
 
 function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
@@ -811,6 +811,7 @@ export function fireWeapons(g: Game): void {
       continue;
     }
     if (w.level.params.thread) tickStrand(g, w);
+    if (w.beatDue) tickBeat(g, w);
     if (w.level.params.ripple) tickRipples(w);
     if (w.level.params.clap) tickEncore(g, w, buf);
     if (w.level.params.sand) tickSands(g, w, buf);
@@ -1962,9 +1963,19 @@ function fireArmor(g: Game, w: WeaponInstance): number {
   return 0;
 }
 
-/** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 셋이 안 차도 이 시간이 지나면 내려놓는다 (s) */
+/** 방울 갑옷의 두근: 연쇄 팝이 쌓일 때마다 둘레를 가볍게 밀어낸다 (갑옷이 다 차 있어도 뛴다) */
+function tickBeat(g: Game, w: WeaponInstance): void {
+  w.beatDue = false;
+  const p = g.player;
+  const radius = param(w.level, "beatRadius") * p.stats.area;
+  w.hits += shockwave(g, p.x, p.y, radius, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
+  w.fires++;
+  g.events.push({ type: "beat", x: p.x, y: p.y, radius });
+}
+
+/** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 다 안 차도 첫 방울을 묶고 이 시간이 지나면 내려놓는다 (s) */
 const BEAD_GAP = 26;
-const STRAND_MAX_WAIT = 8;
+const STRAND_MAX_WAIT = 4;
 /** 가까운 같은 색 방울 하나를 실에 묶는다 (첫 알의 색을 따른다) */
 function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
   const p = g.player;
@@ -1976,8 +1987,8 @@ function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
     .filter((e) => matchable(e) && e.rank === "normal" && e.state === "walk" && !held.has(e.id) && !guarded(g, e) && (!head || e.color === head.color))
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id)[0];
   if (!next) return -1;
+  if (strand.length === 0) w.strandAt = g.time;
   strand.push(next.id);
-  w.strandAt = g.time;
   markCause(next, w.def.id);
   firedIds = [next.id];
   return 1;
@@ -1987,7 +1998,8 @@ function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
 function tickStrand(g: Game, w: WeaponInstance): void {
   if (!w.strand?.length) return;
   const p = g.player;
-  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && e.state !== "launched"));
+  // 묶인 방울은 충격파에 맞아도 실에 남는다. 내 공이 날린 것만 놓아 준다 (놓지 않으면 공이 부딪혀도 터지지 않는다)
+  const beads = w.strand.flatMap((id) => g.enemies.filter((e) => e.id === id && !e.dead && !(e.state === "launched" && e.cause === "ball")));
   w.strand = beads.map((e) => e.id);
   if (beads.length === 0) return;
   const d = Math.hypot(p.faceX, p.faceY) || 1;
