@@ -47,7 +47,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat";
   x: number;
   y: number;
   t: number;
@@ -66,6 +66,9 @@ export interface Fx {
   half?: number;
   /** text: 글자 크기 배율 (기본 1) */
   size?: number;
+  /** text: 합쳐진 같은 글의 원문과 수 (×N) */
+  base?: string;
+  times?: number;
   /** text: 큰 연쇄의 무지개 글자 */
   gala?: boolean;
   /** text: 먼저 뜬 글과 겹치지 않게 내린 만큼 (처음 그릴 때 정해 둔다. 월드 단위) */
@@ -1600,8 +1603,8 @@ function drawSands(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
       const r = R * open;
       ctx.globalAlpha = fade;
       const bed = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
-      bed.addColorStop(0, "rgba(255,214,120,0.34)");
-      bed.addColorStop(0.8, "rgba(226,170,84,0.24)");
+      bed.addColorStop(0, "rgba(255,214,120,0.28)");
+      bed.addColorStop(0.8, "rgba(226,170,84,0.18)");
       bed.addColorStop(1, "rgba(226,170,84,0.1)");
       ctx.fillStyle = bed;
       ctx.beginPath();
@@ -1728,8 +1731,8 @@ function drawHops(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
 
 /** 솜 장갑 (왼손, 손끝이 위. 반 높이 약 24) */
 const MITT = typeof Path2D === "function" ? new Path2D("M-13 -18C-10 -30 10 -30 15 -18C23 -4 22 14 14 22C2 28 -10 22 -13 12Z M15 -4C22 -11 31 -4 27 4Q23 11 15 11") : null;
-/** 박수: 머리 위에서 두 장갑이 짝 마주치고, 톱니 고리 하나가 닿는 데까지 퍼진다 */
-function drawClap(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, k: number, u: number): void {
+/** 박수가 닿는 데까지 퍼지는 톱니 고리 (방울 아래) */
+function drawClapRing(ctx: CanvasRenderingContext2D, x: number, y: number, R: number, k: number, u: number): void {
   const spread = 1 - (1 - k) ** 2;
   const r = R * (0.25 + 0.75 * spread);
   ctx.lineJoin = ctx.lineCap = "round";
@@ -1739,12 +1742,17 @@ function drawClap(ctx: CanvasRenderingContext2D, x: number, y: number, R: number
     ctx.lineTo(x + Math.cos((i / 48) * Math.PI * 2) * q, y + Math.sin((i / 48) * Math.PI * 2) * q);
   }
   ctx.closePath();
-  for (const [c, lw, a] of [[INK, 7, 0.35], ["#ffd86b", 3.6, 0.9]] as const) {
+  for (const [c, lw, a] of [[INK, 7, 0.3], ["#ffd86b", 3.6, 0.75]] as const) {
     ctx.globalAlpha = a * (1 - k);
     ctx.strokeStyle = c;
     ctx.lineWidth = lw * u;
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
+}
+/** 박수: 머리 위에서 두 장갑이 짝 마주친다 */
+function drawClap(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, u: number): void {
+  ctx.lineJoin = ctx.lineCap = "round";
   if (!MITT) return;
   // 벌렸다가(0) 마주치고(0.3) 살짝 튕긴다
   const gap = lowFx ? 0 : k < 0.3 ? 1 - k / 0.3 : Math.sin(((k - 0.3) / 0.7) * Math.PI) * 0.22;
@@ -2287,6 +2295,119 @@ export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, ni
   ctx.globalAlpha = 1;
 }
 
+/**
+ * 자석 막대사탕이 끌어당기는 범위. 같은 색 원이 겹치면 한 덩어리로 칠하고 바깥 테두리만 긋는다
+ * (따로 칠하면 겹칠수록 짙어지고 점선이 얽혀 그 안의 방울이 묻혔다).
+ */
+function drawTotemRange(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
+  for (const color of new Set(g.totems.map((t) => t.color))) {
+    const all = g.totems.filter((t) => t.color === color).map((t) => ({ p: toScreen(v, t.x, t.y), r: t.radius * v.scale }));
+    if (!lowFx) {
+      ctx.fillStyle = PALETTE[color] + "14";
+      ctx.beginPath();
+      for (const { p, r } of all) {
+        ctx.moveTo(p[0] + r, p[1]);
+        ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+    }
+    ctx.strokeStyle = PALETTE[color] + "78";
+    ctx.lineWidth = 1.8 * v.scale;
+    ctx.beginPath();
+    for (const me of all) {
+      const n = Math.max(24, Math.round((me.r * Math.PI * 2) / (15 * v.scale)));
+      for (let q = 0; q < n; q++) {
+        const a = (q / n) * Math.PI * 2;
+        const b = a + ((Math.PI * 2) / n) * 0.55;
+        const mx = me.p[0] + Math.cos(a) * me.r;
+        const my = me.p[1] + Math.sin(a) * me.r;
+        if (all.some((o) => o !== me && Math.hypot(mx - o.p[0], my - o.p[1]) < o.r - 1)) continue;
+        ctx.moveTo(mx, my);
+        ctx.arc(me.p[0], me.p[1], me.r, a, b);
+      }
+    }
+    ctx.stroke();
+  }
+}
+
+/** 넓은 고리(무기가 닿는 범위, 큰 축하)는 방울 위가 아니라 바닥에 그린다 */
+const wideRing = (f: Fx): boolean => f.kind === "ring" && (f.radius ?? 60) > 110;
+/** 방울 아래의 효과: 넓은 고리, 박수 고리, 터진 자리의 색 번짐 */
+function drawUnderFx(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
+  const u = v.scale;
+  for (const f of fx) {
+    if (f.t < 0 || (f.kind !== "ring" && f.kind !== "splat" && f.kind !== "clap")) continue;
+    const [x, y] = toScreen(v, f.x, f.y);
+    const k = f.t / f.life;
+    if (f.kind === "clap") drawClapRing(ctx, x, y, (f.radius ?? 100) * u, k, u);
+    else if (f.kind === "splat") {
+      if (lowFx) continue;
+      // 물감이 튄 자국: 확 번졌다가 금방 사라진다 (옅은 노랑은 보라 바닥에서 흙빛이 되어 오래 두지 않는다)
+      const r = (f.radius ?? 40) * u * Math.min(1, 0.55 + k * 5);
+      ctx.globalAlpha = 0.6 * (1 - k) ** 2.6;
+      ctx.globalCompositeOperation = "screen";
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      for (let q = 0; q <= 28; q++) {
+        const a = (q / 28) * Math.PI * 2;
+        const d = r * (0.8 + 0.13 * Math.sin(a * 5 + f.x) + 0.1 * Math.sin(a * 9 + f.y));
+        ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+      }
+      for (let q = 0; q < 5; q++) {
+        const a = q * 1.26 + f.x;
+        const px = x + Math.cos(a) * r * 1.18;
+        const py = y + Math.sin(a) * r * 1.18;
+        ctx.moveTo(px + r * 0.12, py);
+        ctx.arc(px, py, r * (0.07 + (q % 3) * 0.03), 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.globalCompositeOperation = "source-over";
+    } else if (wideRing(f)) {
+      // 범위는 가장자리가 퍼지는 순간에만 읽히면 된다: 선은 가늘게, 안쪽으로 스러지는 옅은 띠
+      const rr = (f.radius ?? 60) * u * (0.3 + 0.7 * k);
+      ctx.globalAlpha = (1 - k) * 0.6;
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 2.6 * u * (1 - k) + 1;
+      ctx.beginPath();
+      ctx.arc(x, y, rr, 0, Math.PI * 2);
+      ctx.stroke();
+      if (!lowFx) {
+        ctx.globalAlpha = (1 - k) * 0.12;
+        ctx.lineWidth = 22 * u * (1 - k * 0.5);
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, rr - 11 * u), 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 큰 연쇄와 대장 처치 때 화면 가장자리에 잠깐 번지는 빛. power는 남은 세기(0~1). 부른 쪽이 효과·움직임 줄이기면 부르지 않는다 */
+export function drawEdgeLight(ctx: CanvasRenderingContext2D, colors: readonly string[], power: number): void {
+  const w = ctx.canvas.width;
+  const h = ctx.canvas.height;
+  const d = Math.min(w, h) * 0.1;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, power);
+  // 빛은 더해지게
+  ctx.globalCompositeOperation = "screen";
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh, c] of [
+    [0, 0, 0, d, 0, 0, w, d, 0],
+    [0, h, 0, h - d, 0, h - d, w, d, 1],
+    [0, 0, d, 0, 0, 0, d, h, 2],
+    [w, 0, w - d, 0, w - d, 0, d, h, 3],
+  ] as const) {
+    const col = colors[c % colors.length]!;
+    const gr = ctx.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, col);
+    gr.addColorStop(1, `${col}00`);
+    ctx.fillStyle = gr;
+    ctx.fillRect(rx, ry, rw, rh);
+  }
+  ctx.restore();
+}
+
 /** 빛살(큰 연쇄·3쿠션·보스 처치): 바닥에 깔아 방울·예고·주인공·조준선이 그 위에 또렷하게 남는다 */
 function drawRays(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
   if (lowFx) return;
@@ -2461,17 +2582,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, ART.block, x, y, R * 2.48, 0.5, 0.527);
   }
   // 토템 범위
+  drawTotemRange(ctx, g, v);
   for (const t of g.totems) {
     const [x, y] = toScreen(v, t.x, t.y);
-    ctx.fillStyle = PALETTE[t.color] + "22";
-    ctx.strokeStyle = PALETTE[t.color] + "aa";
-    ctx.lineWidth = 2 * v.scale;
-    if (!lowFx) ctx.setLineDash([8 * v.scale, 6 * v.scale]);
-    ctx.beginPath();
-    ctx.arc(x, y, t.radius * v.scale, 0, Math.PI * 2);
-    if (!lowFx) ctx.fill();
-    ctx.stroke();
-    ctx.setLineDash([]);
     if (t.paintRate) {
       // 색 웅덩이: 안이 물감으로 가득 찬 얼룩 (막대 없이). 사라지기 전에 옅어진다
       const R = t.radius * v.scale * (lowFx ? 0.4 : 0.9);
@@ -2486,7 +2599,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         }
         ctx.closePath();
       };
-      ctx.globalAlpha = fade * 0.6;
+      ctx.globalAlpha = fade * 0.48;
       ctx.fillStyle = mix(PALETTE[t.color], INK, 0.45);
       blob(1);
       ctx.fill();
@@ -2709,6 +2822,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   drawHops(ctx, g, v);
   drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
+  drawUnderFx(ctx, v, fx);
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛
   if (aim && aim.ready.size > 0) {
     ctx.fillStyle = `rgba(255,243,196,${0.22 + 0.12 * Math.sin(time * 8)})`;
@@ -2812,8 +2926,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         for (let q = 11; q >= 0; q--) ctx.lineTo(cx + Math.cos(a - (len * q) / 12) * (R - (w * (12 - q)) / 12), cy + Math.sin(a - (len * q) / 12) * (R - (w * (12 - q)) / 12));
         ctx.fill();
       };
-      tail(1, br * 0.42, 0.24);
-      if (!lowFx) tail(0.7, br * 0.2, 0.32);
+      tail(1, br * 0.42, 0.16);
+      if (!lowFx) tail(0.7, br * 0.2, 0.26);
       const [x, y] = toScreen(v, p.x + Math.cos(a) * radius, p.y + Math.sin(a) * radius);
       ctx.save();
       ctx.globalAlpha = dull ? 0.35 : 0.9;
@@ -3080,11 +3194,11 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   for (const f of fx) {
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
-    if (f.t < 0 || f.kind === "rays") continue;
+    if (f.t < 0 || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
     if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
-    if (f.kind === "clap") drawClap(ctx, x, y, (f.radius ?? 100) * v.scale, k, v.scale);
+    if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
     else if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
       const rr = (f.radius ?? 40) * v.scale * (0.55 + 0.45 * k);
