@@ -131,6 +131,8 @@ export const EN: Record<string, string> = {
   "영구 강화": "Upgrades",
   "도감 {0}%": "Collection {0}%",
   "끝없는 밤": "Endless Night",
+  "끝없는 밤 · 최고 {0}": "Endless Night · best {0}",
+  "이번 주 도장 셋 받기": "Earn all three stamps this week",
   "끝없는 밤 · 15스테이지를 한 번 완주하면 열린다": "Endless Night · win a run to unlock",
   설정: "Settings",
   종료: "Quit",

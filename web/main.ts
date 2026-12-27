@@ -1617,7 +1617,7 @@ function finishRun(won: boolean): RunNews | null {
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
     row([
-      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues))),
+      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
       resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
     ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
@@ -1785,7 +1785,7 @@ function renderTitle(): void {
       ...goalLine(),
       row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
-        endlessOpen ? button("끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
+        endlessOpen ? button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
         hardOpen
           ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
               setHardMode(!hardMode);
@@ -2282,10 +2282,10 @@ function goalLine(): HTMLElement[] {
   return [el("p", "small goal-line", text)];
 }
 
-const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적" };
+const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적", record: "끝없는 밤", weekly: "주간 도전" };
 
 /** 결과 화면의 '다음에 노릴 것': 줄마다 종류 · 할 일 · 이번 판에 나아간 양 · 남은 양 (targets.ts) */
-function targetBox(list: Target[]): HTMLElement[] {
+function targetBox(list: Target[], played: string): HTMLElement[] {
   if (list.length === 0) return [];
   const box = el("div", "next-targets");
   box.append(el("p", "head", "다음에 노릴 것"));
@@ -2294,7 +2294,8 @@ function targetBox(list: Target[]): HTMLElement[] {
     line.append(el("b", "", t.kind === "quest" ? `짝 과제 ${t.done}/3` : TARGET_KIND[t.kind]));
     const what = el("span", "what");
     if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
-    else what.append(el("span", "", t.text!));
+    // 다른 친구의 짝 과제면 누구의 것인지 적는다
+    else what.append(...(t.kind === "quest" && t.char !== played ? [el("span", "who", CHAR_NAME[t.char] ?? t.char)] : []), el("span", "", t.text!));
     // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
     const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${t.run}`) : el("em")) : el("em", "", t.delta > 0 ? `+${t.delta}` : "");
     const pct = Math.min(99, Math.floor((100 * t.value) / t.goal));
