@@ -74,7 +74,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -3462,6 +3462,37 @@ function autoLog(game: Game): void {
 
 /** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
 const missAt = new Map<number, number>();
+/** 연쇄 글자의 색: 단계가 오를수록 크림 → 노랑 → 주황 (여섯부터는 무지개) */
+const CHAIN_COLOR = ["#fff3c4", "#fff3c4", "#ffee9a", "#ffd84a", "#ffa63d"];
+/** 화면 가장자리에 잠깐 번지는 빛 */
+let edgeLight: { colors: readonly string[]; power: number; t: number } | null = null;
+function lightEdge(colors: readonly string[], power: number): void {
+  // 이어지는 연쇄에서 깜빡이지 않게, 남은 빛보다 셀 때만 바꾼다
+  const left = edgeLight ? edgeLight.power * (1 - edgeLight.t / EDGE_LIFE) : 0;
+  if (power >= left) edgeLight = { colors, power, t: 0 };
+}
+const EDGE_LIFE = 0.55;
+/**
+ * 방금 뜬 글이 가까이 떠 있는 같은 글과 겹치면 하나로 합쳐 "약점! ×3"처럼 센다.
+ * 연쇄 글과 숫자(공이 튕긴 수, 2/3)는 저마다 뜻이 있어 그대로 둔다.
+ */
+function mergeTexts(): void {
+  for (let i = fx.length - 1; i > 0; i--) {
+    const f = fx[i]!;
+    // 이번 프레임에 뜬 것만 (늦게 나올 효과는 t가 음수라 지나친다)
+    if (f.t > 0) break;
+    if (f.kind !== "text" || !f.text || f.base || /^CHAIN|^LEVEL|^[\d/]+$/.test(f.text)) continue;
+    const near = fx.find((o, j) => j < i && o.kind === "text" && o.t >= 0 && o.t < o.life * 0.75 && (o.base ?? o.text) === f.text && Math.hypot(o.x - f.x, o.y - f.y) < 130);
+    if (!near) continue;
+    near.base ??= near.text!;
+    near.times = (near.times ?? 1) + 1;
+    near.text = `${currentLang() === "en" ? translate(near.base) : near.base} ×${near.times}`;
+    // 튀어나오는 움직임은 되풀이하지 않고 사라지는 때만 미룬다
+    near.life = Math.max(near.life, near.t + f.life * 0.8);
+    fx.splice(i, 1);
+  }
+}
+
 /** 이 단계부터 큰 연쇄 연출 (빛살·무지개 글자) */
 const BIG_CHAIN = 6;
 
@@ -3471,6 +3502,7 @@ function levelUpFx(game: Game, level: number): void {
   fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.6, color: "#ffe14d", radius: 150 });
   fx.push({ kind: "ring", x: p.x, y: p.y, t: -0.12, life: 0.6, color: "#fff8e7", radius: 210 });
   fx.push({ kind: "flash", x: p.x, y: p.y, t: 0, life: 0.25, color: "#ffe14d", radius: 70 });
+  fx.push({ kind: "rays", x: p.x, y: p.y, t: 0, life: 0.8, color: "#ffe14d", radius: 170 });
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2;
     fx.push({ kind: "star", x: p.x, y: p.y, t: 0, life: 0.7, color: k % 2 ? "#ffe14d" : "#fff8e7", radius: 9, vx: Math.cos(a) * 190, vy: Math.sin(a) * 190 });
@@ -3493,10 +3525,21 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color, radius: 60 + e.size * 12 });
         // 번쩍: 채운 색 원 (얇은 고리만으로는 후반의 어수선한 화면에서 팝이 안 보였다. 12/5)
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.2, color, radius: 34 + e.size * 9 });
-        for (let k = 0; k < Math.min(24, e.size * 5); k++) {
+        for (let k = 0; k < Math.min(16, e.size * 4); k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 120 + Math.random() * 260;
           fx.push({ kind: "spark", x: e.x, y: e.y, t: 0, life: 0.5 + Math.random() * 0.3, color, radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
+        }
+        // 터진 자리에 색이 번지고 껍질이 조각나 날아간다 (한꺼번에 많이 터지면 번짐은 최근 열둘만)
+        {
+          const old = fx.filter((f) => f.kind === "splat");
+          for (const f of old.slice(0, Math.max(0, old.length - 11))) f.life = Math.min(f.life, f.t + 0.08);
+          fx.push({ kind: "splat", x: e.x, y: e.y, t: 0, life: 0.6, color, radius: 30 + Math.min(12, e.size) * 5 });
+          for (let k = 0; k < Math.min(7, 2 + e.size); k++) {
+            const a = (k / Math.min(7, 2 + e.size)) * Math.PI * 2 + Math.random();
+            const sp = 150 + Math.random() * 150;
+            fx.push({ kind: "shard", x: e.x + Math.cos(a) * 12, y: e.y + Math.sin(a) * 12, t: 0, life: 0.45 + Math.random() * 0.2, color, radius: 9 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, ang: a });
+          }
         }
         // 반짝 별: 방울이 터지는 느낌 (큰 팝일수록 많이)
         for (let k = 0; k < Math.min(4, 1 + Math.floor(e.size / 3)); k++) {
@@ -3541,7 +3584,9 @@ function handleEvents(game: Game): void {
               fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: ["#ff8fcf", "#ffe14d", "#7ee8ff", "#8dffb0"][k % 4]!, radius: 12, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
             }
           }
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: "#fff3c4", text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.6, 1.95 + (e.chainDepth - 5) * 0.12) : Math.min(1.9, 1.15 + e.chainDepth * 0.2), gala: big });
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: CHAIN_COLOR[Math.min(CHAIN_COLOR.length - 1, e.chainDepth)]!, text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.75, 2.2 + (e.chainDepth - 5) * 0.12) : [1, 1.2, 1.4, 1.65, 2][e.chainDepth] ?? 2, gala: big });
+          // 다섯부터는 화면 가장자리도 잠깐 빛난다. 단계가 오를수록 세고, 여섯부터는 두 색 (노랑·주황은 보라 바닥에서 탁해진다)
+          if (e.chainDepth + 1 >= 5) lightEdge(big ? ["#ff4fb0", "#3fd0ff"] : ["#ff4fb0"], Math.min(0.9, 0.45 + (e.chainDepth - 4) * 0.09));
           shake = Math.min(18, shake + 2 + e.chainDepth);
         }
         else if (e.cushions >= 3) {
@@ -3795,6 +3840,12 @@ function handleEvents(game: Game): void {
         if (run && run.stageIndex + 1 >= THRESHOLD.noHitFromStage && game.stats.damageTaken === 0) run.noHit = true;
         sfx.clear();
         clearHold = CLEAR_HOLD;
+        // 축하: 가장자리 빛과 위에서 쏟아지는 색종이
+        lightEdge(["#ff4fb0", "#3fd0ff"], 0.7);
+        for (let k = 0; k < 44; k++) {
+          const wide = (game.view?.w ?? 1100) * 0.5;
+          fx.push({ kind: "shard", x: game.player.x + (Math.random() * 2 - 1) * wide, y: game.player.y - (game.view?.h ?? 620) * (0.15 + Math.random() * 0.4), t: -Math.random() * 0.35, life: 1.2 + Math.random() * 0.5, color: PALETTE[(["red", "blue", "yellow", "green"] as const)[k % 4]!], radius: 11 + Math.random() * 7, vx: (Math.random() - 0.5) * 160, vy: 60 + Math.random() * 140 });
+        }
         // 도전 카드 보상
         if (stageDare === "tough") game.held.push("elite");
         if (stageDare === "spicy") game.player.gold += RULES.dare.spicyGold;
@@ -4010,6 +4061,7 @@ function handleEvents(game: Game): void {
               fx.push({ kind: "star", x: c.x, y: c.y, t: -Math.random() * 0.5, life: 0.9 + Math.random() * 0.5, color: k % 3 === 0 ? "#fff8e7" : "#ffe14d", radius: 8 + Math.random() * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 });
             }
           }
+          lightEdge(["#ffc62e", "#ff4fb0"], 0.95);
           shake = Math.min(22, shake + 14);
           hitStop = Math.max(hitStop, 0.25);
           // 히트스톱 뒤 잠깐 느리게 (자동 점검에서는 건너뛴다)
@@ -4472,6 +4524,7 @@ function frame(now: number): void {
     questChecked = now;
     checkQuests();
   }
+  mergeTexts();
   for (const f of fx) f.t += dt;
   // 상자·갈림길·정비 창이 뜨면 판의 글은 지운다 ("LEVEL 21!"이 창 뒤로 비쳤다)
   if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
@@ -4549,6 +4602,12 @@ function frame(now: number): void {
       ctx.fillStyle = grd;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       }
+    }
+    if (edgeLight) {
+      edgeLight.t += dt;
+      if (edgeLight.t >= EDGE_LIFE) edgeLight = null;
+      // 체력 경고(붉은 가장자리)와 겹치면 경고가 먼저다
+      else if (!calm && screen === "play" && g.player.hp >= g.player.maxHp * 0.3) drawEdgeLight(ctx, edgeLight.colors, edgeLight.power * (1 - edgeLight.t / EDGE_LIFE));
     }
     if (screen === "play") drawCommotionEdge(ctx, g, v.scale, lowEffects(quality, fxMode), clock);
     if (banner && screen === "play") {
@@ -4780,7 +4839,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number };
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -4794,7 +4853,7 @@ interface PopDebug {
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
   seek: (t: number) => void;
   /** 점검용(화면 확인): 지금 스테이지의 목표를 바로 채운다. 체력도 크게 */
-  win: () => void;
+  win: (keepHp?: boolean) => void;
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
@@ -4836,9 +4895,10 @@ const dbg: PopDebug = {
   passive: (id) => {
     if (g) addPassive(g, id);
   },
-  win: () => {
+  win: (keepHp) => {
     if (!g?.stage) return;
-    g.player.maxHp = g.player.hp = 1e9;
+    // 촬영할 때는 체력을 그대로 둔다 (10억이 화면에 찍힌다)
+    if (!keepHp) g.player.maxHp = g.player.hp = 1e9;
     g.stats.bossKilled = 2;
     g.stats.elitesKilled = g.stage.elites?.length ?? 0;
     if ((g.stage.clear ?? "survive") === "survive") dbg.seek(-0.2);
@@ -5001,7 +5061,24 @@ function autoTick(dt: number): void {
       let overlap = 0;
       for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) if (Math.abs(words[i]![0] - words[j]![0]) < 0.09 && Math.abs(words[i]![1] - words[j]![1]) < 0.045) overlap++;
       const [hx, hy] = at(g.player.x, g.player.y);
+      const near = (110 * canvas.height) / 1080 / v.scale;
+      const chief = g.enemies.find((e) => e.rank === "boss" && !e.dead);
+      const [bx, by] = chief ? at(chief.x, chief.y) : [-1, -1];
+      const pit = g.weapons
+        .flatMap((w) => (w.sands ?? []).map((s) => ({ s, in: g!.enemies.filter((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) <= Number(w.level.params.radius ?? 0) * g!.player.stats.area) })))
+        .filter((x) => inside(at(x.s.x, x.s.y)))
+        .sort((a, b) => b.in.length - a.in.length)[0];
+      const [sx, sy] = pit ? at(pit.s.x, pit.s.y) : [-1, -1];
       dbg.shot = {
+        near: g.enemies.filter((e) => !e.dead && Math.hypot(e.x - g!.player.x, e.y - g!.player.y) <= near).length,
+        hit: g.player.iframes > 0,
+        warn: g.hazards.length,
+        bx,
+        by,
+        bhp: chief ? chief.hp / chief.maxHp : 1,
+        sx,
+        sy,
+        scolors: new Set(pit?.in.map((e) => e.color) ?? []).size,
         on: g.enemies.filter((e) => !e.dead && inside(at(e.x, e.y))).length,
         popped: (run?.popped ?? 0) + g.stats.poppedEnemies,
         banner: !!banner,
