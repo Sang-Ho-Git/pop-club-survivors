@@ -1525,7 +1525,7 @@ export const EN: Record<string, string> = {
   "큰 파도": "Big wave",
   "긴 연쇄 모두 400번": "400 long chains in total",
   "짝 과제 모두 합쳐 5개 끝내기": "Finish 5 partner tasks in total",
-  "대가를 치르는 길로 6번 완주": "Win 6 runs after taking the Pact path",
+  "대가를 치르는 길로 5번 완주": "Win 5 runs after taking the Pact path",
   "한 판에서 13연쇄": "A 13-chain in one run",
   "털실 목도리": "Wool scarf",
   "긴 바늘": "Long needle",

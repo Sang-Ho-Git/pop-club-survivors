@@ -120,9 +120,9 @@
       "at": 36
     },
     "wave": {
-      "any": [{ "kind": "total", "stat": "pactWins", "n": 6 }],
-      "text": "대가를 치르는 길로 6번 완주",
-      "at": 48
+      "any": [{ "kind": "total", "stat": "pactWins", "n": 5 }],
+      "text": "대가를 치르는 길로 5번 완주",
+      "at": 44
     },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }],
