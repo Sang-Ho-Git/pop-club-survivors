@@ -1964,6 +1964,7 @@ function renderSelect(endless = false): void {
   screen = "select";
   selectEndless = endless;
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
+  const near = nextUnlock(save);
   const detail = el("div", "char-detail");
   // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
   const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
@@ -2028,6 +2029,14 @@ function renderSelect(endless = false): void {
           // 가장 많이 채운 조건부터 보여 준다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
           b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
+          // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
+          if (near?.id === id) {
+            b.classList.add("near");
+            const bar = el("i", "near-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.setProperty("--p", `${Math.round(conditionProgress(save, near.cond) * 100)}%`);
+            b.append(el("span", "near-tag", "다음 목표"), bar);
+          }
         }
       }
       if (stars < SHINE_STARS) return b;
