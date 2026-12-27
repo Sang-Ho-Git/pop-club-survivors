@@ -9,7 +9,7 @@ import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
  * 스팀 업적. 달성 판정은 세이브만 보는 순수 함수(earned)다.
  * 판 안에서만 알 수 있는 것(레벨·진화·무피해 등)은 withLive로 세이브에 접어 넣고 판정한다.
  * 그래서 옛 세이브도 남은 기록으로 채운 업적은 다음 실행에서 소급해 달성된다.
- * 새 업적을 더하면 docs/achievements.md와 desktop/main.cjs의 점검 목록도 고친다 (tests/desktop.test.ts가 본다).
+ * 새 업적을 더하면 docs/achievements.md와 desktop/main.cjs의 점검 목록도 고치고 node tools/steam-achievements.ts를 돌린다 (tests/desktop·steam이 본다).
  */
 
 export const THRESHOLD = {
