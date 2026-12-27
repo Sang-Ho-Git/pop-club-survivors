@@ -194,7 +194,7 @@ export const EN: Record<string, string> = {
   "왼쪽 스틱으로 움직인다. 오른쪽 스틱으로 겨눠 RT나 A로 색 공을 던진다 (무기는 저절로 나간다)": "Move with the left stick. Aim with the right, throw with RT or A (weapons fire on their own)",
   "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)": "Drag to move. Tap to throw a color ball there (weapons fire on their own)",
   "{0}나 방향키로 움직인다. 마우스로 겨눠 클릭하면 색 공을 던진다 (무기는 저절로 나간다)": "Move with {0} or arrows. Aim and click to throw (weapons fire on their own)",
-  "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리가 지금 공으로 터뜨릴 수 있는 곳": "Hit a group so it makes 3 with your ball and it pops. Glowing groups can be popped now",
+  "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다": "Hit a group so it makes 3 with your ball and it pops. Glowing groups can be popped now",
   "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다": "With only one of that color, the ball sticks beside it. Pop them with the next ball",
   "LB나 X로 지금 공과 다음 공을 바꾼다": "Swap current and next ball with LB or X",
   "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다": "Swap current and next ball with the 'Swap' button",
@@ -1297,7 +1297,7 @@ export const EN: Record<string, string> = {
   "월식!": "Eclipse!",
   "잠깐 피해를 받지 않는다. 공격을 피해라": "It takes no damage for a moment. Dodge!",
   /* ── 첫 10분 ── */
-  "색 공을 던져 보자: 겨눈 곳으로 클릭하거나 톡 친다": "Throw color balls: click or tap where you aim",
+  "색 공을 던져 보자: 겨눈 곳을 클릭하거나 화면을 톡 친다": "Throw color balls: click or tap where you aim",
   "같은 색 무리에 던지면 공까지 3마리가 되어 터진다": "Throw at a group of the same color: 3 with your ball and it pops",
   "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다": "Keep moving before you get boxed in. Puff to push them away",
   "다음엔 이렇게": "Next time, try this",

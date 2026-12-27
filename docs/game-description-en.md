@@ -13,7 +13,7 @@ The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). T
 Gather three bubbles of one color and POP! Bank, herd and chain your way through the night in this arcade survival game.
 
 ## Short description (store summary)
-Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Pick one of twenty friends who each play differently, take the crossroads, ride out the commotions and burst the Rainbow King at the end of stage fifteen.
+Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind pop, and the blast chains into new matches. Choose from twenty friends who play differently, take crossroads, ride out commotions and pop the Rainbow King at stage fifteen.
 
 ## Features (store list)
 - Three of a color go POP! Bank shots like billiards to build chains
@@ -22,7 +22,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Fifteen stages in 30 to 40 minutes; close the window and continue from the shop
 - Endless Night, Daily Challenge, Weekly Challenge
 - Permanent upgrades, partner tasks and mastery stars per hero, 48 achievements
-- Keyboard and mouse or gamepad, aim assist, colorblind colors, English and Korean
+- Keyboard and mouse or gamepad, aim assist, colorblind colors, save export and import, English and Korean
 
 ## Long description
 **Pop Club** is a color-matching survival arcade game. A full run takes 30 to 40 minutes.
@@ -68,7 +68,8 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
-- After your first win, a Daily Challenge: the same hero and rules for everyone, each day. And a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
+- After your first win, a Daily Challenge: the same hero and rules for everyone, each day. After your third, a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
+- If the save file breaks, the previous save is restored; you can also export and import it from Settings.
 - Three partner tasks per hero: coins, a name color, footprints and a glow.
 - A collection screen tracks heroes, weapons, bubbles and achievements.
 - Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
