@@ -30,4 +30,10 @@ describe("padNext", () => {
       expect(seen.size).toBe(layout.length);
     }
   });
+
+  it("아래 끝에서 멀리 옆의 윗줄 단추로도 돌아간다 (결과 화면: 왼쪽 위 '새 소식', 아래 단추 줄)", () => {
+    const result = [box(20, 400, 140, 30), box(100, 480, 200, 45), box(320, 480, 200, 45), box(700, 480, 280, 45)];
+    expect(padNext(result, 3, "down")).toBe(0);
+    expect(padNext(result, 3, "up")).toBe(0);
+  });
 });

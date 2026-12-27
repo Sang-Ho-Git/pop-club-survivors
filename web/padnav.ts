@@ -33,7 +33,9 @@ export function padNext(boxes: readonly Box[], from: number, dir: PadDir): numbe
   // 위아래 끝: 반대쪽 끝 줄에서 가장 가까운 칸
   const far = Math.min(...boxes.map(main));
   boxes.forEach((b, i) => {
-    const s = (main(b) - far) * 3 + off(b);
+    // 끝 줄 안에서만 고른다 (멀리 옆에 있다는 이유로 제자리에 남지 않게)
+    if (main(b) - far > half) return;
+    const s = off(b);
     if (s < score) (score = s), (best = i);
   });
   return best;

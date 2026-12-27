@@ -3279,7 +3279,8 @@ function padMenu(now: number): void {
   }
   if (!overlay.hidden) {
     // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
-    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")];
+    // 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다
+    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
     // 방향 패드가 먼저, 스틱은 더 많이 기운 쪽
     const stick = Math.max(Math.abs(pad.lx), Math.abs(pad.ly)) > 0.5 ? (Math.abs(pad.lx) > Math.abs(pad.ly) ? (pad.lx > 0 ? "right" : "left") : pad.ly > 0 ? "down" : "up") : null;
     const dir: PadDir | null = pad.b[12] ? "up" : pad.b[13] ? "down" : pad.b[14] ? "left" : pad.b[15] ? "right" : stick;
