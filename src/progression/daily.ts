@@ -79,10 +79,33 @@ function hash(text: string): number {
   return h;
 }
 
+/**
+ * 캐릭터를 뽑는 주머니: 따로따로 뽑으면 60일에 0번인 친구와 8번인 친구가 생겨, 스무 번 안에 스무 명이 한 번씩 나오게 섞는다.
+ * index는 1970년부터 센 날(주간 도전은 주). 주머니가 바뀌는 자리에서도 같은 친구가 잇달아 나오지 않는다
+ */
+export function bagCharacter(index: number, salt: string): string {
+  const ids = Object.keys(CHARACTERS);
+  const bag = (block: number): string[] => {
+    const rng = new Rng(challengeSeed(`${salt}-${block}`));
+    const left = [...ids];
+    return ids.map(() => left.splice(rng.int(0, left.length - 1), 1)[0]!);
+  };
+  const block = Math.floor(index / ids.length);
+  const order = bag(block);
+  // 앞 주머니의 마지막은 자리 바꿈(앞의 둘)에 걸리지 않으니 그대로 견주면 된다
+  if (order[0] === bag(block - 1).at(-1)) [order[0], order[1]] = [order[1]!, order[0]!];
+  return order[index - block * ids.length]!;
+}
+
+/** YYYY-MM-DD를 1970년부터 센 날로 */
+export const dayIndex = (date: string): number => Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+
 export function dailyChallenge(date: string): DailyChallenge {
   const seed = challengeSeed(`pangclub-${date}`);
   const rng = new Rng(seed);
-  const character = rng.pick(Object.keys(CHARACTERS));
+  // 뽑던 자리의 난수는 하나 흘려보낸다 (장난·덤은 전과 같게)
+  rng.next();
+  const character = bagCharacter(dayIndex(date), "pangclub-bag");
   const first = rng.pick(PRANK_IDS);
   // 둘째 장난은 셋 중 하루꼴. 따끔따끔(닿는 피해)은 혼자만 건다 (겹치면 너무 어렵다)
   const second = rng.next() < 0.34 && first !== "prickly" ? rng.pick(PRANK_IDS.filter((p) => p !== first && p !== "prickly")) : null;
