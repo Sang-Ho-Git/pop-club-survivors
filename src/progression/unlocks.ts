@@ -61,7 +61,7 @@ export const STAT_LABEL: Record<UnlockStat, string> = {
   elites: "쓰러뜨린 엘리트",
   evolutions: "진화 횟수",
   questsDone: "끝낸 짝 과제",
-  pactWins: "대가의 길 완주",
+  pactWins: "대가를 치르고 완주",
 };
 
 export interface UnlockCondition {
