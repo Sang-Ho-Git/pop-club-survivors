@@ -44,7 +44,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -108,6 +108,8 @@ const hud = $<HTMLDivElement>("hud");
 const desktop = (window as unknown as {
   popDesktop?: {
     initialSave: string | null;
+    backupSave?: string | null;
+    onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
     achieve(id: string): void;
     quit(): void;
@@ -124,8 +126,17 @@ const SAVE_KEY = "pop-shepherd-save-v1";
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
 /** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
 let saveBroken = false;
+/** 깨진 세이브 대신 한 번 전에 저장한 것으로 되돌렸다 */
+let saveRecovered = false;
+/** 읽지 못한 것이 더 새 버전의 저장이다 */
+let saveNewer = false;
 function keepBroken(text: string): void {
   saveBroken = true;
+  try {
+    saveNewer = Number((JSON.parse(text) as { version?: unknown }).version) > SAVE_VERSION;
+  } catch {
+    // JSON이 아니면 그냥 깨진 것
+  }
   try {
     localStorage.setItem(BROKEN_KEY, text);
   } catch {
@@ -135,7 +146,8 @@ function keepBroken(text: string): void {
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
   if (desktop) {
-    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY));
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY), desktop.backupSave ?? null);
+    saveRecovered = picked.recovered === true;
     if (picked.rejected !== null) {
       keepBroken(picked.rejected);
       desktop.backupBroken(picked.rejected);
@@ -147,15 +159,35 @@ try {
 } catch {
   // 저장소를 못 써도 게임은 된다
 }
+/** 저장하지 못하면 화면 아래에 띄워 두고, 다시 저장되면 거둔다 */
+let saveWarning: HTMLElement | null = null;
+function saveResult(ok: boolean): void {
+  if (ok) {
+    saveWarning?.remove();
+    saveWarning = null;
+  } else if (!saveWarning) {
+    saveWarning = document.createElement("p");
+    saveWarning.className = "notice save-failed";
+    saveWarning.textContent = "저장하지 못했다. 디스크나 저장 공간을 비우자.";
+    document.body.append(saveWarning);
+  }
+}
 const store = ((): ReturnType<typeof browserStore> => {
   const base = browserStore(SAVE_KEY);
-  if (!desktop) return base;
+  if (!desktop) return { ...base, write: (text: string) => {
+    const ok = base.write(text);
+    saveResult(ok);
+    return ok;
+  } };
+  desktop.onSaveResult?.(saveResult);
+  // 데스크톱판은 파일이 기준이라 파일 쓰기의 결과를 알린다
   return { ...base, write: (text: string) => {
-    base.write(text);
+    const ok = base.write(text);
     desktop.saveWritten(text);
+    return ok;
   } };
 })();
-let save: SaveData = loadSave(store, keepBroken);
+let save: SaveData = loadSave(store, keepBroken, () => (saveRecovered = true));
 // 언어: 고른 적이 없으면 기기 언어로 (한국어 기기만 한국어)
 setLang(save.lang ?? defaultLang(navigator.language));
 
@@ -1736,7 +1768,7 @@ function renderTitle(): void {
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(lost ? [lostNotice()] : []),
-      ...(saveBroken ? [el("p", "notice", "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
+      ...(saveBroken || saveRecovered ? [el("p", "notice", saveNewer ? "더 새 버전의 게임에서 저장한 기록이라 읽지 못했다. 게임을 최신으로 올리자. 원본은 따로 남겨 두었다." : saveRecovered ? "저장된 기록을 읽지 못해 한 번 전에 저장한 것으로 되돌렸다." : "저장된 기록을 읽지 못해 새로 시작했거나 이전 저장을 썼다. 읽지 못한 원본은 따로 남겨 두었다.")] : []),
     ],
     "panel title",
   );
