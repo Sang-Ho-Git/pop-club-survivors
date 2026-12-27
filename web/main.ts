@@ -180,8 +180,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실" };
+const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
@@ -200,6 +200,8 @@ const CHAR_BLURB: Record<string, string> = {
   echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
   string: "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 한 무더기로 내려놓는다. 공 하나면 팡.",
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
+  clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
+  sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
   thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아온다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
@@ -223,6 +225,8 @@ const CHAR_LINE: Record<string, string> = {
   thump: "갑옷이 대신 맞아 준다",
   string: "묶어 모아 내려놓는다",
   wave: "터진 자리에 물결이 남는다",
+  clap: "박수로 한 걸음씩 모은다",
+  sand: "느리게 만들어 겹쳐 모은다",
 };
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
@@ -242,6 +246,8 @@ const CHAR_GUIDE: Record<string, string> = {
   echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
   string: "주렁: 같은 색 방울이 실에 줄줄이 묶인다. 앞에 내려놓이면 같은 색 공을 던지자",
   wave: "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자",
+  clap: "신나: 박수가 울리면 같은 색끼리 가까워진다. 울린 뒤에 던지자",
+  sand: "느긋: 모래 자리 안에서는 방울이 느려 겹친다. 모인 곳에 같은 색 공을 던지자",
   thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 많이 내면 더 빨리 다시 생긴다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
@@ -644,7 +650,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   }
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0, commotions: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   run.profile = force.daily ? {} : profileOf(save, characterId);
   // 도전은 누구에게나 같은 판이라 판 수와 상관없이 건다
@@ -1012,6 +1018,7 @@ function liveRun(): RunResult {
     longChains: run!.extras.longChains + now * x.longChains,
     cherries: run!.extras.cherries + now * x.cherries,
     cleanStages: run!.extras.cleanStages,
+    commotions: run!.extras.commotions,
     weaponHits: (run!.weaponHits ?? 0) + now * w.weaponHits,
     weaponFires: (run!.weaponFires ?? 0) + now * w.weaponFires,
   };
@@ -3597,6 +3604,17 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ff9ecb", radius: 60 });
         fx.push({ kind: "line", x: game.player.x, y: game.player.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff9ecb", radius: 4 });
         if ((weaponNameShown["thread"] = (weaponNameShown["thread"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1, color: "#ff9ecb", text: "묶음!" });
+        break;
+      }
+      case "clap": {
+        sfx.clap();
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ffb14a", radius: e.radius });
+        if ((weaponNameShown["clap"] = (weaponNameShown["clap"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 46, t: 0, life: 1, color: "#ffd08a", text: "짝짝!" });
+        break;
+      }
+      case "sand": {
+        sfx.sand();
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#e8c56a", radius: e.radius });
         break;
       }
       case "bank": {

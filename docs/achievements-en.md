@@ -23,6 +23,8 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | UNLOCK_THUMP | Thumpy joins | Unlock Thumpy |
 | UNLOCK_STRING | Stringy joins | Unlock Stringy |
 | UNLOCK_WAVE | Wavy joins | Unlock Wavy |
+| UNLOCK_CLAP | Clappy joins | Unlock Clappy |
+| UNLOCK_SAND | Sandy joins | Unlock Sandy |
 | CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
 | CHAIN_12 | Chain Artist | Make a ×12 chain |
 | LEVEL_40 | Level Legend | Reach level 40 in one run |
@@ -32,10 +34,10 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | MISSION_3 | Goal Getter | Complete 3 goals in one run |
 | POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
 | ELITE_100 | Elite Buster | Defeat 100 elites in total |
-| ALL_EVOLVE | Evolution Album | Evolve all 25 weapons |
+| ALL_EVOLVE | Evolution Album | Evolve all 27 weapons |
 | META_FULL | Fully Grown | Max one character's upgrades |
-| ALL_WIN | Eighteen Friends | Win with all eighteen characters |
-| ALL_HARD_WIN | Eighteen Spicy Friends | Win Hard with all eighteen characters |
+| ALL_WIN | Twenty Friends | Win with all twenty characters |
+| ALL_HARD_WIN | Twenty Spicy Friends | Win Hard with all twenty characters |
 | STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one character |
 | STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |

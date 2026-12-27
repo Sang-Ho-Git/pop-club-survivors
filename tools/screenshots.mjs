@@ -167,9 +167,9 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "select", show: "열여덟 친구를 고르는 화면 (9×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   { name: "meta", show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, /^(영구 강화|Upgrades)/); await still(p, shot); } },
-  { name: "dex", show: "도감: 열여덟 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, /도감|Collection/); await still(p, shot); } },
+  { name: "dex", show: "도감: 스무 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, /도감|Collection/); await still(p, shot); } },
   { name: "weekly", show: "주간 도전과 동·은·금 도장", hash: "", save: full, run: async (p, shot) => { await press(p, /^(주간 도전|Weekly Challenge)$/); await still(p, shot); } },
 ];
 

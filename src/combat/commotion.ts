@@ -81,6 +81,7 @@ export function tickCommotion(g: Game): void {
     c.state = "done";
     if (!g.player.dead) {
       g.player.gold += C.gold;
+      g.stats.commotions = (g.stats.commotions ?? 0) + 1;
       g.events.push({ type: "commotion", what: "end", id: c.id, color: c.color, gold: C.gold });
     }
   }

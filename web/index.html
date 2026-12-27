@@ -55,10 +55,10 @@
   @media (min-width: 900px) {
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
     .panel.meta { width: min(100%, 1340px); }
-    .panel.select { width: min(100%, 1248px); gap: 6px; padding-block: 8px; padding-inline: 20px; }
+    .panel.select { width: min(100%, 1264px); gap: 6px; padding-block: 8px; padding-inline: 14px; }
     .panel.select .chars { display: flex; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 10px 6px; }
-    .panel.select .char-slot { width: max(calc(100% / 9 - 6px), 124px); }
-    .panel.select .char { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 4px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 9 - 6px), 124px); padding: 9px 5px; line-height: 1.32; }
+    .panel.select .char-slot { width: max(calc(100% / 10 - 6px), 112px); }
+    .panel.select .char { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 4px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 10 - 6px), 112px); padding: 9px 5px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 36px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
@@ -91,6 +91,8 @@
     .panel.select .row .btn { font-size: 17px; padding-block: 6px; }
     /* 영어는 잠긴 조건 글이 길다: 열두 장이 1280×720에 들도록 줄 간격과 글자를 줄인다 */
     :lang(en) .panel.select .char { line-height: 1.2; row-gap: 2px; padding-block: 7px; }
+    :lang(en) .panel.select .char strong { font-size: 16px; letter-spacing: -0.02em; }
+    :lang(en) .panel.select .char.locked strong { font-size: 13px; }
     :lang(en) .panel.select .char .cond, :lang(en) .panel.select .char .cond-progress { font-size: 11px; }
     :lang(en) .panel.select .char-detail { min-height: 0; line-height: 1.2; }
     :lang(en) .panel.select .char-detail p { margin: 0; font-size: 12px; }
@@ -412,7 +414,7 @@
   .ctab:disabled strong { color: var(--mute); }
   .ctab:disabled .tbar { visibility: hidden; }
   .ctab:disabled::after { content: ""; position: absolute; top: 13px; left: 50%; width: 24px; height: 24px; margin-left: -12px; background: var(--ui-lock) center / contain no-repeat; }
-  /* 좁은 창: 열여덟이 한 줄에 서면 이름이 잘려, 얼굴 옆에 이름을 두고 두 줄로 */
+  /* 좁은 창: 스물이 한 줄에 서면 이름이 잘려, 얼굴 옆에 이름을 두고 두 줄로 */
   @media (min-width: 901px) and (max-width: 1100px) {
     .panel.meta .ctabs { grid-auto-flow: row; grid-template-columns: repeat(9, minmax(0, 1fr)); }
     .panel.meta .ctabs .ctab { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 4px; text-align: left; padding: 4px 3px 5px; }
