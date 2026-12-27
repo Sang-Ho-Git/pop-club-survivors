@@ -318,13 +318,18 @@ export const RULES = {
     },
   },
   dare: { tough: { hpMul: 1.3 }, spicy: { contactMul: 1.3 }, spicyGold: 80, fromStage: 3 },
+  /**
+   * 소동 (src/combat/commotion.ts): stages의 버티기 스테이지 길이의 at 시점에 duration초. warn초 전에 알리고 버티면 gold.
+   * march = 줄 하나의 방울 수, ring = 원을 이루는 짝 수, cherries = 체리 비의 체리 수
+   */
+  commotion: { stages: [6, 7, 8, 9, 11, 12, 13, 14], at: 0.55, warn: 2, duration: 18, gold: 30, march: 8, ring: 12, cherries: 4 },
   /** 갈림길 (src/progression/fork.ts): after스테이지를 깬 뒤, 다음 stages개 스테이지에 걸린다 */
   fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.8, contactMul: 1.08, goldMul: 1.3 }, pact: { hpMul: 0.9, gold: 120 } },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: {
     enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.85, earlyContactMul: 1.3, speedMul: 1.07, earlyStages: 5, coinMul: 2,
     /** 하드에서 유독 쉽거나 어려운 캐릭터의 방울 체력·접촉 피해에 더 곱한다 (6스테이지부터, 일반 모드에는 없다) */
-    charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93 } as Record<string, number>,
+    charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93, thump: 1.07, boomer: 1.07 } as Record<string, number>,
   },
 
   /**
