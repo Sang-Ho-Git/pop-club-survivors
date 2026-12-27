@@ -2019,7 +2019,8 @@ function tickStrand(g: Game, w: WeaponInstance): void {
     beads.forEach((e, k) => {
       hold(e, 0.15);
       // 뒤에 줄지은 묶음이 뒤로 던지는 공을 막지 않게
-      e.strungUntil = g.time + 0.1;
+      // 공이 지나가는 것은 대장 단계에서만: 거기서는 매달린 방울이 대장을 겨눈 공을 가로막고, 평소에는 함께 맞히는 편이 낫다
+      if (g.stage?.boss) e.strungUntil = g.time + 0.1;
       e.x = p.x - fx * (p.radius + e.radius + 6 + k * BEAD_GAP);
       e.y = p.y - fy * (p.radius + e.radius + 6 + k * BEAD_GAP);
     });

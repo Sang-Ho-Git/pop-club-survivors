@@ -12,7 +12,7 @@ import { questsOf } from "../src/progression/quests.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
-import badgesUrl from "./art/badges.webp";
+import badgesUrl from "./art/badges.avif";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
 import { watchSheet } from "./sheets.ts";
 
@@ -145,15 +145,16 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.charTitle(ui.charName(id), got >= FULL_STARS),
       ...(open
         ? [
+            // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 짝 과제
             ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
+            ui.starRow(got),
+            marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
+            ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
             // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
             ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
-            ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
-            marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
-            ui.starRow(got),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
             // 짝 과제 셋과 보상 (깬 것은 ✔)
-            ...questsOf(save, id).map((q, i) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)),
+            ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)), "quests"),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
     ]));
@@ -162,7 +163,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
 
 function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
-  return obtainableWeapons().map((id) => {
+  // 들어 본 무기가 먼저: 처음에는 물음표만 앞줄을 채웠다
+  return obtainableWeapons().sort((a, b) => Number(d.used.includes(b)) - Number(d.used.includes(a))).map((id) => {
     const def = WEAPONS[id]!;
     const used = d.used.includes(id);
     const evolved = save.feats.evolved.includes(id);
@@ -240,7 +242,8 @@ function playTime(s: number): string {
   return h > 0 ? `${h}시간 ${m}분` : `${m}분`;
 }
 
-function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
+/** 기록 칸들과, 따로 묶는 끝없는 밤 순위 */
+function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] {
   const d = knownDex(save);
   const n = (v: number): string => v.toLocaleString("ko-KR");
   // 주간 도장은 세 가지를 저마다의 그림과 개수로
@@ -292,7 +295,7 @@ function recordCards(ui: DexUi, save: SaveData): HTMLElement[] {
       }
       return card(ui, "stat night", [uiIcon("moon"), ui.el("span", "", `${rank + 1}위 ${ui.charName(id)}`), ui.el("strong", "", `${best}스테이지`), ui.el("em", "night-title", nightStory(best)), build]);
     });
-  return [...stats, ...nights];
+  return [stats, nights];
 }
 
 const BUILD: Record<Tab, (ui: DexUi, save: SaveData) => HTMLElement[]> = {
@@ -300,7 +303,7 @@ const BUILD: Record<Tab, (ui: DexUi, save: SaveData) => HTMLElement[]> = {
   weapons: weaponCards,
   enemies: enemyCards,
   achievements: achievementCards,
-  records: recordCards,
+  records: (ui, save) => recordCards(ui, save)[0],
 };
 
 export function renderDex(ui: DexUi, save: SaveData): void {
@@ -327,7 +330,9 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const whole = ui.row([ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), meter(ui, percent(save), 100)], "dex-title");
   head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
-  ui.show([head, ...duos, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
+  const nights = tab === "records" ? recordCards(ui, save)[1] : [];
+  const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : duos;
+  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }
