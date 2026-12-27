@@ -27,7 +27,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const ids = Object.keys(read("../data/characters.json"));
 const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
 /** 길게 스크롤하는 것이 정상인 화면 */
-const LONG = /^(meta|dex|result|decor)/;
+const LONG = /^(meta|dex|decor)/;
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -35,7 +35,7 @@ const jobs = [];
 for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
 const rows = [];
 async function run([lang, [w, h]]) {
-  const open = async (save, hash = "") => {
+  const open = async (save, hash = "", app = false) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "ko-KR" });
     const page = await context.newPage();
     page.on("pageerror", (e) => (bad++, console.log(`오류 ${lang} ${w}×${h}: ${e}`)));
@@ -44,6 +44,8 @@ async function run([lang, [w, h]]) {
       localStorage.setItem("pop-shepherd-hints-seen", "3");
       if (u !== "0") localStorage.setItem("pop-shepherd-ui-scale", u);
     }, [save && JSON.stringify({ ...save, lang }), ui]);
+    // 데스크톱판 흉내: 업적 소식 줄과 종료 단추는 데스크톱판에만 있다
+    if (app) await page.addInitScript(() => (window.popDesktop = { initialSave: null, saveWritten() {}, achieve() {}, quit() {}, backupBroken() {}, toggleFullscreen() {}, isFullscreen: () => false, onFocus() {}, onMinimize() {}, onFullscreen() {} }));
     await page.goto(`file://${html}${hash}`);
     await page.waitForTimeout(600);
     return page;
@@ -170,6 +172,49 @@ async function run([lang, [w, h]]) {
     if (await until(".result-head")) {
       await p.waitForTimeout(1800);
       await measure(p, "result");
+    }
+  }
+  await p.context().close();
+
+  // 소식이 많은 완주 판: 새 친구 둘·새 모드·짝 과제·업적 여럿·신기록이 한꺼번에
+  const winners = ids.filter((c) => !["shepherd", "sprout", "thump"].includes(c)).slice(0, 7);
+  const news = { ...read("./saves/meta2500.json"), runs: 20, wins: 0, bestStage: 4, achieved: [], unlocked: ["olly", "shepherd"], quests: { shepherd: [0, 0, 109] } };
+  news.characters = Object.fromEntries([...winners.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }]), ["shepherd", { runs: 1, wins: 0, bestStage: 4 }]]);
+  news.totals = { ...news.totals, reached: 440 };
+  p = await open(news, "", true);
+  await p.locator(".btn.start").click();
+  await p.locator(".char:not(.locked)", { hasText: lang === "en" ? "Fizzy" : "뽀글" }).first().click();
+  if (await until(".later")) {
+    const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-shepherd-save-v1")));
+    s.resume.run.stageIndex = 13;
+    await p.context().close();
+    p = await open(s, "", true);
+    await p.locator("#overlay .resume").click();
+    await p.waitForTimeout(500);
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.waitForTimeout(400);
+    if (await until(".result-head")) {
+      await p.waitForTimeout(1800);
+      console.log(`${lang} ${w}×${h} 소식 많은 완주: 소식 ${await p.locator(".unlock-new.line").count()}줄, 맞춤 ${await p.evaluate(() => `${document.querySelector("#overlay .panel").className} zoom=${document.querySelector("#overlay .panel").style.zoom || "-"}`)}`);
+      await measure(p, "news-result");
+      // 다음 목표 마지막 줄과 단추 사이, 그리고 코인 줄이 제 크기로 다 보이는지
+      for (const still of [false, true]) {
+        if (still) {
+          await p.emulateMedia({ reducedMotion: "reduce" });
+          await p.waitForTimeout(300);
+        }
+        const m = await p.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect();
+          const rows = [...document.querySelectorAll(".next-targets span")].filter((e) => e.offsetParent).map((e) => box(e).bottom);
+          const top = Math.min(...[...document.querySelectorAll(".result-foot button")].map((e) => box(e).top));
+          const coin = document.querySelector(".coins-count");
+          const c = coin && box(coin);
+          return { gap: Math.round(top - Math.max(...rows)), coin: c ? `${Math.round(c.width)}×${Math.round(c.height)} 투명도 ${getComputedStyle(coin).opacity} 글자 ${getComputedStyle(coin).fontSize} "${coin.textContent}"` : "없음" };
+        });
+        console.log(`${lang} ${w}×${h} 목표-단추 ${m.gap}px · 코인 ${m.coin}${still ? " (움직임 줄이기)" : ""}`);
+        if (m.gap < 8 || m.coin === "없음") bad++;
+        if (shots && still) await p.screenshot({ path: `${shots}/news-still-${w}-${lang}.png` });
+      }
     }
   }
   await p.context().close();
