@@ -2346,7 +2346,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const dy = Math.max(0, Math.round(ay));
     const dw = Math.min(cw, Math.round(bx)) - dx;
     const dh = Math.min(ch, Math.round(by)) - dy;
-    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, ...floorBlit(ax, ay, dx, dy, dw, dh, k), dx, dy, dw, dh);
+    if (dw > 0 && dh > 0) ctx.drawImage(grass.canvas, ...floorBlit(ax, ay, dx, dy, dw, dh, k, grass.canvas.width, grass.canvas.height), dx, dy, dw, dh);
   } else {
     ctx.fillStyle = GRASS_A;
     ctx.fillRect(ax, ay, bx - ax, by - ay);
