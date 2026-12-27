@@ -4709,6 +4709,10 @@ interface PopDebug {
   flowers?: number;
   yoyos?: number;
   fans?: number;
+  /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number };
+  /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
+  keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
   give: (id: string, lv: number | "evo", branch?: string | null) => void;
   /** 점검용: 플레이어 무기 범위(area) 배율을 바꾼다 (범위 상한 확인용) */
@@ -4742,6 +4746,9 @@ const dbg: PopDebug = {
     if (!g || !def) return;
     g.weapons = g.weapons.filter((w) => w.def.id !== id);
     g.weapons.push(makeWeapon(def, lv, branch));
+  },
+  keep: (n) => {
+    if (g) g.weapons = g.weapons.slice(0, n);
   },
   setArea: (a) => {
     if (g) g.player.stats.area = a;
@@ -4913,6 +4920,31 @@ function autoTick(dt: number): void {
     dbg.yoyos = g.weapons.reduce((a, w) => a + (w.yoyos?.length ?? 0), 0);
     dbg.fans = g.weapons.reduce((a, w) => a + (w.def.id === "fan_wind" ? w.fires : 0), 0);
     dbg.phase = g.phase;
+    {
+      const v = computeView(g, canvas.width, canvas.height);
+      const at = (x: number, y: number): [number, number] => [(v.ox + (x - v.camX) * v.scale) / canvas.width, (v.oy + (y - v.camY) * v.scale) / canvas.height];
+      const inside = ([x, y]: [number, number]): boolean => x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      const words = fx.flatMap((f) => (f.kind === "text" && f.t < f.life * 0.8 ? [at(f.x, f.y)] : [])).filter(inside);
+      // 글 겹침은 글 너비(언어마다 다르다)가 아니라 자리 사이 거리로 본다
+      let overlap = 0;
+      for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) if (Math.abs(words[i]![0] - words[j]![0]) < 0.09 && Math.abs(words[i]![1] - words[j]![1]) < 0.045) overlap++;
+      const [hx, hy] = at(g.player.x, g.player.y);
+      dbg.shot = {
+        on: g.enemies.filter((e) => !e.dead && inside(at(e.x, e.y))).length,
+        popped: (run?.popped ?? 0) + g.stats.poppedEnemies,
+        banner: !!banner,
+        hx,
+        hy,
+        texts: words.length,
+        overlap,
+        edge: words.filter(([x, y]) => y > 0.82 || y < 0.08 || x < 0.07 || x > 0.93).length,
+        claps: g.weapons.reduce((a, w) => a + (w.def.id === "hand_clap" ? w.fires : 0), 0),
+        sand: Math.max(0, ...g.weapons.flatMap((w) => (w.sands ?? []).filter((s) => inside(at(s.x, s.y))).map((s) => g!.enemies.filter((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) <= Number(w.level.params.radius ?? 0) * g!.player.stats.area).length))),
+        uproar: g.commotion?.state === "on",
+        left: (g.stage?.duration ?? 999) - g.time,
+        boss: g.enemies.some((e) => !e.dead && e.rank === "boss" && ((q) => q[0] > 0.1 && q[0] < 0.9 && q[1] > 0.2 && q[1] < 0.75)(at(e.x, e.y))),
+      };
+    }
     const bs = g.enemies.find((e) => e.rank === "boss" && !e.dead)?.boss;
     dbg.boss = !bs ? "" : bs.groggy > 0 ? "groggy" : bs.shield > 0 ? "shield" : "walk";
   }
