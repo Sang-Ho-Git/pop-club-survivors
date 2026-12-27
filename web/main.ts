@@ -70,6 +70,7 @@ import type { CharacterDef, StageDef } from "../src/core/types.ts";
 import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
+import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -115,6 +116,8 @@ const desktop = (window as unknown as {
     saveWritten(text: string): void;
     achieve(id: string): void;
     quit(): void;
+    logError?(entry: ErrorEntry): void;
+    openFolder?(which: "logs" | "save"): void;
     backupBroken(text: string): void;
     toggleFullscreen(): void;
     isFullscreen(): boolean;
@@ -123,6 +126,8 @@ const desktop = (window as unknown as {
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
+// 데스크톱판: 화면에서 난 오류를 어느 화면·스테이지·캐릭터였는지와 함께 기록 파일에
+watchErrors(desktop?.logError?.bind(desktop), () => ({ screen, size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`, stage: run ? run.stageIndex + 1 : undefined, character: run?.character }));
 const SAVE_KEY = "pop-shepherd-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
@@ -3024,6 +3029,7 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle aim-mode"),
     ),
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
+    ...(desktop?.openFolder ? [line("save", "폴더", button("세이브 폴더 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 폴더 열기", () => desktop.openFolder!("logs"), "btn ghost toggle"))] : []),
     // 판 중(일시정지)에는 세이브를 바꾸지 않는다
     ...(paused ? [] : [line("save", "세이브", button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle"))]),
     ], "set-grid"),
@@ -4331,10 +4337,11 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  // 다음 프레임을 먼저 건다: 이번 프레임에서 오류가 나도 게임이 영영 멈추지 않게 (오류는 기록에 남는다)
+  requestAnimationFrame(frame);
   if (minimized) {
     // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
     last = now;
-    requestAnimationFrame(frame);
     return;
   }
   padMenu(now);
@@ -4620,7 +4627,6 @@ function frame(now: number): void {
     perf.total += total;
     perf.maxTotal = Math.max(perf.maxTotal, total);
   }
-  requestAnimationFrame(frame);
 }
 
 /* ───────────────────────── 자동 플레이 (점검용) ───────────────────────── */

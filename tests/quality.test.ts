@@ -46,3 +46,12 @@ describe("프레임 시간", () => {
     expect(frameDt(900, 1000)).toBe(0);
   });
 });
+
+it("해상도 바닥에서 45fps에 못 미치면 효과를 줄이고, 그 위면 두고 본다", () => {
+  const slow = newQuality(MIN_SCALE);
+  feed(slow, 23, 60);
+  expect(lowEffects(slow, "auto")).toBe(true);
+  const fine = newQuality(MIN_SCALE);
+  feed(fine, 21.5, 600);
+  expect(lowEffects(fine, "auto")).toBe(false);
+});
