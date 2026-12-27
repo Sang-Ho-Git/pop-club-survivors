@@ -13,7 +13,9 @@ const out = await build({
   charset: "utf8",
   legalComments: "none",
   // 그림 파일(web/art/*.webp, *.avif)은 한 파일 안에 같이 넣는다
-  loader: { ".webp": "dataurl", ".avif": "dataurl" },
+  loader: { ".webp": "dataurl", ".avif": "dataurl", ".txt": "text" },
+  // 설정의 '정보' 화면에 보이는 버전 (설치 파일의 버전과 같은지 시험이 본다)
+  define: { __APP_VERSION__: JSON.stringify(JSON.parse(readFileSync("package.json", "utf8")).version) },
 });
 const js = out.outputFiles[0].text.replaceAll("</script", "<\\/script");
 // 글꼴 내장 (오프라인에서도 같은 글꼴): tools/subset-fonts.py가 만든 web/fonts.css를 넣는다
