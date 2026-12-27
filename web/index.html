@@ -523,6 +523,19 @@
 
   /* 결과 */
   .panel.result-in, .panel:has(> .result-head) { gap: 11px; }
+  .next-targets { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content 90px max-content; align-items: center; gap: 3px 9px; text-align: left; font-size: 14px; }
+  .next-targets p { margin: 0; }
+  .next-targets .head { grid-column: 1 / -1; opacity: .7; }
+  .next-targets .target { display: contents; }
+  .next-targets b { font-weight: 400; font-family: var(--display); color: #7ee8ff; white-space: nowrap; }
+  .next-targets .what .who { margin-right: 6px; }
+  .next-targets em { font-style: normal; color: #3ddc84; font-weight: 700; justify-self: end; white-space: nowrap; }
+  .next-targets em.same { color: inherit; opacity: .6; font-weight: 400; }
+  .next-targets .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .next-targets .bar i { display: block; height: 100%; background: #7ee8ff; }
+  .next-targets .left { display: flex; gap: 7px; white-space: nowrap; }
+  .next-targets .left small { opacity: .55; }
+  @media (max-width: 700px) { .next-targets { grid-template-columns: max-content minmax(0, 1fr) max-content; } .next-targets .bar, .next-targets .left small { display: none; } }
   .result-head { display: flex; align-items: center; gap: 20px; }
   .result-head h1 { font-size: clamp(34px, 5vw, 56px); }
   .result-head .who { margin: 2px 0 0; font-family: var(--display); font-size: 18px; color: var(--mute); }
@@ -740,7 +753,30 @@
   .unlock-card { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .unlock-row { gap: 10px 28px; }
   /* 결과 화면: 알림이 많아 길어져도 단추는 늘 화면 아래에 보인다 */
-  .panel.result-in > .row:last-child { position: sticky; bottom: 0; z-index: 3; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
+  .panel.result-in > .result-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 14px; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
+  /* 결과를 한 화면에 (web/result-fit.ts가 넘칠 때 차례로 붙인다) */
+  .panel.fit-tight { gap: 6px; padding-block: 10px; }
+  .panel.fit-tight .result-face { width: 92px; border-radius: 16px; }
+  .panel.fit-tight .result-head h1 { font-size: 32px; margin: 0; line-height: 1.1; }
+  .panel.fit-tight .result-head p { margin: 0; }
+  .panel.fit-tight .stat-row { gap: 6px; }
+  .panel.fit-tight .stat-row > * { padding-block: 2px; }
+  .panel.fit-tight .story { padding: 3px 12px; gap: 0; }
+  .panel.fit-tight .unlock-new.line { font-size: 15px; padding-block: 1px; }
+  .panel.fit-tight .unlock-new.line .ui { --u: 20px; }
+  .panel.fit-tight .unlock-new.line .ico { --ico: 20px; }
+  .panel.fit-tight .unlock-new.line .step-mark { width: 20px; height: 20px; }
+  .panel.fit-tight .unlock-face { width: 52px; height: 52px; }
+  .panel.fit-tight .unlock-card .unlock-new { font-size: 17px; }
+  .panel.fit-tight p { margin-block: 0; }
+  .panel.fit-tight .coins-count { padding-block: 0; }
+  .panel.fit-tight > .result-foot { gap: 14px; padding-block: 4px 6px; }
+  .panel.fit-tight .next-targets { gap: 1px 9px; font-size: 13px; }
+  .panel.fit-aside > p.small, .panel.fit-aside > .contrib:not([open]) { display: none; }
+  .panel.fit-two .next-targets .target:nth-of-type(4) { display: none; }
+  .panel.fit-one .next-targets .target:nth-of-type(n+3) { display: none; }
+  .panel.fit-news > .unlock-new.line { display: none; }
+  .news-fold { align-self: flex-start; font-size: 14px; padding: 2px 14px; }
   /* 새 친구: 초상 뒤에서 빛살이 돈다 */
   .unlock-pic { position: relative; display: grid; place-items: center; width: 124px; height: 100px; }
   .unlock-pic::before { content: ""; position: absolute; width: 168px; height: 168px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,226,110,0.62) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 24%, transparent 68%); mask: radial-gradient(circle, #000 24%, transparent 68%); animation: unlockspin 14s linear infinite, rewardpop .7s cubic-bezier(.2, 1.6, .4, 1) .45s both; }

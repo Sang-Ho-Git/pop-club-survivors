@@ -2,7 +2,8 @@
  * 화면마다 창 크기를 바꿔 가며 넘치는지, 화면을 얼마나 채우는지 잰다 (UI 배율을 바꾼 뒤에).
  *   npm run build:web && node tools/ui-fit.mjs [빌드 html] [--sizes 1280x720,1920x1080] [--langs ko,en] [--ui 1.35] [--shots 폴더]
  * --ui는 설정의 UI 크기를 그 값으로 (0이면 자동). 옆으로 넘치거나, 한 화면에 들어야 하는 화면이 아래로 넘치면 종료 코드 1.
- * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다.
+ * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다. 칸에 잘린 글도 실패로 센다.
+ * 상자 화면은 판을 넘기다 나오면 잰다.
  */
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -26,7 +27,7 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const ids = Object.keys(read("../data/characters.json"));
 const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
 /** 길게 스크롤하는 것이 정상인 화면 */
-const LONG = /^(meta|dex|result|decor)/;
+const LONG = /^(meta|dex|decor)/;
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -34,7 +35,7 @@ const jobs = [];
 for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
 const rows = [];
 async function run([lang, [w, h]]) {
-  const open = async (save, hash = "") => {
+  const open = async (save, hash = "", app = false) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "ko-KR" });
     const page = await context.newPage();
     page.on("pageerror", (e) => (bad++, console.log(`오류 ${lang} ${w}×${h}: ${e}`)));
@@ -43,6 +44,8 @@ async function run([lang, [w, h]]) {
       localStorage.setItem("pop-shepherd-hints-seen", "3");
       if (u !== "0") localStorage.setItem("pop-shepherd-ui-scale", u);
     }, [save && JSON.stringify({ ...save, lang }), ui]);
+    // 데스크톱판 흉내: 업적 소식 줄과 종료 단추는 데스크톱판에만 있다
+    if (app) await page.addInitScript(() => (window.popDesktop = { initialSave: null, saveWritten() {}, achieve() {}, quit() {}, backupBroken() {}, toggleFullscreen() {}, isFullscreen: () => false, onFocus() {}, onMinimize() {}, onFullscreen() {} }));
     await page.goto(`file://${html}${hash}`);
     await page.waitForTimeout(600);
     return page;
@@ -53,9 +56,18 @@ async function run([lang, [w, h]]) {
       const o = document.getElementById("overlay");
       const p = document.querySelector("#overlay .panel")?.getBoundingClientRect();
       const doc = document.documentElement;
-      return { wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
+      // 칸보다 넘치거나 숨김에 걸려 잘린 글 (제목 로고 h1은 글자를 기울여 늘 걸리므로 뺀다)
+      const clip = [];
+      for (const e of o.hidden ? [] : o.querySelectorAll("button, strong, span, p, h2, small, .stat, .card")) {
+        const s = getComputedStyle(e);
+        if (!e.offsetParent || e.closest("h1")) continue;
+        const cut = (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.display !== "inline") || ((s.overflow === "hidden" || s.overflowY === "hidden") && e.scrollHeight > e.clientHeight + 2);
+        if (cut) clip.push(e.textContent.trim().slice(0, 30));
+      }
+      return { clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
-    const fail = m.wide > 0 || (m.tall > 0 && !LONG.test(name));
+    const fail = m.wide > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
+    if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);
     if (fail) bad++;
     rows.push({ lang, size: `${w}×${h}`, name, ...m, fail });
     if (shots) await page.screenshot({ path: `${shots}/${name}-${w}-${lang}.png` });
@@ -74,6 +86,8 @@ async function run([lang, [w, h]]) {
   p = await open(base);
   await measure(p, "title");
   await menu(p, "select", ".btn.start");
+  await p.locator(byText("오늘의 장난", "pranks")).first().click();
+  await measure(p, "select-pranks");
   await menu(p, "daily", ".btn.daily");
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
@@ -102,11 +116,16 @@ async function run([lang, [w, h]]) {
   p = await open(base);
   await p.locator(".btn.start").click();
   await p.locator(".char:not(.locked)").first().click();
+  let chest = false;
   /** 판을 넘기며 sel이 뜰 때까지 (중간의 카드·상자·상점은 첫 단추나 다음 스테이지로) */
   const until = async (sel) => {
     for (let i = 0; i < 40; i++) {
       const at = await p.evaluate((sel) => (document.querySelector(sel) ? "here" : document.querySelector("#overlay").hidden ? "play" : "menu"), sel);
       if (at === "here") return true;
+      if (at === "menu" && !chest && (await p.evaluate(() => /상자|chest/i.test(document.querySelector("#overlay h2")?.textContent ?? "")))) {
+        chest = true;
+        await measure(p, "chest");
+      }
       if (at === "play") {
         await p.evaluate(() => __pop.win());
         await p.waitForTimeout(1500);
@@ -133,6 +152,12 @@ async function run([lang, [w, h]]) {
   if (await until(".later")) {
     await jump(3);
     await measure(p, "title-resume");
+    // 이어 할 판이 있는데 새로 시작하면 버릴지 묻는다
+    await p.locator(".btn.start-new").click();
+    await p.locator(".char:not(.locked)").first().click();
+    await measure(p, "discard");
+    await p.reload();
+    await p.waitForTimeout(500);
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");
@@ -147,6 +172,49 @@ async function run([lang, [w, h]]) {
     if (await until(".result-head")) {
       await p.waitForTimeout(1800);
       await measure(p, "result");
+    }
+  }
+  await p.context().close();
+
+  // 소식이 많은 완주 판: 새 친구 둘·새 모드·짝 과제·업적 여럿·신기록이 한꺼번에
+  const winners = ids.filter((c) => !["shepherd", "sprout", "thump"].includes(c)).slice(0, 7);
+  const news = { ...read("./saves/meta2500.json"), runs: 20, wins: 0, bestStage: 4, achieved: [], unlocked: ["olly", "shepherd"], quests: { shepherd: [0, 0, 109] } };
+  news.characters = Object.fromEntries([...winners.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }]), ["shepherd", { runs: 1, wins: 0, bestStage: 4 }]]);
+  news.totals = { ...news.totals, reached: 440 };
+  p = await open(news, "", true);
+  await p.locator(".btn.start").click();
+  await p.locator(".char:not(.locked)", { hasText: lang === "en" ? "Fizzy" : "뽀글" }).first().click();
+  if (await until(".later")) {
+    const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-shepherd-save-v1")));
+    s.resume.run.stageIndex = 13;
+    await p.context().close();
+    p = await open(s, "", true);
+    await p.locator("#overlay .resume").click();
+    await p.waitForTimeout(500);
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.waitForTimeout(400);
+    if (await until(".result-head")) {
+      await p.waitForTimeout(1800);
+      console.log(`${lang} ${w}×${h} 소식 많은 완주: 소식 ${await p.locator(".unlock-new.line").count()}줄, 맞춤 ${await p.evaluate(() => `${document.querySelector("#overlay .panel").className} zoom=${document.querySelector("#overlay .panel").style.zoom || "-"}`)}`);
+      await measure(p, "news-result");
+      // 다음 목표 마지막 줄과 단추 사이, 그리고 코인 줄이 제 크기로 다 보이는지
+      for (const still of [false, true]) {
+        if (still) {
+          await p.emulateMedia({ reducedMotion: "reduce" });
+          await p.waitForTimeout(300);
+        }
+        const m = await p.evaluate(() => {
+          const box = (e) => e.getBoundingClientRect();
+          const rows = [...document.querySelectorAll(".next-targets span")].filter((e) => e.offsetParent).map((e) => box(e).bottom);
+          const top = Math.min(...[...document.querySelectorAll(".result-foot button")].map((e) => box(e).top));
+          const coin = document.querySelector(".coins-count");
+          const c = coin && box(coin);
+          return { gap: Math.round(top - Math.max(...rows)), coin: c ? `${Math.round(c.width)}×${Math.round(c.height)} 투명도 ${getComputedStyle(coin).opacity} 글자 ${getComputedStyle(coin).fontSize} "${coin.textContent}"` : "없음" };
+        });
+        console.log(`${lang} ${w}×${h} 목표-단추 ${m.gap}px · 코인 ${m.coin}${still ? " (움직임 줄이기)" : ""}`);
+        if (m.gap < 8 || m.coin === "없음") bad++;
+        if (shots && still) await p.screenshot({ path: `${shots}/news-still-${w}-${lang}.png` });
+      }
     }
   }
   await p.context().close();

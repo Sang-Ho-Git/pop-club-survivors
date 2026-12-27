@@ -324,7 +324,7 @@ export const RULES = {
    */
   commotion: { stages: [6, 7, 8, 9, 11, 12, 13, 14], at: 0.55, warn: 2, duration: 18, gold: 30, march: 8, ring: 12, cherries: 4 },
   /** 갈림길 (src/progression/fork.ts): after스테이지를 깬 뒤, 다음 stages개 스테이지에 걸린다 */
-  fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.77, contactMul: 1.45, goldMul: 1.3, hard: { intervalMul: 0.8, contactMul: 1.15 } }, pact: { hpMul: 0.9, gold: 120 } },
+  fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.8, contactMul: 1.15, goldMul: 1.3 }, pact: { hpMul: 0.9, gold: 120 } },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: {
     enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.85, earlyContactMul: 1.3, speedMul: 1.07, earlyStages: 5, coinMul: 2,
