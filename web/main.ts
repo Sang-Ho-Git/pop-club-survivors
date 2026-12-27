@@ -2177,9 +2177,9 @@ function renderSelect(endless = false): void {
         b.setAttribute("aria-label", `${CHAR_NAME[id] ?? id}: 잠김. ${rule?.text ?? ""}`);
         if (rule) {
           b.append(el("span", "cond", rule.text));
-          // 가장 많이 채운 조건부터 보여 준다
+          // 가장 많이 채운 조건 하나의 진행만 보인다: 다른 길은 조건 글에 적혀 있고, 다 적으면 카드가 720p를 넘는다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
-          b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
+          b.append(el("span", "cond-progress", conditionText(sorted[0]!)));
           // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
           if (near?.id === id) {
             b.classList.add("near");
@@ -2880,8 +2880,7 @@ function toggleFullscreen(): void {
 function renderKeys(back: () => void): void {
   const again = (): void => renderKeys(back);
   show([
-    el("p", "eyebrow", "KEYS"),
-    el("h2", "", "키 설정"),
+    row([el("h2", "", "키 설정")], "set-head"),
     el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
     row(ACTIONS.map((a) => {
       const waiting = rebinding?.action === a.id;
@@ -3672,6 +3671,8 @@ function levelUpFx(game: Game, level: number): void {
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
+    // 점검 도구용: 마지막으로 일어난 사건의 판 시각
+    if (auto) (dbg.seen ??= {})[e.type] = game.time;
     switch (e.type) {
       case "pop": {
         lastPopAt = game.time;
@@ -3928,6 +3929,12 @@ function handleEvents(game: Game): void {
         // 두근: 갑옷 색 고리 두 겹 (갑옷이 깨질 때보다 조용하게)
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#9fe3ff", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.12, life: 0.35, color: "#ff9ecb", radius: e.radius * 0.7 });
+        // 고리만으로는 얇아 잘 안 보였다: 옅은 번쩍과 사방으로 튀는 분홍 방울 조각
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: "#ff9ecb", radius: 44 });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+          fx.push({ kind: "bubble", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ff9ecb", radius: 6, vx: Math.cos(a) * 230, vy: Math.sin(a) * 230 });
+        }
         if ((weaponNameShown["beat"] = (weaponNameShown["beat"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 56, t: 0, life: 1, color: "#9fe3ff", text: "두근!" });
         break;
       }
@@ -4998,6 +5005,8 @@ let auto: AutoState | null = null;
 const botOnly = (): boolean => !!auto && !auto.human;
 
 interface PopDebug {
+  /** 점검용: 사건 종류마다 마지막으로 일어난 판 시각 */
+  seen?: Record<string, number>;
   screen: string;
   stage: number;
   time: number;
