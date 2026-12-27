@@ -71,6 +71,7 @@ import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
+import { autoUiScale } from "./uiscale.ts";
 import { computeView, drawBubble, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
@@ -2718,15 +2719,13 @@ installUiIcons();
  * 전에는 높이 ÷ 900이라 1080p에서 창이 화면 너비의 절반도 안 됐다. 옆이 좁은 화면(4:3)에서는 너비를 따른다.
  * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
  */
-const UI_BASE = { w: 1280, h: 720 };
 /** 결과 화면은 한 화면에 (result-fit.ts) */
 function fitResultScreen(): void {
   fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
 }
 
 function applyUiScale(): void {
-  const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
-  const ui = uiPref > 0 ? uiPref : auto0;
+  const ui = uiPref > 0 ? uiPref : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }

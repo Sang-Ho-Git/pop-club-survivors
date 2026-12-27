@@ -135,7 +135,10 @@ app.whenReady().then(() => {
   win.setMenu(null);
   // 저장해 둔 자리, 없으면 1280×720(안쪽)을 작업 영역 가운데에. 작은 화면에서는 작업 표시줄에 가리지 않게 줄인다
   win.setBounds(saved.bounds ?? centered(win.getBounds(), area));
-  win.setMinimumSize(Math.min(960, area.width), Math.min(540, area.height));
+  // 최소 크기는 화면 안쪽이 960×540이 되게 (바깥 크기로 걸면 윈도우에서 안쪽이 944×501이 되어 글이 9px 아래로 줄었다)
+  const outer = win.getBounds();
+  const [cw, ch] = win.getContentSize();
+  win.setMinimumSize(Math.min(960 + outer.width - cw, area.width), Math.min(540 + outer.height - ch, area.height));
   if (saved.maximized) win.maximize();
   if (saved.fullScreen) win.setFullScreen(true);
   // 화면 쪽이 죽으면 빈 창만 남는다: 적고 다시 불러온다 (이어 할 판은 저장돼 있다). 1분에 한 번까지만
