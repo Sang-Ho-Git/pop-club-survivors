@@ -111,7 +111,7 @@
     },
     "thump": {
       "any": [{ "kind": "total", "stat": "reached", "n": 450 }, {"kind": "best", "stat": "cleanStages", "n": 6}],
-      "text": "스테이지 450개 (한 판 안 맞고 6개)",
+      "text": "스테이지 450개 (또는 한 판 안 맞고 6개)",
       "at": 38
     },
     "string": {
@@ -141,7 +141,7 @@
     },
     "echo": {
       "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 73}],
-      "text": "3쿠션 130번 (한 판 73번, 쿠션 2500번)",
+      "text": "3쿠션 130번 (또는 한 판 73번, 쿠션 2500번)",
       "at": 28
     },
     "twinkle": {
