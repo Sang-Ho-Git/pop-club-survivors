@@ -2015,8 +2015,8 @@ function tickStrand(g: Game, w: WeaponInstance): void {
     return;
   }
   // 앞쪽에 벌집 모양으로 붙여 내려놓는다
-  const cx = p.x + fx * 130;
-  const cy = p.y + fy * 130;
+  const cx = p.x + fx * 170;
+  const cy = p.y + fy * 170;
   beads.forEach((e, k) => {
     const ring = k === 0 ? 0 : k <= 6 ? 1 : 2;
     const a = k <= 6 ? ((k - 1) / 6) * Math.PI * 2 : ((k - 7) / 6) * Math.PI * 2 + Math.PI / 6;
