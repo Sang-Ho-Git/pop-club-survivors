@@ -1968,7 +1968,13 @@ function tickBeat(g: Game, w: WeaponInstance): void {
   w.beatDue = false;
   const p = g.player;
   const radius = param(w.level, "beatRadius") * p.stats.area;
-  w.hits += shockwave(g, p.x, p.y, radius, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
+  // 충격파(shockwave)를 쓰면 내 공이 날려 날아가는 방울의 원인까지 덮어 부딪혀도 안 터진다. 그런 방울은 건너뛴다
+  const buf: number[] = [];
+  for (const e of enemiesWithin(g, p.x, p.y, radius, buf)) {
+    if (e.state === "launched" && e.cause === "ball") continue;
+    launch(e, e.x - p.x, e.y - p.y, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
+    w.hits++;
+  }
   w.fires++;
   g.events.push({ type: "beat", x: p.x, y: p.y, radius });
 }
