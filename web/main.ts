@@ -1105,7 +1105,7 @@ function renderFork(): void {
   screen = "shop";
   const gg = g;
   const up = pactWeapon(gg);
-  const crowd = crowdCard(run.hard === true);
+  const crowd = crowdCard();
   const stages = RULES.fork.stages;
   // 갈림길은 다섯 스테이지를 바꾸고 되돌릴 수 없다. 레벨업 카드와 같은 자리에 뜨므로 앞 화면 더블클릭의
   // 두 번째 클릭이 길을 골랐다: 뜨고 잠깐은 받지 않는다
@@ -1967,6 +1967,7 @@ function renderSelect(endless = false): void {
   screen = "select";
   selectEndless = endless;
   // 카드에는 이름·한 줄 성격·시작 무기만. 자세한 것은 초점(마우스)이 간 캐릭터 하나만 아래에 펼친다
+  const near = nextUnlock(save);
   const detail = el("div", "char-detail");
   // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
   const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
@@ -2031,6 +2032,14 @@ function renderSelect(endless = false): void {
           // 가장 많이 채운 조건부터 보여 준다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
           b.append(el("span", "cond-progress", sorted.map(conditionText).join(" · ")));
+          // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
+          if (near?.id === id) {
+            b.classList.add("near");
+            const bar = el("i", "near-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.setProperty("--p", `${Math.round(conditionProgress(save, near.cond) * 100)}%`);
+            b.append(el("span", "near-tag", "다음 목표"), bar);
+          }
         }
       }
       if (stars < SHINE_STARS) return b;
@@ -2618,9 +2627,17 @@ let colorAssist = (() => {
 })();
 setColorAssist(colorAssist);
 installUiIcons();
+/**
+ * UI 배율. 자동이면 어느 화면에서나 메뉴가 1280×720에서 보던 만큼 화면을 채운다 (1080p 1.5배, 1440p 2배, 4K 3배).
+ * 전에는 높이 ÷ 900이라 1080p에서 창이 화면 너비의 절반도 안 됐다. 옆이 좁은 화면(4:3)에서는 너비를 따른다.
+ * 배율로 나눈 높이가 낮으면 .short를 달아 빽빽한 배치로 바꾼다 (창 크기로 재는 @media는 배율을 모른다).
+ */
+const UI_BASE = { w: 1280, h: 720 };
 function applyUiScale(): void {
-  const auto0 = Math.max(1, Math.min(2.2, innerHeight / 900));
-  document.documentElement.style.setProperty("--ui", (uiPref > 0 ? uiPref : auto0).toFixed(3));
+  const auto0 = Math.max(1, Math.min(3, innerHeight / UI_BASE.h, innerWidth / UI_BASE.w));
+  const ui = uiPref > 0 ? uiPref : auto0;
+  document.documentElement.style.setProperty("--ui", ui.toFixed(3));
+  document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }
 // 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
 function fullscreenOn(): boolean {
