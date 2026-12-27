@@ -103,10 +103,17 @@ const SCENES = [
       for (let i = 0; i < 24; i++) {
         await p.waitForTimeout(1500);
         await p.evaluate(() => window.__pop.seek(Math.round(120 * 0.55) - 1));
-        await p.waitForTimeout(2400);
-        if (await p.evaluate(() => window.__pop.log.some((x) => /^소동 .*(깜깜|둘러싸기)/.test(x)))) {
-          for (let k = 0; k < 3; k++) {
-            await p.waitForTimeout(1200);
+        // 예고 띠는 2.6초만 뜨니 소동이 적히는 대로 곧바로 찍는다
+        let found = "";
+        for (let k = 0; k < 40 && !found; k++) {
+          await p.waitForTimeout(100);
+          found = await p.evaluate(() => window.__pop.log.find((x) => /^소동 /.test(x)) ?? "");
+        }
+        if (/깜깜|둘러싸기/.test(found)) {
+          await p.waitForTimeout(150);
+          await shot();
+          for (const gap of [700, 3000]) {
+            await p.waitForTimeout(gap);
             await shot();
           }
           return;
@@ -149,16 +156,13 @@ const SCENES = [
     },
   },
   {
-    name: "result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "", save: full,
+    name: "result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     run: async (p, shot) => {
+      // 숫자가 진짜인 화면이어야 해서 자동 플레이가 한 판을 다 하게 둔다 (몇 분 걸린다)
       await press(p, /^(시작|Play)$/);
       await p.locator(".char:not(.locked)").nth(2).click();
-      await p.waitForTimeout(1200);
-      for (let n = 1; n <= 15; n++) {
-        const next = n === 15 ? () => !!document.querySelector(".result-head") : () => document.querySelector("#overlay")?.hidden === true;
-        if (!(await advance(p, next, n % 5 === 0))) throw new Error(`${n}스테이지에서 멈춤`);
-        await p.waitForTimeout(400);
-      }
+      await p.waitForSelector(".result-head", { timeout: 900_000 });
+      if (!(await p.evaluate(() => /15\/15/.test(document.querySelector("#overlay").innerText)))) throw new Error("완주하지 못한 판");
       await p.waitForTimeout(2500);
       await still(p, shot);
     },
