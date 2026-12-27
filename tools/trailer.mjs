@@ -71,15 +71,8 @@ const SCENES = [
       console.log("  방울이 몰린 박수 순간을 못 잡았다");
     },
   },
-  {
-    // -cring으로 둘러싸기를 정한다. 판이 아직 빈 때로 당겨 고리가 또렷하게, 고리가 생기는 순간부터
-    name: "commotion", hash: "auto-olly-s6-god-hard-cring", seed: 2, sec: 4.5, weak: true,
-    prep: async (p) => {
-      await dense(1, 0)(p);
-      await p.evaluate(() => window.__pop.seek(Math.round(110 * 0.55) - 1));
-      for (let i = 0; i < 100 && !(await p.evaluate(() => window.__pop.shot?.uproar)); i++) await skip(p, 100);
-    },
-  },
+  // -cdark: 소동 '깜깜 시간'. 69초(55%)에 불이 꺼지니 그 바로 앞부터
+  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 9, sec: 4.5, weak: true, prep: dense(3, 68) },
   {
     name: "card", hash: "stage6-olly", seed: 5, sec: 1.5,
     prep: async (p) => {
