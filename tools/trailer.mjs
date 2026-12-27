@@ -42,20 +42,30 @@ const until = async (p, fn, max = 90000) => {
 
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
-  { name: "title", hash: "", seed: 3, sec: 3.5, prep: (p) => skip(p, 1500) },
-  { name: "early", hash: "auto-olly-s3", seed: 11, sec: 6, prep: (p) => skip(p, 22000) },
-  { name: "cushion", hash: "auto-cue-s8", seed: 21, sec: 6, prep: (p) => skip(p, 20000) },
+  { name: "title", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 1500) },
+  { name: "early", hash: "auto-olly-s3", seed: 11, sec: 4.5, prep: (p) => skip(p, 22000) },
+  { name: "cushion", hash: "auto-cue-s8", seed: 21, sec: 4, prep: (p) => skip(p, 20000) },
+  { name: "newhero", hash: "auto-wave-s9", seed: 15, sec: 3.5, prep: (p) => skip(p, 30000) },
   {
-    name: "card", hash: "stage6-olly", seed: 5, sec: 3.5,
+    // 시드 2의 9스테이지 소동은 둘러싸기다 (55% 시점 = 66초 언저리에서 찍기 시작)
+    name: "commotion", hash: "auto-olly-s9", seed: 2, sec: 5,
+    prep: async (p) => {
+      await skip(p, 2000);
+      await p.evaluate(() => window.__pop.seek(63));
+      await skip(p, 2200);
+    },
+  },
+  {
+    name: "card", hash: "stage6-olly", seed: 5, sec: 3,
     prep: async (p) => {
       await skip(p, 5000);
       await p.evaluate(() => window.__pop.xp(600));
       await skip(p, 200);
     },
-    during: [2.6, (p) => p.locator("#overlay button.card").first().click().catch(() => {})],
+    during: [2.2, (p) => p.locator("#overlay button.card").first().click().catch(() => {})],
   },
   {
-    name: "evolve", hash: "stage9-olly", seed: 9, sec: 4.5,
+    name: "evolve", hash: "stage9-olly", seed: 9, sec: 4,
     prep: async (p) => {
       await skip(p, 2000);
       await p.evaluate(() => {
@@ -68,16 +78,45 @@ const SCENES = [
     },
     during: [0.8, (p) => click(p, /상자 열기|Open chest/).catch(() => {})],
   },
-  { name: "boss", hash: "auto-olly-s10", seed: 31, sec: 7, prep: async (p) => { if (!(await until(p, () => (window.__pop?.eclipses ?? 0) > 0, 150000))) console.log("  월식을 못 잡았다"); } },
-  { name: "endless", hash: "auto-olly-endless-s30", seed: 41, sec: 4.5, prep: (p) => skip(p, 6000) },
   {
-    name: "select", hash: "", seed: 3, sec: 4,
+    name: "fork", hash: "auto-olly-s5-holdfork", seed: 13, sec: 3,
+    prep: async (p) => {
+      await skip(p, 2000);
+      await p.evaluate(() => window.__pop.win());
+      if (!(await until(p, () => !!document.querySelector("button[data-fork]"), 30000))) console.log("  갈림길을 못 잡았다");
+      await skip(p, 600);
+    },
+    during: [2.2, (p) => p.locator('button[data-fork="crowd"]').click().catch(() => {})],
+  },
+  { name: "boss", hash: "auto-olly-s10", seed: 31, sec: 5, prep: async (p) => { if (!(await until(p, () => (window.__pop?.eclipses ?? 0) > 0, 150000))) console.log("  월식을 못 잡았다"); } },
+  { name: "endless", hash: "auto-olly-endless-s30", seed: 41, sec: 3.5, prep: (p) => skip(p, 6000) },
+  {
+    // 정비 상점에서 '나중에 이어 하기' → 제목의 이어 하기
+    name: "resume", hash: "", seed: 7, sec: 3,
+    prep: async (p) => {
+      await skip(p, 600);
+      await click(p, /^(시작|Play)$/);
+      await skip(p, 400);
+      await p.locator(".char:not(.locked)").nth(2).click();
+      await skip(p, 1500);
+      await p.evaluate(() => window.__pop.seek(-0.3));
+      for (let i = 0; i < 80; i++) {
+        await skip(p, 400);
+        if (await p.locator(".panel.shop .later").count()) break;
+        await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((b) => !b.disabled)?.click());
+      }
+      await p.locator(".panel.shop .later").click();
+      await skip(p, 400);
+    },
+  },
+  {
+    name: "select", hash: "", seed: 3, sec: 3.5,
     prep: async (p) => {
       await skip(p, 600);
       await click(p, /^(시작|Play)$/);
       await skip(p, 600);
     },
-    during: [1.2, (p) => p.locator(".char").nth(10).hover()],
+    during: [1.2, (p) => p.locator(".char").nth(16).hover()],
   },
 ];
 
