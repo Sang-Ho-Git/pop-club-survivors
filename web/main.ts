@@ -4798,7 +4798,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number };
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -4812,7 +4812,7 @@ interface PopDebug {
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
   seek: (t: number) => void;
   /** 점검용(화면 확인): 지금 스테이지의 목표를 바로 채운다. 체력도 크게 */
-  win: () => void;
+  win: (keepHp?: boolean) => void;
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
@@ -4854,9 +4854,10 @@ const dbg: PopDebug = {
   passive: (id) => {
     if (g) addPassive(g, id);
   },
-  win: () => {
+  win: (keepHp) => {
     if (!g?.stage) return;
-    g.player.maxHp = g.player.hp = 1e9;
+    // 촬영할 때는 체력을 그대로 둔다 (10억이 화면에 찍힌다)
+    if (!keepHp) g.player.maxHp = g.player.hp = 1e9;
     g.stats.bossKilled = 2;
     g.stats.elitesKilled = g.stage.elites?.length ?? 0;
     if ((g.stage.clear ?? "survive") === "survive") dbg.seek(-0.2);
@@ -5018,7 +5019,24 @@ function autoTick(dt: number): void {
       let overlap = 0;
       for (let i = 0; i < words.length; i++) for (let j = i + 1; j < words.length; j++) if (Math.abs(words[i]![0] - words[j]![0]) < 0.09 && Math.abs(words[i]![1] - words[j]![1]) < 0.045) overlap++;
       const [hx, hy] = at(g.player.x, g.player.y);
+      const near = (110 * canvas.height) / 1080 / v.scale;
+      const chief = g.enemies.find((e) => e.rank === "boss" && !e.dead);
+      const [bx, by] = chief ? at(chief.x, chief.y) : [-1, -1];
+      const pit = g.weapons
+        .flatMap((w) => (w.sands ?? []).map((s) => ({ s, in: g!.enemies.filter((e) => !e.dead && Math.hypot(e.x - s.x, e.y - s.y) <= Number(w.level.params.radius ?? 0) * g!.player.stats.area) })))
+        .filter((x) => inside(at(x.s.x, x.s.y)))
+        .sort((a, b) => b.in.length - a.in.length)[0];
+      const [sx, sy] = pit ? at(pit.s.x, pit.s.y) : [-1, -1];
       dbg.shot = {
+        near: g.enemies.filter((e) => !e.dead && Math.hypot(e.x - g!.player.x, e.y - g!.player.y) <= near).length,
+        hit: g.player.iframes > 0,
+        warn: g.hazards.length,
+        bx,
+        by,
+        bhp: chief ? chief.hp / chief.maxHp : 1,
+        sx,
+        sy,
+        scolors: new Set(pit?.in.map((e) => e.color) ?? []).size,
         on: g.enemies.filter((e) => !e.dead && inside(at(e.x, e.y))).length,
         popped: (run?.popped ?? 0) + g.stats.poppedEnemies,
         banner: !!banner,
