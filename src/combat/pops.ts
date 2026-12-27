@@ -5,7 +5,6 @@ import { SHOP } from "../data/index.ts";
 import { eclipseCap, specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
 import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
-import { popProcs } from "./procs.ts";
 import { addRipple, chargeOnPop, rippleAt } from "./charge.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
@@ -121,7 +120,6 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
     shockwave(g, cx, cy, radius, RULES.match.shockKnock, { chainDepth: depth + 1, chainT: RULES.chain.window, by });
   }
   popWired(g, indices, depth, by);
-  popProcs(g, cx, cy, color, depth, by);
   // 쌍둥이는 충격파 뒤에 갈라진다 (같은 충격파에 바로 다시 날아가지 않게)
   for (const idx of indices) splitOnDeath(g, g.enemies[idx] as Enemy);
   if (!g.noMilk && depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * milkDropMul(g) * (1 + g.player.stats.heal_find))) {
