@@ -425,15 +425,15 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 4000,
+     "n": 6000,
      "mode": "total",
-     "text": "방울 4000마리 모으기"
+     "text": "방울 6000마리 모으기"
     },
     {
      "stat": "weaponHits",
-     "n": 1200,
+     "n": 2500,
      "mode": "best",
-     "text": "한 판에 1200마리 모으기"
+     "text": "한 판에 2500마리 모으기"
     },
     {
      "stat": "bigPops",
@@ -448,21 +448,21 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 4000,
+     "n": 18000,
      "mode": "total",
-     "text": "모래에 4000마리 담기"
+     "text": "모래에 18000마리 담기"
     },
     {
      "stat": "weaponHits",
-     "n": 1500,
+     "n": 7000,
      "mode": "best",
-     "text": "한 판에 1500마리 담기"
+     "text": "한 판에 7000마리 담기"
     },
     {
-     "stat": "cleanStages",
-     "n": 300,
+     "stat": "bigPops",
+     "n": 3000,
      "mode": "total",
-     "text": "안 맞고 넘긴 스테이지 모두 300개"
+     "text": "큰 팝 모두 3000번"
     }
    ]
   }
