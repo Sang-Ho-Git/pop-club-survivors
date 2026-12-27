@@ -7,6 +7,7 @@
  * (사람처럼 완주해 본 것 중 많이 키운 캐릭터로, 장난은 아직 안 깬 것 중 견딜 만한 것부터).
  * 오늘의·주간 도전은 하지 않는다. CHALLENGE=3을 주면 (첫 완주 뒤) 세 판에 한 번은 도전 판을 한다:
  * 오늘의 도전과 주간 도전을 번갈아(주간은 열린 뒤), 도전 한 번마다 날짜가 하루 지난다. 도전 판은 누적 기록에 안 들어가고 도장만 남는다.
+ * 도전 판은 '대가를 치르는 길' 판(3의 배수)과 겹치지 않게 3으로 나눠 1 남는 판에 한다 (겹치면 파도가 영영 안 열린다).
  * 코인은 판이 끝날 때마다 방금 한 캐릭터의 영구 강화에 싼 것부터 쓴다.
  * 결과의 판 번호는 "그 판이 끝나며 열렸다" (첫 판 = 1).
  */
@@ -82,7 +83,7 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
   const challengeEvery = Number(process.env.CHALLENGE ?? 0);
   let challenges = 0;
   for (let run = 1; run <= maxRuns; run++) {
-    if (challengeEvery > 0 && save.wins > 0 && run % challengeEvery === 0) {
+    if (challengeEvery > 0 && save.wins > 0 && run % challengeEvery === 1 % challengeEvery) {
       const date = new Date(2027, 0, 4 + challenges);
       const week = challenges % 2 === 1 && isWeeklyUnlocked(save);
       challenges++;
