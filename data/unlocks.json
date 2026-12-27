@@ -130,8 +130,8 @@
       "at": 30
     },
     "sand": {
-      "any": [{ "kind": "total", "stat": "hardWins", "n": 3 }, { "kind": "total", "stat": "stamps", "n": 12 }],
-      "text": "하드 완주 3번 (또는 도전 도장 12개)",
+      "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 3 }],
+      "text": "도전 도장 12개 (또는 하드 완주 3번)",
       "at": 60
     },
     "gulp": {

@@ -13,7 +13,8 @@ let failed = 0;
 function launch(label, env = { SMOKE_USER_DATA: dir }) {
   const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 90000 });
   const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("SMOKE {"));
-  check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0, `status ${r.status}\n${r.stdout}\n${r.stderr}`);
+  // 시간 초과로 죽인 것도 Electron은 SIGTERM을 받아 0으로 끝난다: r.error를 함께 봐야 멈춘 것이 드러난다
+  check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0 && !r.error, `status ${r.status} ${r.error?.code ?? ""}\n${r.stdout}\n${r.stderr}`);
   return line ? JSON.parse(line.slice(6)) : {};
 }
 

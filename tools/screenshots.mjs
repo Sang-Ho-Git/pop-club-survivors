@@ -95,30 +95,8 @@ const SCENES = [
     await still(p, shot);
   } },
   { name: "endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70, ok: (v) => !v.banner }) },
-  // -cring: 두 언어에서 같은 소동(둘러싸기). 예고 띠가 걷힌 직후, 고리가 주인공을 감싼 순간
-  {
-    name: "commotion", show: "판 중간의 소동 (둘러싸기)", hash: "auto-olly-s6-god-hard-cring", save: weak, seed: 2,
-    run: async (p, shot) => {
-      await skip(p, 1000);
-      await p.evaluate(() => window.__pop.keep(1));
-      // 판이 아직 빈 때로 당겨야 고리가 또렷하다
-      await p.evaluate(() => window.__pop.seek(Math.round(110 * 0.55) - 1));
-      for (let i = 0; i < 200; i++) {
-        await skip(p, 100);
-        const v = await p.evaluate(() => window.__pop.shot);
-        if (v.uproar && !v.banner) {
-          console.log(`  commotion: 방울 ${v.on}`);
-          // 주인공이 깜박이는 순간도 있어 몇 장 남겨 고른다
-          for (let k = 0; k < 4; k++) {
-            await shot();
-            await skip(p, 300);
-          }
-          return;
-        }
-      }
-      throw new Error("소동이 오지 않았다");
-    },
-  },
+  // -cdark: 소동 '깜깜 시간'. 불이 꺼지고 방울만 빛나는 것이 그림 한 장으로 읽힌다 (둘러싸기 고리·줄 행진은 화면에서 모양이 안 보였다)
+  { name: "commotion", show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 9, run: dense({ secs: 110, ok: (v) => v.uproar }) },
   {
     name: "fork", show: "대장을 잡은 뒤의 갈림길", hash: "auto-olly-x4-s5-holdfork",
     run: async (p, shot) => {
