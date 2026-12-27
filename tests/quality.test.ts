@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapt, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality } from "../web/quality.ts";
+import { adapt, backdropScale, floorBlit, fogRects, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality } from "../web/quality.ts";
 import type { FxMode, Quality } from "../web/quality.ts";
 
 const feed = (q: Quality, gap: number, n: number, mode: FxMode = "auto", max = 1): void => {
@@ -44,5 +44,49 @@ describe("프레임 시간", () => {
     expect(frameDt(1016, 1000)).toBeCloseTo(0.016);
     expect(frameDt(600_000, 1000)).toBe(MAX_FRAME_DT);
     expect(frameDt(900, 1000)).toBe(0);
+  });
+});
+
+it("해상도 바닥에서 45fps에 못 미치면 효과를 줄이고, 그 위면 두고 본다", () => {
+  const slow = newQuality(MIN_SCALE);
+  feed(slow, 23, 60);
+  expect(lowEffects(slow, "auto")).toBe(true);
+  const fine = newQuality(MIN_SCALE);
+  feed(fine, 21.5, 600);
+  expect(lowEffects(fine, "auto")).toBe(false);
+});
+
+describe("그리기 값", () => {
+  it("1080p까지는 바닥을 1:1로 두고, 그 위로는 600만 픽셀에서 멈춘다", () => {
+    const at1080 = Math.min(1080 / 620, 1920 / 1102);
+    expect(backdropScale(1920, 1080, at1080)).toBe(at1080);
+    expect(backdropScale(1920, 1080, 1440 / 620) ** 2 * 1920 * 1080).toBeCloseTo(6_000_000);
+  });
+
+  it("1:1 복사는 원본 좌표가 정수, 늘릴 때는 그대로", () => {
+    expect(floorBlit(-500.4, -300.6, 0, 0, 1920, 1080, 1)).toEqual([500, 301, 1920, 1080]);
+    expect(floorBlit(-500, -300, 0, 0, 100, 100, 0.5)).toEqual([250, 150, 50, 50]);
+  });
+
+  it("안개 조각은 겹치지 않고, 안쪽 원 가운데만 빼고 화면을 다 덮는다", () => {
+    const cw = 160;
+    const ch = 90;
+    for (const [px, py, outer] of [[80, 45, 40], [3.3, 88.7, 55], [150.5, 10.2, 300], [80, 45, 4], [-20, 45, 30]] as const) {
+      const { solid, shade } = fogRects(px, py, outer, outer * 0.55, cw, ch);
+      const hit = new Uint8Array(cw * ch);
+      for (const [x, y, w, h] of [...solid, ...shade]) {
+        for (const v of [x, y, w, h]) expect(Number.isInteger(v)).toBe(true);
+        for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) hit[j * cw + i]!++;
+      }
+      for (let j = 0; j < ch; j++)
+        for (let i = 0; i < cw; i++) {
+          const n = hit[j * cw + i]!;
+          expect(n).toBeLessThanOrEqual(1);
+          // 칠하지 않은 곳은 안쪽 원 안 (원래도 투명)
+          if (n === 0) expect(Math.hypot(i + 0.5 - px, j + 0.5 - py)).toBeLessThanOrEqual(outer * 0.55);
+        }
+      // 단색 칸은 바깥 원 밖 (원래도 끝 색)
+      for (const [x, y, w, h] of solid) expect(Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h))).toBeGreaterThanOrEqual(outer - 1);
+    }
   });
 });

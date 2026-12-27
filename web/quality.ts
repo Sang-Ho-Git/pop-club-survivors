@@ -1,7 +1,7 @@
 /**
  * 느린 PC를 위한 화질 단계 (화면 전용, 시뮬에는 영향 없음).
  * 1) 판 중 프레임 간격 중앙값이 20ms를 넘으면 그리기 해상도를 낮춘다.
- * 2) 설정이 '자동'이고 해상도 바닥에서도 25ms를 넘으면 효과를 줄인다.
+ * 2) 설정이 '자동'이고 해상도 바닥에서도 22.2ms(45fps)를 넘으면 효과를 줄인다.
  * 3) 17.5ms 안(60fps)이 5초 넘게 이어지면 한 단계씩 되돌린다 (효과 먼저, 그다음 해상도).
  *    같은 단계에서 두 번 느렸으면 그 판에서는 다시 올리지 않는다 (오르내림 반복 방지).
  * 새 판을 시작하면 처음 단계부터 다시 잰다.
@@ -14,7 +14,8 @@ export const FX_LABEL: Record<FxMode, string> = { auto: "자동", on: "켜짐", 
 /** 느린 PC에서 내려갈 수 있는 가장 낮은 해상도 (1920×1080이면 1152×648) */
 export const MIN_SCALE = 0.6;
 const SLOW_MS = 20;
-const VERY_SLOW_MS = 25;
+/** 해상도 바닥에서도 45fps에 못 미치면 효과를 줄인다 */
+const VERY_SLOW_MS = 22.2;
 const FAST_MS = 17.5;
 const WINDOW = 60;
 /** 되돌리기 전에 빨라야 하는 시간 (ms) */
@@ -106,3 +107,42 @@ export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number): 
 /** 한 프레임에 흘려보내는 시간(초)의 상한: 가려졌던 창이 돌아온 첫 프레임에 게임이 건너뛰지 않게 */
 export const MAX_FRAME_DT = 0.1;
 export const frameDt = (now: number, last: number): number => Math.min(MAX_FRAME_DT, Math.max(0, (now - last) / 1000));
+
+/* ── 그리기 값 (시험할 수 있게 여기에 둔다) ── */
+
+/**
+ * 미리 그려 두는 바닥의 배율. 650만 픽셀까지는 화면 배율 그대로(1:1 복사는 늘려 붙이기보다 세 배쯤 싸고 더 또렷하다.
+ * 1920×1080은 629만이라 600만 상한에 걸려 매 프레임 0.976배로 늘리고 있었다), 그보다 크면 600만 픽셀로.
+ */
+export const backdropScale = (aw: number, ah: number, scale: number): number => (aw * ah * scale * scale <= 6_500_000 ? scale : Math.sqrt(6_000_000 / (aw * ah)));
+
+/** 바닥에서 옮겨 올 자리. 1:1이면 원본 좌표도 정수로 맞춘다 (소수면 픽셀마다 섞어 다시 느려진다) */
+export function floorBlit(ax: number, ay: number, dx: number, dy: number, dw: number, dh: number, k: number): [number, number, number, number] {
+  if (Math.abs(k - 1) < 1e-6) return [Math.max(0, Math.round(dx - ax)), Math.max(0, Math.round(dy - ay)), dw, dh];
+  return [(dx - ax) * k, (dy - ay) * k, dw * k, dh * k];
+}
+
+export type Rect = [x: number, y: number, w: number, h: number];
+
+/**
+ * 안개를 나눠 칠하기: 원 바깥 네모 밖은 단색, 네모 안은 그러데이션, 한가운데(안쪽 원에 들어가는 네모)는 아예 칠하지 않는다.
+ * 전체를 그러데이션으로 칠한 것과 같은 그림이다. 경계는 정수라 이음매가 없다.
+ */
+export function fogRects(px: number, py: number, outer: number, inner: number, cw: number, ch: number): { solid: Rect[]; shade: Rect[] } {
+  const cx = (v: number): number => Math.min(cw, Math.max(0, v));
+  const cy = (v: number): number => Math.min(ch, Math.max(0, v));
+  const x0 = cx(Math.floor(px - outer));
+  const x1 = cx(Math.ceil(px + outer));
+  const y0 = cy(Math.floor(py - outer));
+  const y1 = cy(Math.ceil(py + outer));
+  const half = Math.floor(inner / Math.SQRT2);
+  const l = Math.min(x1, Math.max(x0, Math.ceil(px - half)));
+  const r = Math.min(x1, Math.max(l, Math.floor(px + half)));
+  const u = Math.min(y1, Math.max(y0, Math.ceil(py - half)));
+  const d = Math.min(y1, Math.max(u, Math.floor(py + half)));
+  const some = (list: Rect[]): Rect[] => list.filter(([, , w, h]) => w > 0 && h > 0);
+  return {
+    solid: some([[0, 0, cw, y0], [0, y1, cw, ch - y1], [0, y0, x0, y1 - y0], [x1, y0, cw - x1, y1 - y0]]),
+    shade: some([[x0, y0, x1 - x0, u - y0], [x0, d, x1 - x0, y1 - d], [x0, u, l - x0, d - u], [r, u, x1 - r, d - u]]),
+  };
+}
