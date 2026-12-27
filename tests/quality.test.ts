@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapt, lowEffects, MIN_SCALE, newQuality } from "../web/quality.ts";
+import { adapt, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality } from "../web/quality.ts";
 import type { FxMode, Quality } from "../web/quality.ts";
 
 const feed = (q: Quality, gap: number, n: number, mode: FxMode = "auto", max = 1): void => {
@@ -36,5 +36,13 @@ describe("느린 PC 화질 단계", () => {
     const q = newQuality(1);
     feed(q, 150, 15);
     expect(q.scale).toBe(0.8);
+  });
+});
+
+describe("프레임 시간", () => {
+  it("가려졌던 창이 돌아온 첫 프레임도 0.1초를 넘지 않는다 (시간이 거꾸로 가지도 않는다)", () => {
+    expect(frameDt(1016, 1000)).toBeCloseTo(0.016);
+    expect(frameDt(600_000, 1000)).toBe(MAX_FRAME_DT);
+    expect(frameDt(900, 1000)).toBe(0);
   });
 });

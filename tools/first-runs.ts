@@ -122,7 +122,7 @@ else {
         let mine = 0;
         const feed = (): void => {
           if (next > seeds) {
-            child.kill();
+            child.disconnect();
             done();
           } else {
             mine = next++;

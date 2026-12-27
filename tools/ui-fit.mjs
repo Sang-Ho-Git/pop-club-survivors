@@ -2,7 +2,8 @@
  * 화면마다 창 크기를 바꿔 가며 넘치는지, 화면을 얼마나 채우는지 잰다 (UI 배율을 바꾼 뒤에).
  *   npm run build:web && node tools/ui-fit.mjs [빌드 html] [--sizes 1280x720,1920x1080] [--langs ko,en] [--ui 1.35] [--shots 폴더]
  * --ui는 설정의 UI 크기를 그 값으로 (0이면 자동). 옆으로 넘치거나, 한 화면에 들어야 하는 화면이 아래로 넘치면 종료 코드 1.
- * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다.
+ * 영구 강화·도감·결과는 내용이 길면 원래 아래로 스크롤하므로 넘친 만큼만 적는다. 칸에 잘린 글도 실패로 센다.
+ * 상자 화면은 판을 넘기다 나오면 잰다.
  */
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync } from "node:fs";
@@ -53,9 +54,18 @@ async function run([lang, [w, h]]) {
       const o = document.getElementById("overlay");
       const p = document.querySelector("#overlay .panel")?.getBoundingClientRect();
       const doc = document.documentElement;
-      return { wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
+      // 칸보다 넘치거나 숨김에 걸려 잘린 글 (제목 로고 h1은 글자를 기울여 늘 걸리므로 뺀다)
+      const clip = [];
+      for (const e of o.hidden ? [] : o.querySelectorAll("button, strong, span, p, h2, small, .stat, .card")) {
+        const s = getComputedStyle(e);
+        if (!e.offsetParent || e.closest("h1")) continue;
+        const cut = (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.display !== "inline") || ((s.overflow === "hidden" || s.overflowY === "hidden") && e.scrollHeight > e.clientHeight + 2);
+        if (cut) clip.push(e.textContent.trim().slice(0, 30));
+      }
+      return { clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
-    const fail = m.wide > 0 || (m.tall > 0 && !LONG.test(name));
+    const fail = m.wide > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
+    if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);
     if (fail) bad++;
     rows.push({ lang, size: `${w}×${h}`, name, ...m, fail });
     if (shots) await page.screenshot({ path: `${shots}/${name}-${w}-${lang}.png` });
@@ -74,6 +84,8 @@ async function run([lang, [w, h]]) {
   p = await open(base);
   await measure(p, "title");
   await menu(p, "select", ".btn.start");
+  await p.locator(byText("오늘의 장난", "pranks")).first().click();
+  await measure(p, "select-pranks");
   await menu(p, "daily", ".btn.daily");
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
@@ -102,11 +114,16 @@ async function run([lang, [w, h]]) {
   p = await open(base);
   await p.locator(".btn.start").click();
   await p.locator(".char:not(.locked)").first().click();
+  let chest = false;
   /** 판을 넘기며 sel이 뜰 때까지 (중간의 카드·상자·상점은 첫 단추나 다음 스테이지로) */
   const until = async (sel) => {
     for (let i = 0; i < 40; i++) {
       const at = await p.evaluate((sel) => (document.querySelector(sel) ? "here" : document.querySelector("#overlay").hidden ? "play" : "menu"), sel);
       if (at === "here") return true;
+      if (at === "menu" && !chest && (await p.evaluate(() => /상자|chest/i.test(document.querySelector("#overlay h2")?.textContent ?? "")))) {
+        chest = true;
+        await measure(p, "chest");
+      }
       if (at === "play") {
         await p.evaluate(() => __pop.win());
         await p.waitForTimeout(1500);
@@ -133,6 +150,12 @@ async function run([lang, [w, h]]) {
   if (await until(".later")) {
     await jump(3);
     await measure(p, "title-resume");
+    // 이어 할 판이 있는데 새로 시작하면 버릴지 묻는다
+    await p.locator(".btn.start-new").click();
+    await p.locator(".char:not(.locked)").first().click();
+    await measure(p, "discard");
+    await p.reload();
+    await p.waitForTimeout(500);
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");

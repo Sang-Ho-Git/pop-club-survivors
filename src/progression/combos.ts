@@ -21,7 +21,3 @@ export function activeCombos(weaponIds: readonly string[]): ComboDef[] {
 export function combosWith(weaponIds: readonly string[], newId: string): ComboDef[] {
   return activeCombos([...weaponIds, newId]).filter((c) => c.weapons.includes(newId));
 }
-
-export function combosOf(weaponId: string): ComboDef[] {
-  return COMBOS.filter((c) => c.weapons.includes(weaponId));
-}
