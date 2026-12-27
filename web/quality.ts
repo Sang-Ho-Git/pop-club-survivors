@@ -60,8 +60,36 @@ const round = (x: number): number => Math.round(x * 100) / 100;
 const down = (scale: number, floor: number): number => round(Math.max(floor, scale - (scale > 1 ? 0.25 : 0.2)));
 const up = (scale: number, max: number): number => round(Math.min(max, scale + (scale < 1 ? 0.2 : 0.25)));
 
-/** 프레임 간격 하나를 넣는다. 해상도나 효과 단계가 바뀌었으면 true */
-export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number): boolean {
+/**
+ * 화면의 갱신 간격. 절전 모드의 30Hz나 50Hz 화면은 아무리 빨라도 간격이 33·20ms라, 그대로 재면 늘 '느림'이 된다.
+ * 메뉴까지 모든 프레임에서 1초마다 가장 짧은 간격을 모아, 최근 1분의 최솟값을 화면 간격으로 본다.
+ */
+export interface Refresh {
+  mins: number[];
+  cur: number;
+  t: number;
+}
+export const newRefresh = (): Refresh => ({ mins: [], cur: Infinity, t: 0 });
+export function observeGap(r: Refresh, gap: number): void {
+  if (gap < 3 || gap > SPIKE_MS) return;
+  r.cur = Math.min(r.cur, gap);
+  r.t += gap;
+  if (r.t < 1000) return;
+  r.mins.push(r.cur);
+  if (r.mins.length > 60) r.mins.shift();
+  r.cur = Infinity;
+  r.t = 0;
+}
+export const refreshMs = (r: Refresh): number => (r.mins.length ? Math.min(...r.mins, r.cur) : 1000 / 60);
+
+/** 화면 간격이 55Hz~28Hz 사이로 묶여 있으면 문턱을 그 간격에 맞춰 올린다. 그 밖(60Hz 이상, 아주 느린 기기)은 그대로 */
+function limits(base: number): { slow: number; verySlow: number; fast: number } {
+  if (base <= 18 || base > 36) return { slow: SLOW_MS, verySlow: VERY_SLOW_MS, fast: FAST_MS };
+  return { slow: base * 1.2, verySlow: base * 1.25, fast: base * 1.05 };
+}
+
+/** 프레임 간격 하나를 넣는다. 해상도나 효과 단계가 바뀌었으면 true. base는 화면 갱신 간격 (refreshMs) */
+export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number, base = 1000 / 60): boolean {
   if (gap > SPIKE_MS) return false;
   q.gaps.push(gap);
   const sum = q.gaps.reduce((a, b) => a + b, 0);
@@ -73,19 +101,20 @@ export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number): 
   const failed = (k: string | number): void => {
     q.fails[k] = (q.fails[k] ?? 0) + 1;
   };
-  if (median > SLOW_MS && q.scale > floor) {
+  const limit = limits(base);
+  if (median > limit.slow && q.scale > floor) {
     failed(q.scale);
     q.scale = down(q.scale, floor);
     q.good = 0;
     return true;
   }
-  if (median > VERY_SLOW_MS && mode === "auto" && !q.autoLow) {
+  if (median > limit.verySlow && mode === "auto" && !q.autoLow) {
     failed("fx");
     q.autoLow = true;
     q.good = 0;
     return true;
   }
-  if (median > FAST_MS) {
+  if (median > limit.fast) {
     q.good = 0;
     return false;
   }
@@ -117,8 +146,9 @@ export const frameDt = (now: number, last: number): number => Math.min(MAX_FRAME
 export const backdropScale = (aw: number, ah: number, scale: number): number => (aw * ah * scale * scale <= 6_500_000 ? scale : Math.sqrt(6_000_000 / (aw * ah)));
 
 /** 바닥에서 옮겨 올 자리. 1:1이면 원본 좌표도 정수로 맞춘다 (소수면 픽셀마다 섞어 다시 느려진다) */
-export function floorBlit(ax: number, ay: number, dx: number, dy: number, dw: number, dh: number, k: number): [number, number, number, number] {
-  if (Math.abs(k - 1) < 1e-6) return [Math.max(0, Math.round(dx - ax)), Math.max(0, Math.round(dy - ay)), dw, dh];
+export function floorBlit(ax: number, ay: number, dx: number, dy: number, dw: number, dh: number, k: number, sw = Infinity, sh = Infinity): [number, number, number, number] {
+  // 반올림이 겹치면 원본 끝을 1px 넘을 수 있다: 넘친 만큼 브라우저가 목적지를 잘라 틈이 생기므로 안으로 민다
+  if (Math.abs(k - 1) < 1e-6) return [Math.max(0, Math.min(sw - dw, Math.round(dx - ax))), Math.max(0, Math.min(sh - dh, Math.round(dy - ay))), dw, dh];
   return [(dx - ax) * k, (dy - ay) * k, dw * k, dh * k];
 }
 
