@@ -428,7 +428,7 @@
     "name": "신나 (박수)",
     "startWeapon": "hand_clap",
     "stats": {
-      "max_hp": 100,
+      "max_hp": 92,
       "move_speed": 1,
       "knock_power": 1,
       "cooldown": 0,
@@ -459,7 +459,7 @@
     "name": "느긋 (모래시계)",
     "startWeapon": "hour_glass",
     "stats": {
-      "max_hp": 100,
+      "max_hp": 92,
       "move_speed": 1,
       "knock_power": 1,
       "cooldown": 0,
