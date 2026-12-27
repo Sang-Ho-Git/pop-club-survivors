@@ -1,7 +1,7 @@
 /**
  * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음(시드·난이도에 따라 meta2500 또는 트리 끝까지)으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
  *   node tools/fuzz.ts [--seeds 30] [--from 1] [--chars olly,cue] [--jobs 4] [--mode bot,chaos,god] [--all-modes] [--json 파일]
- * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--jobs 4] [--json 파일]
+ * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--weapons hand_clap,hour_glass] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
  *   items = 패시브 최대·소식·도전 카드·상자·상점을 강제로 걸고, 봇 캠페인에서 한 번도 안 나온 것의 커버리지 표
  * 끝없는 밤: node tools/fuzz.ts --endless [--stages 30] (일반 규칙. 죽거나 stages까지, 힙 사용량 최댓값도 peaks에 남긴다)
@@ -452,7 +452,7 @@ function strongMeta(character: string, full = false): MetaProfile {
 }
 
 /** 강제 조합 작업 목록 */
-function forceJobs(kind: string, seeds: number, from: number, chars: string[]): Job[] {
+function forceJobs(kind: string, seeds: number, from: number, chars: string[], only: string[] | null = null): Job[] {
   const jobs: Job[] = [];
   const stages = ["stage01", "stage07", "stage13", "stage05", "stage10", "stage15"];
   for (let seed = from; seed < from + seeds; seed++)
@@ -461,7 +461,7 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[]): 
       for (const hard of [false, true]) {
         if (kind === "weapons")
           for (const d of Object.values(WEAPONS)) {
-            if (!weaponAllowed(character, d)) continue;
+            if (!weaponAllowed(character, d) || (only && !only.includes(d.id))) continue;
             for (const branch of ["A", "B"])
               for (const lv of [7, "evo"] as const) push({ stages, limit: 150, weapons: [{ id: d.id, lv, branch }], passives: lv === "evo" && d.evolvesWith ? { [d.evolvesWith]: 1 } : {} }, hard);
           }
@@ -517,7 +517,7 @@ async function main(): Promise<void> {
   const all = process.argv.includes("--all-modes");
   const forced = arg("force", "");
   const endless = process.argv.includes("--endless");
-  if (forced) jobs.push(...forceJobs(forced, seeds, from, chars));
+  if (forced) jobs.push(...forceJobs(forced, seeds, from, chars, arg("weapons", "") ? arg("weapons", "").split(",") : null));
   for (let s = from; !forced && s < from + seeds; s++)
     for (const [c, character] of chars.entries())
       for (const hard of [false, true])

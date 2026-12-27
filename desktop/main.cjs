@@ -233,6 +233,31 @@ function smoke(win) {
             } catch (e) { return String(e.message || e); }`);
         }
       }
+      // 그림 시트(AVIF 아이콘·webp 배지)가 이 Electron에서 실제로 그려지는가 (못 읽으면 조용히 빈 칸이 된다)
+      let sheets = null;
+      if (process.env.SMOKE_SCREENS) {
+        await new Promise((done) => {
+          win.webContents.once("did-finish-load", done);
+          win.webContents.reload();
+        });
+        sheets = await run(`await wait(600);
+          const opaque = async (el) => {
+            const url = getComputedStyle(el).backgroundImage.slice(5, -2);
+            const img = new Image(); img.src = url; await img.decode();
+            const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+            const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+            const d = x.getImageData(0, 0, c.width, c.height).data;
+            let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++;
+            return n / (d.length / 4);
+          };
+          try {
+            button("도감").click(); await wait(400); button("업적").click(); await wait(500);
+            const ico = document.createElement("span"); ico.className = "ico"; document.body.append(ico);
+            const out = { icons: await opaque(ico), badges: await opaque(document.querySelector("#overlay .badge")), failed: [...document.documentElement.classList].filter((k) => k.startsWith("no-")) };
+            ico.remove();
+            return out;
+          } catch (e) { return { error: String(e.message || e) }; }`);
+      }
       // 최소화한 동안 그리기를 쉰다
       const draws = () => run(`const c = CanvasRenderingContext2D.prototype; if (!window.__draws) { window.__draws = { n: 0 }; for (const k of ["fill", "drawImage", "fillRect"]) { const o = c[k]; c[k] = function (...a) { window.__draws.n++; return o.apply(this, a); }; } } const from = window.__draws.n; await wait(500); return window.__draws.n - from;`);
       win.showInactive();
@@ -272,7 +297,7 @@ function smoke(win) {
       }
       const file = fs.existsSync(saveFile()) ? fs.readFileSync(saveFile(), "utf8") : null;
       const broken = path.join(app.getPath("userData"), "save.broken.json");
-      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, errors, minimize, opened, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
+      console.log("SMOKE", JSON.stringify({ ...title, paused, screens, sheets, errors, minimize, opened, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
       win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
       win.webContents.reload();
