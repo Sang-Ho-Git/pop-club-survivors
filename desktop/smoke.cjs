@@ -10,10 +10,11 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-smoke-"));
 const file = (name) => path.join(dir, name);
 let failed = 0;
 
-function launch(label, env = { SMOKE_USER_DATA: dir }) {
-  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 90000 });
+function launch(label, env = { SMOKE_USER_DATA: dir }, lang = "ko") {
+  const r = spawnSync(electron, [__dirname, "--smoke", "--no-sandbox", `--lang=${lang}`], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 90000 });
   const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("SMOKE {"));
-  check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0, `status ${r.status}\n${r.stdout}\n${r.stderr}`);
+  // 시간 초과로 죽인 것도 Electron은 SIGTERM을 받아 0으로 끝난다: r.error를 함께 봐야 멈춘 것이 드러난다
+  check(`${label}: 종료 버튼으로 정상 종료`, r.status === 0 && !r.error, `status ${r.status} ${r.error?.code ?? ""}\n${r.stdout}\n${r.stderr}`);
   return line ? JSON.parse(line.slice(6)) : {};
 }
 
@@ -94,7 +95,7 @@ fs.rmSync(file("save.json.tmp"), { force: true });
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), file("save.json"));
 const shown = launch("새 화면", { SMOKE_USER_DATA: dir, SMOKE_SCREENS: "1" });
 for (const [name, result] of Object.entries(shown.screens ?? {})) check(`화면: ${name}`, result === "ok", result);
-check("화면 열 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 10 && shown.errors?.length === 0, JSON.stringify(shown.errors));
+check("화면 열한 곳을 모두 열었고 콘솔 오류가 없다", Object.keys(shown.screens ?? {}).length === 11 && shown.errors?.length === 0, JSON.stringify(shown.errors));
 // 그림 시트가 디코드되고 불투명한 칸이 있다 (AVIF를 못 읽는 Electron이면 아이콘이 통째로 빈다)
 check("아이콘·배지 그림 시트가 실제로 그려진다", shown.sheets?.icons > 0.2 && shown.sheets?.badges > 0.2 && shown.sheets?.failed.length === 0, JSON.stringify(shown.sheets));
 check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));
@@ -147,6 +148,14 @@ check("옛 폴더의 세이브를 영문 폴더로 옮겨 읽고 옛 것은 남�
 fs.writeFileSync(oldFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(oldFile, "utf8")), runs: 99 }));
 check("새 폴더 세이브가 있으면 옛 것으로 덮지 않는다", launch("다시 실행", { SMOKE_APP_DATA: appData }).runs === runs);
 fs.rmSync(appData, { recursive: true, force: true });
+
+// 처음 켜면 시스템 언어를 따른다: 한국어면 한국어(위의 모든 점검), 그 밖은 영어
+for (const lang of ["en-US", "ja"]) {
+  const ldir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-lang-"));
+  const got = launch(`시스템 언어 ${lang}`, { SMOKE_USER_DATA: ldir, SMOKE_LANG: "1" }, lang);
+  check(`시스템 언어가 ${lang}이면 영어로 켜진다`, got.title === "Pop Club" && got.buttons?.includes("Play"), JSON.stringify({ title: got.title, buttons: got.buttons }));
+  fs.rmSync(ldir, { recursive: true, force: true });
+}
 
 fs.rmSync(dir, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);

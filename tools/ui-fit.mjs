@@ -17,7 +17,7 @@ const opt = (name, def) => {
   const i = args.indexOf(name);
   return i < 0 ? def : args.splice(i, 2)[1];
 };
-const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440").split(",").map((s) => s.split("x").map(Number));
+const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440,2560x1080,3440x1440,1920x1200,1280x800,1024x768,960x540").split(",").map((s) => s.split("x").map(Number));
 const langs = opt("--langs", "ko,en").split(",");
 const ui = opt("--ui", "0");
 const shots = opt("--shots", null);
@@ -26,9 +26,10 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 const ids = Object.keys(read("../data/characters.json"));
-const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids };
+// guides를 비워 처음 만나는 화면의 한 줄(강화 카드·상자·정비 상점)까지 붙은, 가장 긴 모습으로 잰다
+const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids, guides: [] };
 /** 길게 스크롤하는 것이 정상인 화면 */
-const LONG = /^(meta|dex|decor)/;
+const LONG = /^(meta|dex|decor|about)/;
 
 const browser = await chromium.launch();
 let bad = 0;
@@ -39,6 +40,17 @@ async function run([lang, [w, h]]) {
   const open = async (save, hash = "", app = false) => {
     const context = await browser.newContext({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "ko-KR" });
     const page = await context.newPage();
+    // 캔버스에 그린 글 가운데 가장 작은 것 (그릴 때의 변환 배율까지)
+    await page.addInitScript(() => {
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...rest) {
+        if (this.canvas.id === "game") {
+          const px = parseFloat(/([0-9.]+)px/.exec(this.font)?.[1] ?? "99") * Math.abs(this.getTransform().d) * (this.canvas.clientHeight / this.canvas.height || 1);
+          if (!window.__canvasFont || px < window.__canvasFont[0]) window.__canvasFont = [px, String(text)];
+        }
+        return draw.call(this, text, ...rest);
+      };
+    });
     page.on("pageerror", (e) => (bad++, console.log(`오류 ${lang} ${w}×${h}: ${e}`)));
     await page.addInitScript(([s, u]) => {
       if (!localStorage.getItem("pop-shepherd-save-v1") && s) localStorage.setItem("pop-shepherd-save-v1", s);
@@ -65,9 +77,31 @@ async function run([lang, [w, h]]) {
         const cut = (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.display !== "inline") || ((s.overflow === "hidden" || s.overflowY === "hidden") && e.scrollHeight > e.clientHeight + 2);
         if (cut) clip.push(e.textContent.trim().slice(0, 30));
       }
-      return { clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
+      // 가장 작은 글자 (화면 픽셀): HTML 글과 캔버스에 그린 글. 스팀 덱(1280×800, 7인치) 권장 하한 9px
+      const tiny = [];
+      let smallest = 99;
+      for (const root of [o.hidden ? null : o, document.querySelector("#hud")]) {
+        if (!root) continue;
+        const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const e = n.parentElement;
+          const text = n.textContent.trim();
+          if (!text || !e.getClientRects().length || getComputedStyle(e).visibility === "hidden") continue;
+          const px = parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1);
+          if (px === 0) continue;
+          smallest = Math.min(smallest, px);
+          if (px < 9) tiny.push(`${Math.round(px * 10) / 10}px ${text.slice(0, 16)}`);
+        }
+      }
+      if (window.__canvasFont) {
+        const [px, text] = window.__canvasFont;
+        smallest = Math.min(smallest, px);
+        if (px < 9) tiny.push(`${Math.round(px * 10) / 10}px(판) ${text.slice(0, 16)}`);
+      }
+      return { tiny: [...new Set(tiny)].slice(0, 6), smallest, clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
-    const fail = m.wide > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
+    if (m.tiny.length) console.log(`작은 글 ${lang} ${w}×${h} ${name}: ${m.tiny.join(" / ")}`);
+    const fail = m.wide > 0 || m.tiny.length > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
     if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);
     if (fail) bad++;
     rows.push({ lang, size: `${w}×${h}`, name, ...m, fail });
@@ -93,6 +127,8 @@ async function run([lang, [w, h]]) {
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
   await menu(p, "settings", byText("설정", "Settings"));
+  await p.locator(byText("라이선스", "licenses")).first().click();
+  await measure(p, "about");
   await menu(p, "meta", byText("영구 강화", "Upgrades"));
   await menu(p, "dex-0", byText("도감", "Collection"));
   for (let i = 1; i < 5; i++) {

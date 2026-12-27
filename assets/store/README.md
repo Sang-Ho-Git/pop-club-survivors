@@ -2,7 +2,7 @@
 
 스팀 상점과 라이브러리에 올릴 그림이다. **게임 빌드에는 들어가지 않는다.**
 
-> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide).
+> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지 다시 봤다.
 
 지킬 것:
 - 캡슐에는 게임 제목 말고 다른 글(인용문, 홍보 문구)을 넣지 않는다.
@@ -26,6 +26,8 @@
 | app_icon.jpg | 184×184 | 앱 아이콘 |
 | shortcut_icon.png | 256×256 | 바로가기 아이콘 (앱 아이콘과 같은 그림) |
 | page_background.jpg | 1438×810 | 상점 페이지 배경 (선택 항목). 어둡고 잔잔하게, 글자·로고 없음 |
+| event_cover.jpg | 800×450 | 이벤트·공지 표지 (공지마다 필수). 글자 없음: 게임 이름과 아이콘은 스팀이 붙인다 |
+| event_header.jpg | 1920×622 | 이벤트·공지 머리 그림 (권장) |
 | keyart.webp | 1920×1080 | 대표 그림. 글자 없음 |
 | achievements/*.png | 256×256 | 업적 아이콘. `_locked`는 미달성 |
 
@@ -37,27 +39,27 @@
 
 ## 저장소의 스크린샷 (12/27 촬영, 언어마다 13장, 1920×1080 jpg)
 
-`screenshots/`(한국어 3.7MB)와 `screenshots-en/`(영어 3.8MB)에 같은 이름·같은 차례로 있다. 상점에 올릴 때도 이 차례.
+`screenshots/`(한국어 4.2MB)와 `screenshots-en/`(영어 4.2MB)에 같은 이름·같은 차례로 있다. 상점에 올릴 때도 이 차례.
 
 | 파일 | 보여 주는 것 |
 | --- | --- |
-| 01-late | 후반의 꽉 찬 화면과 쿠션 궤적 (알록, 13스테이지) |
-| 02-boss-rainbow | 마지막 대장 무지개 대왕 |
-| 03-boss-moon | 보름달 방울 대장전 |
-| 04-cushion | 당구처럼 쿠션으로 각 재기 (통통) |
-| 05-newhero | 새 친구 느긋의 모래 자리 |
-| 06-commotion | 판 중간의 소동 '둘러싸기' |
-| 07-fork | 갈림길 |
-| 08-card | 레벨업 카드 |
-| 09-endless | 끝없는 밤 30 |
-| 10-early | 첫 방울 터뜨리기 |
-| 11-select | 스무 친구 선택 화면 (10×2) |
-| 12-result | 15스테이지를 지킨 결과 화면 (자동 플레이 한 판의 실제 숫자) |
-| 13-weekly | 주간 도전과 도장 |
+| 01-early | 방울 떼와 색 공의 연쇄 (9스테이지, 보통 난이도). 첫 장 |
+| 02-cushion | 당구처럼 쿠션으로 각 재기 (통통) |
+| 03-endless | 끝없는 밤 30, 무지개 대왕과 연쇄 |
+| 04-late | 방울이 가득한 후반의 연쇄 (몽글, 12스테이지) |
+| 05-boss-moon | 보름달 방울 대장전 |
+| 06-select | 스무 친구 선택 화면 (10×2) |
+| 07-boss-rainbow | 마지막 대장 무지개 대왕 |
+| 08-newhero | 느긋의 모래 자리에 쌓인 방울 |
+| 09-card | 레벨업 카드 |
+| 10-fork | 갈림길 |
+| 11-result | 15스테이지를 지킨 결과 화면 (자동 플레이 한 판의 실제 숫자) |
+| 12-weekly | 주간 도전과 도장 |
+| 13-commotion | 소동 '깜깜 시간' (방울만 빛난다) |
 
 ## 장면 목록 (도구가 찍는 후보)
 
-`node tools/screenshots.mjs`의 `SCENES`와 같은 차례. 후보 `<이름>-n.jpg` 가운데 하나씩 고른다.
+`node tools/screenshots.mjs`의 `SCENES`에 있는 장면. 위 13장은 `01-early.jpg`처럼 상점 차례 이름으로 저장된다. evolve·shop·meta·dex는 `--only`로 부를 때만 찍는다.
 
 | 이름 | 보여 주는 것 |
 | --- | --- |
@@ -79,6 +81,8 @@
 | dex | 도감 |
 | weekly | 주간 도전과 도장 |
 
+판 장면은 영구 강화 없는 세이브로 찍고, 시계를 멈춘 채 (화면 안 방울 수 × 방금 0.5초의 팝 수)가 가장 큰 순간을 도구가 고른다(`tools/shot-clock.mjs`). 난수를 고정해 ko·en이 같은 장면이다(결과 화면만 실제 자동 플레이라 숫자가 다르다).
+
 상점에는 판 장면을 앞에 두고 메뉴 화면은 서너 장만 고른다.
 
 ## 다시 굽기
@@ -99,24 +103,27 @@
 
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
-| `trailer/trailer-ko.webm` | 한국어 | 45초 | 1920×1080, 30fps (VP9) | 10.1MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 45초 | 1920×1080, 30fps (VP9) | 9.9MB | **없음** |
+| `trailer/trailer-ko.webm` | 한국어 | 42.5초 | 1920×1080, 30fps (VP9) | 11.9MB | **없음** |
+| `trailer/trailer-en.webm` | 영어 | 42.5초 | 1920×1080, 30fps (VP9) | 11.9MB | **없음** |
 
 - 장면(12/27 촬영):
 
 | 이름 | 초 | 보여 주는 것 |
 | --- | --- | --- |
-| title | 3 | 제목 |
-| early | 4.5 | 방울이 몰린 판의 연쇄 (6스테이지) |
+| early | 4 | 방울 떼의 연쇄로 바로 시작 |
 | cushion | 4 | 쿠션으로 각 재기 |
-| newhero | 3.5 | 새 친구 신나의 박수 |
-| commotion | 5 | 소동 '둘러싸기' |
-| card | 3 | 레벨업 카드 |
-| evolve | 4 | 상자에서 진화 |
-| fork | 3 | 갈림길을 고르는 순간 |
-| boss | 5 | 보름달 방울의 월식 |
-| endless | 3.5 | 끝없는 밤 30 |
-| resume | 3 | 이어 하기 단추가 뜬 제목 |
-| select | 3.5 | 스무 친구 선택 |
+| newhero | 3.5 | 신나의 박수 |
+| late | 6 | 방울이 가득한 후반의 연쇄 |
+| title | 1.5 | 제목 |
+| card | 1.5 | 레벨업 카드 |
+| evolve | 2 | 상자에서 진화 |
+| fork | 1 | 갈림길 (고르기 직전까지) |
+| commotion | 4 | 소동 '깜깜 시간' |
+| boss | 5 | 보름달 방울 |
+| select | 3 | 스무 친구 선택 |
+| endless | 4 | 끝없는 밤 30 |
+| end | 3 | 제목 |
+
 - 다시 만들기: `npm run build:web && node tools/trailer.mjs --lang ko|en` (ffmpeg 필요, 하나에 6~7분). 게임 시계를 1/30초씩 넘기며 한 장씩 찍어 GPU 없이도 끊기지 않고, 난수를 고정해 같은 장면이 나온다. 장면 주소·길이는 파일 안 `SCENES` 표에서 고친다. 저장소 용량을 위해 화면이 크게 바뀐 때만 다시 넣는다.
-- 스팀에 올리기 전에: mp4 변환(`ffmpeg -i trailer-ko.webm -c:v libx264 -crf 18 -pix_fmt yuv420p trailer-ko.mp4`), 배경 음악, 끝 화면(제목·출시일).
+- 스팀은 H.264의 mp4, 5000kbps 이상을 권한다. 저장소의 webm은 약 2200kbps라 바꿔 올리지 말고, 프레임에서 바로 굽는다: `node tools/trailer.mjs --lang ko --mp4 <경로>.mp4` (1080p, 8000kbps 목표, 한 편 약 39MB라 저장소에는 넣지 않는다). 섬네일은 영상의 한 장면(1920×1080 jpg·png)을 따로 올릴 수 있다.
+- 스팀에 올리기 전에: 배경 음악, 끝 화면(제목·출시일).

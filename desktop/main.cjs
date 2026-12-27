@@ -135,7 +135,10 @@ app.whenReady().then(() => {
   win.setMenu(null);
   // 저장해 둔 자리, 없으면 1280×720(안쪽)을 작업 영역 가운데에. 작은 화면에서는 작업 표시줄에 가리지 않게 줄인다
   win.setBounds(saved.bounds ?? centered(win.getBounds(), area));
-  win.setMinimumSize(Math.min(960, area.width), Math.min(540, area.height));
+  // 최소 크기는 화면 안쪽이 960×540이 되게 (바깥 크기로 걸면 윈도우에서 안쪽이 944×501이 되어 글이 9px 아래로 줄었다)
+  const outer = win.getBounds();
+  const [cw, ch] = win.getContentSize();
+  win.setMinimumSize(Math.min(960 + outer.width - cw, area.width), Math.min(540 + outer.height - ch, area.height));
   if (saved.maximized) win.maximize();
   if (saved.fullScreen) win.setFullScreen(true);
   // 화면 쪽이 죽으면 빈 창만 남는다: 적고 다시 불러온다 (이어 할 판은 저장돼 있다). 1분에 한 번까지만
@@ -235,10 +238,20 @@ async function faults(win, run) {
   await run(`await wait(300);`);
   const b = win.getBounds();
   const inside = b.x >= area.x && b.x < area.x + area.width && b.y >= area.y && b.y < area.y + area.height;
-  // 화면 프로세스를 죽인다: 다시 불러와 제목이 떠야 한다
-  const again = new Promise((done) => win.webContents.once("did-finish-load", () => done(true)));
-  win.webContents.forcefullyCrashRenderer();
-  const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 8000))]);
+  // 화면 프로세스를 죽인다: 다시 불러와 제목이 떠야 한다.
+  // forcefullyCrashRenderer는 코어 덤프를 남기는 죽음이라 CI(우분투)에서는 덤프가 끝날 때까지 죽음이 알려지지 않았다.
+  // 운영체제에서 바로 끝내면 덤프 없이 같은 길(render-process-gone → 기록 → 다시 불러오기)을 지난다.
+  const since = Date.now();
+  const trace = [];
+  win.webContents.once("render-process-gone", (_ev, d) => trace.push(`gone ${d.reason} ${Date.now() - since}ms`));
+  const again = new Promise((done) =>
+    win.webContents.once("did-finish-load", () => {
+      trace.push(`loaded ${Date.now() - since}ms`);
+      done(true);
+    }),
+  );
+  process.kill(win.webContents.getOSProcessId(), "SIGKILL");
+  const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 30000))]);
   const title = reloaded ? await run(`await wait(800); return !!button("시작");`) : false;
   let text = "";
   try {
@@ -246,7 +259,7 @@ async function faults(win, run) {
   } catch {
     // 기록이 없으면 빈 글
   }
-  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
+  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, trace, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
   app.quit();
 }
 
@@ -260,7 +273,7 @@ function smoke(win) {
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
-  }, process.env.SMOKE_SCREENS ? 60000 : 30000);
+  }, process.env.SMOKE_SCREENS || process.env.SMOKE_FAULTS ? 60000 : 30000);
   win.webContents.once("did-finish-load", async () => {
     try {
       // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
@@ -299,6 +312,12 @@ function smoke(win) {
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "UNLOCK_STRING", "UNLOCK_WAVE", "UNLOCK_CLAP", "UNLOCK_SAND", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
+      // 시스템 언어 점검: 처음 켠 제목 화면의 글만 보고 끝낸다
+      if (process.env.SMOKE_LANG) {
+        console.log("SMOKE", JSON.stringify(title));
+        app.quit();
+        return;
+      }
       // 판을 시작한 뒤 창이 포커스를 잃으면 멈춰야 한다
       await run(`button("시작").click(); await wait(200); button("몽글").click(); await wait(500);`);
       win.emit("blur");
