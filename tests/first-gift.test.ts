@@ -51,6 +51,8 @@ describe("첫 판들 덤 (2~5판)", () => {
     expect(earlyBonus(at(2), { reached: 0, poppedEnemies: 12, endless: false })).toBe(0);
     expect(earlyBonus(at(2), { reached: 0, poppedEnemies: 150, endless: false })).toBe(15);
     expect(earlyBonus(at(2), { ...played, endless: true })).toBe(0);
+    // 2스테이지까지만: 멀리 간 판에는 없다
+    expect([2, 3, 15].map((reached) => earlyBonus(at(2), { ...played, reached }))).toEqual([15, 0, 0]);
     expect(recordRun(at(2), { character: "olly", reached: 1, won: false, coins: 5 }).coins).toBe(5);
   });
 });

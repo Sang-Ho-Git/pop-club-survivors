@@ -177,13 +177,14 @@ export function firstRunGift(save: SaveData, characterId: string, coins: number)
 }
 
 /**
- * 첫 판들 덤: 새 세이브의 2~5판에 얹는 코인. 첫 판은 선물이 첫 강화를 주지만, 그 뒤 1스테이지만 넘기면 판당 5코인이라
+ * 첫 판들 덤: 새 세이브의 2~5판 가운데 일찍(2스테이지 이하에서) 끝난 판에 얹는 코인. 첫 판은 선물이 첫 강화를 주지만, 그 뒤 1스테이지만 넘기면 판당 5코인이라
  * 두 번째 강화가 여섯 판 뒤에야 왔다. 다섯 판만 붙어서 오래 한 사람의 수입은 그대로다.
+ * 멀리 가는 사람은 스테이지 보상으로 충분해서 주지 않는다 (모두에게 주면 해금이 오는 판 차례가 통째로 흔들렸다).
  * 바로 접은 판(한 스테이지도 못 깨고 100마리도 못 터뜨림)에는 주지 않는다.
  */
 export function earlyBonus(save: SaveData, r: Pick<RunResult, "reached" | "poppedEnemies" | "endless">): number {
   const c = META.coins;
-  if (save.runs < 1 || save.runs >= (c.earlyRuns ?? 0) || r.endless) return 0;
+  if (save.runs < 1 || save.runs >= (c.earlyRuns ?? 0) || r.endless || r.reached > (c.earlyMaxReached ?? 0)) return 0;
   if (r.reached < 1 && (r.poppedEnemies ?? 0) < 100) return 0;
   return c.earlyBonus ?? 0;
 }

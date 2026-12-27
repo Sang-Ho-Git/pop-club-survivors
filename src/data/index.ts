@@ -158,6 +158,7 @@ export interface MetaTree {
     /** 새 세이브의 2~earlyRuns판에 더하는 코인 (save.ts earlyBonus) */
     earlyBonus?: number;
     earlyRuns?: number;
+    earlyMaxReached?: number;
     perPoppedEnemy: number;
     /** 런이 끝날 때 남은 골드 1당 코인 (깊이 배율 전) */
     perGold?: number;
