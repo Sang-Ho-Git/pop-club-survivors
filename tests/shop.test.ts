@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createGame } from "../src/core/game.ts";
 import { character, ENEMIES, META, SHOP, weapon } from "../src/data/index.ts";
 import { addPassive } from "../src/progression/passives.ts";
-import { applyMeta, effectiveLevel, buyNode, canBuyNode, coinsForRun, isUnlocked, runCoins, profileForCoins, totalTreeCost, validateProfile } from "../src/progression/meta.ts";
+import { applyMeta, buyNode, canBuyNode, coinsForRun, isUnlocked, runCoins, profileForCoins, totalTreeCost, validateProfile } from "../src/progression/meta.ts";
 import { botShop, buy, openShop, priceOf, reroll } from "../src/progression/shop.ts";
 import { runCampaign, startStage } from "../src/sim/campaign.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
@@ -188,26 +188,5 @@ describe("덧댄 뒤쪽 단계의 효과", () => {
     const counted = t.after + t.ratio * (n.maxLevel - t.after);
     expect(full).toBe(Math.round(base.stats.max_hp * (1 + n.effect.max_hp_pct! * counted)));
     expect(applyMeta(base, { sturdy: t.after }).character.stats.max_hp).toBe(Math.round(base.stats.max_hp * (1 + n.effect.max_hp_pct! * t.after)));
-  });
-});
-
-describe("덧댄 단계는 하드에서 붙지 않는다", () => {
-  const base = character("shepherd");
-  it("일반은 그대로, 하드는 after단계까지만", () => {
-    const n = META.nodes.find((x) => x.id === "thrift")!;
-    const full = { thrift: n.maxLevel };
-    expect(applyMeta(base, full).character.stats.gold_find).toBeCloseTo(n.effect.gold_find! * n.maxLevel);
-    expect(applyMeta(base, full, true).character.stats.gold_find).toBeCloseTo(n.effect.gold_find! * n.tail!.after);
-  });
-  it("2500코인 프로필은 일반과 하드가 같고, 단계를 더 사도 하드 능력치가 내려가지 않는다", () => {
-    const p = profileForCoins(2500, "shepherd");
-    expect(applyMeta(base, p, true)).toEqual(applyMeta(base, p));
-    for (const n of META.nodes.filter((x) => x.tail)) {
-      let prev = 0;
-      for (let lv = 0; lv <= n.maxLevel; lv++) {
-        expect(effectiveLevel(n, lv, true)).toBeGreaterThanOrEqual(prev);
-        prev = effectiveLevel(n, lv, true);
-      }
-    }
   });
 });

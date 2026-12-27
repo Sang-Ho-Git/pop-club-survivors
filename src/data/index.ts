@@ -143,8 +143,7 @@ export interface MetaNode {
   effect: MetaEffect;
   note: string;
   /** after단계를 넘는 단계는 효과가 ratio배만 붙는다 (뒤쪽에 덧댄 비싼 단계) */
-  /** hard가 있으면 하드에서는 ratio 대신 hard배 (일반 모드는 ratio) */
-  tail?: { after: number; ratio: number; hard?: number };
+  tail?: { after: number; ratio: number };
 }
 export interface MetaTree {
   /**
