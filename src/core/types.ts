@@ -262,7 +262,7 @@ export interface PassiveDef {
   chars?: string[];
   /** 레벨마다 더해지는 능력치 */
   perLevel: Partial<CharacterStats>;
-  /** 조건부 효과 (combat/procs.ts). on: ball = 색 공으로 터뜨릴 때, chain = 연쇄 단계가 minDepth 이상일 때 */
+  /** 조건부 효과 (combat/procs.ts). on: ball = 색 공으로 터뜨릴 때(knock은 끌어오는 거리 px), chain = 연쇄 단계가 minDepth 이상일 때 */
   proc?: { on: "ball" | "chain"; minDepth: number; cooldown: number; radius: number; radiusPerLevel: number; knock: number; knockPerLevel: number };
   note: string;
 }

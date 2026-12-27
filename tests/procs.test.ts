@@ -15,11 +15,11 @@ function setup(passive: string, color: "red" | "blue", dx: number) {
 }
 
 describe("조건부 패시브", () => {
-  it("길잡이 별: 색 공 팝이면 같은 색이 그 자리로 날아오고, 잠시는 다시 안 나간다", () => {
+  it("길잡이 별: 색 공 팝이면 같은 색이 그 자리로 끌려와 멈추고, 잠시는 다시 안 나간다", () => {
     const { g, e } = setup("guiding_star", "red", 100);
     popProcs(g, g.player.x, g.player.y, "red", 0, "ball");
-    expect(e.state).toBe("launched");
-    expect(e.vx).toBeLessThan(0);
+    expect(e.state).toBe("stunned");
+    expect(e.x - g.player.x).toBeLessThan(100);
     expect(g.events.filter((ev) => ev.type === "star-pull")).toHaveLength(1);
     popProcs(g, g.player.x, g.player.y, "red", 0, "ball");
     expect(g.events.filter((ev) => ev.type === "star-pull")).toHaveLength(1);
