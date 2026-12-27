@@ -94,3 +94,8 @@ describe("데스크톱 창 자리", () => {
     expect(restore("{깨짐", [big])).toEqual({ bounds: null, maximized: false, fullScreen: false });
   });
 });
+
+it("설치 파일에는 개발 진입 빌드를 넣지 않는다", () => {
+  const pkg = JSON.parse(readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8")) as { build: { files: string[] } };
+  expect(pkg.build.files.filter((f) => f.includes("dev-builds") || f.includes("*"))).toEqual([]);
+});
