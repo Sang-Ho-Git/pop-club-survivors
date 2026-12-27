@@ -22,6 +22,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
 import { readResume, RESUME_VERSION, resumeGame, resumeMeta } from "../src/sim/resume.ts";
@@ -112,6 +113,7 @@ const desktop = (window as unknown as {
     toggleFullscreen(): void;
     isFullscreen(): boolean;
     onFocus(cb: (on: boolean) => void): void;
+    onMinimize(cb: (on: boolean) => void): void;
     onFullscreen(cb: (on: boolean) => void): void;
   };
 }).popDesktop;
@@ -3051,6 +3053,9 @@ function onBlur(): void {
 addEventListener("blur", onBlur);
 addEventListener("focus", onFocusBack);
 desktop?.onFocus((on) => (on ? onFocusBack() : onBlur()));
+/** 데스크톱 창이 최소화됐다: 그리기를 쉰다 */
+let minimized = false;
+desktop?.onMinimize((on) => (minimized = on));
 desktop?.onFullscreen(() => {
   if (overlay.querySelector(".fullscreen-label") && !overlay.hidden) settingsAgain?.();
 });
@@ -4156,6 +4161,12 @@ function perfReset(): void {
 }
 
 function frame(now: number): void {
+  if (minimized) {
+    // 보이지 않는 창에 그리지 않는다 (게임은 포커스를 잃으며 이미 일시정지). 돌아오면 시간은 건너뛰지 않는다
+    last = now;
+    requestAnimationFrame(frame);
+    return;
+  }
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
   const t0 = performance.now();
@@ -4467,6 +4478,8 @@ interface AutoState {
   god?: boolean;
   /** 점검용: 갈림길에서 자동 조작을 멈춘다 (-holdfork, 사람 입력을 시험한다) */
   holdFork?: boolean;
+  /** 점검용: 소동 종류를 지정한다 (-cdark, -ccherry …) */
+  commotion?: CommotionId;
   /** 다음 UI 동작까지 남은 시간 (사람처럼 조금 기다렸다 누른다) */
   wait: number;
   runs: number;
@@ -4517,6 +4530,8 @@ interface PopDebug {
   whistles?: number;
   /** 점검용(영상 시점): 월식이 시작된 횟수 */
   eclipses?: number;
+  /** 점검용: 지금 스테이지 소동의 상태 */
+  commotion?: string;
   /** 점검용: 언 방울 수, 도화선이 타는 폭죽 통 수, 부채 바람을 부친 횟수 */
   frozen?: number;
   kegs?: number;
@@ -4673,6 +4688,7 @@ function parseAuto(): AutoState | null {
     else if (t === "nonews") st.nonews = true;
     else if (t === "god") st.god = true;
     else if (t === "holdfork") st.holdFork = true;
+    else if ((COMMOTION_IDS as readonly string[]).includes(t.slice(1)) && t.startsWith("c")) st.commotion = t.slice(1) as CommotionId;
     else if (t === "tough" || t === "spicy") st.dare = t;
     else if (/^x\d+$/.test(t)) st.speed = Math.max(1, Math.min(8, Number(t.slice(1))));
     // 11/25 응집 시험안 화면 비교용: coh0 = 응집 없앰, flock = 짝이 무리로 함께 걷기
@@ -4692,6 +4708,8 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 function autoTick(dt: number): void {
   const a = auto!;
   if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
+  if (a.commotion && g?.commotion) g.commotion.id = a.commotion;
+  dbg.commotion = g?.commotion?.state ?? "";
   fpsAcc += dt;
   fpsN++;
   if (fpsAcc >= 1) {

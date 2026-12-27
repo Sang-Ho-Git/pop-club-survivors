@@ -37,6 +37,7 @@ console.log(`  · ${JSON.stringify(opened)}`);
 check("제목: 종료가 있고 개발용 버튼이 없다", first.buttons?.includes("종료") && !first.buttons.includes("스테이지 시험") && !first.buttons.includes("테스트 설정"), JSON.stringify(first.buttons));
 check("업적 호출·화면 콘솔 오류 없음", first.errors?.length === 0, JSON.stringify(first.errors));
 check("포커스를 잃으면 일시정지", first.paused === true);
+check("최소화한 동안에는 그리지 않고, 돌아오면 다시 그린다", first.minimize?.shown > 0 && first.minimize.hidden === 0 && first.minimize.back > 0, JSON.stringify(first.minimize));
 
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), file("save.json"));
 const runs = JSON.parse(fs.readFileSync(file("save.json"), "utf8")).runs;

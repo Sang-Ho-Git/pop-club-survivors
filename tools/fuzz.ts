@@ -1,7 +1,7 @@
 /**
  * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
  *   node tools/fuzz.ts [--seeds 30] [--from 1] [--chars olly,cue] [--jobs 4] [--mode bot,chaos,god] [--all-modes] [--json 파일]
- * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items [--seeds 1] [--jobs 4] [--json 파일]
+ * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
  *   items = 패시브 최대·소식·도전 카드·상자·상점을 강제로 걸고, 봇 캠페인에서 한 번도 안 나온 것의 커버리지 표
  * 끝없는 밤: node tools/fuzz.ts --endless [--stages 30] (일반 규칙. 죽거나 stages까지, 힙 사용량 최댓값도 peaks에 남긴다)
@@ -29,6 +29,8 @@ import { newSave, parseSave, recordRun, serializeSave } from "../src/progression
 import { botShop, buy, openShop, refreshShop, reroll } from "../src/progression/shop.ts";
 import { botInput } from "../src/sim/bot.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
+import { COMMOTION_IDS } from "../src/combat/commotion.ts";
+import type { CommotionId } from "../src/combat/commotion.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 
 export type Mode = "bot" | "chaos" | "god";
@@ -63,6 +65,8 @@ export interface Force {
   limit?: number;
   /** 스테이지 끝에 더 열 상자 */
   chests?: ("elite" | "boss")[];
+  /** 소동 종류를 지정한다 (없으면 시드대로) */
+  commotion?: CommotionId;
 }
 
 /** 강제 무기가 한 판에서 실제로 한 일 */
@@ -282,7 +286,9 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks });
+      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless });
+      if (f?.commotion && g.commotion) g.commotion.id = f.commotion;
+      if (g.commotion) note(`소동:${g.commotion.id}`);
       checkFresh(g, bad);
       if (f?.news) {
         g.news = f.news;
@@ -461,7 +467,14 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[]): 
           for (const [n, id] of news.entries()) push({ stages: ["stage02", "stage04", "stage09"], news: id, dare: n % 2 ? "spicy" : "tough", gold: 600, chests: ["elite", "boss"] }, hard);
           // 진화 직전 빌드: 상자·상점 진화
           for (const d of pool) push({ stages: ["stage06"], weapons: [{ id: d.id, lv: 7, branch: hard ? "B" : "A" }], passives: d.evolvesWith ? { [d.evolvesWith]: 1 } : {}, chests: ["elite"], gold: 200 }, hard);
-        } else throw new Error(`--force는 weapons 또는 items: ${kind}`);
+        } else if (kind === "commotion") {
+          // 소동 종류마다: 소동이 오는 스테이지(6~9, 11~14)를 캐릭터·시드로 돌려 가며 처음부터 끝까지
+          const at = RULES.commotion.stages;
+          for (const [n, commotion] of COMMOTION_IDS.entries()) {
+            const stage = `stage${String(at[(n + seed + chars.indexOf(character) + (hard ? 1 : 0)) % at.length]!).padStart(2, "0")}`;
+            push({ stages: [stage], commotion }, hard);
+          }
+        } else throw new Error(`--force는 weapons·items·commotion: ${kind}`);
       }
     }
   return jobs;

@@ -2,3 +2,5 @@ node_modules/
 *.log
 dist/
 dev-builds.js
+# 루트의 임시 스크립트 (_w.ts 같은 것)
+/_*
