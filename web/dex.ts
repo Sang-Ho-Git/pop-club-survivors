@@ -12,11 +12,12 @@ import { questsOf } from "../src/progression/quests.ts";
 import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
-import badgesUrl from "./art/badges.webp";
+import badgesUrl from "./art/badges.avif";
 import { BADGE_COLS, BADGE_IDS } from "./badges.ts";
 import { watchSheet } from "./sheets.ts";
 
 watchSheet(badgesUrl, "no-badges");
+import { freshCount, isFresh } from "./dex-new.ts";
 import { enemyPortrait } from "./render.ts";
 import { uiIcon, type UiIcon } from "./ui-icons.ts";
 
@@ -53,6 +54,10 @@ const COUNTS: Record<Tab, string> = {
   records: "지금까지의 기록 (수집률에는 넣지 않는다)",
 };
 let tab: Tab = "characters";
+/** 보던 탭에 새 칸이 없으면 새 칸이 있는 첫 탭을 연다 */
+export function showFreshTab(): void {
+  if (freshCount(tab) === 0) tab = TABS.find(([id]) => freshCount(id) > 0)?.[0] ?? tab;
+}
 
 /** 적 한 줄 설명. 새 적은 data/enemies.json의 desc를 먼저 쓴다 */
 const ENEMY_DESC: Record<string, string> = {
@@ -109,6 +114,15 @@ function card(ui: DexUi, cls: string, parts: (HTMLElement | null)[]): HTMLElemen
   return c;
 }
 
+/** 지난번에 본 뒤로 새로 모은 칸에 딱지를 붙인다 (색만이 아니라 글로도) */
+function tagFresh(ui: DexUi, group: Tab, id: string, c: HTMLElement): HTMLElement {
+  if (isFresh(group, id)) {
+    c.classList.add("is-new");
+    c.append(ui.el("b", "new-tag", "새로"));
+  }
+  return c;
+}
+
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
   return Object.keys(CHARACTERS).map((id) => {
     const open = save.unlocked.includes(id);
@@ -126,7 +140,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
     const stars = starsOf(save, id);
     const got = stars.filter((s) => s.done).length;
     const next = stars.find((s) => !s.done);
-    return card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
+    return tagFresh(ui, "characters", id, card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
       pic,
       ui.charTitle(ui.charName(id), got >= FULL_STARS),
       ...(open
@@ -142,7 +156,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             ...questsOf(save, id).map((q, i) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)),
           ]
         : [ui.el("span", "", ui.lockText(id))]),
-    ]);
+    ]));
   });
 }
 
@@ -154,12 +168,12 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
     const evolved = save.feats.evolved.includes(id);
     const ic = icon(id, evolved);
     if (ic && !used) ic.classList.add("unseen");
-    return card(ui, used ? "" : "locked", [
+    return tagFresh(ui, "weapons", id, card(ui, used ? "" : "locked", [
       ic,
       ui.el("strong", "", used ? def.name : "?"),
       ui.el("span", "", used ? (def.levels[0]?.note ?? "").replace(/^기본: /, "") : "아직 들어 본 적 없다"),
       marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), `갈래 ${b}`]), ...(canEvolve(id) ? [[evolved, "진화"] as [boolean, string]] : [])]),
-    ]);
+    ]));
   });
 }
 
@@ -195,12 +209,12 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
     pic.className = "dex-foe";
     pic.setAttribute("aria-hidden", "true");
     if (!seen) pic.classList.add("unseen");
-    return card(ui, seen ? "" : "locked", [
+    return tagFresh(ui, "enemies", id, card(ui, seen ? "" : "locked", [
       pic,
       ui.el("strong", "", seen ? ENEMIES[id]!.name : "?"),
       ui.el("span", "", seen ? enemyDesc(id) : "아직 만난 적 없다"),
       ui.el("span", "marks", `쓰러뜨림 ${(d.defeated[id] ?? 0).toLocaleString("ko-KR")}`),
-    ]);
+    ]));
   });
 }
 
@@ -210,13 +224,13 @@ function achievementCards(ui: DexUi, save: SaveData): HTMLElement[] {
     const done = got.has(a.id);
     const [cur, max] = achievementProgress(save, a.id);
     const percentOnly = a.id.startsWith("UNLOCK_") || a.id === "META_FULL";
-    return card(ui, done ? "ach done" : "ach locked", [
+    return tagFresh(ui, "achievements", a.id, card(ui, done ? "ach done" : "ach locked", [
       badge(ui, a.id, done),
       ui.el("strong", "", a.name),
       ui.el("span", "", a.desc),
       ui.el("span", done ? "marks got" : "marks", done ? "달성" : percentOnly ? `${cur}%` : `${cur.toLocaleString("ko-KR")} / ${max.toLocaleString("ko-KR")}`),
       meter(ui, cur, max),
-    ]);
+    ]));
   });
 }
 
@@ -301,6 +315,8 @@ export function renderDex(ui: DexUi, save: SaveData): void {
       }, id === tab ? "ctab on" : "ctab");
       b.append(uiIcon(TAB_ICON[id]), ui.el("strong", "", label));
       if (c) b.append(ui.el("span", "", `${c.have}/${c.total}`), meter(ui, c.have, c.total));
+      const n = freshCount(id);
+      if (n > 0) b.append(ui.el("b", "new-count", `+${n}`));
       b.setAttribute("aria-pressed", String(id === tab));
       b.dataset.dexTab = id;
       return b;

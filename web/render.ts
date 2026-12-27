@@ -169,6 +169,12 @@ export function setLowEffects(on: boolean): void {
   lowFx = on;
 }
 
+/** 판 시작에 주인공이 내려오는 높이 (화면 전용, 월드 단위). 그림자는 제자리에 남는다 */
+let heroLift = 0;
+export function setHeroDrop(up: number): void {
+  heroLift = up;
+}
+
 export function setColorAssist(on: boolean): void {
   Object.assign(PALETTE, PALETTE_DEFAULT, on ? PALETTE_CVD : {});
   spriteCache.clear();
@@ -588,11 +594,12 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   const c = document.createElement("canvas");
   c.width = c.height = size;
   const ctx = c.getContext("2d");
-  const radius = size * (rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait ? 0.29 : 0.38);
+  // 보름달은 초승달 테와 별이 옆으로 넓어 조금 작게 (아래가 잘렸다)
+  const radius = size * (kind === "moon_bubble" ? 0.265 : rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait ? 0.29 : 0.38);
   // 엘리트도 보스로 그린다 (체력 막대 없이)
   const e = { id: 0, kind, rank: rank === "normal" ? rank : "boss", trait, color: DEX_COLOR[kind] ?? "red", x: 0, y: 0, vx: 1, vy: 0, radius, state: "walk", chainT: 0, chainDepth: 0, cause: null, wetT: 0, hp: 1, maxHp: 1, broken: true, dead: false } as unknown as Enemy;
   const off = trait === "sniper" ? -0.12 : 0;
-  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (rank !== "normal" || trait === "split" || trait === "guard" ? 0.6 : 0.52) };
+  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" ? 0.6 : 0.52) };
   const draw = (): void => {
     if (!ctx) return;
     ctx.clearRect(0, 0, size, size);
@@ -1119,12 +1126,13 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
       c.lineTo(cx + Math.cos(a + 0.09) * w, cy + Math.sin(a + 0.09) * w);
       c.fill();
     }
-    ["255,96,120", "255,170,80", "255,226,100", "96,226,150", "90,170,255", "176,120,255"].forEach((col, i) => ring((390 - i * 27) * u, 27, `rgba(${col},0.19)`));
+    ["255,96,120", "255,170,80", "255,226,100", "96,226,150", "90,170,255", "176,120,255"].forEach((col, i) => ring((390 - i * 27) * u, 27, `rgba(${col},0.16)`));
     disc(240 * u, [[0, "rgba(64,38,120,0.6)"], [1, "rgba(52,34,112,0.55)"]]);
-    ring(404 * u, 4, "rgba(255,240,200,0.32)");
-    ring(238 * u, 4, "rgba(255,240,200,0.3)");
-    c.fillStyle = "rgba(255,216,110,0.34)";
-    c.strokeStyle = "rgba(255,244,200,0.4)";
+    ring(404 * u, 3, "rgba(255,240,200,0.2)");
+    ring(238 * u, 3, "rgba(255,240,200,0.18)");
+    // 왕관은 바닥 무늬로만: 진하면 대장과 방울보다 먼저 보인다
+    c.fillStyle = "rgba(255,216,110,0.13)";
+    c.strokeStyle = "rgba(255,244,200,0.2)";
     c.lineWidth = 5 * u;
     c.lineJoin = "round";
     c.beginPath();
@@ -2196,7 +2204,7 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
   const r = 27 * u;
-  const side = Math.min(3, Math.floor((room - 16 * u) / (84 * u)));
+  const side = Math.min(5, Math.floor((room - 16 * u) / (84 * u)));
   if (side <= 0) return;
   // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
   cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin }, i) => {
@@ -3088,13 +3096,13 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     drawPerks(ctx, g, v, pr, time);
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
-    drawHero(ctx, p.charId, px, py, pr, p.faceX, p.faceY, time);
+    drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);
   }
   // 손에 든 공: 소품에 가려지지 않게 주인공 위에 그린다
   if (aim && g.ball) {
     const ang = Math.atan2(aim.y - p.y, aim.x - p.x);
     const hx = px + Math.cos(ang) * (pr + 12 * v.scale);
-    const hy = py + Math.sin(ang) * (pr + 12 * v.scale);
+    const hy = py + Math.sin(ang) * (pr + 12 * v.scale) - heroLift * v.scale;
     const hr = RULES.ball.radius * v.scale * (g.ball.cd > 0 ? 0.7 : 1);
     if (!drawBubble(ctx, g.ball.current, hx, hy, hr, false)) {
       ctx.fillStyle = PALETTE[g.ball.current];

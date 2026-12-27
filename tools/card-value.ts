@@ -1,0 +1,80 @@
+/**
+ * 레벨업 카드의 완주율 기여: 스무 명 × N시드를 '그 카드를 먼저 고른 판'과 '안 고른 판'으로 돌려 견준다
+ * (카드·상자·상점 모두. 같은 시드라 난수 흔들림이 줄지만 판은 첫 선택부터 갈라진다).
+ *   node tools/card-value.ts [--seeds 3] [--coins 2500] [--cards chain_amp,kick] [--jobs 4] [--json 파일]
+ * --json에 한 판씩 덧붙여 적고, 다시 돌리면 이미 잰 판은 건너뛴다.
+ */
+import { fork } from "node:child_process";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
+import { fileURLToPath } from "node:url";
+import { CHARACTERS, PASSIVES, WEAPONS } from "../src/data/index.ts";
+import { botSpend, newSave, profileOf } from "../src/progression/save.ts";
+import { runCampaign } from "../src/sim/campaign.ts";
+
+const arg = (k: string, d: string): string => {
+  const i = process.argv.indexOf(`--${k}`);
+  return i >= 0 ? (process.argv[i + 1] ?? d) : d;
+};
+interface Job {
+  card: string;
+  mode: "first" | "never";
+  character: string;
+  seed: number;
+}
+type Row = Job & { won: boolean; reached: number; got: number };
+const coins = Number(arg("coins", "2500"));
+
+const run = (j: Job): Row => {
+  const meta = profileOf(botSpend({ ...newSave(), coins }, j.character), j.character);
+  const r = runCampaign(j.seed * 37 + 3, j.character, undefined, { meta, ballMode: true, cardBias: (c) => ("id" in c && c.id === j.card ? (j.mode === "first" ? 1000 : -1000) : 0) });
+  // 마지막 스테이지에 든 그 카드의 레벨 (안 들었으면 0)
+  const last = r.stages.at(-1)!;
+  const held = new RegExp(`(?:^| )${j.card}(\\d+|evo)`).exec(PASSIVES[j.card] ? last.passives : last.weapons);
+  return { ...j, won: r.won, reached: r.reached, got: held ? (held[1] === "evo" ? 8 : Number(held[1])) : 0 };
+};
+
+if (process.argv.includes("--worker")) process.on("message", (j) => process.send!(run(j as Job)));
+else {
+  const cards = arg("cards", [...Object.keys(PASSIVES), ...Object.values(WEAPONS).filter((w) => !w.chars && w.implemented).map((w) => w.id)].join(",")).split(",");
+  const file = arg("json", "");
+  const out: Row[] = file && existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Row) : [];
+  const key = (j: Job): string => `${j.card}|${j.mode}|${j.character}|${j.seed}`;
+  const done = new Set(out.map(key));
+  const jobs: Job[] = [];
+  // 시드를 바깥에 두어, 도중에 끊겨도 모든 카드가 같은 시드 수를 갖게 한다
+  for (let seed = 1; seed <= Number(arg("seeds", "3")); seed++)
+    for (const card of cards)
+      for (const character of PASSIVES[card]?.chars ?? Object.keys(CHARACTERS))
+        for (const mode of ["first", "never"] as const) if (!done.has(key({ card, mode, character, seed }))) jobs.push({ card, mode, character, seed });
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(Number(arg("jobs", String(availableParallelism()))), jobs.length) }, () => {
+      const child = fork(fileURLToPath(import.meta.url), [...process.argv.slice(2), "--worker"]);
+      return new Promise<void>((finish) => {
+        const feed = (): void => {
+          const j = jobs[next++];
+          if (j) child.send(j);
+          else {
+            child.kill();
+            finish();
+          }
+        };
+        child.on("message", (m) => {
+          out.push(m as Row);
+          if (file) appendFileSync(file, `${JSON.stringify(m)}\n`);
+          feed();
+        });
+        feed();
+      });
+    }),
+  );
+  const pct = (list: Row[]): number => (100 * list.filter((r) => r.won).length) / (list.length || 1);
+  const avg = (list: Row[], f: (r: Row) => number): number => list.reduce((a, r) => a + f(r), 0) / (list.length || 1);
+  console.log(`강화 ${coins}코인 · 카드        판(한쪽)  먼저 완주%  안고름 완주%  차이   먼저 도달  안고름 도달  끝에 든 레벨`);
+  for (const card of cards) {
+    const a = out.filter((r) => r.card === card && r.mode === "first");
+    const b = out.filter((r) => r.card === card && r.mode === "never");
+    console.log(`${card.padEnd(16)} ${String(a.length).padStart(4)}  ${pct(a).toFixed(1).padStart(6)}  ${pct(b).toFixed(1).padStart(6)}  ${(pct(a) - pct(b)).toFixed(1).padStart(6)}  ${avg(a, (r) => r.reached).toFixed(2)}  ${avg(b, (r) => r.reached).toFixed(2)}  ${avg(a, (r) => r.got).toFixed(1)}`);
+  }
+}

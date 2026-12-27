@@ -5,6 +5,14 @@ export function chargeOnPop(g: Game, size: number, depth: number): void {
   for (const w of g.weapons) {
     const need = w.level.params.need;
     if (w.level.params.bankpop && need !== undefined) w.charge = Math.min(need, (w.charge ?? 0) + size);
+    const beat = w.level.params.beat;
+    if (w.level.params.armor && beat !== undefined && depth >= 1) {
+      w.beatN = (w.beatN ?? 0) + 1;
+      if (w.beatN >= beat) {
+        w.beatN = 0;
+        w.beatDue = true;
+      }
+    }
     const cap = w.level.params.cap;
     if (w.level.params.armor && cap !== undefined && depth >= 1 && (w.charge ?? 0) < cap) {
       w.chained = (w.chained ?? 0) + 1;
