@@ -168,14 +168,16 @@ export function isCharacterUnlocked(save: SaveData, id: string): boolean {
 
 /**
  * 아직 잠긴 캐릭터 중 가장 가까이 온 것과 그 조건 (다 열렸으면 null).
- * 비율만 보면 '하드 완주 1/2'처럼 드물게 오르는 조건이 늘 앞서므로, 남은 비율 × 보통 열리는 판수(at)로 남은 판을 어림해 가장 작은 것을 고른다.
+ * 비율만 보면 '하드 완주 1/2'처럼 드물게 오르는 조건이 늘 앞서므로, 남은 비율 × 보통 열리는 판수(at)로 남은 판을 어림해 가장 작은 것을 고른다(끝없는 밤 조건은 바닥값이 있다).
  */
 export function nextUnlock(save: SaveData): { id: string; cond: UnlockCondition } | null {
   let best: { id: string; cond: UnlockCondition; left: number } | null = null;
   for (const [id, rule] of Object.entries(UNLOCKS.characters)) {
     if (!CHARACTERS[id] || isCharacterUnlocked(save, id)) continue;
     for (const cond of rule.any) {
-      const left = (1 - conditionProgress(save, cond)) * (rule.at ?? 10);
+      // 끝없는 밤 기록은 한 번만 해도 비율이 크게 뛰고 그 뒤로는 좀처럼 안 올라, 가깝게 보여도 이만큼은 남은 것으로 친다
+      const floor = cond.stat === "endlessBest" ? 8 : 0;
+      const left = Math.max(floor, (1 - conditionProgress(save, cond)) * (rule.at ?? 10));
       if (!best || left < best.left) best = { id, cond, left };
     }
   }
