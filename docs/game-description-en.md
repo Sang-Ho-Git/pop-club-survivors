@@ -13,15 +13,15 @@ The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). T
 Gather three bubbles of one color and POP! Bank, herd and chain your way through the night in this arcade survival game.
 
 ## Short description (store summary)
-Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Pick one of eighteen friends who each play differently, take the crossroads, ride out the commotions and burst the Rainbow King at the end of stage fifteen.
+Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three of a kind and they pop; the blast flings others into new matches and the chain goes on. Pick one of twenty friends who each play differently, take the crossroads, ride out the commotions and burst the Rainbow King at the end of stage fifteen.
 
 ## Features (store list)
 - Three of a color go POP! Bank shots like billiards to build chains
-- Eighteen heroes who play differently, 25 weapons with evolutions
+- Twenty heroes who play differently, 27 weapons with evolutions
 - Crossroads after bosses, six kinds of commotion mid-stage
 - Fifteen stages in 30 to 40 minutes; close the window and continue from the shop
 - Endless Night, Daily Challenge, Weekly Challenge
-- Permanent upgrades, partner tasks and mastery stars per hero, 46 achievements
+- Permanent upgrades, partner tasks and mastery stars per hero, 48 achievements
 - Keyboard and mouse or gamepad, aim assist, colorblind colors, English and Korean
 
 ## Long description
@@ -35,7 +35,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 
 **A run**
 - 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King). The Full Moon Bubble is weak to chains and shrugs off all damage while eclipsed.
-- Level up and pick one of three cards. 25 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
+- Level up and pick one of three cards. 27 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
 - Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
@@ -43,7 +43,7 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - The run is saved every time the shop opens, so you can close the window and continue later.
 - After your first win, Endless Night opens: how far can you go? From stages 30, 40 and 50 the night changes color, new swarms pass, and bosses can come in pairs.
 
-**Eighteen heroes**
+**Twenty heroes**
 - Puffy (gather): your first friend. A buddy bubble herds one color together.
 - Fizzy (shield): bats bubbles back with a bumper shield.
 - Bouncy (billiards): plans bank shots with Break Shot.
@@ -62,6 +62,8 @@ Every night, colorful bubbles swarm Bubble Land. Throw color balls to join three
 - Echo (yodel): every so often your thrown ball echoes once more.
 - Stringy (knitter): ties same-color bubbles onto a thread and sets them down in one pile.
 - Wavy (splash): leaves ripples where bubbles pop; pops inside a ripple spread wider.
+- Clappy (cheer): each clap pulls nearby bubbles a step toward their own color.
+- Sandy (hourglass): time slows on the sand, so the bubbles behind pile into the ones ahead.
 
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock heroes and weapons.

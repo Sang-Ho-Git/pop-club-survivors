@@ -43,12 +43,19 @@ const until = async (p, fn, max = 90000) => {
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
   { name: "title", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 1500) },
-  { name: "early", hash: "auto-olly-s3", seed: 11, sec: 4.5, prep: (p) => skip(p, 22000) },
+  {
+    // 판이 빈 순간을 피해 방울이 모였을 때부터 찍는다
+    name: "early", hash: "auto-olly-s3", seed: 11, sec: 4.5,
+    prep: async (p) => {
+      await skip(p, 22000);
+      if (!(await until(p, () => (window.__pop?.enemies ?? 0) >= 35, 60000))) console.log("  방울이 모인 순간을 못 잡았다");
+    },
+  },
   { name: "cushion", hash: "auto-cue-s8", seed: 21, sec: 4, prep: (p) => skip(p, 20000) },
   { name: "newhero", hash: "auto-wave-s9", seed: 15, sec: 3.5, prep: (p) => skip(p, 30000) },
   {
-    // 시드 2의 9스테이지 소동은 둘러싸기다 (55% 시점 = 66초 언저리에서 찍기 시작)
-    name: "commotion", hash: "auto-olly-s9", seed: 2, sec: 5,
+    // -cring으로 둘러싸기를 정한다 (55% 시점 = 66초 언저리에서 찍기 시작)
+    name: "commotion", hash: "auto-olly-s9-cring", seed: 2, sec: 5,
     prep: async (p) => {
       await skip(p, 2000);
       await p.evaluate(() => window.__pop.seek(63));
