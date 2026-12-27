@@ -57,6 +57,6 @@ describe("새 해금 조건", () => {
     expect(statValue(s, "total", "commotions")).toBe(7);
     expect(statValue(s, "total", "stamps")).toBe(7);
     expect(UNLOCKS.characters.clap!.any[0]!.stat).toBe("commotions");
-    expect(UNLOCKS.characters.sand!.any.map((c) => c.stat)).toEqual(["hardWins", "stamps"]);
+    expect(UNLOCKS.characters.sand!.any.map((c) => c.stat)).toEqual(["stamps", "hardWins"]);
   });
 });
