@@ -4756,7 +4756,8 @@ const dbg: PopDebug = {
     g.weapons.push(makeWeapon(def, lv, branch));
   },
   keep: (n) => {
-    if (g) g.weapons = g.weapons.slice(0, n);
+    // 자동 플레이(주소 해시)에서만: 보통 판에는 아무 일도 하지 않는다
+    if (auto && g) g.weapons = g.weapons.slice(0, n);
   },
   setArea: (a) => {
     if (g) g.player.stats.area = a;
