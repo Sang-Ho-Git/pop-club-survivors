@@ -97,6 +97,8 @@ const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
   { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2, run: exact(2, 121) },
   { name: "cushion", file: "02-cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 1, run: exact(3, 61.5) },
+  // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
+  { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 2, run: exact(2, 79.5) },
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70 }) },
   { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120, ok: (v) => !v.hit && v.near <= 1 }) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 1, run: exact(1, 121) },
