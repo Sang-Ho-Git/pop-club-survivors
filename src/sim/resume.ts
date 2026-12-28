@@ -19,6 +19,11 @@ import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import type { PrankId } from "../progression/pranks.ts";
 import { PRANK_IDS } from "../progression/pranks.ts";
 import type { ShopState } from "../progression/shop.ts";
+import type { Dex } from "../progression/dex.ts";
+import type { RunResult } from "../progression/save.ts";
+import type { RunStory } from "../progression/story.ts";
+import { emptyExtras } from "../progression/unlocks.ts";
+import type { RunExtras } from "../progression/unlocks.ts";
 import { startStage } from "./campaign.ts";
 import type { Carry } from "./campaign.ts";
 
@@ -38,6 +43,77 @@ export interface ResumeRun {
   fork?: ForkState;
   /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
   stageFork?: ForkState | null;
+}
+
+/**
+ * 판을 하는 동안 쌓이는 기록. 화면(web/main.ts)의 런 기록이 이 모양을 그대로 쓴다.
+ * 칸을 더하면 아래 TALLY에도 적어야 컴파일되고, 이어 하기 시험이 칸마다 왕복을 확인한다.
+ */
+export interface RunTally {
+  popped: number;
+  /** 런 전체: 가장 긴 연쇄, 쿠션 팝, 3쿠션 이상 팝 (결과 화면) */
+  bestChain: number;
+  cushionPops: number;
+  threeCushions: number;
+  /** 해금 과제용 기록 (스테이지마다 더한다) */
+  extras: RunExtras;
+  /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
+  elites: number;
+  missions: number;
+  noHit: boolean;
+  boss: boolean;
+  evolved: string[];
+  /** 도감: 이번 판에 본 것 */
+  dex: Dex;
+  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  weaponHits?: number;
+  weaponFires?: number;
+  /** 이 판에서 던진 색 공 (첫 판들의 도움말) */
+  thrown?: number;
+  /** 지금 스테이지에서 체력이 바닥이었던 시간 */
+  lowTime?: number;
+  /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것) */
+  story?: RunStory;
+  /** 이 판에서 대가를 치르는 길을 골랐는가 */
+  tookPact?: boolean;
+  /** 도전 중에 조준 도움을 켰다 */
+  assisted?: boolean;
+}
+
+/** 칸마다 저장에서 되살리는 방법 */
+export const TALLY: Record<keyof RunTally, "count" | "flag" | "strings" | "extras" | "dex" | "story"> = {
+  popped: "count",
+  bestChain: "count",
+  cushionPops: "count",
+  threeCushions: "count",
+  extras: "extras",
+  elites: "count",
+  missions: "count",
+  noHit: "flag",
+  boss: "flag",
+  evolved: "strings",
+  dex: "dex",
+  weaponHits: "count",
+  weaponFires: "count",
+  thrown: "count",
+  lowTime: "count",
+  story: "story",
+  tookPact: "flag",
+  assisted: "flag",
+};
+
+/** 판이 끝날 때 런 기록에서 세이브의 결과로 넘기는 몫 */
+export function tallyResult(t: RunTally): Pick<RunResult, "poppedEnemies" | "cushionPops" | "threeCushions" | "maxChain" | "weaponHits" | "weaponFires" | "pact" | keyof RunExtras> {
+  return {
+    poppedEnemies: t.popped,
+    cushionPops: t.cushionPops,
+    threeCushions: t.threeCushions,
+    maxChain: t.bestChain,
+    ...t.extras,
+    weaponHits: t.weaponHits ?? 0,
+    weaponFires: t.weaponFires ?? 0,
+    pact: t.tookPact === true,
+  };
 }
 
 export interface SoldText {
@@ -95,15 +171,17 @@ const readFork = (v: unknown): boolean => isObj(v) && (FORK_IDS as readonly unkn
  */
 function repairRun(run: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...run };
-  for (const k of ["popped", "bestChain", "cushionPops", "threeCushions", "elites", "missions", "thrown", "lowTime", "weaponHits", "weaponFires"]) out[k] = count(run[k]);
-  out.noHit = run.noHit === true;
-  out.boss = run.boss === true;
-  out.evolved = strings(run.evolved);
-  const extras = isObj(run.extras) ? run.extras : {};
-  out.extras = { bombPops: count(extras.bombPops), bigPops: count(extras.bigPops), longChains: count(extras.longChains), cherries: count(extras.cherries), cleanStages: count(extras.cleanStages), commotions: count(extras.commotions) };
-  out.dex = readDex(run.dex);
-  const story = run.story;
-  if (!(isObj(story) && isObj(story.hits) && isNum(story.chain) && isNum(story.chainStage) && isNum(story.lowTime))) delete out.story;
+  for (const [k, kind] of Object.entries(TALLY)) {
+    const v = run[k];
+    if (kind === "count") out[k] = count(v);
+    else if (kind === "flag") out[k] = v === true;
+    else if (kind === "strings") out[k] = strings(v);
+    else if (kind === "dex") out[k] = readDex(v);
+    else if (kind === "extras") {
+      const saved = isObj(v) ? v : {};
+      out[k] = Object.fromEntries(Object.keys(emptyExtras()).map((key) => [key, count(saved[key])]));
+    } else if (!(isObj(v) && isObj(v.hits) && isNum(v.chain) && isNum(v.chainStage) && isNum(v.lowTime))) delete out[k];
+  }
   if (!readFork(run.fork)) delete out.fork;
   if (run.stageFork !== null && !readFork(run.stageFork)) delete out.stageFork;
   if (!Array.isArray(run.forked) || !run.forked.every(isNum)) delete out.forked;
