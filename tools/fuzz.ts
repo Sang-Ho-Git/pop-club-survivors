@@ -1,5 +1,6 @@
 /**
  * 시뮬 불변식 퍼즈: 열 캐릭터 × 일반·하드 × 영구 강화 없음·있음(시드·난이도에 따라 meta2500 또는 트리 끝까지)으로 캠페인을 돌리며 매 틱 불변식을 검사한다.
+ *   node tools/fuzz.ts --challenges [--seeds 30]  (시드 하나 = 하루의 오늘의 도전, 이레마다 주간 도전)
  *   node tools/fuzz.ts [--seeds 30] [--from 1] [--chars olly,cue] [--jobs 4] [--mode bot,chaos,god] [--all-modes] [--json 파일]
  * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--weapons hand_clap,hour_glass] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
@@ -30,6 +31,9 @@ import { botShop, buy, openShop, refreshShop, reroll } from "../src/progression/
 import { FORK_IDS, forkAfter, takeFork } from "../src/progression/fork.ts";
 import type { ForkState } from "../src/progression/fork.ts";
 import { botInput } from "../src/sim/bot.ts";
+import { dailyChallenge, dailyKey, dailyMeta } from "../src/progression/daily.ts";
+import type { DailyChallenge } from "../src/progression/daily.ts";
+import { weeklyChallenge, weekKey } from "../src/progression/weekly.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
@@ -53,6 +57,8 @@ export interface FuzzOptions {
   endless?: boolean;
   /** 오늘의 장난 (--pranks: 모두 켠다) */
   pranks?: PrankId[];
+  /** 오늘의·주간 도전 (--challenges): 그 날의 캐릭터·덤·장난으로 */
+  daily?: DailyChallenge;
 }
 
 export interface Force {
@@ -251,7 +257,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
   const specialPushed: Record<string, number> = {};
   const seen = new Set<string>();
   const r = new Rng(o.seed * 7919 + 13);
-  const meta = o.meta ? applyMeta(CHARACTERS[o.character]!, o.meta) : null;
+  const meta = o.daily ? dailyMeta(o.daily) : o.meta ? applyMeta(CHARACTERS[o.character]!, o.meta) : null;
   const manual = o.mode !== "bot";
   let carry: Carry | null = null;
   let ticks = 0;
@@ -289,7 +295,7 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless, fork: forked });
+      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless, fork: forked, ...(o.daily ? { prankScale: RULES.pranks.dailyPower } : {}) });
       if (forked && i < forked.until) note(`갈림길 스테이지:${forked.id}`);
       if (f?.commotion && g.commotion) g.commotion.id = f.commotion;
       if (g.commotion) note(`소동:${g.commotion.id}`);
@@ -441,6 +447,7 @@ interface Job {
   /** 오늘의 장난 (--pranks: 모두 켠다) */
   pranks?: PrankId[];
   stages?: number;
+  daily?: DailyChallenge;
 }
 
 /** full이면 트리를 끝까지 올린 강화 (저장해 둔 meta2500은 효과가 덜 붙는 꼬리 단계를 밟지 않는다) */
@@ -495,7 +502,7 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[], o
 }
 
 function runJob(j: Job): FuzzResult & { job: Job; deterministic: boolean | null } {
-  const opts = { character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character, (j.seed + (j.hard ? 1 : 0)) % 2 === 0) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
+  const opts = { daily: j.daily, character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character, (j.seed + (j.hard ? 1 : 0)) % 2 === 0) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
   const a = fuzzCampaign(opts);
   // 다섯 시드에 하나는 두 번 돌려 결과가 같은지 본다
   const deterministic = j.seed % 5 === 1 ? fuzzCampaign(opts).fingerprint === a.fingerprint : null;
@@ -518,7 +525,14 @@ async function main(): Promise<void> {
   const forced = arg("force", "");
   const endless = process.argv.includes("--endless");
   if (forced) jobs.push(...forceJobs(forced, seeds, from, chars, arg("weapons", "") ? arg("weapons", "").split(",") : null));
-  for (let s = from; !forced && s < from + seeds; s++)
+  // 도전: 시드 하나 = 하루. 그날의 오늘의 도전과 그 주의 주간 도전 (캐릭터·덤·장난이 정해져 있다)
+  const challenges = process.argv.includes("--challenges");
+  for (let s = from; challenges && s < from + seeds; s++) {
+    const day = new Date(2027, 0, 3 + s);
+    for (const c of [dailyChallenge(dailyKey(day)), ...(s % 7 === 1 ? [weeklyChallenge(weekKey(day))] : [])])
+      for (const mode of modes) jobs.push({ character: c.character, seed: c.seed, mode, hard: false, strong: false, daily: c, pranks: c.pranks });
+  }
+  for (let s = from; !forced && !challenges && s < from + seeds; s++)
     for (const [c, character] of chars.entries())
       for (const hard of [false, true])
         for (const strong of [false, true]) {
