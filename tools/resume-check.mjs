@@ -42,8 +42,8 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
     }
     await p.waitForTimeout(600);
   };
-  const press = async (re) => {
-    await p.locator("#overlay button", { hasText: re }).first().click();
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
     await p.waitForTimeout(400);
   };
   const shot = async (name) => {
@@ -64,7 +64,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   };
 
   await open();
-  await press(/^(시작|Play)$/);
+  await press("start");
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(1000);
   check(`${locale} ${width}: 상점이 뜬다`, await toShop());
@@ -83,12 +83,12 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   const label = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
   check("제목에 이어 하기", /STAGE 2/.test(label), label);
   check("초점이 이어 하기", await p.evaluate(() => document.activeElement?.classList.contains("resume") ?? false));
-  await press(/^(이어 하기|Continue)/);
+  await press("continue");
   const after = await shopText();
   check("같은 상점(물건·값·골드·체력)", after === before, `\n  전 ${before}\n  후 ${after}`);
   // 새로고침 결과는 닫았다 열어도 같다
   const rr = async () => {
-    await press(/새로고침|Reroll/);
+    await press("reroll");
     return shopText();
   };
   const keep = await saved();
@@ -98,37 +98,37 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
     localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify({ ...s, resume: r }));
   }, keep);
   await open();
-  await press(/^(이어 하기|Continue)/);
+  await press("continue");
   check("새로고침 결과가 같다", (await rr()) === first);
 
   // 다음 스테이지 도중에 닫으면 정비 화면부터
-  await press(/^(스테이지 2로|To stage 2)$/);
+  await press("next-stage");
   await p.waitForTimeout(800);
   await open();
-  await press(/^(이어 하기|Continue)/);
+  await press("continue");
   check("스테이지 도중에 닫으면 정비 화면부터", (await p.locator(".panel.shop").count()) === 1);
   // 나중에 이어 하기 → 새 판은 먼저 묻는다
-  await press(/^(나중에 이어 하기|Save for later)$/);
-  await press(/^(시작|Play)$/);
+  await press("later");
+  await press("start");
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(500);
   check("새 판은 버릴지 묻는다", (await p.locator("#overlay h2").innerText()).match(/이어 할 판이 있다|run in progress/) !== null);
-  check("묻는 창의 초점은 이어 하기", await p.evaluate(() => /이어 하기|Continue/.test(document.activeElement?.textContent ?? "")));
+  check("묻는 창의 초점은 이어 하기", await p.evaluate(() => document.activeElement?.dataset.act === "continue"));
   await shot("discard");
-  await press(/^(버리고 새로 시작|Discard and start)$/);
+  await press("discard");
   check("버리면 지워진다", (await saved()) === null);
   // 상점까지 간 판을 그만두면 지워진다
   await p.waitForTimeout(600);
   await toShop();
-  await press(/^(스테이지 2로|To stage 2)$/);
+  await press("next-stage");
   await p.waitForTimeout(800);
   await p.keyboard.press("Escape");
-  await press(/포기하고 결과로|End run/);
+  await press("give-up");
   check("포기하면 지워진다", (await saved()) === null);
   // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (짝 과제): 값을 얹어 두고 이어서 바로 포기
   await p.evaluate(() => localStorage.removeItem("pop-club-survivors-save-v1"));
   await open();
-  await press(/^(시작|Play)$/);
+  await press("start");
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(800);
   await toShop();
@@ -139,19 +139,19 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
     localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
   });
   await open();
-  await press(/^(이어 하기|Continue)/);
-  await press(/^(나중에 이어 하기|Save for later)$/);
-  await press(/^(이어 하기|Continue)/);
-  await press(/^(스테이지 2로|To stage 2)$/);
+  await press("continue");
+  await press("later");
+  await press("continue");
+  await press("next-stage");
   await p.waitForTimeout(500);
   await p.keyboard.press("Escape");
-  await press(/포기하고 결과로|End run/);
+  await press("give-up");
   const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).quests?.olly?.[0] ?? 0);
   check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 5000 && quest < 5500, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다
   await p.evaluate(() => localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify({ version: 2 })));
   await open();
-  await press(/^(시작|Play)$/);
+  await press("start");
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(800);
   await toShop();

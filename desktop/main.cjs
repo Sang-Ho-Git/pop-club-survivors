@@ -231,8 +231,8 @@ function secondRun() {
 async function faults(win, run) {
   win.showInactive();
   await run(`await wait(800); setTimeout(() => { throw new Error("점검용 오류 " + location.href); }); void Promise.reject(new Error("점검용 거부")); await wait(400);`);
-  await run(`button("설정").click(); await wait(300); button("세이브 위치 열기").click(); button("기록 위치 열기").click(); await wait(300);`);
-  await run(`button("뒤로").click(); await wait(300); button("시작").click(); await wait(300); button("몽글").click(); await wait(800);`);
+  await run(`act("settings").click(); await wait(300); button("세이브 위치 열기").click(); button("기록 위치 열기").click(); await wait(300);`);
+  await run(`act("back").click(); await wait(300); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(800);`);
   powerMonitor.emit("suspend");
   const paused = await run(`await wait(400); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
   // 창을 화면 밖으로 보낸 뒤 모니터가 빠졌다고 알린다
@@ -257,7 +257,7 @@ async function faults(win, run) {
   );
   process.kill(win.webContents.getOSProcessId(), "SIGKILL");
   const reloaded = await Promise.race([again, new Promise((done) => setTimeout(() => done(false), 30000))]);
-  const title = reloaded ? await run(`await wait(800); return !!button("시작");`) : false;
+  const title = reloaded ? await run(`await wait(800); return !!act("start");`) : false;
   let text = "";
   try {
     text = fs.readFileSync(require("./errorlog.cjs").logFile(app.getPath("userData")), "utf8");
@@ -274,7 +274,7 @@ function smoke(win) {
   win.webContents.on("console-message", (_ev, level, message) => {
     if (level >= 3) errors.push(message);
   });
-  const run = (code) => win.webContents.executeJavaScript(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const button = (t) => [...document.querySelectorAll("#overlay button")].find((b) => b.textContent.includes(t)); ${code} })()`);
+  const run = (code) => win.webContents.executeJavaScript(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const button = (t) => [...document.querySelectorAll("#overlay button")].find((b) => b.textContent.includes(t)); const act = (a) => document.querySelector('#overlay button[data-act="' + a + '"]'); ${code} })()`);
   setTimeout(() => {
     console.log("SMOKE 시간 초과", JSON.stringify(errors));
     app.exit(2);
@@ -287,7 +287,7 @@ function smoke(win) {
       // 판 이어 하기: make는 첫 스테이지를 깨고 정비 상점에서 창을 닫는다(X·Alt+F4와 같은 닫기), read는 다시 켜서 이어 본다
       if (process.env.SMOKE_RESUME === "make") {
         win.showInactive();
-        const shop = await run(`await wait(800); button("시작").click(); await wait(300); button("몽글").click(); await wait(800); window.__pop.win();
+        const shop = await run(`await wait(800); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(800); window.__pop.win();
           for (let i = 0; i < 80 && !document.querySelector(".panel.shop .later"); i++) {
             await wait(300);
             const o = document.querySelector("#overlay");
@@ -324,7 +324,7 @@ function smoke(win) {
         return;
       }
       // 판을 시작한 뒤 창이 포커스를 잃으면 멈춰야 한다
-      await run(`button("시작").click(); await wait(200); button("몽글").click(); await wait(500);`);
+      await run(`act("start").click(); await wait(200); document.querySelector('#overlay [data-char="olly"]').click(); await wait(500);`);
       win.emit("blur");
       const paused = await run(`await wait(300); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
       // 새 화면들: 화면마다 다시 불러 눌러 가며 열고, 보여야 할 글이 있는지 본다
@@ -338,7 +338,7 @@ function smoke(win) {
             win.webContents.reload();
           });
           screens[name] = await run(`await wait(600);
-            const press = (t) => { const b = [...document.querySelectorAll("#overlay button")].find((x) => x.textContent.includes(t) && !x.disabled); if (!b) throw new Error("단추 없음: " + t); b.click(); };
+            const press = (t) => { const b = document.querySelector("#overlay button" + (t.startsWith("[") ? t : '[data-act="' + t + '"]') + ":not(:disabled)"); if (!b) throw new Error("단추 없음: " + t); b.click(); };
             try {
               for (const s of ${JSON.stringify(steps)}) {
                 if (s === "@esc") dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
@@ -379,7 +379,7 @@ function smoke(win) {
             return n / (d.length / 4);
           };
           try {
-            button("도감").click(); await wait(400); button("업적").click(); await wait(500);
+            act("dex").click(); await wait(400); button("업적").click(); await wait(500);
             const ico = document.createElement("span"); ico.className = "ico"; document.body.append(ico);
             const out = { icons: await opaque(ico), badges: await opaque(document.querySelector("#overlay .badge")), failed: [...document.documentElement.classList].filter((k) => k.startsWith("no-")) };
             ico.remove();
@@ -427,7 +427,7 @@ function smoke(win) {
       const broken = path.join(app.getPath("userData"), "save.broken.json");
       console.log("SMOKE", JSON.stringify({ ...title, paused, screens, sheets, errors, minimize, opened, second, sizes, fileRuns: file === null ? null : (safeRuns(file) ?? "깨짐"), broken: fs.existsSync(broken) ? fs.readFileSync(broken, "utf8") : null }));
       // 제목 화면으로 다시 열고 종료 버튼으로 앱이 닫히는지 본다 (안 닫히면 위의 시간 초과)
-      win.webContents.once("did-finish-load", () => void run(`await wait(500); button("종료").click();`).catch(() => {}));
+      win.webContents.once("did-finish-load", () => void run(`await wait(500); act("quit").click();`).catch(() => {}));
       win.webContents.reload();
     } catch (e) {
       console.log("SMOKE 실패", String(e));

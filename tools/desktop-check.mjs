@@ -45,7 +45,7 @@ const launch = async () => {
   return { app, p, id };
 };
 const main = (app, fn, arg) => app.evaluate(fn, arg);
-const btn = (p, re) => p.locator("#overlay button", { hasText: re }).first();
+const btn = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first();
 const onDisk = () => JSON.parse(readFileSync(join(mine, "save.json"), "utf8"));
 const full = (app) => main(app, ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isFullScreen());
 
@@ -65,36 +65,36 @@ const on = await full(app);
 x("key", "alt+Return");
 await sleep(900);
 check(on && !(await full(app)), "Alt+Enter로 전체 화면을 켜고 끈다");
-await btn(p, /^설정$/).click();
-await p.locator(".set-row", { hasText: "전체 화면" }).locator("button").click();
+await btn(p, "settings").click();
+await p.locator(".set-row:has(.fullscreen-label)").locator("button").click();
 await sleep(900);
-const label = await p.locator(".set-row", { hasText: "전체 화면" }).innerText();
+const label = await p.locator(".set-row:has(.fullscreen-label)").innerText();
 check((await full(app)) && /켜짐/.test(label), "설정 단추로 켜고, 글도 따라 바뀐다", label.replace(/\n/g, " "));
-await p.locator(".set-row", { hasText: "전체 화면" }).locator("button").click();
+await p.locator(".set-row:has(.fullscreen-label)").locator("button").click();
 await sleep(900);
 check(!(await full(app)), "설정 단추로 끈다");
 
 // ── 세이브 파일 저장·불러오기
 const out = join(config, "내보낸 세이브.json");
 await main(app, ({ session }, path) => session.defaultSession.once("will-download", (_e, item) => item.setSavePath(path)), out);
-await btn(p, /내보내기/).click();
-await btn(p, /파일로 저장/).click();
+await btn(p, "saves").click();
+await btn(p, "save-file").click();
 await sleep(1200);
 const same = existsSync(out) && readFileSync(out, "utf8") === (await p.evaluate(() => localStorage.getItem("pop-club-survivors-save-v1")));
 check(same, "'파일로 저장'이 지금 세이브를 그대로 적는다", existsSync(out) ? `${readFileSync(out).length}바이트` : "파일 없음");
 const other = join(config, "다른 세이브.json");
 writeFileSync(other, readFileSync(join(root, "tools/saves/done.json")));
-const [chooser] = await Promise.all([p.waitForEvent("filechooser"), btn(p, /파일 불러오기/).click()]);
+const [chooser] = await Promise.all([p.waitForEvent("filechooser"), btn(p, "load-file").click()]);
 await chooser.setFiles(other);
 await sleep(400);
 const shown = (await p.locator("#overlay").innerText()).replace(/\n+/g, " / ");
 check(/가져올 것.*1,284/.test(shown), "'파일 불러오기'가 가져올 세이브를 견주어 보인다", shown.slice(0, 160));
-await btn(p, /이 세이브로 바꾸기/).click();
+await btn(p, "replace-save").click();
 await sleep(800);
 check(onDisk().runs === 1284, "바꾸면 save.json에도 적힌다");
 
 // ── 키를 누른 채 다른 창으로
-await btn(p, /^시작$/).click();
+await btn(p, "start").click();
 await p.locator(".char:not(.locked)").first().click();
 await sleep(2500);
 x("windowfocus", "--sync", id);
