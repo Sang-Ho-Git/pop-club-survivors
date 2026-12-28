@@ -146,7 +146,7 @@ for (const [name, steps] of SCREENS) {
   await p.locator(".skin-btn").first().focus();
   await press(p, 0);
   const kept = await p.evaluate(() => [document.activeElement?.className, document.activeElement?.textContent]);
-  const ok = kept[0] === "skin-btn" && kept[1] === "기본 옷" && errors.length === 0;
+  const ok = kept[0] === "skin-btn" && kept[1] === "기본 옷 입기" && errors.length === 0;
   if (!ok) problems++;
   console.log(`${ok ? "✓" : "✗"} 옷 갈아입기 뒤 초점 (패드) ${kept.join(" ")}`);
   await ctx.close();
