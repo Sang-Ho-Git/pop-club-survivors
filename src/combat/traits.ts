@@ -42,6 +42,7 @@ export function splitOnDeath(g: Game, e: Enemy): void {
     const x = Math.min(g.arena.w - 10, Math.max(10, e.x - (dy / d) * 20 * side));
     const y = Math.min(g.arena.h - 10, Math.max(10, e.y + (dx / d) * 20 * side));
     const b = spawnEnemy(g, "baby", e.color, x, y);
+    b.origin = "split";
     b.state = "stunned";
     b.stunT = 0.6;
   }
