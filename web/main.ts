@@ -2734,13 +2734,16 @@ function renderChoice(): void {
   show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다") : []), cards, ...rerollRow()]);
 }
 
-/** 레벨업 창의 '다시 뽑기' 단추 (R·패드 Y). 횟수를 다 쓰면 사라진다 */
+/** 레벨업 창의 '다시 뽑기' 단추. 키 모양은 지금 쓰는 쪽만 (패드가 꽂혔으면 Y, 아니면 R, 손가락이면 없음). 다 쓰면 흐리게 남아 카드 자리가 흔들리지 않는다 */
 function rerollRow(): HTMLElement[] {
-  if (!g || !canReroll(g)) return [];
-  const b = button(`다시 뽑기 ${g.player.cardRerolls}번 남음 (R·Y)`, () => {
+  if (!g || g.choices[0]?.kind !== "levelup") return [];
+  const b = button("", () => {
     if (!rerollChoice(g!)) return;
     renderChoice();
-  }, "btn ghost later");
+  }, "btn ghost later redraw");
+  if (!COARSE) b.append(el("kbd", readPad() ? "pad" : "", readPad() ? "Y" : "R"));
+  b.append(el("span", "", "다시 뽑기"), el("small", "", `${g.player.cardRerolls}번 남음`));
+  b.disabled = !canReroll(g);
   b.dataset.key = "r";
   return [row([b])];
 }

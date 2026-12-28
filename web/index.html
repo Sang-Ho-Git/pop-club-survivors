@@ -916,6 +916,13 @@
   .hint-text { display: inline; }
   .hint-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 2px 0 7px; }
   .hint-key { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 1.15em; color: #ffe27a; }
+  /* 다시 뽑기: 키 모양 · 하는 일 · 남은 횟수 */
+  .btn.redraw { display: inline-flex; align-items: center; gap: 10px; }
+  .btn.redraw kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
+  .btn.redraw kbd.pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
+  .btn.redraw small { font-size: 0.78em; color: #ffe27a; text-shadow: none; }
+  .btn.redraw:disabled { opacity: 0.45; filter: saturate(0.4); cursor: default; }
+  .btn.redraw:disabled small { color: inherit; }
   .hint-key kbd { padding: 2px 13px 4px; font: inherit; color: var(--ink); background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
   /* 업적 알림: 조작 안내와 달리 금테와 트로피 */
   #hint.award { border-color: var(--gold); color: #ffe9a0; font-family: var(--display); background: linear-gradient(180deg, rgba(91,66,153,0.96), rgba(51,36,110,0.96)); box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.5); }
