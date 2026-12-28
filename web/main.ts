@@ -46,7 +46,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, cheerCoins, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -1613,6 +1613,7 @@ function finishRun(won: boolean): RunNews | null {
   let achievedNow: string[] = [];
   let gift = 0;
   let early = 0;
+  let cheer = 0;
   let extras = { weapons: [] as string[], hard: false, endless: false };
   // 이번 판에 도감에 새로 들어간 것
   let found: string[] = [];
@@ -1633,6 +1634,7 @@ function finishRun(won: boolean): RunNews | null {
     }
     gift = botOnly() ? 0 : firstRunGift(save, run.character, coins);
     early = botOnly() ? 0 : earlyBonus(save, { reached, poppedEnemies: run.popped, endless });
+    cheer = botOnly() ? 0 : cheerCoins(save, { reached, won, poppedEnemies: run.popped, endless }, coins + gift + early);
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -1718,6 +1720,7 @@ function finishRun(won: boolean): RunNews | null {
     ], "coin-box"),
     ...(coins > 0 && gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인`)] : []),
     ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
+    ...(cheer > 0 ? [newsLine(uiIcon("coin"), `첫 완주까지 응원 +${cheer} 코인`)] : []),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
