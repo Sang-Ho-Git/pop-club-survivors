@@ -108,6 +108,13 @@ function marks(ui: DexUi, list: [boolean, string][]): HTMLElement {
   );
 }
 
+/** 조각마다 꺾이지 않는 한 줄 (lines면 조각마다 한 줄씩). 자리가 모자라면 조각째 다음 줄로 (가운뎃점이 줄 앞에 홀로 남지 않게) */
+function nowrapJoin(ui: DexUi, parts: string[], lines = false): HTMLElement {
+  const box = ui.el("span", lines ? "bits lines" : "bits");
+  box.append(...parts.map((t) => ui.el("i", "", t)));
+  return box;
+}
+
 function card(ui: DexUi, cls: string, parts: (HTMLElement | null)[]): HTMLElement {
   const c = ui.el("div", `dex-card ${cls}`.trim());
   for (const p of parts) if (p) c.append(p);
@@ -146,17 +153,17 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 짝 과제
-            ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
+            ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
             ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
             // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
-            ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
+            ...(r?.endlessBest || r?.prankBest ? [nowrapJoin(ui, [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])])] : []),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
             // 짝 과제 셋과 보상 (깬 것은 ✔)
             ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)), "quests"),
           ]
-        : [ui.el("span", "", ui.lockText(id))]),
+        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
     ]));
   });
 }
