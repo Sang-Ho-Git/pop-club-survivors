@@ -90,7 +90,7 @@ function launch(label, env = {}, program = path.join(appDir, exe)) {
 // 처음 실행: 아무것도 없는 컴퓨터
 const first = launch("설치본 처음 실행");
 check("제목 화면이 뜨고 콘솔 오류가 없다", first.buttons?.includes("종료") && first.errors?.length === 0, JSON.stringify(first));
-check("사용자 데이터 폴더가 PopClub에 생긴다", fs.existsSync(userData), userData);
+check("사용자 데이터 폴더가 PopClubSurvivors에 생긴다", fs.existsSync(userData), userData);
 
 // 세이브를 넣고 두 번 켠다: 읽고, 끄고 다시 켜도 남는다
 const sample = path.join(__dirname, "..", "tools", "saves", "meta2500.json");
