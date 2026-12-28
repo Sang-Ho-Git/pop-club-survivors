@@ -1613,7 +1613,7 @@ export const EN: Record<string, string> = {
   "짝꿍 방울이 방울 50,000번 모으기": "Buddy herds bubbles 50,000 times",
   "한 판에 큰 팝 260번": "260 big pops in one run",
   "방패로 방울 16,000번 밀어내기": "Shove bubbles 16,000 times with the shield",
-  "안 맞고 넘긴 스테이지 모두 110개": "110 no-hit stages in total",
+  "안 맞고 넘긴 스테이지 모두 85개": "85 no-hit stages in total",
   "보조 공 1,900번 쏘기": "Fire helper balls 1,900 times",
   "한 판에 쿠션 팝 800번": "800 bank pops in one run",
   "큰 팝 모두 10,000번": "10,000 big pops in total",
