@@ -28,8 +28,9 @@ export function validPranks(list: readonly unknown[] | undefined): PrankId[] {
 
 /** 코인 배율: 1 + 켠 규칙의 몫 합 (상한 RULES.pranks.maxBonus) */
 export function prankCoinMul(list: readonly PrankId[]): number {
-  const sum = validPranks(list).reduce((a, id) => a + RULES.pranks.list[id].bonus, 0);
-  return 1 + Math.min(RULES.pranks.maxBonus, Math.round(sum * 100) / 100);
+  const [top = 0, ...rest] = validPranks(list).map((id) => RULES.pranks.list[id].bonus).sort((a, b) => b - a);
+  const sum = top + RULES.pranks.extraShare * rest.reduce((a, b) => a + b, 0);
+  return Math.round((1 + Math.min(RULES.pranks.maxBonus, sum)) * 100) / 100;
 }
 
 /** 켠 수에 맞춘 세기: 1이 아닌 배율은 1에 가깝게, 무기 칸은 덜 줄게 */
