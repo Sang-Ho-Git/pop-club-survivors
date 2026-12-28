@@ -32,12 +32,12 @@ describe("데스크톱판 설정", () => {
   });
 });
 
-describe("저장 폴더 옮기기 (한글 폴더 → PopClub)", () => {
-  const { migrateSave } = createRequire(import.meta.url)("../desktop/savefile.cjs") as { migrateSave: (f: typeof fs, p: typeof path, a: string, b: string) => boolean };
+describe("저장 폴더 옮기기 (PopClub·팡클럽 → PopClubSurvivors)", () => {
+  const { migrateSave } = createRequire(import.meta.url)("../desktop/savefile.cjs") as { migrateSave: (f: typeof fs, p: typeof path, a: string | string[], b: string) => boolean };
 
   it("새 폴더가 비었을 때만 옛 세이브와 설정 저장소를 복사하고 옛 것은 남긴다", () => {
     const root = fs.mkdtempSync(path.join(tmpdir(), "pop-move-"));
-    const [old, neu] = [path.join(root, "팡클럽"), path.join(root, "PopClub")];
+    const [old, neu] = [path.join(root, "팡클럽"), path.join(root, "PopClubSurvivors")];
     expect(migrateSave(fs, path, old, neu)).toBe(false);
     expect(existsSync(neu)).toBe(false);
     fs.mkdirSync(path.join(old, "Local Storage"), { recursive: true });
@@ -52,13 +52,42 @@ describe("저장 폴더 옮기기 (한글 폴더 → PopClub)", () => {
     expect(readFileSync(path.join(neu, "save.json"), "utf8")).toBe('{"runs":3}');
     fs.rmSync(root, { recursive: true, force: true });
   });
+
+  it("옛 폴더가 둘이면 앞의 것(PopClub)에서 창 자리·한 벌 전까지 옮긴다", () => {
+    const root = fs.mkdtempSync(path.join(tmpdir(), "pop-move-"));
+    const [first, second, neu] = ["PopClub", "팡클럽", "PopClubSurvivors"].map((n) => path.join(root, n)) as [string, string, string];
+    for (const [d, runs] of [[first, 5], [second, 2]] as const) {
+      fs.mkdirSync(d, { recursive: true });
+      fs.writeFileSync(path.join(d, "save.json"), `{"runs":${runs}}`);
+    }
+    fs.writeFileSync(path.join(first, "save.json.bak"), '{"runs":4}');
+    fs.writeFileSync(path.join(first, "window.json"), "{}");
+    expect(migrateSave(fs, path, [first, second], neu)).toBe(true);
+    expect(readFileSync(path.join(neu, "save.json"), "utf8")).toBe('{"runs":5}');
+    expect(readFileSync(path.join(neu, "save.json.bak"), "utf8")).toBe('{"runs":4}');
+    expect(existsSync(path.join(neu, "window.json"))).toBe(true);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+
+  it("깨진 옛 세이브는 그대로 옮긴다 (게임이 .bak으로 되돌리고 알린다). 저장소만 있어도 옮긴다", () => {
+    const root = fs.mkdtempSync(path.join(tmpdir(), "pop-move-"));
+    const [old, neu, only, neu2] = ["a", "b", "c", "d"].map((n) => path.join(root, n)) as [string, string, string, string];
+    fs.mkdirSync(old);
+    fs.writeFileSync(path.join(old, "save.json"), "{깨진");
+    expect(migrateSave(fs, path, [old], neu)).toBe(true);
+    expect(readFileSync(path.join(neu, "save.json"), "utf8")).toBe("{깨진");
+    fs.mkdirSync(path.join(only, "Local Storage"), { recursive: true });
+    expect(migrateSave(fs, path, [only], neu2)).toBe(true);
+    expect(existsSync(path.join(neu2, "Local Storage"))).toBe(true);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
 });
 
 describe("데스크톱 세이브 읽기", () => {
   const { readSave } = createRequire(import.meta.url)("../desktop/savefile.cjs") as { readSave: (f: typeof fs, file: string) => string | null };
 
   it("덮어쓰다 잘린 본 파일이 더 새것이어도 온전한 임시 파일을 읽는다. 임시 파일이 깨졌으면 본 파일", () => {
-    const dir = fs.mkdtempSync(path.join(tmpdir(), "pangclub-read-"));
+    const dir = fs.mkdtempSync(path.join(tmpdir(), "pop-club-survivors-read-"));
     const file = path.join(dir, "save.json");
     fs.writeFileSync(file + ".tmp", '{"runs":5}');
     fs.utimesSync(file + ".tmp", new Date(Date.now() - 60000), new Date(Date.now() - 60000));

@@ -21,7 +21,7 @@ const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440,256
 const langs = opt("--langs", "ko,en").split(",");
 const ui = opt("--ui", "0");
 const shots = opt("--shots", null);
-const html = args[0] ? resolve(args[0]) : fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const html = args[0] ? resolve(args[0]) : fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 if (shots) mkdirSync(shots, { recursive: true });
 
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
@@ -53,9 +53,9 @@ async function run([lang, [w, h]]) {
     });
     page.on("pageerror", (e) => (bad++, console.log(`오류 ${lang} ${w}×${h}: ${e}`)));
     await page.addInitScript(([s, u]) => {
-      if (!localStorage.getItem("pop-shepherd-save-v1") && s) localStorage.setItem("pop-shepherd-save-v1", s);
-      localStorage.setItem("pop-shepherd-hints-seen", "3");
-      if (u !== "0") localStorage.setItem("pop-shepherd-ui-scale", u);
+      if (!localStorage.getItem("pop-club-survivors-save-v1") && s) localStorage.setItem("pop-club-survivors-save-v1", s);
+      localStorage.setItem("pop-club-survivors-hints-seen", "3");
+      if (u !== "0") localStorage.setItem("pop-club-survivors-ui-scale", u);
     }, [save && JSON.stringify({ ...save, lang }), ui]);
     // 데스크톱판 흉내: 업적 소식 줄과 종료 단추는 데스크톱판에만 있다
     if (app) await page.addInitScript(() => (window.popDesktop = { initialSave: null, saveWritten() {}, achieve() {}, quit() {}, backupBroken() {}, toggleFullscreen() {}, isFullscreen: () => false, onFocus() {}, onMinimize() {}, onFullscreen() {} }));
@@ -190,7 +190,7 @@ async function run([lang, [w, h]]) {
   };
   let first = "";
   const jump = async (stageIndex) => {
-    first ||= await p.evaluate(() => localStorage.getItem("pop-shepherd-save-v1"));
+    first ||= await p.evaluate(() => localStorage.getItem("pop-club-survivors-save-v1"));
     const s = JSON.parse(first);
     s.resume.run.stageIndex = stageIndex;
     await p.context().close();
@@ -232,7 +232,7 @@ async function run([lang, [w, h]]) {
   await p.locator(".btn.start").click();
   await p.locator(".char:not(.locked)", { hasText: lang === "en" ? "Fizzy" : "뽀글" }).first().click();
   if (await until(".later")) {
-    const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-shepherd-save-v1")));
+    const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-club-survivors-save-v1")));
     s.resume.run.stageIndex = 13;
     await p.context().close();
     p = await open(s, "", true);

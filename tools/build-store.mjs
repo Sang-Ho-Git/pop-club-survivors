@@ -28,7 +28,7 @@ const LOGO = { w: 640, h: 272 };
  * 영어 로고의 글자 배치: 첫 줄 "Pop Club"은 색 셋을 돌려 칠하고 폭을 한글 로고(약 560)에 맞춘다.
  * 둘째 줄 "Survivors"는 한 색(크림 → 금빛)으로 작게, 'p'의 꼬리 오른쪽에 끼워 높이가 덜 늘게 한다.
  */
-function latinLetters() {
+function latinLetters(tiny) {
   const colors = [
     { c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
     { c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
@@ -51,6 +51,13 @@ function latinLetters() {
       return [{ g: `${id}${i}`, d: LATIN[ch].d, x, y: y + (odd ? -bob : bob), rot: odd ? tilt : -tilt, k: k * grow, ...col }];
     });
   };
+  // 작은 캡슐(120×45까지 줄어든다): 두 줄을 비슷한 크기로 쌓아야 "Survivors"가 읽힌다
+  if (tiny) {
+    return [
+      ...line("Survivors", { id: "sv", cx: 0, y: 62, width: 640, gap: 16, grow: 1, tilt: 2, bob: 1.5, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } }),
+      ...line("Pop Club", { id: "en", cx: 0, y: -62, width: 520, gap: 12, space: 46, grow: 1.04, tilt: 4, bob: 2 }),
+    ];
+  }
   return [
     ...line("Survivors", { id: "sv", cx: 125, y: 75, width: 378, gap: 14, grow: 1.02, tilt: 2, bob: 1.5, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } }),
     ...line("Pop Club", { id: "en", cx: 0, y: -34, width: 600, gap: 12, space: 46, grow: 1.04, tilt: 4.5, bob: 3 }),
@@ -62,7 +69,7 @@ function logoArt(deco = true) {
     { g: "keul", x: 0, y: -2, rot: 4, k: 1.16, c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { g: "reop", x: 192, y: 4, rot: -4, k: 1.16, c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const L = EN ? latinLetters() : hangul.map((l) => ({ ...l, d: GLYPH[l.g] }));
+  const L = EN ? latinLetters(!deco) : hangul.map((l) => ({ ...l, d: GLYPH[l.g] }));
   const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${l.d}" stroke-linejoin="round" ${attrs}/></g>`;
   let s = "<defs>";
   for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${l.d}"/></clipPath>`;
@@ -151,7 +158,7 @@ const LAYOUT = {
   capsule_header: { w: 920, h: 430, src: header },
   capsule_small: {
     w: 462, h: 174, // 2868×1080. 로고가 거의 가득
-    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [EN ? 2738 : 2680, 820, 178, "y", -8]] }),
+    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: EN ? [1434, 530, 2060] : [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [EN ? 2738 : 2680, 820, 178, "y", -8]] }),
   },
   capsule_main: {
     w: 1232, h: 706, // 1885×1080

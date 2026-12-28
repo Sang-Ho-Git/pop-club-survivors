@@ -12,7 +12,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const at = process.argv.indexOf("--shots");
 const shots = at >= 0 ? process.argv[at + 1] : null;
 // file://은 헤드리스 Chromium에서 다시 읽은 뒤 저장소가 옛 값으로 보일 때가 있어, 로컬 HTTP로 띄운다
-const html = readFileSync(fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url)));
+const html = readFileSync(fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url)));
 const server = createServer((_q, r) => r.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html));
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/`;
@@ -27,8 +27,8 @@ const b = await chromium.launch();
 for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720], ["en-US", 390, 844]]) {
   const ctx = await b.newContext({ locale, viewport: { width, height } });
   await ctx.addInitScript((s) => {
-    if (!localStorage.getItem("pop-shepherd-save-v1")) localStorage.setItem("pop-shepherd-save-v1", s);
-    localStorage.setItem("pop-shepherd-hints-seen", "3");
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, base);
   const errs = [];
   let p;
@@ -49,7 +49,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   const shot = async (name) => {
     if (shots) await p.screenshot({ path: `${shots}/resume-${locale}-${width}-${name}.png` });
   };
-  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-shepherd-save-v1")).resume ?? null);
+  const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).resume ?? null);
   const shopText = () => p.evaluate(() => [...document.querySelectorAll("#overlay .card, #overlay .lede")].map((e) => e.innerText.replace(/\s+/g, " ").replace(/(체력|HP) [0-9]+\/[0-9]+/, "")).join(" | "));
   /** 지금 스테이지를 깨고 정비 상점까지 */
   const toShop = async () => {
@@ -94,8 +94,8 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   const keep = await saved();
   const first = await rr();
   await p.evaluate((r) => {
-    const s = JSON.parse(localStorage.getItem("pop-shepherd-save-v1"));
-    localStorage.setItem("pop-shepherd-save-v1", JSON.stringify({ ...s, resume: r }));
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify({ ...s, resume: r }));
   }, keep);
   await open();
   await press(/^(이어 하기|Continue)/);
@@ -126,17 +126,17 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await press(/포기하고 결과로|End run/);
   check("포기하면 지워진다", (await saved()) === null);
   // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (짝 과제): 값을 얹어 두고 이어서 바로 포기
-  await p.evaluate(() => localStorage.removeItem("pop-shepherd-save-v1"));
+  await p.evaluate(() => localStorage.removeItem("pop-club-survivors-save-v1"));
   await open();
   await press(/^(시작|Play)$/);
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(800);
   await toShop();
   await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("pop-shepherd-save-v1"));
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
     s.resume.run.weaponHits = 5000;
     delete s.quests;
-    localStorage.setItem("pop-shepherd-save-v1", JSON.stringify(s));
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
   });
   await open();
   await press(/^(이어 하기|Continue)/);
@@ -146,10 +146,10 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.waitForTimeout(500);
   await p.keyboard.press("Escape");
   await press(/포기하고 결과로|End run/);
-  const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-shepherd-save-v1")).quests?.olly?.[0] ?? 0);
+  const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).quests?.olly?.[0] ?? 0);
   check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 5000 && quest < 5500, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다
-  await p.evaluate(() => localStorage.setItem("pop-shepherd-save-v1", JSON.stringify({ version: 2 })));
+  await p.evaluate(() => localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify({ version: 2 })));
   await open();
   await press(/^(시작|Play)$/);
   await p.locator(".char:not(.locked)").first().click();
@@ -160,9 +160,9 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   check("첫 판 전 제목: 이어 하기·시작·설정", buttons.length === 3 && /STAGE 2/.test(buttons[0]), JSON.stringify(buttons));
   await shot("first");
   await p.evaluate(() => {
-    const s = JSON.parse(localStorage.getItem("pop-shepherd-save-v1"));
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
     s.resume.carry.weapons[0].id = "gone_weapon";
-    localStorage.setItem("pop-shepherd-save-v1", JSON.stringify(s));
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
   });
   await open();
   const text = await p.locator("#overlay").innerText();

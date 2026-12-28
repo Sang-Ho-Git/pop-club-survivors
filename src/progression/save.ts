@@ -443,7 +443,7 @@ export function memoryStore(initial: string | null = null): SaveStore & { text: 
 }
 
 /** 브라우저 localStorage. 막혀 있으면(사생활 보호 모드 등) 읽기는 null, 쓰기는 false. 한 번 전 저장을 key-prev에 남긴다. */
-export function browserStore(key = "pop-shepherd-save"): { read(): string | null; write(text: string): boolean; readBackup(): string | null } {
+export function browserStore(key = "pop-club-survivors-save"): { read(): string | null; write(text: string): boolean; readBackup(): string | null } {
   const prevKey = `${key}-prev`;
   const ls = (): Storage | null => {
     try {
