@@ -16,7 +16,7 @@ export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   bare: { name: "맨몸의 밤", desc: "방어가 없고, 맞은 뒤 바로 또 맞는다" },
   dry: { name: "체리 없는 밤", desc: "체리도 회복도 없고 체력이 준다" },
   pockets: { name: "작은 주머니", desc: "들 수 있는 무기가 줄어든다" },
-  bigshot: { name: "배부른 대장", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
+  bigshot: { name: "배부른 보스", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
 };
 
 export const isPranksUnlocked = (save: SaveData): boolean => save.wins > 0;

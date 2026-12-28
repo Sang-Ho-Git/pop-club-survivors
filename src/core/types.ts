@@ -486,6 +486,8 @@ export interface WeaponInstance {
   /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
   beatN?: number;
   beatDue?: boolean;
+  /** 두근 밀어내기가 hits에 더한 몫 (짝 과제 '갑옷으로 막기'에서 뺀다) */
+  beatHits?: number;
   def: WeaponDef;
   level: WeaponLevel;
   cd: number;

@@ -17,7 +17,7 @@ const opt = (name, def) => {
   const i = args.indexOf(name);
   return i < 0 ? def : args.splice(i, 2)[1];
 };
-const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440,2560x1080,3440x1440,1920x1200,1280x800,1024x768,960x540").split(",").map((s) => s.split("x").map(Number));
+const sizes = opt("--sizes", "1280x720,1366x768,1600x900,1920x1080,2560x1440,3840x2160,2560x1080,3440x1440,3840x1080,1920x1200,1280x800,1024x768,960x540").split(",").map((s) => s.split("x").map(Number));
 const langs = opt("--langs", "ko,en").split(",");
 const ui = opt("--ui", "0");
 const shots = opt("--shots", null);
