@@ -77,6 +77,7 @@ node tools/shot-whirl.mjs docs/shots   # 회오리 동작 스크린샷 (build:we
 node tools/realtime.mjs --runs auto-cue-x3,auto-olly-s15 --out <폴더>   # 브라우저 실시간 점검 (오류·멈춤·프레임)
 node tools/i18n-missing.mjs   # 영어 문구가 빠진 곳
 node tools/focus-check.mjs; node tools/input-check.mjs   # 패드·키보드 초점, 입력 씹힘 (build:web 뒤)
+node tools/resize-check.mjs; node tools/keys-check.mjs   # 창 크기를 바꾸는 동안, 마우스 없이 한 바퀴 (build:web 뒤)
 node tools/weekly-measure.ts 24   # 앞으로 24주의 주간 도전 도장 도달률
 node tools/screenshots.mjs --out <폴더> --lang ko   # 상점 스크린샷 후보 (예고 영상은 tools/trailer.mjs)
 ```
