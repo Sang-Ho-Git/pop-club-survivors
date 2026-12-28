@@ -1,5 +1,5 @@
 /**
- * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 Tab 키로 화면마다 초점을 돌려,
+ * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 방향키, Tab 키로 화면마다 초점을 돌려,
  * 켜진 단추·펼침 줄 가운데 닿지 않는 것, 초점 표시가 안 보이는 것, 화면 밖에 남는 것을 적는다.
  *   node tools/focus-check.mjs [--size 1280x800]   (npm run build:web 뒤. 문제가 있으면 종료 코드 1)
  */
@@ -99,7 +99,7 @@ const press = async (p, button) => {
 };
 
 for (const [name, steps] of SCREENS) {
-  for (const way of ["패드", "키보드"]) {
+  for (const way of ["패드", "방향키", "키보드"]) {
     const { ctx, p, errors } = await open(steps, way === "패드");
     if (way === "패드") await p.evaluate(() => (window.__pad.connected = true));
     const total = (await probe(p)).total;
@@ -115,14 +115,25 @@ for (const [name, steps] of SCREENS) {
       reached.add(s.i);
       return s.i;
     };
-    if (way === "패드") {
+    if (way !== "키보드") {
+      const step = way === "패드" ? (dir) => press(p, dir) : async (dir) => {
+        // 긴 화면에서는 다음 단추가 멀면 화면이 먼저 밀린다: 초점이 옮겨 갈 때까지 누른다
+        const was = await p.evaluate(() => (window.__was = document.activeElement) && scrollY);
+        for (let k = 0, y = was; k < 60; k++) {
+          await p.keyboard.press({ 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight" }[dir]);
+          await p.waitForTimeout(k ? 20 : 60);
+          const now = await p.evaluate(() => [document.activeElement !== window.__was, scrollY]);
+          if (now[0] || now[1] === y) break;
+          y = now[1];
+        }
+      };
       // 패드는 화면에 놓인 자리를 따라 움직인다: 닿은 칸마다 네 방향을 눌러 넓혀 간다
-      await press(p, 13);
+      await step(13);
       const todo = [await look()].filter((i) => i >= 0);
       for (const from of todo)
         for (const dir of [12, 13, 14, 15]) {
           await p.evaluate((i) => [...document.querySelectorAll("#overlay button:not(:disabled), #overlay summary")].filter((e) => e.getClientRects().length > 0)[i]?.focus(), from);
-          await press(p, dir);
+          await step(dir);
           const known = reached.size;
           const at = await look();
           if (reached.size > known) todo.push(at);
