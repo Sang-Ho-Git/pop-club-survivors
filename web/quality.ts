@@ -2,7 +2,7 @@
  * 느린 PC를 위한 화질 단계 (화면 전용, 시뮬에는 영향 없음).
  * 1) 판 중 프레임 간격 중앙값이 20ms를 넘으면 그리기 해상도를 낮춘다.
  * 2) 설정이 '자동'이고 해상도 바닥에서도 22.2ms(45fps)를 넘으면 효과를 줄인다.
- * 3) 17.5ms 안(60fps)이 5초 넘게 이어지면 한 단계씩 되돌린다 (효과 먼저, 그다음 해상도).
+ * 3) 17.5ms 안(60fps)이고 늦은 프레임이 열에 하나 이하인 상태가 5초 넘게 이어지면 한 단계씩 되돌린다 (효과 먼저, 그다음 해상도).
  *    같은 단계에서 두 번 느렸으면 그 판에서는 다시 올리지 않는다 (오르내림 반복 방지).
  * 새 판을 시작하면 처음 단계부터 다시 잰다.
  * 설정 '효과 줄이기': 자동(기본) · 켜짐 · 꺼짐. 꺼짐이면 효과를 줄이지 않고 해상도도 1 아래로 내리지 않는다.
@@ -18,6 +18,8 @@ const SLOW_MS = 20;
 const VERY_SLOW_MS = 22.2;
 const FAST_MS = 17.5;
 const WINDOW = 60;
+/** 되돌리려면 늦은 프레임이 이 비율을 넘지 않아야 한다 */
+const LATE_FRAC = 0.1;
 /** 되돌리기 전에 빨라야 하는 시간 (ms) */
 export const RECOVER_MS = 5000;
 /** 이보다 긴 간격은 튄 값 (창 전환·불러오기)이라 재지 않는다 */
@@ -96,12 +98,14 @@ export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number, b
   // 아주 느린 기기는 60프레임이 몇 초라 1.5초치가 차면 바로 판단한다
   if (q.gaps.length < WINDOW && !(q.gaps.length >= 15 && sum > 1500)) return false;
   const median = [...q.gaps].sort((a, b) => a - b)[q.gaps.length >> 1]!;
+  const limit = limits(base);
+  // 중앙값은 60fps여도 열에 하나 넘게 프레임을 놓치면 빠른 게 아니다 (평균 45fps인데 되돌렸다가 다시 느려지던 것)
+  const smooth = q.gaps.filter((g) => g > limit.fast * 1.4).length <= q.gaps.length * LATE_FRAC;
   q.gaps = [];
   const floor = Math.min(floorScale(mode), maxScale);
   const failed = (k: string | number): void => {
     q.fails[k] = (q.fails[k] ?? 0) + 1;
   };
-  const limit = limits(base);
   if (median > limit.slow && q.scale > floor) {
     failed(q.scale);
     q.scale = down(q.scale, floor);
@@ -114,7 +118,7 @@ export function adapt(q: Quality, gap: number, mode: FxMode, maxScale: number, b
     q.good = 0;
     return true;
   }
-  if (median > limit.fast) {
+  if (median > limit.fast || !smooth) {
     q.good = 0;
     return false;
   }

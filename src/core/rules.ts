@@ -13,6 +13,12 @@ export const RULES = {
   view: { w: 1280, h: 720 },
   arena: { w: 1920, h: 1080 },
 
+  /**
+   * 카메라와 판정 네모 (src/core/camera.ts). hudTop/Bottom: 벽에서 HUD만큼 더 밀리는 몫(보이는 높이 비),
+   * judgeW×judgeH(2.4:1)와 judgeW×tallH(4:3): 방울이 나오는 곳·색 폭탄 범위를 재는 가로 화면
+   */
+  camera: { hudTop: 0.07, hudBottom: 0.14, judgeW: 1488, judgeH: 720, tallH: 826 },
+
   /** 1.1 조작 */
   player: {
     radius: 16,
@@ -406,6 +412,8 @@ export const RULES = {
     waveRadius: 45,
     /** 웨이브 중심을 아레나 가장자리에서 띄우는 여유 (웨이브 반경 45 + 짝 반폭 14 + 젤리 반지름 14 + 여유) */
     edgeMargin: 80,
+    /** 보이는 네모의 좌우 밖 여유. 방울 반지름만큼 (ringMin 760 안쪽이라 가운데에서는 옆으로 오는 방울이 그대로) */
+    sideMargin: 15,
   },
 } as const;
 

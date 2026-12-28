@@ -32,6 +32,16 @@ describe("느린 PC 화질 단계", () => {
     expect(lowEffects(newQuality(1), "on")).toBe(true);
   });
 
+  it("중앙값이 60fps여도 셋에 하나를 놓치면 되돌리지 않고, 고르게 빨라지면 되돌린다", () => {
+    const q = newQuality(1);
+    feed(q, 40, 600);
+    for (let i = 0; i < 1800; i++) adapt(q, i % 3 === 0 ? 33.4 : 16.7, "auto", 1);
+    expect(q.autoLow).toBe(true);
+    expect(q.scale).toBe(MIN_SCALE);
+    feed(q, 16.7, 400);
+    expect(q.autoLow).toBe(false);
+  });
+
   it("아주 느리면 60프레임을 기다리지 않고 판단한다", () => {
     const q = newQuality(1);
     feed(q, 150, 15);

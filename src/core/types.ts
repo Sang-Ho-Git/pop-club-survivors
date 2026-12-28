@@ -138,6 +138,8 @@ export interface Enemy {
   wallBounces: number;
   /** 같이 소환된 짝의 무리 번호 (첫 마리 id). RULES.cohesion.mode가 "flock"일 때 같이 걷는다 */
   groupId?: number;
+  /** 화면 밖에서 걸어오지 않고 판 안에서 생긴 까닭 (없으면 밖에서 온 것): 붙은 공·쌍둥이·보스와 엘리트가 부름·소동. 점검(tools/spawn-check.mjs)만 읽는다 */
+  origin?: "stick" | "split" | "summon" | "commotion";
   /** 플레이어 무기로 날린 적인지 (큐의 쓰리쿠션 판정용). 팝 충격파·휘슬·당구로 날아간 적은 false */
   shot: boolean;
   /** 무기 갈래가 이번 발사에 붙인 효과. 착지·기절하면 사라진다. */
