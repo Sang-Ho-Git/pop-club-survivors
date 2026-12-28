@@ -8,7 +8,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } f
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
-import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } from "../src/progression/meta.ts";
+import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel, suggestNode } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
@@ -1348,6 +1348,15 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
 /** 주간 도장 [동, 은, 금]의 그림 */
 const STAMP_ICON: readonly UiIcon[] = ["bronze", "silver", "gold"];
 
+/** 오늘의 도전에서 받는 것 한 줄: 받았으면 도장처럼 초록 딱지 */
+function dailyReward(date: string): HTMLElement {
+  const got = save.daily.bonusDate === date;
+  const line = el("div", got ? "stamp daily-prize got" : "stamp daily-prize");
+  const coins = el("span", "stamp-coin", got ? "받음" : `코인 +${DAILY_BONUS.base}, 넘긴 스테이지마다 +${DAILY_BONUS.perStage}`);
+  line.append(uiIcon("coin"), el("strong", "", "1스테이지만 넘겨도 오늘의 코인"), coins);
+  return line;
+}
+
 function renderDaily(week = false): void {
   screen = "select";
   const c = challengeNow(week);
@@ -1368,17 +1377,18 @@ function renderDaily(week = false): void {
     ], "daily-top"),
     // 도전은 날짜가 캐릭터를 정하니, 아직 열지 않은 친구도 써 볼 수 있다
     ...(save.unlocked.includes(c.character) ? [] : [el("p", "small locked-note", "아직 열지 않은 친구지만 도전에서는 써 볼 수 있다.")]),
-    el("p", "small", week
-      ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
-      : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
-    ...(week ? [row(STAMPS.map((s, i) => {
+    // 무엇을 하면 무엇을 받는지가 먼저, 규칙은 그 아래 작게
+    ...(week ? [el("p", "daily-goal", "스테이지를 넘기면 도장과 코인을 받는다"), row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
       const card = el("div", got ? "stamp got" : "stamp");
       const coins = el("span", "stamp-coin", got ? "받음" : `+${s.coins}`);
       if (!got) coins.prepend(uiIcon("coin"));
       card.append(uiIcon(STAMP_ICON[i]!), el("strong", "", s.name), el("span", "", i === 2 ? "15스테이지 완주" : `${s.stage}스테이지 클리어`), coins);
       return card;
-    }), "stamp-row")] : []),
+    }), "stamp-row")] : [dailyReward(c.date)]),
+    el("p", "small", week
+      ? "이번 주 내내 같은 판이라 몇 번이든 다시 할 수 있다. 영구 강화는 모두 같고, 도장은 주마다 새로 받는다."
+      : "모두가 같은 판, 같은 강화로 한다. 몇 번이든 다시 할 수 있고, 내 판 기록에는 들어가지 않는다."),
     row([
       ...(today ? [dailyRow(today, week ? "이번 주 최고" : "오늘 최고")] : [el("p", "small", week ? "이번 주는 아직 기록이 없다" : "오늘은 아직 기록이 없다")]),
       ...past.map((r) => dailyRow(r)),
@@ -1908,17 +1918,20 @@ function renderDecor(): void {
       if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
       renderDecor();
-    }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
+    }, owned ? (off ? "node decor hidden-decor" : "node decor done") : short ? "node decor short" : "node decor");
     // 못 사는 것도 꺼 두지 않는다: 패드·키보드로 둘러볼 수 있게 (눌러도 코인이 모자라면 그대로)
     if (short) b.setAttribute("aria-disabled", "true");
     b.dataset.decor = d.id;
-    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : !open ? `${d.price} 코인 · 잠김` : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
+    const foot = el("div", "nfoot");
+    foot.append(el("span", "price", owned ? (off ? "숨김" : "놓는 중") : `${d.price} 코인`));
+    if (owned) foot.append(el("span", "off", off ? "누르면 보인다" : "누르면 숨긴다"));
+    if (short) foot.append(el("span", "off", open ? `${d.price - save.coins} 모자람` : "잠김"));
+    b.append(el("strong", "", d.name), el("span", "", d.desc), foot);
     return b;
   });
   show([
-    el("p", "eyebrow sticky-coins", `코인 ${save.coins} · 장식 ${save.decor.owned.length}/${DECOR.length}`),
-    el("h2", "", "방울 나라 꾸미기"),
-    el("p", "small", "산 장식은 메뉴 배경에 놓인다. 게임의 힘은 달라지지 않는다."),
+    row([el("h2", "", "방울 나라 꾸미기"), coinPill(), el("strong", "can-line none", `장식 ${save.decor.owned.length}/${DECOR.length}`)], "meta-head sticky-coins"),
+    el("p", "small", "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
     ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost")]),
@@ -2017,7 +2030,7 @@ function crown(): HTMLElement {
 /** 선택 카드 모서리의 옷 갈아입기 단추 (카드 단추와 겹치지 않게 옆에 둔다) */
 function skinButton(id: string): HTMLElement {
   const on = wearsSkin(id);
-  const b = button(on ? "기본 옷" : "새 옷", () => {
+  const b = button(on ? "기본 옷 입기" : "새 옷 입기", () => {
     const rest = (save.skins ?? []).filter((x) => x !== id);
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
@@ -2130,7 +2143,7 @@ function renderSelect(endless = false): void {
     const extra = statExtras(s);
     const rec = save.characters[id];
     const tp = treeProgress(save, id);
-    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : [])].join(" · ");
+    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : []), ...(!rookieSelect() && starCount(save, id) < SHINE_STARS ? [`별 ${SHINE_STARS}개면 새 옷`] : [])].join(" · ");
     // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘, 옅은 수치) → 내 기록과 다음 목표(한 상자)
     const pool = el("p", "pool");
     for (const w of ch.weaponPool?.filter((x) => x !== ch.startWeapon) ?? []) {
@@ -2510,6 +2523,7 @@ function renderMeta(characterId?: string): void {
   const total = nodes.filter((n: MetaNode) => canBuy(n.id)).length;
   const openCosts = nodes.filter((n: MetaNode) => isUnlocked(profile, n.id)).map((n: MetaNode) => costFor(save.meta, ch, n.id)?.cost).filter((c): c is number => c !== undefined);
   const cheapest = openCosts.length > 0 ? Math.min(...openCosts) : null;
+  const next = suggestNode(save.meta, ch, save.coins);
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
@@ -2567,6 +2581,17 @@ function renderMeta(characterId?: string): void {
         if (short) b.classList.add("short");
         if (canBuy(n.id)) b.classList.add("buy");
         if (c === null) b.classList.add("done");
+        // 여럿 가운데 눈이 먼저 갈 하나: 살 수 있으면 '추천', 모자라면 '다음 목표'와 모은 만큼의 막대
+        if (next?.id === n.id) {
+          b.classList.add("pick");
+          b.append(el("span", "near-tag", next.buy ? "추천" : "다음 목표"));
+          if (!next.buy) {
+            const bar = el("i", "near-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.setProperty("--p", `${Math.round((save.coins / next.cost) * 100)}%`);
+            b.append(bar);
+          }
+        }
         col.append(b);
       }
       return col;
@@ -2582,8 +2607,8 @@ function renderMeta(characterId?: string): void {
     cols,
     row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], rookie ? "panel meta rookie" : "panel meta");
-  // 처음 초점: 살 수 있는 칸이 하나뿐이면 찾아 헤매지 않게 그 칸에
-  if (entering && rookie) overlay.querySelector<HTMLElement>(".node.buy")?.focus({ preventScroll: true });
+  // 처음 초점: 찾아 헤매지 않게 추천 칸에
+  if (entering && rookie) overlay.querySelector<HTMLElement>(".node.buy.pick")?.focus({ preventScroll: true });
 }
 
 /**
