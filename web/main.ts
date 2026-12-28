@@ -5388,12 +5388,11 @@ Object.assign(dbg, { perf, perfReset });
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
   pin: (x: number, y: number) => (pinAt = [x, y]),
-  // 살아 있는 방울이 화면 어디에 있는가: 화면 가장자리에서 안쪽으로 들어온 깊이(월드 단위, 바깥이면 음수)와 주인공까지 거리
-  foes: () => {
-    if (!g) return [];
+  // 지금 카메라 중심과 보이는 반폭·반높이(월드 단위), 주인공 자리, 판 시각
+  sight: () => {
+    if (!g) return null;
     const v = computeView(g, canvas.width, canvas.height);
-    const [hw, hh] = [canvas.width / v.scale / 2, canvas.height / v.scale / 2];
-    return g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, kind: e.kind, state: e.state, side: hw - Math.abs(e.x - v.camX), end: hh - Math.abs(e.y - v.camY), near: Math.hypot(e.x - g!.player.x, e.y - g!.player.y) }));
+    return { x: v.camX, y: v.camY, hw: canvas.width / v.scale / 2, hh: canvas.height / v.scale / 2, px: g.player.x, py: g.player.y, time: g.time };
   },
 });
 let fpsAcc = 0;

@@ -1628,7 +1628,6 @@ export const EN: Record<string, string> = {
   "큰 팝 모두 2,700번": "2,700 big pops in total",
   "바람으로 방울 120,000번 밀기": "Push bubbles 120,000 times with wind",
   "한 판에 바람으로 60,000번 밀기": "60,000 wind pushes in one run",
-  "안 맞고 넘긴 스테이지 모두 85개": "85 no-hit stages in total",
   "번개 줄 1,000번 치기": "Cast 1,000 bolt wires",
   "한 판에 방울 5,200번 잇기": "Wire 5,200 bubbles in one run",
   "긴 연쇄 모두 850번": "850 long chains in total",

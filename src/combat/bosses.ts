@@ -93,7 +93,7 @@ function summonRing(g: Game, x: number, y: number, r: number, count: number, col
     const a = base + (i / count) * Math.PI * 2;
     const sx = Math.min(g.arena.w - 20, Math.max(20, x + Math.cos(a) * r));
     const sy = Math.min(g.arena.h - 20, Math.max(20, y + Math.sin(a) * r));
-    spawnEnemy(g, "jelly", colors[i % colors.length] as MatchColor, sx, sy);
+    spawnEnemy(g, "jelly", colors[i % colors.length] as MatchColor, sx, sy).origin = "summon";
   }
 }
 
@@ -363,6 +363,7 @@ export function tickHazards(g: Game): void {
         if (g.enemies.length < (g.stage?.maxAlive ?? Infinity)) {
           const c = (e.boss!.weak ?? stageColors(g)[0]) as MatchColor;
           const b = spawnEnemy(g, "jelly", c, h.x, h.y);
+          b.origin = "summon";
           b.state = "stunned";
           b.stunT = 0.8;
         }

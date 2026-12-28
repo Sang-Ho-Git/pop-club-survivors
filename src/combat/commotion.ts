@@ -33,6 +33,7 @@ function open(g: Game, c: Commotion, st: StageDef): void {
   const had = g.enemies.length;
   arrange(g, c, st);
   const added = g.enemies.length - had;
+  for (const e of g.enemies.slice(had)) e.origin = "commotion";
   const [lo = RULES.spawn.pairsMin, hi = RULES.spawn.pairsMax] = st.pairs ?? [];
   if (added > 0) g.spawnTimer += (added / (((lo + hi) / 2) * RULES.spawn.pairSize)) * spawnInterval(st, g.time);
 }
