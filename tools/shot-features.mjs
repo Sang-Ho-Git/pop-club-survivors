@@ -11,7 +11,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const out = process.argv[2] ?? "docs/shots";
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 const dur = (n) => JSON.parse(readFileSync(new URL(`../data/stages/stage${String(n).padStart(2, "0")}.json`, import.meta.url), "utf8")).duration;
 const browser = await chromium.launch();

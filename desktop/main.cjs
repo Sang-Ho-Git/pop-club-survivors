@@ -13,8 +13,9 @@ if (SMOKE && process.env.SMOKE_APP_DATA) app.setPath("appData", process.env.SMOK
 if (SMOKE && process.env.SMOKE_USER_DATA) app.setPath("userData", process.env.SMOKE_USER_DATA);
 else {
   // 저장 폴더는 영문으로 (스팀 클라우드 경로에 한글을 쓰지 않게). 제품 이름·창 제목은 한글 그대로다
-  const dir = path.join(app.getPath("appData"), "PopClub");
-  migrateSave(fs, path, path.join(app.getPath("appData"), app.getName()), dir);
+  const dir = path.join(app.getPath("appData"), "PopClubSurvivors");
+  // 옛 이름의 폴더: 영문 PopClub, 그보다 전의 한글 팡클럽
+  migrateSave(fs, path, ["PopClub", "팡클럽"].map((n) => path.join(app.getPath("appData"), n)), dir);
   app.setPath("userData", dir);
 }
 const saveFile = () => path.join(app.getPath("userData"), "save.json");
@@ -311,7 +312,7 @@ function smoke(win) {
       if (process.env.SMOKE_FAULTS) return void (await faults(win, run));
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_SHEPHERD", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "UNLOCK_STRING", "UNLOCK_WAVE", "UNLOCK_CLAP", "UNLOCK_SAND", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL"]) window.popDesktop.achieve(id);
-        return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-shepherd-save-v1") ?? "null")?.runs ?? null };`);
+        return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-club-survivors-save-v1") ?? "null")?.runs ?? null };`);
       // 시스템 언어 점검: 처음 켠 제목 화면의 글만 보고 끝낸다
       if (process.env.SMOKE_LANG) {
         console.log("SMOKE", JSON.stringify(title));

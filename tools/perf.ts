@@ -3,7 +3,7 @@
  * 폰 성능 점검: 웹 빌드를 Pixel 7 화면 + CPU 느리게(CDP Emulation.setCPUThrottlingRate)로 열어
  * 적이 많은 장면을 실시간(x1)으로 자동 플레이하며 프레임 시간을 sim(시뮬 틱)·draw(월드 그리기)·hud(DOM)로 나눠 잰다.
  *   node tools/perf.ts [--scenes auto-cue-s4,auto-olly-s14,auto-pale-s15] [--throttle 4] [--seconds 30] [--warm 8]
- *                      [--profile] [--html dist/pop-shepherd.html] [--out <폴더>]
+ *                      [--profile] [--html dist/pop-club-survivors.html] [--out <폴더>]
  * 데스크톱(스팀 PC판): --viewport 1920x1080 --save tools/saves/meta2500.json (폰 대신 그 크기의 창)
  * 프레임 간격은 중앙·95%·99%·최악과 17.5ms(60fps 놓침)·33.4ms(30fps 놓침)를 넘은 비율을 낸다.
  * --profile: CDP CPU 프로파일을 함수별 self 시간으로 모아 상위 25개를 찍는다 (압축 안 한 빌드로: --html <파일>).
@@ -23,7 +23,7 @@ const seconds = Number(arg("seconds", "30"));
 const warm = Number(arg("warm", "8"));
 const out = arg("out", "perf-out");
 const profile = process.argv.includes("--profile");
-const htmlPath = arg("html", new URL("../dist/pop-shepherd.html", import.meta.url).pathname);
+const htmlPath = arg("html", new URL("../dist/pop-club-survivors.html", import.meta.url).pathname);
 mkdirSync(out, { recursive: true });
 const html = readFileSync(htmlPath, "utf8");
 const viewport = arg("viewport", "");
@@ -68,7 +68,7 @@ async function one(scene: string): Promise<Row> {
   const p = await ctx.newPage();
   const errors: string[] = [];
   p.on("pageerror", (e: Any) => errors.push(String(e)));
-  if (save) await p.addInitScript((s: string) => localStorage.setItem("pop-shepherd-save-v1", s), save);
+  if (save) await p.addInitScript((s: string) => localStorage.setItem("pop-club-survivors-save-v1", s), save);
   const cdp = await ctx.newCDPSession(p);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
   await p.goto(`http://pop.test/#${scene}-x1`);

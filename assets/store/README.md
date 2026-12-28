@@ -2,7 +2,7 @@
 
 스팀 상점과 라이브러리에 올릴 그림이다. **게임 빌드에는 들어가지 않는다.**
 
-> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지 다시 봤다.
+> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지, 12-28에 전부 다시 봤다 (바뀐 것 없음).
 
 지킬 것:
 - 캡슐에는 게임 제목 말고 다른 글(인용문, 홍보 문구)을 넣지 않는다.
@@ -98,7 +98,7 @@
 로고 글자는 게임에 들어 있는 Jua(SIL Open Font License 1.1)의 윤곽선을 바탕으로 그렸다.
 
 ## 영어판 (12/26)
-- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 "Pop Club Survivors"(12/28 확정). 둘째 줄 "Survivors"는 작게, 'p'의 꼬리 오른쪽에 끼운다. 작은 캡슐(462×174)은 상점 목록에서 231×87·184×69로 줄어도 둘째 줄이 읽히고, 120×45에서는 겨우 읽힌다. 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
+- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 "Pop Club Survivors"(12/28 확정). 둘째 줄 "Survivors"는 작게, 'p'의 꼬리 오른쪽에 끼운다. 작은 캡슐(462×174)만 두 줄을 비슷한 크기로 쌓는다: 스팀이 120×45까지 줄이고, 그 크기에서도 읽혀야 한다. 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
 - `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 13장은 12/27 빌드(스무 명).
 
 ## 예고 영상

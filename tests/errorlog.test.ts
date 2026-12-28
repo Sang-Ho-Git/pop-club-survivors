@@ -17,7 +17,7 @@ const log = createRequire(import.meta.url)("../desktop/errorlog.cjs") as {
 
 describe("오류 기록", () => {
   it("폴더 경로와 계정 이름을 지우고 파일 이름·줄 번호는 남긴다", () => {
-    const stack = "Error: x\n at f (file:///C:/Users/Hong Gildong/AppData/Local/pop/resources/app.asar/game.html:12:3)\n at g (C:\\Users\\hong\\pop\\main.cjs:4:1)\n at /home/hong/.config/PopClub/save.json";
+    const stack = "Error: x\n at f (file:///C:/Users/Hong Gildong/AppData/Local/pop/resources/app.asar/game.html:12:3)\n at g (C:\\Users\\hong\\pop\\main.cjs:4:1)\n at /home/hong/.config/PopClubSurvivors/save.json";
     const s = log.scrub(stack, ["hong"]);
     expect(s).not.toMatch(/Users|home|hong|Gildong|AppData/i);
     expect(s).toContain("game.html:12:3");

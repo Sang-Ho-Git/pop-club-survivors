@@ -37,8 +37,8 @@ const rotate = process.argv.includes("--rotate");
 mkdirSync(out, { recursive: true });
 
 const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
-const KEY = "pop-shepherd-save-v1";
-const html = readFileSync(new URL("../dist/pop-shepherd.html", import.meta.url), "utf8");
+const KEY = "pop-club-survivors-save-v1";
+const html = readFileSync(new URL("../dist/pop-club-survivors.html", import.meta.url), "utf8");
 const issues: string[] = [];
 const log = (s: string): void => console.log(s);
 const issue = (s: string): void => {

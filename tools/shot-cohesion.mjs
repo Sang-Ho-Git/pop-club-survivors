@@ -9,7 +9,7 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const out = process.argv[2] ?? "docs/shots";
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 // 11/25 가다듬기 전후: smooth(지금 기본) / old(-cohold, 예전 동작). 이름을 쉼표로 줄이면 그것만 찍는다 (예: node tools/shot-cohesion.mjs docs/shots smooth,old)

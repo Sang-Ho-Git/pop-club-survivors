@@ -6,7 +6,7 @@ import { earned } from "../src/progression/achievements.ts";
 import { knownDex } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 
-const KEY = "pop-shepherd-dex-seen";
+const KEY = "pop-club-survivors-dex-seen";
 export type DexTab = "characters" | "weapons" | "enemies" | "achievements";
 
 /** 모은 것마다 "탭:칸:무엇" */
