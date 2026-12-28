@@ -863,17 +863,30 @@ type KeyChips = [string, string][];
 /** 키보드 짝과 패드 짝 (수와 차례가 같다) */
 type BothChips = { key: KeyChips; pad: KeyChips } | null;
 const chips = (pad: KeyChips, keys: () => KeyChips): (() => BothChips) => () => (COARSE ? null : { key: keys(), pad });
-const HINTS_BALL: [number, () => string, (() => BothChips)?][] = [
+/** 판 안의 한 줄 안내. at: 이 시각(초)부터, hurt: 체력이 넷 중 하나 줄면 시각이 안 됐어도, again: 둘째·셋째 판에도 */
+interface Tip {
+  at: number;
+  text: () => string;
+  keys?: () => BothChips;
+  hurt?: boolean;
+  again?: boolean;
+}
+/**
+ * 첫 판의 조작 안내. 한 번에 하나, 사이를 띄운다: 전에는 첫 1분 내내 안내가 떠 있었고, 급할 때 쓰는 입바람은 48초에야 나와
+ * 그 전에 쓰러지는 사람은 못 봤다. 연쇄는 처음 냈을 때 그 자리에서 알려 준다 ('첫 연쇄!').
+ */
+const HINTS_BALL: Tip[] = [
   // 시작 배너(3초)가 걷힌 뒤에: 둘이 함께 뜨면 어느 쪽도 안 읽힌다
-  [3, () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
-    chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]])],
-  [9, () => "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다"],
-  [16, () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다"],
-  [24, () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]])],
-  [32, () => "공은 당구공처럼 굴러가다 멈춘다. 벽·블록·반사벽(쿠션)에서 튕기고, 다른 색에 맞으면 맞고 튕긴다"],
-  [40, () => "쿠션을 거쳐 터뜨리면 보너스: 1쿠션 +30%, 2쿠션 +60%, 3쿠션 이상 +120%. 조준선이 꺾이는 길을 보여 준다"],
-  [48, () => (COARSE ? "터질 때의 충격파가 옆 무리를 날려 연쇄가 된다. 입바람 버튼은 주변 방울을 밀어낸다" : "터질 때의 충격파가 옆 무리를 날려 연쇄가 된다. 급하면 입바람으로 주변 방울을 밀어낸다"), chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]])],
+  { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
+    keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
+  { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
+  { at: 22, hurt: true, again: true, text: () => (COARSE ? "둘러싸이면 입바람 버튼으로 주변 방울을 밀어낸다" : "둘러싸이면 입바람으로 주변 방울을 밀어낸다"), keys: chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]]) },
+  { at: 34, again: true, text: () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), keys: chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]]) },
+  { at: 46, text: () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다" },
+  { at: 58, again: true, text: () => "공은 벽과 블록(쿠션)에서 튕긴다. 튕겨서 터뜨리면 보너스가 붙는다 (한 번 +30%, 두 번 +60%)" },
 ];
+/** 안내 하나가 걷히고 다음이 뜨기까지 비워 두는 시간 (s) */
+const HINT_GAP = 2;
 const HINT_KEY = "pop-club-survivors-hints-seen";
 function hintsLeft(): number {
   try {
@@ -882,7 +895,10 @@ function hintsLeft(): number {
     return 3;
   }
 }
-let hintQueue: [number, () => string, (() => BothChips)?][] = [];
+let hintQueue: Tip[] = [];
+/** 지금 떠 있는 조작 안내, 마지막 안내가 걷힌 판 시각 */
+let tipNow: Tip | null = null;
+let tipEnded = -99;
 /** 안내 창에 지금 그려 둔 것 */
 let hintShown: Notice | null = null;
 let hint: Notice | null = null;
@@ -982,17 +998,19 @@ function beginStage(): void {
   if (unread) toasts.unshift(unread);
   heroDrop = 0;
   hint = null;
-  hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? [...HINTS_BALL] : [];
+  hintQueue = run.stageIndex === 0 && hintsLeft() > 0 ? HINTS_BALL.filter((t) => t.again || hintsLeft() >= 3) : [];
+  tipNow = null;
+  tipEnded = -99;
   const basics = hintQueue.length > 0;
   // 첫 판 길잡이: 조작 안내가 나가는 판이면 그 뒤에. 띄우는 순간에 본 것으로 적는다
   const who = run.character;
   if (run.stageIndex === 0 && !run.daily && wantsGuide(save, who) && CHAR_GUIDE[who]) {
     save = { ...save, guides: guidesSeen(save) };
-    hintQueue.push([basics ? 56 : 3, () => {
+    hintQueue.push({ at: basics ? 70 : 3, text: () => {
       save = markGuide(save, who);
       writeSave(store, save);
       return CHAR_GUIDE[who]!;
-    }]);
+    } });
   }
   if (basics) {
     try {
@@ -1526,10 +1544,12 @@ function storyNodes(story: RunStory, firsts: string[]): HTMLElement[] {
 
 /** 지금 띄우고 있는 첫 안내 (같은 화면을 다시 그려도 남게): 키 → 판·스테이지 */
 const firstOpen: Partial<Record<FirstKey, string>> = {};
+/** 카드 창의 안내는 그 레벨에서만, 나머지는 그 스테이지 동안 */
+const firstKey = (key: FirstKey): string => `${save.runs}:${run?.stageIndex}${key === "@levelup" || key === "@reroll" ? `:${g?.choices[0]?.level}` : ""}`;
 /** 처음 만나는 순간이면 true. 그때 본 것으로 적는다 */
 function firstTime(key: FirstKey): boolean {
   if (botOnly() || !run || run.dev) return false;
-  const here = `${save.runs}:${run.stageIndex}`;
+  const here = firstKey(key);
   if (firstOpen[key] === here) return true;
   if (!wantsFirst(save, key)) return false;
   firstOpen[key] = here;
@@ -2615,7 +2635,7 @@ function renderMeta(characterId?: string): void {
   );
   show([
     row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
-    ...(save.runs > 0 && save.runs <= 3 ? [noteLine("노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
+    ...(save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     ...refundNotice(),
     ...(rookie && open.length === 1 ? [] : [tabs]),
     ...(rookie ? [] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
@@ -2745,9 +2765,11 @@ function renderChoice(): void {
   // 한꺼번에 오른 레벨업이 몇 번 더 남았는지 (보스 경험치 등)
   let more = 0;
   while (ch.kind === "levelup" && g.stats.xp >= xpTotalFor(g.player.level + 1 + more)) more++;
+  // 첫 카드 창에는 고르는 법만, 다시 뽑기는 그다음 창에서 (한 번에 하나씩)
+  const learning = wantsFirst(save, "@levelup") || firstOpen["@levelup"] === firstKey("@levelup");
   show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? (COARSE
     ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 카드를 톡 치면 고른다")
-    : firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다")) : []), cards, ...rerollRow()]);
+    : firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다")) : []), ...(ch.kind === "levelup" && !learning && canReroll(g) ? firstNote("@reroll", "마음에 드는 카드가 없으면 다시 뽑는다. 한 판에 두 번까지") : []), cards, ...rerollRow()]);
 }
 
 /** 레벨업 창의 '다시 뽑기' 단추. 키 모양은 지금 쓰는 쪽만 (패드면 Y, 키보드면 R, 손가락이면 없음). 다 쓰면 흐리게 남아 카드 자리가 흔들리지 않는다 */
@@ -2898,6 +2920,8 @@ let shakeOn = (() => {
 })();
 const AIM_KEY = "pop-club-survivors-aim";
 const AIM_LABEL: Record<AimMode, string> = { off: "꺼짐", soft: "약하게", auto: "자동" };
+const AIM_HELP: Record<AimMode, string> = { off: "겨눈 곳으로 그대로 던진다", soft: "가까운 같은 색 쪽으로 조금 끌린다", auto: "겨누는 것은 맡기고 던지기만 한다" };
+const FX_HELP: Record<FxMode, string> = { auto: "게임이 느려질 때만 줄인다", on: "반짝임과 조각을 늘 줄인다", off: "느려져도 줄이지 않는다" };
 let aimMode: AimMode = (() => {
   try {
     const v = localStorage.getItem(AIM_KEY) as AimMode;
@@ -3135,6 +3159,12 @@ function renderSettings(back: () => void): void {
   /** 설정 한 줄: 그림 · 이름 · 단추 */
   const line = (ic: UiIcon, label: string | HTMLElement, ...controls: HTMLElement[]): HTMLElement =>
     row([uiIcon(ic), typeof label === "string" ? el("span", "set-label", label) : label, row(controls, "set-ctl")], "row set-row");
+  /** 이름 아래의 작은 도움말: 이름만으로는 뜻을 모를 것에만 */
+  const labelWith = (label: string, help: string): HTMLElement => {
+    const e = el("span", "set-label", label);
+    e.append(el("small", "set-help", help));
+    return e;
+  };
   const volRow = (label: string, kind: "sfx" | "music"): HTMLElement => {
     const v = Math.round(getVolume(kind) * 10);
     const minus = button("−", () => {
@@ -3189,7 +3219,7 @@ function renderSettings(back: () => void): void {
         if (!desktop) setTimeout(again, 150);
       }, "btn ghost toggle"), "Alt+Enter"),
     ),
-    line("size", "글자·메뉴 크기",
+    line("size", labelWith("글자·메뉴 크기", "자동은 화면 크기에 맞춘다"),
       button(uiPref > 0 ? `${Math.round(uiPref * 100)}%` : "자동", () => {
         uiPref = UI_STEPS[(UI_STEPS.indexOf(uiPref) + 1) % UI_STEPS.length] ?? 0;
         try {
@@ -3212,7 +3242,7 @@ function renderSettings(back: () => void): void {
     ),
     ),
     group("조작",
-    line("aim", "조준 도움",
+    line("aim", labelWith("조준 도움", AIM_HELP[aimMode]),
       button(AIM_LABEL[aimMode], () => {
         aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
         try {
@@ -3223,7 +3253,7 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle aim-mode"),
     ),
-    line("guide", "조작 안내",
+    line("guide", labelWith("조작 안내", "처음 하는 사람용 한 줄 안내"),
       button(hintsLeft() >= 3 && save.guides?.length === 0 ? "다음 판에 나온다" : "다시 보기", () => {
         // 캐릭터별 첫 판 길잡이도 함께 다시 나온다
         save = { ...save, guides: [] };
@@ -3239,7 +3269,7 @@ function renderSettings(back: () => void): void {
     line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle")),
     ),
     group("보기 편하게",
-    line("color", "색약 보조 색",
+    line("color", labelWith("색약 보조 색", "네 가지 방울 색을 가르기 쉽게 바꾼다"),
       button(colorAssist ? "켜짐" : "꺼짐", () => {
         colorAssist = !colorAssist;
         try {
@@ -3251,13 +3281,13 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle"),
     ),
-    line("fx", "효과 줄이기",
+    line("fx", labelWith("효과 줄이기", FX_HELP[fxMode]),
       button(`${FX_LABEL[fxMode]}${fxMode === "auto" && quality.autoLow ? " (지금 줄임)" : ""}`, () => {
         setFxMode(FX_MODES[(FX_MODES.indexOf(fxMode) + 1) % FX_MODES.length]!);
         again();
       }, "btn ghost toggle"),
     ),
-    line("shake", "화면 흔들림",
+    line("shake", labelWith("화면 흔들림", "크게 터지거나 맞을 때"),
       button(shakeOn ? "켜짐" : "꺼짐", () => {
         shakeOn = !shakeOn;
         try {
@@ -3269,12 +3299,12 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ),
     ),
-    ...(files.length > 0 ? [line("save", "세이브", ...files)] : []),
+    ...(files.length > 0 ? [line("save", paused ? "세이브" : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
     ], "set-grid"),
     keyTable(),
     row([button("뒤로", back), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about")]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
-    ...(desktop ? [] : [row([button(`개발자 도구: ${devTools ? "켜짐" : "꺼짐"}`, () => {
+    ...(desktop ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
       setDevTools(!devTools);
       again();
     }, "btn ghost mini dev-toggle")])]),
@@ -3798,6 +3828,9 @@ function handleEvents(game: Game): void {
         lastPopAt = game.time;
         if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
           praisedChain = true;
+          // 덮인 안내는 다 못 읽었으면 뒤에 다시 나온다
+          if (tipNow && hint && hint.t > 2) hintQueue.unshift(tipNow);
+          tipNow = null;
           hint = { text: "첫 연쇄! 터지는 충격파로 옆 무리까지 이어 터뜨릴수록 경험치가 커진다", t: 5 };
         }
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
@@ -4833,15 +4866,24 @@ function frame(now: number): void {
   if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
   fx = fx.filter((f) => f.t < f.life);
   if (banner) (banner.t -= dt), (banner.age = (banner.age ?? 0) + dt);
-  if (g && screen === "play" && tutorialMayShow(hint) && hintQueue.length > 0 && g.time >= hintQueue[0]![0]) {
-    const [, text, keyChips] = hintQueue.shift()!;
-    hint = { text: text(), t: 7, keys: keyChips?.() ?? null };
+  if (g && screen === "play" && !hint && tutorialMayShow(hint) && hintQueue.length > 0) {
+    // 몰렸을 때의 안내(입바람)는 차례를 앞질러 나온다
+    const hurt = g.player.hp < g.player.maxHp * 0.75 ? hintQueue.findIndex((t) => t.hurt) : -1;
+    const k = hurt >= 0 ? hurt : g.time >= hintQueue[0]!.at && g.time - tipEnded >= HINT_GAP ? 0 : -1;
+    if (k >= 0) {
+      tipNow = hintQueue.splice(k, 1)[0]!;
+      const keys = tipNow.keys?.() ?? null;
+      hint = { text: tipNow.text(), t: keys && tipNow.at < 10 ? 7 : 6, keys };
+    }
   }
   const playShown = screen === "play" && overlay.hidden;
   if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4, toast: true };
   if (hint && playShown) {
     hint.t -= dt;
-    if (hint.t <= 0) hint = null;
+    if (hint.t <= 0) {
+      hint = tipNow = null;
+      tipEnded = g?.time ?? tipEnded;
+    }
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && playShown); // 카드·일시정지 창 뒤에 비치지 않게
