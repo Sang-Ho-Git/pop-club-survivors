@@ -301,19 +301,21 @@ export const RULES = {
   },
   /** 도전 카드: 상점에서 다음 스테이지에 걸 수 있는 위험과 보상 (안 골라도 된다) */
   /**
-   * 오늘의 장난 (src/progression/pranks.ts). bonus = 코인 몫, 켠 것끼리 더하고 maxBonus에서 멈춘다.
+   * 오늘의 장난 (src/progression/pranks.ts). bonus = 코인 몫. 겹쳐 켜면 가장 큰 덤에 나머지의 extraShare만 더하고 maxBonus에서 멈춘다.
    * 몫은 봇 측정(docs/2026-12-26-주말-작업.md 할 일 26)의 완주율 하락에 맞춰 잡는다
    */
   pranks: {
     maxBonus: 1,
+    /** 겹치면 장난 세기가 약해지는데(stack) 덤을 다 더하면 코인 벌이 정답이 됐다 (위험 낮은 셋을 겹치면 판당 코인 1.7배) */
+    extraShare: 0.1,
     /** 겹쳐 켤 때 각 장난의 세기 (켠 수 1~6). 효과가 곱해져 둘만 켜도 완주가 막히던 것을 막는다 */
     stack: [1, 0.5, 0.36, 0.28, 0.23, 0.19],
     /** 오늘의 도전은 고른 장난이 아니라 주어지는 장난이라 세기를 덜어 낸다 */
     dailyPower: 0.4,
     list: {
-      swift: { bonus: 0.15, speedMul: 1.75 },
+      swift: { bonus: 0.3, speedMul: 1.75 },
       prickly: { bonus: 0.85, contactMul: 3 },
-      bare: { bonus: 0.2, iframeMul: 0.5 },
+      bare: { bonus: 0.25, iframeMul: 0.5 },
       dry: { bonus: 0.3, hpMul: 0.5 },
       pockets: { bonus: 0.3, slots: 1 },
       bigshot: { bonus: 0.3, hpMul: 2, damageMul: 6 },
