@@ -35,3 +35,4 @@ jobs:
       - run: node tools/focus-check.mjs
       - run: node tools/keys-check.mjs
       - run: node tools/resize-check.mjs
+      - run: node tools/sound-check.mjs

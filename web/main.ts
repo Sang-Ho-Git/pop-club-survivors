@@ -254,7 +254,7 @@ const CHAR_BLURB: Record<string, string> = {
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
   clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
   sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
-  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근 하며 둘레를 밀어낸다.",
+  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근하며 둘레를 밀어낸다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -2325,7 +2325,7 @@ function renderShop(): void {
     renderShop();
   }, "btn ghost");
   rr.disabled = st.freeRerolls <= 0 && g.player.gold < SHOP.rerollCost;
-  const next = button(`스테이지 ${run.stageIndex + 2}로`, () => leaveShop());
+  const next = button(/[036]$/.test(String(run.stageIndex + 2)) ? `스테이지 ${run.stageIndex + 2}으로` : `스테이지 ${run.stageIndex + 2}로`, () => leaveShop());
   const later = button("나중에 이어 하기", () => {
     run = null;
     shop = null;
@@ -2989,7 +2989,7 @@ function renderKeys(back: () => void): void {
     el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
     row(ACTIONS.map((a) => {
       const waiting = rebinding?.action === a.id;
-      const b = button(waiting ? "키를 누르세요…" : keyLabel(binds[a.id]), () => {
+      const b = button(waiting ? "키를 누르자…" : keyLabel(binds[a.id]), () => {
         rebinding = { action: a.id, done: again };
         again();
       }, `btn ghost toggle${waiting ? " waiting" : ""}`);

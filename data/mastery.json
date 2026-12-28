@@ -8,25 +8,25 @@
     { "id": "own", "kind": "own" }
   ],
   "own": {
-    "olly": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
+    "olly": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10,000마리 터뜨리기" },
     "shepherd": { "stat": "cushionPops", "n": 70, "text": "한 판에 쿠션 팝 70번" },
     "cue": { "stat": "threeCushions", "n": 40, "text": "한 판에 3쿠션 팝 40번" },
     "pale": { "stat": "maxChain", "n": 15, "text": "한 판에서 15연쇄" },
     "frost": { "stat": "maxChain", "n": 14, "text": "한 판에서 14연쇄" },
     "boomer": { "stat": "cushionPops", "n": 80, "text": "한 판에 쿠션 팝 80번" },
-    "breeze": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
-    "spark": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10000마리 터뜨리기" },
-    "sprout": { "stat": "poppedEnemies", "n": 7000, "text": "한 판에 방울 7000마리 터뜨리기" },
+    "breeze": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10,000마리 터뜨리기" },
+    "spark": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10,000마리 터뜨리기" },
+    "sprout": { "stat": "poppedEnemies", "n": 7000, "text": "한 판에 방울 7,000마리 터뜨리기" },
     "yoyo": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
     "twinkle": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
-    "prank": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" },
-    "gulp": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" },
+    "prank": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8,000마리 터뜨리기" },
+    "gulp": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9,000마리 터뜨리기" },
     "echo": { "stat": "threeCushions", "n": 20, "text": "한 판에 3쿠션 팝 20번" },
-    "stack": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" },
+    "stack": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9,000마리 터뜨리기" },
     "thump": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
-    "string": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8000마리 터뜨리기" },
+    "string": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8,000마리 터뜨리기" },
     "wave": { "stat": "maxChain", "n": 13, "text": "한 판에서 13연쇄" },
     "clap": { "stat": "bigPops", "n": 350, "text": "한 판에 큰 팝 350번" },
-    "sand": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9000마리 터뜨리기" }
+    "sand": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9,000마리 터뜨리기" }
   }
 }
