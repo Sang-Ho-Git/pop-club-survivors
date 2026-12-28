@@ -1,5 +1,6 @@
 // 상점 이미지 만들기: 로고, 스팀 캡슐, 라이브러리 이미지, 앱 아이콘, 업적 아이콘 → assets/store/
 //   node tools/build-store.mjs                  전부 굽기
+//   node tools/build-store.mjs --en | --duo     영어 제목 | 한국어 제목 아래 작은 영어 이름(시안)
 //   node tools/build-store.mjs logo capsule     이름이 이 글자로 시작하는 것만 굽기
 // 게임 빌드에는 들어가지 않는다. 등장인물과 풍경 원화는 tools/build-art.mjs의 것을 같이 쓴다.
 import { createRequire } from "node:module";
@@ -10,9 +11,11 @@ import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HER
 import { LATIN } from "./logo-latin.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-/** --en: 영어 제목(임시 "Pop Club")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
+/** --en: 영어 제목("Pop Club Survivors")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
 const EN = process.argv.includes("--en");
-const OUT = EN ? "assets/store/en" : "assets/store";
+/** --duo: 한국어 로고 아래에 작은 영어 이름을 곁들인 시안 한 벌을 assets/store/ko-with-en/에 굽는다 (고르면 assets/store/로 옮긴다) */
+const DUO = !EN && process.argv.includes("--duo");
+const OUT = EN ? "assets/store/en" : DUO ? "assets/store/ko-with-en" : "assets/store";
 
 /* ───────────── 로고 ─────────────
  * 글자 모양은 게임 제목과 같은 Jua(SIL OFL 1.1, web/fonts.css에 들어 있는 것)의 윤곽선이다. 글자마다 가운데가 (0, 0), 높이 약 160.
@@ -24,30 +27,46 @@ const GLYPH = {
 };
 /** 로고 (가운데 0, 0). 폭 약 640, 높이 약 270. deco=false면 작은 장식을 뺀다 (아주 작은 캡슐용) */
 const LOGO = { w: 640, h: 272 };
-/** 영어 로고의 글자 배치: 낱말 사이를 띄우고 색 셋을 돌려 칠한다. 폭은 한글 로고(약 560)에 맞춘다 */
-function latinLetters() {
+/**
+ * 영어 로고의 글자 배치: 첫 줄 "Pop Club"은 색 셋을 돌려 칠하고 폭을 한글 로고(약 560)에 맞춘다.
+ * 둘째 줄 "Survivors"는 한 색(크림 → 금빛)으로 작게, 'p'의 꼬리 오른쪽에 끼워 높이가 덜 늘게 한다.
+ */
+function latinLetters(tiny, under = false) {
   const colors = [
     { c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
     { c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const word = "Pop Club";
-  const gap = 12;
-  const space = 46;
-  const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
-  const total = widths.reduce((a, b) => a + b, 0);
-  const k = 600 / total;
-  let at = -total / 2;
-  let n = 0;
-  return [...word].flatMap((ch, i) => {
-    const x = (at + widths[i] / 2) * k;
-    at += widths[i];
-    if (ch === " ") return [];
-    const col = colors[n % 3];
-    const rot = n % 2 ? 4 : -5;
-    n++;
-    return [{ g: `en${i}`, d: LATIN[ch].d, x, y: n % 2 ? 4 : -2, rot, k: k * 1.04, ...col }];
-  });
+  /** 낱말 하나를 가운데 cx, 폭 width로 놓는다 */
+  const line = (word, { cx, y, width, gap, space = 0, grow, tilt, bob, color, id }) => {
+    const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
+    const total = widths.reduce((a, b) => a + b, 0);
+    const k = width / total;
+    let at = -total / 2;
+    let n = 0;
+    return [...word].flatMap((ch, i) => {
+      const x = cx + (at + widths[i] / 2) * k;
+      at += widths[i];
+      if (ch === " ") return [];
+      const odd = n % 2 === 1;
+      const col = color ?? colors[n % 3];
+      n++;
+      return [{ g: `${id}${i}`, d: LATIN[ch].d, x, y: y + (odd ? -bob : bob), rot: odd ? tilt : -tilt, k: k * grow, ...col }];
+    });
+  };
+  // 한국어 로고 아래의 작은 이름
+  if (under) return line("Pop Club Survivors", { id: "un", cx: 0, y: 118, width: 440, gap: 16, space: 44, grow: 1, tilt: 1.5, bob: 1, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } });
+  // 작은 캡슐(120×45까지 줄어든다): 두 줄을 비슷한 크기로 쌓아야 "Survivors"가 읽힌다
+  if (tiny) {
+    return [
+      ...line("Survivors", { id: "sv", cx: 0, y: 62, width: 640, gap: 16, grow: 1, tilt: 2, bob: 1.5, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } }),
+      ...line("Pop Club", { id: "en", cx: 0, y: -62, width: 520, gap: 12, space: 46, grow: 1.04, tilt: 4, bob: 2 }),
+    ];
+  }
+  return [
+    ...line("Survivors", { id: "sv", cx: 125, y: 75, width: 378, gap: 14, grow: 1.02, tilt: 2, bob: 1.5, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } }),
+    ...line("Pop Club", { id: "en", cx: 0, y: -34, width: 600, gap: 12, space: 46, grow: 1.04, tilt: 4.5, bob: 3 }),
+  ];
 }
 function logoArt(deco = true) {
   const hangul = [
@@ -55,7 +74,10 @@ function logoArt(deco = true) {
     { g: "keul", x: 0, y: -2, rot: 4, k: 1.16, c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { g: "reop", x: 192, y: 4, rot: -4, k: 1.16, c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const L = EN ? latinLetters() : hangul.map((l) => ({ ...l, d: GLYPH[l.g] }));
+  // 영어 이름을 곁들일 때는 한글을 조금 줄여 올린다: 로고 전체의 위 끝이 그대로라 캡슐의 위 가장자리에 붙지 않는다.
+  // 작은 캡슐(deco=false)은 120×45에서 영어가 안 읽혀 한글만 둔다
+  const duo = DUO && deco;
+  const L = EN ? latinLetters(!deco) : [...(duo ? latinLetters(false, true) : []), ...hangul.map((l) => ({ ...l, d: GLYPH[l.g], ...(duo ? { x: l.x * 0.9, y: l.y * 0.9 - 14, k: l.k * 0.9 } : {}) }))];
   const put = (l, dy, attrs) => `<g transform="translate(${l.x} ${l.y + dy}) rotate(${l.rot}) scale(${l.k})"><path d="${l.d}" stroke-linejoin="round" ${attrs}/></g>`;
   let s = "<defs>";
   for (const l of L) s += lin(`lg-${l.g}`, [[0, l.c[0]], [0.42, l.c[1]], [1, l.c[2]]]) + `<clipPath id="lc-${l.g}"><path d="${l.d}"/></clipPath>`;
@@ -70,12 +92,14 @@ function logoArt(deco = true) {
   s += L.map((l) => `<g transform="translate(${l.x} ${l.y}) rotate(${l.rot}) scale(${l.k})"><g clip-path="url(#lc-${l.g})"><path d="M-100 -100H100V-34Q50 -52 0 -36T-100 -30Z" fill="#fff" fill-opacity="0.36"/></g></g>`).join("");
   if (deco) {
     const b = (x, y, q, c, key, look) => `<g transform="translate(${x} ${y}) scale(${q / 100})">${bubbleFig(c, `lg${key}`, look, 13)}</g>`;
-    s += b(-300, -84, 30, "blue", 1, [0.7, 0.5]) + b(302, 92, 32, "red", 2, [-0.7, -0.5]) + b(98, -112, 23, "green", 3, [-0.4, 0.8]);
+    if (duo) s += `<g transform="translate(0 -8) scale(0.93)">`;
+    s += b(-300, -84, 30, "blue", 1, [0.7, 0.5]) + (EN ? b(-186, 82, 33, "red", 2, [0.7, -0.5]) : b(302, duo ? 66 : 92, 32, "red", 2, [-0.7, -0.5])) + b(98, -112, 23, "green", 3, [-0.4, 0.8]);
     s += [[-98, -122, 19], [296, -100, 23], [-296, 100, 17]].map(([x, y, q]) => `<path d="${spark(x, y, q)}" fill="#fff" stroke="${INK}" stroke-width="13" stroke-linejoin="round" paint-order="stroke"/>`).join("");
+    if (duo) s += "</g>";
   }
   return s;
 }
-const logoSvg = (w, h) => svg(w, h, `<g transform="translate(${w / 2} ${h / 2 - 2}) scale(${Math.min(w / (LOGO.w + 60), h / (LOGO.h + 34))})">${logoArt()}</g>`);
+const logoSvg = (w, h) => svg(w, h, `<g transform="translate(${w / 2} ${h / 2 - (DUO ? 18 : 2)}) scale(${Math.min(w / (LOGO.w + 60), h / (LOGO.h + (DUO ? 58 : 34)))})">${logoArt()}</g>`);
 
 /* ───────────── 장면 ─────────────
  * 세로를 늘 1080으로 놓고 가로만 비율대로 늘린 화면에서 구도를 잡는다. 크기마다 주인공·로고·달·방울 자리를 따로 준다. */
@@ -144,7 +168,7 @@ const LAYOUT = {
   capsule_header: { w: 920, h: 430, src: header },
   capsule_small: {
     w: 462, h: 174, // 2868×1080. 로고가 거의 가득
-    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [2680, 820, 178, "y", -8]] }),
+    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: EN ? [1434, 530, 2060] : [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [EN ? 2738 : 2680, 820, 178, "y", -8]] }),
   },
   capsule_main: {
     w: 1232, h: 706, // 1885×1080
@@ -382,13 +406,13 @@ const jobs = [
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.5) contrast(0.85)"],
   ]),
 ];
-const only = process.argv.slice(2).filter((a) => a !== "--en");
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 /** 영어판은 글자가 들어가는 것만 (대표 그림·배경·아이콘은 같은 그림을 쓴다) */
 const TEXTED = /^(logo|library_logo|library_capsule|library_header|capsule_)/;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, src, w, h, filter] of jobs) {
-  if (EN && !TEXTED.test(name)) continue;
+  if ((EN || DUO) && !TEXTED.test(name)) continue;
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   const png = name.endsWith(".png");
   const buf = await bake(page, src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);

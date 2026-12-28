@@ -166,6 +166,7 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
     const by = link.weapon.def.id;
     g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
     link.weapon.hits += n;
+    link.weapon.extraHits = (link.weapon.extraHits ?? 0) + n;
     g.events.push({ type: "pop", ids: rest.map((e) => e.id), size: n, color, chainDepth: d, xp, cushion: false, cushions: 0, x: first.x, y: first.y, by });
     g.events.push({ type: "zap", color, pts: rest.map((e) => ({ x: e.x, y: e.y })) });
     const radius = link.shock * g.player.stats.chain_radius;

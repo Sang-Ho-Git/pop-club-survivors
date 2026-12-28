@@ -16,7 +16,7 @@ export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   bare: { name: "맨몸의 밤", desc: "방어가 없고, 맞은 뒤 바로 또 맞는다" },
   dry: { name: "체리 없는 밤", desc: "체리도 회복도 없고 체력이 준다" },
   pockets: { name: "작은 주머니", desc: "들 수 있는 무기가 줄어든다" },
-  bigshot: { name: "배부른 대장", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
+  bigshot: { name: "배부른 보스", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
 };
 
 export const isPranksUnlocked = (save: SaveData): boolean => save.wins > 0;
@@ -28,8 +28,9 @@ export function validPranks(list: readonly unknown[] | undefined): PrankId[] {
 
 /** 코인 배율: 1 + 켠 규칙의 몫 합 (상한 RULES.pranks.maxBonus) */
 export function prankCoinMul(list: readonly PrankId[]): number {
-  const sum = validPranks(list).reduce((a, id) => a + RULES.pranks.list[id].bonus, 0);
-  return 1 + Math.min(RULES.pranks.maxBonus, Math.round(sum * 100) / 100);
+  const [top = 0, ...rest] = validPranks(list).map((id) => RULES.pranks.list[id].bonus).sort((a, b) => b - a);
+  const sum = top + RULES.pranks.extraShare * rest.reduce((a, b) => a + b, 0);
+  return Math.round((1 + Math.min(RULES.pranks.maxBonus, sum)) * 100) / 100;
 }
 
 /** 켠 수에 맞춘 세기: 1이 아닌 배율은 1에 가깝게, 무기 칸은 덜 줄게 */

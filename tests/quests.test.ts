@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
-import { perksOf, QUESTS, questsOf } from "../src/progression/quests.ts";
+import { startStage } from "../src/sim/campaign.ts";
+import { perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 
 const run = (character: string, extra: Record<string, number> = {}) => ({ character, reached: 3, won: false, coins: 0, ...extra });
@@ -36,5 +37,15 @@ describe("캐릭터별 짝 과제", () => {
     const back = parseSave(serializeSave(s));
     expect(back.ok && back.save.quests?.olly?.[0]).toBe(500);
     expect(questsOf(newSave(), "olly").every((q) => q.value === 0 && !q.done)).toBe(true);
+  });
+});
+
+describe("두근 짝 과제", () => {
+  it("밀어내기는 '갑옷으로 막기'에 세지 않는다", () => {
+    const g = startStage(1, "thump", "stage01", null, undefined, true, true);
+    const armor = g.weapons.find((w) => w.def.id === "bubble_armor")!;
+    armor.hits = 12;
+    armor.extraHits = 9;
+    expect(startWeaponUse(g, "bubble_armor").weaponHits).toBe(3);
   });
 });

@@ -2,7 +2,7 @@
 
 스팀 상점과 라이브러리에 올릴 그림이다. **게임 빌드에는 들어가지 않는다.**
 
-> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지 다시 봤다.
+> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지, 12-28에 전부 다시 봤다 (바뀐 것 없음).
 
 지킬 것:
 - 캡슐에는 게임 제목 말고 다른 글(인용문, 홍보 문구)을 넣지 않는다.
@@ -48,10 +48,10 @@
 | 01-early | ×10 연쇄 둘이 가운데서 (9스테이지, 보통 난이도). 첫 장 |
 | 02-cushion | 당구처럼 쿠션으로 각 재기 (통통) |
 | 03-select | 스무 친구 선택 화면 (10×2) |
-| 04-boss-moon | 보름달 방울 대장전 (큰 팝) |
+| 04-boss-moon | 보름달 방울 보스전 (큰 팝) |
 | 05-newhero | 느긋의 모래 자리에 쌓인 방울 |
 | 06-commotion | 소동 '깜깜 시간' (×9 연쇄) |
-| 07-boss-rainbow | 마지막 대장 무지개 대왕 (×7 연쇄) |
+| 07-boss-rainbow | 마지막 보스 무지개 대왕 (×7 연쇄) |
 | 08-endless | 끝없는 밤 30 |
 | 09-card | 레벨업 카드 |
 | 10-late | 후반의 연쇄 (올리지 않음) |
@@ -69,8 +69,8 @@
 | cushion | 쿠션으로 각 재기 (통통) |
 | late | 후반의 꽉 찬 화면과 진화 무기 (알록) |
 | newhero | 새 친구의 다른 놀이 (느긋의 모래 자리) |
-| boss10 | 보름달 방울 대장전 |
-| boss15 | 마지막 대장 무지개 대왕 |
+| boss10 | 보름달 방울 보스전 |
+| boss15 | 마지막 보스 무지개 대왕 |
 | card | 레벨업 카드 |
 | endless | 끝없는 밤의 보라색 한밤 |
 | commotion | 판 중간의 소동 |
@@ -98,7 +98,7 @@
 로고 글자는 게임에 들어 있는 Jua(SIL Open Font License 1.1)의 윤곽선을 바탕으로 그렸다.
 
 ## 영어판 (12/26)
-- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
+- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 "Pop Club Survivors"(12/28 확정). 둘째 줄 "Survivors"는 작게, 'p'의 꼬리 오른쪽에 끼운다. 작은 캡슐(462×174)만 두 줄을 비슷한 크기로 쌓는다: 스팀이 120×45까지 줄이고, 그 크기에서도 읽혀야 한다. 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
 - `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 13장은 12/27 빌드(스무 명).
 
 ## 예고 영상
@@ -130,3 +130,7 @@
 - 다시 만들기: `npm run build:web && node tools/trailer.mjs --lang ko|en` (ffmpeg 필요, 하나에 6~7분). 게임 시계를 1/30초씩 넘기며 한 장씩 찍어 GPU 없이도 끊기지 않고, 난수를 고정해 같은 장면이 나온다. 장면 주소·길이는 파일 안 `SCENES` 표에서 고친다. 저장소 용량을 위해 화면이 크게 바뀐 때만 다시 넣는다.
 - 스팀은 H.264의 mp4, 5000kbps 이상을 권한다. 저장소의 webm은 약 2200kbps라 바꿔 올리지 말고, 프레임에서 바로 굽는다: `node tools/trailer.mjs --lang ko --mp4 <경로>.mp4` (1080p, 8000kbps 목표, 한 편 약 40MB라 저장소에는 넣지 않는다). 섬네일은 영상의 한 장면(1920×1080 jpg·png)을 따로 올릴 수 있다.
 - 스팀에 올리기 전에: 배경 음악, 끝 화면(제목·출시일).
+
+## 시안: 한국어 로고 + 작은 영어 이름 (`ko-with-en/`)
+
+아직 쓰지 않는다. `node tools/build-store.mjs --duo`로 굽고, 이름과 크기는 위 표와 같다. 고르면 여덟 장을 이 폴더에 덮어쓴다.

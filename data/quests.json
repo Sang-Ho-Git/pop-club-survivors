@@ -34,9 +34,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 40000,
+     "n": 16000,
      "mode": "total",
-     "text": "방패로 방울 40000번 밀어내기"
+     "text": "방패로 방울 16000번 밀어내기"
     },
     {
      "stat": "poppedEnemies",
@@ -86,9 +86,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 47000,
+     "n": 26000,
      "mode": "best",
-     "text": "한 판에 웅덩이로 47000번 물들이기"
+     "text": "한 판에 웅덩이로 26000번 물들이기"
     },
     {
      "stat": "bombPops",
@@ -178,9 +178,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 6500,
+     "n": 5200,
      "mode": "best",
-     "text": "한 판에 방울 6500번 잇기"
+     "text": "한 판에 방울 5200번 잇기"
     },
     {
      "stat": "longChains",
@@ -195,9 +195,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 26000,
+     "n": 11000,
      "mode": "total",
-     "text": "꽃밭에 방울 26000번 붙잡기"
+     "text": "꽃밭에 방울 11000번 붙잡기"
     },
     {
      "stat": "weaponFires",
@@ -218,9 +218,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 8500,
+     "n": 16000,
      "mode": "total",
-     "text": "요요로 방울 8500번 치기"
+     "text": "요요로 방울 16000번 치기"
     },
     {
      "stat": "weaponHits",
@@ -356,9 +356,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 130,
+     "n": 100,
      "mode": "total",
-     "text": "갑옷으로 130번 막기"
+     "text": "갑옷으로 100번 막기"
     },
     {
      "stat": "cherries",
@@ -431,9 +431,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 2500,
+     "n": 2700,
      "mode": "best",
-     "text": "한 판에 2500마리 모으기"
+     "text": "한 판에 2700마리 모으기"
     },
     {
      "stat": "bigPops",
@@ -454,9 +454,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 7000,
+     "n": 11000,
      "mode": "best",
-     "text": "한 판에 7000마리 담기"
+     "text": "한 판에 11000마리 담기"
     },
     {
      "stat": "bigPops",

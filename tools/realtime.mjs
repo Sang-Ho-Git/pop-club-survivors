@@ -1,6 +1,7 @@
 /**
  * 실시간 점검: 웹 빌드(dist/pop-club-survivors.html)를 실제 브라우저에서 자동 플레이(#auto)로 돌리며 오류·멈춤·프레임 저하를 찾는다.
  *   node tools/realtime.mjs --runs auto-cue,auto-olly-s15 --out <폴더> [--minutes 40] [--phone] [--save 세이브.json] [--hard]
+ *   캐릭터끼리 견줄 때는 --save tools/saves/meta2500-all.json (meta2500.json은 앞의 열 명만 강화가 있다)
  *   --save: 그 세이브로 시작한다 (없으면 새 세이브: 무기 3종이 잠긴 첫 판 상태). --hard: 하드 모드를 켠다 (세이브에 완주 기록이 있어야 걸린다)
  * 각 런은 따로 탭을 연다. 5초마다 window.__pop 을 읽어 기록하고, 이상하면 스크린샷을 남긴다.
  * 결과: <폴더>/<런>.json (상태 기록·로그·문제 목록), 문제 스크린샷.
