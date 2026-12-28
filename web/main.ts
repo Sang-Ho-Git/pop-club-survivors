@@ -27,8 +27,8 @@ import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
-import { readResume, RESUME_VERSION, resumeGame, resumeMeta } from "../src/sim/resume.ts";
-import type { Resume, ResumeRun } from "../src/sim/resume.ts";
+import { readResume, RESUME_VERSION, resumeGame, resumeMeta, tallyResult } from "../src/sim/resume.ts";
+import type { Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
@@ -51,7 +51,7 @@ import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { nextTargets, type Target } from "../src/progression/targets.ts";
-import { conditionProgress, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
@@ -590,18 +590,11 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
 type Screen = "title" | "select" | "play" | "shop" | "result" | "meta" | "testsave" | "dex";
 let screen: Screen = "title";
 
-interface Run {
+interface Run extends RunTally {
   character: string;
   stageIndex: number;
   carry: Carry | null;
   meta: { character: CharacterDef; specials: MetaSpecials };
-  popped: number;
-  /** 런 전체: 가장 긴 연쇄, 쿠션 팝, 3쿠션 이상 팝 (결과 화면) */
-  bestChain: number;
-  cushionPops: number;
-  threeCushions: number;
-  /** 해금 과제용 기록 (스테이지마다 더한다) */
-  extras: ReturnType<typeof stageExtras>;
   seed: number;
   /** 시험 진입로(#stageN)로 시작한 판: 기록·코인에 넣지 않는다 */
   dev?: boolean;
@@ -611,34 +604,14 @@ interface Run {
   endless?: boolean;
   /** 오늘의 도전 (일반 기록·해금에는 넣지 않는다) */
   daily?: DailyChallenge;
-  /** 도전 중에 조준 도움을 켰다 */
-  assisted?: boolean;
   /** 갈림길에서 고른 길 (다음 다섯 스테이지), 이미 지나온 갈림길 */
   fork?: ForkState;
-  /** 이 판에서 대가를 치르는 길을 골랐는가 */
-  tookPact?: boolean;
   /** 지금 스테이지를 시작할 때 걸려 있던 길 (판 이어 하기의 상점이 쓴다) */
   stageFork?: ForkState | null;
   forked?: number[];
   /** 켠 오늘의 장난 */
   pranks?: PrankId[];
-  /** 판 끝의 '이번 판 한마디'에 쓰는 기록 (없으면 아직 빈 것), 지금 스테이지에서 체력이 바닥이었던 시간 */
-  story?: RunStory;
-  lowTime?: number;
-  /** 이 판에서 던진 색 공 (첫 판들의 도움말) */
-  thrown?: number;
-  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
-  weaponHits?: number;
-  weaponFires?: number;
   locked?: string[];
-  /** 업적용: 끝난 스테이지까지의 엘리트 처치, 성공한 도전 수, 무피해·보스·진화 */
-  elites: number;
-  missions: number;
-  noHit: boolean;
-  boss: boolean;
-  evolved: string[];
-  /** 도감: 이번 판에 본 것 */
-  dex: Dex;
   /** 버티기 스테이지의 소동이 있는 판 (처음 세 판과 끝없는 밤에는 없다) */
   commotion?: boolean;
   /** 시작할 때의 영구 강화 (판 이어 하기가 같은 강화로 다시 만든다) */
@@ -707,7 +680,7 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
   }
   // 영구 강화는 캐릭터별 트리: 이 캐릭터가 산 노드만 적용. 오늘의 도전은 모두 같은 표준 강화
   const meta = force.daily ? dailyMeta(force.daily) : applyMeta(CHARACTERS[characterId]!, profileOf(save, characterId));
-  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: { bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0, commotions: 0 }, elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
+  run = { character: characterId, stageIndex: 0, carry: null, meta, popped: 0, bestChain: 0, cushionPops: 0, threeCushions: 0, extras: emptyExtras(), elites: 0, missions: 0, noHit: false, boss: false, evolved: [], dex: emptyDex(), seed: Math.floor(Math.random() * 1_000_000), endless: force.endless === true, hard: !force.endless && (force.hard ?? (!dev && hardMode && isHardUnlocked(save))), locked: dev && !force.lock ? [] : lockedWeapons(save), pranks: force.endless ? [] : (force.pranks ?? (!dev && isPranksUnlocked(save) ? chosenPranks() : [])) };
   if (force.daily) Object.assign(run, { daily: force.daily, seed: force.daily.seed, hard: false, locked: [], pranks: force.daily.pranks });
   run.profile = force.daily ? {} : profileOf(save, characterId);
   // 도전은 누구에게나 같은 판이라 판 수와 상관없이 건다
@@ -1095,12 +1068,8 @@ function liveRun(): RunResult {
     cushionPops: run!.cushionPops + now * s.cushionPops,
     threeCushions: run!.threeCushions + now * s.threeCushions,
     maxChain: Math.max(run!.bestChain, s.maxChain),
-    bombPops: run!.extras.bombPops + now * x.bombPops,
-    bigPops: run!.extras.bigPops + now * x.bigPops,
-    longChains: run!.extras.longChains + now * x.longChains,
-    cherries: run!.extras.cherries + now * x.cherries,
-    cleanStages: run!.extras.cleanStages,
-    commotions: run!.extras.commotions,
+    // 안 맞은 스테이지·버틴 소동은 스테이지가 끝나야 센다
+    ...(Object.fromEntries(Object.entries(run!.extras).map(([k, v]) => [k, v + (k === "cleanStages" || k === "commotions" ? 0 : now * x[k as keyof typeof x])])) as typeof x),
     weaponHits: (run!.weaponHits ?? 0) + now * w.weaponHits,
     weaponFires: (run!.weaponFires ?? 0) + now * w.weaponFires,
   };
@@ -1636,18 +1605,11 @@ function finishRun(won: boolean): RunNews | null {
       reached,
       won,
       coins,
-      poppedEnemies: run.popped,
-      cushionPops: run.cushionPops,
-      threeCushions: run.threeCushions,
+      ...tallyResult(run),
       build: g.weapons.map((w) => `${w.def.id}:${w.level.lv}:${w.level.branch ?? ""}`),
-      maxChain: run.bestChain,
-      ...run.extras,
       hard: run.hard,
       endless,
       pranks: run.pranks?.length ?? 0,
-      weaponHits: run.weaponHits ?? 0,
-      weaponFires: run.weaponFires ?? 0,
-      pact: run.tookPact === true,
       prankIds: run.pranks ?? [],
       firstGift: !botOnly(),
       ...(botOnly() ? {} : { dex: run.dex }),

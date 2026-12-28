@@ -218,9 +218,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 8500,
+     "n": 16000,
      "mode": "total",
-     "text": "요요로 방울 8500번 치기"
+     "text": "요요로 방울 16000번 치기"
     },
     {
      "stat": "weaponHits",
@@ -356,9 +356,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 130,
+     "n": 100,
      "mode": "total",
-     "text": "갑옷으로 130번 막기"
+     "text": "갑옷으로 100번 막기"
     },
     {
      "stat": "cherries",
