@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { RULES } from "../src/core/rules.ts";
 import { CHARACTERS, PASSIVES, WEAPONS } from "../src/data/index.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
+import { BOT_WEAPON_TARGET } from "../src/progression/levelup.ts";
 import { botSpend, newSave, profileOf } from "../src/progression/save.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
@@ -43,7 +44,8 @@ const run = (j: Job): Row => {
   const r = runCampaign(j.seed * 37 + 3, j.character, undefined, {
     meta,
     ballMode: true,
-    cardBias: (c) => ("id" in c && c.id === j.card ? (j.mode === "first" && !add ? 1000 : -1000) : 0),
+    // 공짜로 준 무기는 봇의 무기 목표 수(4)에 세지 않는다: 세면 받은 판의 봇이 다른 무기를 하나 덜 골라, 어떤 무기를 줘도 손해로 나왔다
+    cardBias: (c, g) => ("id" in c && c.id === j.card ? (j.mode === "first" && !add ? 1000 : -1000) : give && !passive && c.kind === "newWeapon" && g.weapons.length === BOT_WEAPON_TARGET ? 50 : 0),
     grant: give
       ? (g) => {
           if (passive) for (let k = 0; k < GRANT_LEVEL; k++) addPassive(g, j.card);
