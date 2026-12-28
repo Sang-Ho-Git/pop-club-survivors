@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suggestNode } from "../src/progression/meta.ts";
-import { botSpend, earlyBonus, firstRunGift, newSave, recordRun } from "../src/progression/save.ts";
+import { botSpend, cheerCoins, earlyBonus, firstRunGift, newSave, recordRun } from "../src/progression/save.ts";
 import { CHARACTERS } from "../src/data/index.ts";
 
 /** 첫 판 선물이 채워 주는 값: 강화 화면이 추천으로 짚는 첫 노드 (데이터에서) */
@@ -54,5 +54,33 @@ describe("첫 판들 덤 (2~5판)", () => {
     // 2스테이지까지만: 멀리 간 판에는 없다
     expect([2, 3, 15].map((reached) => earlyBonus(at(2), { ...played, reached }))).toEqual([15, 0, 0]);
     expect(recordRun(at(2), { character: "olly", reached: 1, won: false, coins: 5 }).coins).toBe(5);
+  });
+});
+
+describe("첫 완주까지 응원 코인", () => {
+  const died = { character: "olly", reached: 1, won: false, coins: 5, poppedEnemies: 300, firstGift: true };
+
+  it("완주가 없는 세이브는 여섯 판째부터도 한 판에 40코인을 받는다", () => {
+    expect(recordRun({ ...newSave(), runs: 5 }, died).coins).toBe(40);
+    expect(recordRun({ ...newSave(), runs: 30 }, died).coins).toBe(40);
+    // 초반 덤이 붙는 판은 덤까지 센 뒤 모자란 만큼만
+    expect(recordRun({ ...newSave(), runs: 2 }, died).coins).toBe(40);
+    expect(cheerCoins({ ...newSave(), runs: 2 }, { ...died, endless: false }, 20)).toBe(20);
+  });
+
+  it("이미 그만큼 벌었거나, 바로 접었거나, 끝없는 밤이거나, 자동 플레이면 없다", () => {
+    const at = { ...newSave(), runs: 8 };
+    expect(recordRun(at, { ...died, reached: 8, coins: 80 }).coins).toBe(80);
+    expect(recordRun(at, { ...died, reached: 0, coins: 0, poppedEnemies: 12 }).coins).toBe(0);
+    expect(recordRun(at, { ...died, endless: true }).coins).toBe(5);
+    expect(recordRun(at, { ...died, firstGift: false }).coins).toBe(5);
+  });
+
+  it("한 번이라도 완주한 세이브와 완주한 판은 전과 같다", () => {
+    for (const runs of [1, 5, 40]) {
+      const save = { ...newSave(), runs, wins: 1 };
+      expect(recordRun(save, died).coins).toBe(5 + earlyBonus(save, { ...died, endless: false }));
+    }
+    expect(recordRun({ ...newSave(), runs: 8 }, { ...died, reached: 15, won: true, coins: 5 }).coins).toBe(5);
   });
 });

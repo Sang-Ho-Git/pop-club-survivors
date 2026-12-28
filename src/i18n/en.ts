@@ -453,6 +453,7 @@ export const EN: Record<string, string> = {
   "{0} 외 {1}개": "{0} and {1} more",
   "첫 판들 덤 +{0} 코인": "Early-game bonus +{0} coins",
   "첫 판 선물 +{0} 코인": "First-run gift +{0} coins",
+  "첫 완주까지 응원 +{0} 코인": "First-clear cheer +{0} coins",
   "코인 내역: 15스테이지까지 {0}": "Coins: {0} from stages 1-15",
   "그 뒤 {0} (상한 {1})": "after that {0} (cap {1})",
   "코인 내역: 스테이지 보상 {0}": "Coins: stage rewards {0}",
