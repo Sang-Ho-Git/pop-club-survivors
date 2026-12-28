@@ -45,7 +45,7 @@ describe("두근 짝 과제", () => {
     const g = startStage(1, "thump", "stage01", null, undefined, true, true);
     const armor = g.weapons.find((w) => w.def.id === "bubble_armor")!;
     armor.hits = 12;
-    armor.beatHits = 9;
+    armor.extraHits = 9;
     expect(startWeaponUse(g, "bubble_armor").weaponHits).toBe(3);
   });
 });
