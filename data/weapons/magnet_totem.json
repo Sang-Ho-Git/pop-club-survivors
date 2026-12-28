@@ -1,7 +1,7 @@
 {
   "id": "magnet_totem", "name": "자석 막대사탕", "behavior": "zone", "tags": ["pull", "place"], "evolvesWith": "prism_lens", "implemented": true,
   "levels": [
-    { "lv": 1, "branch": null, "knock": 0, "support": 600, "targets": 5.4, "aim": 0.8, "cooldown": 5.2, "damage": 2, "params": { "radius": 150, "duration": 4, "pullSpeed": 110 }, "note": "기본: 설치 지점으로 한 가지 색을 끌어모음" },
+    { "lv": 1, "branch": null, "knock": 0, "support": 600, "targets": 5.4, "aim": 0.8, "cooldown": 5.2, "damage": 2, "params": { "radius": 150, "duration": 4, "pullSpeed": 110 }, "note": "기본: 막대사탕을 꽂은 곳으로 한 가지 색을 끌어모은다" },
     { "lv": 2, "branch": null, "knock": 0, "support": 600, "targets": 5.4, "aim": 0.8, "cooldown": 4.0, "damage": 2, "params": { "radius": 170, "duration": 4, "pullSpeed": 110 }, "note": "반경 ↑" },
     { "lv": 3, "branch": null, "knock": 0, "support": 600, "targets": 5.6, "aim": 0.8, "cooldown": 3.4, "damage": 3, "params": { "radius": 170, "duration": 5, "pullSpeed": 110 }, "note": "지속 ↑, 쿨다운 ↓" },
     { "lv": 4, "branch": "A", "knock": 0, "support": 600, "targets": 9.2, "aim": 0.8, "cooldown": 4.39, "damage": 3, "params": { "radius": 170, "duration": 5, "pullSpeed": 110, "totems": 2 }, "note": "쌍둥이 사탕: 막대사탕 2개, 각각 다른 색" },
