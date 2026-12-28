@@ -58,8 +58,8 @@
 | `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 언덕 위로 뜨는 웃는 해 |
 | `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | (있음) 웃는 가면 |
 | `PRANK_ALL` | 장난의 달인 | 오늘의 장난을 모두 켜고 완주한다 | `prankBest` = 장난 수(6) | `PRANK_ALL.png`, `PRANK_ALL_locked.png` | (있음) 광대 모자를 쓴 방울 |
-| `DAILY_FIRST` | 오늘도 팡 | 오늘의 도전을 한 번 끝낸다 | `daily.days ≥ 1` (daily.ts `recordDaily`) | `DAILY_FIRST.png`, `DAILY_FIRST_locked.png` | (있음) 해 뜬 달력 한 장 |
-| `DAILY_7` | 일곱 번의 오늘 | 서로 다른 날 7번 오늘의 도전을 끝낸다 | `daily.days ≥ 7` | `DAILY_7.png`, `DAILY_7_locked.png` | (있음) 도장 일곱 개 |
+| `DAILY_FIRST` | 오늘도 팡 | 오늘의 도전에서 스테이지를 하나라도 넘긴다 | `daily.days ≥ 1` (daily.ts `recordDaily`) | `DAILY_FIRST.png`, `DAILY_FIRST_locked.png` | (있음) 해 뜬 달력 한 장 |
+| `DAILY_7` | 일곱 번의 오늘 | 서로 다른 날 7번, 오늘의 도전에서 스테이지를 하나라도 넘긴다 | `daily.days ≥ 7` | `DAILY_7.png`, `DAILY_7_locked.png` | (있음) 도장 일곱 개 |
 | `WEEKLY_FIRST` | 이번 주의 첫 도장 | 주간 도전에서 도장을 처음 받는다 | `weekly.stamps[0] > 0` (weekly.ts `recordWeekly`) | `WEEKLY_FIRST.png`, `WEEKLY_FIRST_locked.png` | (있음) 달력에 찍힌 동 도장 하나 |
 | `WEEKLY_GOLD` | 금빛 한 주 | 주간 도전에서 금 도장을 받는다 | `weekly.stamps[2] > 0` | `WEEKLY_GOLD.png`, `WEEKLY_GOLD_locked.png` | (있음) 달력에 찍힌 큰 금 도장 |
 | `WEEKLY_GOLD_4` | 네 번의 금빛 | 서로 다른 주에 금 도장을 4번 받는다 | `weekly.stamps[2] ≥ 4` | `WEEKLY_GOLD_4.png`, `WEEKLY_GOLD_4_locked.png` | (있음) 달력의 네 주에 찍힌 금 도장 넷 |

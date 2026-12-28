@@ -1,6 +1,6 @@
 # Pop Club: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/27 build).
+Store and game text in English. Matches `docs/game-description.md` (12/28 build).
 
 ## Title (for the owner to decide)
 The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). The game currently shows **Pop Club** in English as a temporary name. Check trademarks and existing Steam titles before choosing; none of these were checked.
@@ -35,7 +35,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind 
 
 **A run**
 - 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King). The Full Moon Bubble is weak to chains and shrugs off all damage while eclipsed.
-- Level up and pick one of three cards. 27 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
+- Level up and pick one of three cards, with two redraws per run. 27 weapons and 11 passives; matching pairs evolve, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
 - Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
@@ -66,7 +66,8 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind 
 - Sandy (hourglass): time slows on the sand, so the bubbles behind pile into the ones ahead.
 
 **Between runs**
-- Spend coins on upgrades; meet goals to unlock heroes and weapons.
+- Spend coins on upgrades; meet goals to unlock heroes and weapons. Not sure what to buy? One upgrade is always marked as a suggestion.
+- You start with Puffy alone. Nineteen friends wait as shadows on the title screen until you meet them.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - After your first win, a Daily Challenge: the same hero and rules for everyone, each day. After your third, a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
 - If the save file breaks, the previous save is restored; you can also export and import it from Settings.
