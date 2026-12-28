@@ -149,6 +149,7 @@ export interface CampaignOptions {
   commotion?: boolean;
   /** 측정용: 봇의 카드 점수에 더한다 */
   cardBias?: Game["cardBias"];
+  botReroll?: Game["botReroll"];
   /** 판 시작 때 한 번 (첫 스테이지): 카드 값어치를 잴 때 무기·패시브를 공짜로 얹는다 (tools/card-value.ts) */
   grant?: (g: Game) => void;
   /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
@@ -274,6 +275,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   for (const [i, id] of list.entries()) {
     const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion });
     if (opts.cardBias) g.cardBias = opts.cardBias;
+    if (opts.botReroll) g.botReroll = opts.botReroll;
     if (opts.grant && !carry) opts.grant(g);
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
