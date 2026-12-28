@@ -109,7 +109,7 @@ export interface Achievement {
 }
 
 const chars = (): string[] => Object.keys(CHARACTERS);
-const unlock = (id: string, name: string): Achievement => ({ id: `UNLOCK_${id.toUpperCase()}`, name: `${name} 합류`, desc: `${name}을 연다`, met: (s) => s.unlocked.includes(id) });
+const unlock = (id: string, name: string): Achievement => ({ id: `UNLOCK_${id.toUpperCase()}`, name: `${name} 합류`, desc: `${name}${(name.charCodeAt(name.length - 1) - 0xac00) % 28 === 0 ? "를" : "을"} 연다`, met: (s) => s.unlocked.includes(id) });
 
 /** 어느 캐릭터로든 장난을 가장 많이 켜고 완주한 수 */
 export const prankBest = (s: SaveData): number => Math.max(0, ...Object.values(s.characters).map((c) => c.prankBest ?? 0));
