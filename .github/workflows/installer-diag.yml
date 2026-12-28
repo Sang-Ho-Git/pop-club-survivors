@@ -1,0 +1,42 @@
+# 윈도우 설치 프로그램 진단 (조용한 설치 0xC0000005). 이 파일이나 진단 스크립트를 올리면 돈다. 원인을 가린 뒤 지운다.
+name: 설치 진단
+on:
+  workflow_dispatch:
+  push:
+    paths: ["desktop/installer-diag.cjs", ".github/workflows/installer-diag.yml"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm ci --omit=optional
+        working-directory: desktop
+      - run: npm run dist:win
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: desktop/dist/*.exe
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, nodir, hangul, cmd, sig, sleep, noav]
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: setup
+          path: setup
+      - shell: bash
+        run: node desktop/installer-diag.cjs ${{ matrix.variant }} "$(cygpath -w "$(ls "$PWD"/setup/*.exe)")" 10
