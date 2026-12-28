@@ -5381,6 +5381,18 @@ Object.assign(dbg, {
   peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
+/** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
+let pinAt: [number, number] | null = null;
+Object.assign(dbg, {
+  pin: (x: number, y: number) => (pinAt = [x, y]),
+  // 살아 있는 방울이 화면 어디에 있는가: 화면 가장자리에서 안쪽으로 들어온 깊이(월드 단위, 바깥이면 음수)와 주인공까지 거리
+  foes: () => {
+    if (!g) return [];
+    const v = computeView(g, canvas.width, canvas.height);
+    const [hw, hh] = [canvas.width / v.scale / 2, canvas.height / v.scale / 2];
+    return g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, kind: e.kind, state: e.state, side: hw - Math.abs(e.x - v.camX), end: hh - Math.abs(e.y - v.camY), near: Math.hypot(e.x - g!.player.x, e.y - g!.player.y) }));
+  },
+});
 let fpsAcc = 0;
 let fpsN = 0;
 
@@ -5421,6 +5433,11 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 function autoTick(dt: number): void {
   const a = auto!;
   if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
+  if (pinAt && g) {
+    const r = g.player.radius + 2;
+    g.player.x = r + (g.arena.w - r * 2) * pinAt[0];
+    g.player.y = r + (g.arena.h - r * 2) * pinAt[1];
+  }
   if (a.commotion && g?.commotion) g.commotion.id = a.commotion;
   dbg.commotion = g?.commotion?.state ?? "";
   fpsAcc += dt;
