@@ -60,12 +60,12 @@ describe("첫 판들 덤 (2~5판)", () => {
 describe("첫 완주까지 응원 코인", () => {
   const died = { character: "olly", reached: 1, won: false, coins: 5, poppedEnemies: 300, firstGift: true };
 
-  it("완주가 없는 세이브는 여섯 판째부터도 한 판에 40코인을 받는다", () => {
-    expect(recordRun({ ...newSave(), runs: 5 }, died).coins).toBe(40);
-    expect(recordRun({ ...newSave(), runs: 30 }, died).coins).toBe(40);
+  it("완주가 없는 세이브는 여섯 판째부터도 한 판에 50코인을 받는다", () => {
+    expect(recordRun({ ...newSave(), runs: 5 }, died).coins).toBe(50);
+    expect(recordRun({ ...newSave(), runs: 30 }, died).coins).toBe(50);
     // 초반 덤이 붙는 판은 덤까지 센 뒤 모자란 만큼만
-    expect(recordRun({ ...newSave(), runs: 2 }, died).coins).toBe(40);
-    expect(cheerCoins({ ...newSave(), runs: 2 }, { ...died, endless: false }, 20)).toBe(20);
+    expect(recordRun({ ...newSave(), runs: 2 }, died).coins).toBe(50);
+    expect(cheerCoins({ ...newSave(), runs: 2 }, { ...died, endless: false }, 20)).toBe(30);
   });
 
   it("이미 그만큼 벌었거나, 바로 접었거나, 끝없는 밤이거나, 자동 플레이면 없다", () => {
