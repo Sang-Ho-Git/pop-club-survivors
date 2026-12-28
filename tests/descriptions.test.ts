@@ -29,6 +29,27 @@ describe("설명과 데이터", () => {
       }
   });
 
+  it("무기 단계 글의 ↑↓가 앞 단계와 견준 수치와 맞는다", () => {
+    const bad: string[] = [];
+    for (const w of Object.values(WEAPONS)) {
+      for (const l of w.levels) {
+        if (typeof l.lv !== "number" || l.lv === 1) continue;
+        const at = (branch: string | null): (typeof w.levels)[number] | undefined => w.levels.find((x) => x.lv === (l.lv as number) - 1 && (x.branch ?? null) === branch);
+        const before = at(l.branch ?? null) ?? at(null)!;
+        const more = (...keys: string[]): boolean => keys.some((k) => Number(l.params[k] ?? 0) > Number(before.params[k] ?? 0));
+        const checks: [RegExp, boolean][] = [
+          [/쿨다운 ↓|주기 ↓|자주/, l.cooldown < before.cooldown],
+          [/피해 ↑/, l.damage > before.damage],
+          [/날리는 힘 ↑/, l.knock > before.knock],
+          [/반경 ↑|범위 ↑|사거리 ↑|넓/, more("radius", "range", "coneDeg", "suck")],
+          [/지속 ↑|오래/, more("duration", "life", "hold", "hang", "glow", "freeze", "stun", "settle", "root", "slowSec", "flightMul", "flight")],
+        ];
+        for (const [word, ok] of checks) if (word.test(l.note) && !ok) bad.push(`${w.name} ${l.lv}${l.branch ?? ""}: ${l.note}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("색 공 규칙에서 쓰지 않는 즉시 팝을 약속하지 않는다", () => {
     for (const w of Object.values(WEAPONS)) for (const l of w.levels) expect(l.note, `${w.id} ${l.lv}${l.branch ?? ""}`).not.toMatch(/즉시 팝|압축 팝|기존 규칙|예전 규칙|색 공 규칙/);
   });

@@ -5,6 +5,7 @@ import { dailyMeta } from "../src/progression/daily.ts";
 import { recordWeekly, weeklyChallenge } from "../src/progression/weekly.ts";
 import { applyQuests, startWeaponUse } from "../src/progression/quests.ts";
 import { applyMeta } from "../src/progression/meta.ts";
+import { stageExtras } from "../src/progression/unlocks.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 import { buy, openShop, reroll } from "../src/progression/shop.ts";
 import { settleChests } from "../src/progression/chest.ts";
@@ -57,6 +58,16 @@ function nextStage(g: Game, ticks: number): Game {
 }
 
 describe("판 이어 하기", () => {
+  it("판 기록의 칸을 하나도 빠뜨리지 않는다 (버틴 소동이 사라져 누적 기록까지 지워졌다)", () => {
+    const g = clearStage();
+    const s = snapshot(g, openShop(g));
+    const extras = { bombPops: 1, bigPops: 2, longChains: 3, cherries: 4, cleanStages: 5, commotions: 6 };
+    // 판 기록에 칸이 늘면 여기서 걸린다
+    expect(Object.keys(stageExtras(g.stats, true)).sort()).toEqual(Object.keys(extras).sort());
+    const back = roundTrip({ ...s, run: { ...s.run, extras } as Resume["run"] });
+    expect((back.run as unknown as { extras: typeof extras }).extras).toEqual(extras);
+  });
+
   it("난수 상태를 되살리면 그 자리부터 같은 수가 나온다", () => {
     const a = new Rng(7);
     for (let i = 0; i < 9; i++) a.next();

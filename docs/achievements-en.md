@@ -44,8 +44,8 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
 | PRANK_3 | Little Rascal | Win with 3 or more pranks on |
 | PRANK_ALL | Master Prankster | Win with every prank on |
-| DAILY_FIRST | Daily Pop | Finish one Daily Challenge |
-| DAILY_7 | A Week of Dailies | Finish the Daily Challenge on 7 different days |
+| DAILY_FIRST | Daily Pop | Clear at least one stage in a Daily Challenge |
+| DAILY_7 | A Week of Dailies | Clear at least one Daily Challenge stage on 7 different days |
 | WEEKLY_FIRST | First Stamp of the Week | Earn your first Weekly Challenge stamp |
 | WEEKLY_GOLD | A Golden Week | Earn a gold stamp in the Weekly Challenge |
 | WEEKLY_GOLD_4 | Four Golden Weeks | Earn gold stamps in 4 different weeks |

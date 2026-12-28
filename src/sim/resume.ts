@@ -100,7 +100,7 @@ function repairRun(run: Record<string, unknown>): Record<string, unknown> {
   out.boss = run.boss === true;
   out.evolved = strings(run.evolved);
   const extras = isObj(run.extras) ? run.extras : {};
-  out.extras = { bombPops: count(extras.bombPops), bigPops: count(extras.bigPops), longChains: count(extras.longChains), cherries: count(extras.cherries), cleanStages: count(extras.cleanStages) };
+  out.extras = { bombPops: count(extras.bombPops), bigPops: count(extras.bigPops), longChains: count(extras.longChains), cherries: count(extras.cherries), cleanStages: count(extras.cleanStages), commotions: count(extras.commotions) };
   out.dex = readDex(run.dex);
   const story = run.story;
   if (!(isObj(story) && isObj(story.hits) && isNum(story.chain) && isNum(story.chainStage) && isNum(story.lowTime))) delete out.story;
