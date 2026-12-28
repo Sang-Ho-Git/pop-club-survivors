@@ -587,7 +587,7 @@ export const EN: Record<string, string> = {
   "무지개 잉크": "Rainbow Ink",
   "짝마다 무지개 방울이 함께 나올 확률 +5% / 레벨 (진화: 페인트 총)": "+5% rainbow bubbles / level (evolves Paint Gun)",
   "길잡이 별": "Guiding Star",
-  "색 공이 조준 방향 둘레의 같은 색 무리 쪽으로 꺾인다 (레벨당 ±40°, 5레벨이면 완전 자동) (진화: 브레이크 샷·메아리 나팔)": "Balls curve toward matching groups, ±40° per level, full auto at Lv5 (evolves Break Shot)",
+  "빗나갈 색 공이 조준에 가까운 같은 색 무리 쪽으로 꺾인다 (레벨당 ±40°, 5레벨이면 어느 쪽이든) (진화: 브레이크 샷·메아리 나팔)": "Balls that would miss curve to the nearest-angle group, ±40° per level (evolves Break Shot)",
   "날쌘 운동화": "Swift Sneakers",
   "이동 속도 +8% / 레벨 (뒤 스테이지의 빠른 방울을 따돌리는 선택지) (진화: 짝꿍 방울·부채 바람·실타래)": "Move speed +8% / level (evolves Buddy Bubble, Fan Wind)",
   "혼색 팔레트": "Blend Palette",
