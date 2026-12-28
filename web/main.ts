@@ -1774,7 +1774,7 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   return r;
 }
 
-/** 게임 제목 (제목 화면·탭 이름). 12/4 "팝 셰퍼드" → "팡클럽". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
+/** 게임 제목 (제목 화면·탭 이름). 한국어 "팡클럽", 영어 "Pop Club Survivors". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
 const GAME_TITLE = "팡클럽";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
