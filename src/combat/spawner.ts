@@ -1,3 +1,5 @@
+import { judgeViews } from "../core/camera.ts";
+import type { Box } from "../core/camera.ts";
 import { RULES } from "../core/rules.ts";
 import type { Color, Enemy, Game, MatchColor, SpawnPhase, StageDef } from "../core/types.ts";
 
@@ -107,9 +109,12 @@ export function spawnColors(stage: StageDef, time: number): MatchColor[] {
 }
 
 /** (x, y)가 플레이어 화면 밖인지 (화면 가장자리에서 margin만큼 더 바깥) */
-export function offScreen(g: Game, x: number, y: number, margin: number): boolean {
-  return Math.abs(x - g.player.x) > g.view.w / 2 + margin || Math.abs(y - g.player.y) > g.view.h / 2 + margin;
+export function offScreen(g: Game, x: number, y: number, margin: number, sideMargin = margin): boolean {
+  const [wide, tall] = judgeViews(g);
+  // 둘째(4:3 높이)는 방울 반지름만큼만 띄운다: 벽에서만 첫째보다 넓다
+  return outside(wide, x, y, sideMargin, margin) && outside(tall, x, y, sideMargin, RULES.spawn.sideMargin);
 }
+const outside = (v: Box, x: number, y: number, mx: number, my: number): boolean => Math.abs(x - v.x) > v.hw + mx || Math.abs(y - v.y) > v.hh + my;
 
 /**
  * 소환 지점: 플레이어 기준 760~860px 고리 위에서, 아레나 안이면서 화면 밖인 곳.
@@ -127,17 +132,19 @@ export function spawnPoint(g: Game): { x: number; y: number } {
   const hiX = g.arena.w - edgeMargin;
   const hiY = g.arena.h - edgeMargin;
   const margin = waveRadius + 30;
+  // 가로 화면은 판정 네모가 이미 가장 넓은 화면이라 옆 여유는 조금만
+  const side = g.view.h > g.view.w ? margin : RULES.spawn.sideMargin;
   for (let i = 0; i < 16; i++) {
     const a = g.rng.range(0, Math.PI * 2);
     const d = g.rng.range(ringMin, ringMax);
     const x = g.player.x + Math.cos(a) * d;
     const y = g.player.y + Math.sin(a) * d;
-    if (x >= lo && x <= hiX && y >= lo && y <= hiY && offScreen(g, x, y, margin)) return { x, y };
+    if (x >= lo && x <= hiX && y >= lo && y <= hiY && offScreen(g, x, y, margin, side)) return { x, y };
   }
   for (let i = 0; i < 32; i++) {
     const x = g.rng.range(lo, hiX);
     const y = g.rng.range(lo, hiY);
-    if (offScreen(g, x, y, margin) && !inRock(g, x, y)) return { x, y };
+    if (offScreen(g, x, y, margin, side) && !inRock(g, x, y)) return { x, y };
   }
   // 아레나가 화면보다 작은 경우뿐이다: 플레이어에게서 가장 먼 모서리.
   return { x: g.player.x < g.arena.w / 2 ? hiX : lo, y: g.player.y < g.arena.h / 2 ? hiY : lo };
