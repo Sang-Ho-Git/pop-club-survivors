@@ -49,7 +49,7 @@ for (const c of CASES) {
   p.on("pageerror", (e) => errors.push(`select: ${e}`));
   await p.goto(`file://${page}#auto-rec-x8`);
   await p.waitForTimeout(800);
-  const btn = p.getByRole("button", { name: /시작|런|새 판/ }).first();
+  const btn = p.locator('#overlay button[data-act="start"]').first();
   if (await btn.count()) await btn.click();
   await p.waitForTimeout(500);
   await p.screenshot({ path: `${out}/charw-select.png` });

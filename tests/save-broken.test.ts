@@ -1,5 +1,6 @@
 /** 깨지거나 이상한 세이브: 예외 없이 백업으로 돌아가거나 안전한 값으로 읽는다 */
 import { describe, expect, it } from "vitest";
+import { parseSave } from "../src/progression/save.ts";
 import { loadSave, memoryStore, newSave, serializeSave } from "../src/progression/save.ts";
 
 const good = { ...newSave(), runs: 33, coins: 900 };
@@ -48,5 +49,20 @@ describe("깨진 세이브", () => {
     expect(save.bestStage).toBeLessThanOrEqual(15);
     expect(save.unlocked).not.toContain("dragon");
     expect(save.unlocked).toContain("olly");
+  });
+});
+
+describe("가져올 세이브 글", () => {
+  const good = JSON.stringify({ version: 2, coins: 7, runs: 3 });
+  it("더 새 버전이 만든 것과 깨진 것을 가른다 (안내가 다르다)", () => {
+    expect(parseSave(JSON.stringify({ version: 99 }))).toMatchObject({ ok: false, newer: true });
+    for (const bad of ["", "안녕", "[]", "null", "{}", good.slice(0, -3)]) {
+      const r = parseSave(bad);
+      expect(r.ok, bad).toBe(false);
+      expect("newer" in r, bad).toBe(false);
+    }
+  });
+  it("메모장이 앞에 붙인 보이지 않는 표시가 있어도 읽는다", () => {
+    expect(parseSave(`\uFEFF${good}`)).toMatchObject({ ok: true, save: { coins: 7, runs: 3 } });
   });
 });

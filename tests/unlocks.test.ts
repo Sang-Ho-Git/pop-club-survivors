@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHARACTERS } from "../src/data/index.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
-import { conditionProgress, emptyRunStats, newlyUnlocked, nextUnlock, STAT_LABEL, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, emptyRunStats, newlyUnlocked, nextUnlock, conditionLabel, STAT_LABEL, UNLOCK_STATS, UNLOCKS } from "../src/progression/unlocks.ts";
 import { hasHangul, translate } from "../src/i18n/translate.ts";
 
 const run = (character: string, reached: number, extra: Record<string, number> = {}) => ({ character, reached, won: reached >= 15, coins: 0, ...extra });
@@ -118,7 +118,7 @@ describe("잠금 진행 줄의 글", () => {
 
   it("규칙에 쓴 조건의 진행 줄이 영어로 옮겨진다", () => {
     for (const c of rules.flatMap((r) => r.any)) {
-      const text = `${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} 0/${c.n}`;
+      const text = `${conditionLabel(c)} 0/${c.n}`;
       expect(hasHangul(translate(text)), `${text} → ${translate(text)}`).toBe(false);
     }
   });

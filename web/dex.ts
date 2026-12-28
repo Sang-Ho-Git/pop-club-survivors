@@ -23,18 +23,22 @@ import { uiIcon, type UiIcon } from "./ui-icons.ts";
 
 export interface DexUi {
   el: (tag: string, cls?: string, text?: string) => HTMLElement;
-  button: (label: string, onClick: () => void, cls?: string) => HTMLButtonElement;
+  button: (label: string, onClick: () => void, cls?: string, act?: string) => HTMLButtonElement;
   row: (children: HTMLElement[], cls?: string) => HTMLElement;
   show: (nodes: HTMLElement[], cls?: string) => void;
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 입고 있는 옷까지 넣은 얼굴 색 (CSS filter, 기본이면 빈 글) */
+  faceFilter: (id: string) => string;
   /** 솜씨 별 줄 */
   starRow: (n: number) => HTMLElement;
   /** 이름 줄 (별 다섯이면 왕관) */
   charTitle: (text: string, crowned: boolean) => HTMLElement;
   back: () => void;
 }
+
+const num = (n: number): string => n.toLocaleString("ko-KR");
 
 const TABS = [
   ["characters", "캐릭터"],
@@ -108,6 +112,13 @@ function marks(ui: DexUi, list: [boolean, string][]): HTMLElement {
   );
 }
 
+/** 조각마다 꺾이지 않는 한 줄 (lines면 조각마다 한 줄씩). 자리가 모자라면 조각째 다음 줄로 (가운뎃점이 줄 앞에 홀로 남지 않게) */
+function nowrapJoin(ui: DexUi, parts: string[], lines = false): HTMLElement {
+  const box = ui.el("span", lines ? "bits lines" : "bits");
+  box.append(...parts.map((t) => ui.el("i", "", t)));
+  return box;
+}
+
 function card(ui: DexUi, cls: string, parts: (HTMLElement | null)[]): HTMLElement {
   const c = ui.el("div", `dex-card ${cls}`.trim());
   for (const p of parts) if (p) c.append(p);
@@ -134,7 +145,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       img.src = face.src;
       img.alt = "";
       img.className = "dex-pic";
-      if (face.filter) img.style.filter = face.filter;
+      const filter = ui.faceFilter(id);
+      if (filter) img.style.filter = filter;
       pic = img;
     }
     const stars = starsOf(save, id);
@@ -146,17 +158,17 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 짝 과제
-            ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
+            ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
             ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
             // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
-            ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
-            ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
+            ...(r?.endlessBest || r?.prankBest ? [nowrapJoin(ui, [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])])] : []),
+            ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${num(next.value ?? 0)}/${num(next.goal)}` : ""}`)] : []),
             // 짝 과제 셋과 보상 (깬 것은 ✔)
-            ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)), "quests"),
+            ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${num(q.value)}/${num(q.n)}`}`)), "quests"),
           ]
-        : [ui.el("span", "", ui.lockText(id))]),
+        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
     ]));
   });
 }
@@ -332,7 +344,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : duos;
-  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost")])], "panel dex");
+  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }

@@ -28,7 +28,7 @@ full.wins = Math.max(4, full.wins ?? 0);
 full.bestStage = 15;
 full.guides = full.unlocked;
 
-const click = (p, re) => p.locator("#overlay button", { hasText: re }).first().click();
+const click = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first().click();
 /** 가짜 시계를 ms만큼 넘긴다 (찍지 않고 건너뛰기) */
 const skip = async (p, ms) => {
   for (let t = 0; t < ms; t += 200) await p.clock.runFor(200);
@@ -105,7 +105,7 @@ const SCENES = [
       await until(p, () => !!document.querySelector("#overlay button"), 8000);
       await skip(p, 300);
     },
-    during: [0.4, (p) => click(p, /상자 열기|Open chest/).catch(() => {})],
+    during: [0.4, (p) => click(p, "chest").catch(() => {})],
   },
   {
     // 카드 셋에서 고르려는 순간까지만 (누르면 상점으로 넘어간다). win(true): 체력을 올리지 않는다
@@ -124,7 +124,7 @@ const SCENES = [
     name: "select", hash: "", seed: 3, sec: 3,
     prep: async (p) => {
       await skip(p, 600);
-      await click(p, /^(시작|Play)$/);
+      await click(p, "start");
       await skip(p, 600);
     },
     during: [1, (p) => p.locator(".char").nth(16).hover()],

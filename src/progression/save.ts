@@ -317,18 +317,19 @@ function repairProfile(raw: unknown, characterId: string): { meta: MetaProfile; 
   return { meta, dropped };
 }
 
-export type ParseResult = { ok: true; save: SaveData; dropped: string[] } | { ok: false; error: string };
+export type ParseResult = { ok: true; save: SaveData; dropped: string[] } | { ok: false; error: string; /** 더 새 버전의 게임이 만든 세이브 */ newer?: boolean };
 
 export function parseSave(text: string): ParseResult {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    // 메모장 같은 곳을 거치면 앞에 보이지 않는 표시(BOM)가 붙는다
+    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
     return { ok: false, error: "JSON이 아님" };
   }
   if (!raw || typeof raw !== "object") return { ok: false, error: "객체가 아님" };
   const o = raw as Record<string, unknown>;
-  if (o.version !== SAVE_VERSION && o.version !== 1) return { ok: false, error: `알 수 없는 버전: ${String(o.version)}` };
+  if (o.version !== SAVE_VERSION && o.version !== 1) return { ok: false, error: `알 수 없는 버전: ${String(o.version)}`, ...(typeof o.version === "number" && o.version > SAVE_VERSION ? { newer: true } : {}) };
   // 버전 1: 공용 트리 → 쓴 코인을 돌려주고 캐릭터별 트리는 빈 채로 시작
   const legacy = o.version === 1 ? legacyRefund(o.meta) : 0;
   const meta: MetaBook = {};
