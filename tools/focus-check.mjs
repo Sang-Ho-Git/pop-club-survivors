@@ -1,7 +1,7 @@
 /**
  * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 Tab 키로 화면마다 초점을 돌려,
  * 켜진 단추·펼침 줄 가운데 닿지 않는 것, 초점 표시가 안 보이는 것, 화면 밖에 남는 것을 적는다.
- *   node tools/focus-check.mjs   (npm run build:web 뒤. 문제가 있으면 종료 코드 1)
+ *   node tools/focus-check.mjs [--size 1280x800]   (npm run build:web 뒤. 문제가 있으면 종료 코드 1)
  */
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -9,6 +9,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const sizeArg = process.argv.indexOf("--size");
+const [W, H] = (sizeArg >= 0 ? process.argv[sizeArg + 1] : "1280x720").split("x").map(Number);
 const save = JSON.parse(readFileSync(fileURLToPath(new URL("./saves/meta2500.json", import.meta.url)), "utf8"));
 save.wins = Math.max(1, save.wins ?? 0);
 save.bestStage = 15;
@@ -69,7 +71,7 @@ const probe = (p) =>
   });
 
 async function open(steps, pad) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, locale: "ko-KR" });
   await ctx.addInitScript((s) => {
     localStorage.setItem("pop-shepherd-save-v1", s);
     localStorage.setItem("pop-shepherd-hints-seen", "3");
