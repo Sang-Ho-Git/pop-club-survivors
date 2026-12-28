@@ -11,7 +11,7 @@ describe("캐릭터별 짝 과제", () => {
     expect(Object.keys(QUESTS.chars).sort()).toEqual(Object.keys(CHARACTERS).sort());
     for (const c of Object.values(QUESTS.chars)) {
       expect(c.quests).toHaveLength(3);
-      for (const q of c.quests) expect(q.text).toContain(String(q.n));
+      for (const q of c.quests) expect(q.text.replaceAll(",", "")).toContain(String(q.n));
     }
   });
 
