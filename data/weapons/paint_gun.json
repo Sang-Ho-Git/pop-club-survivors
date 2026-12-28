@@ -8,7 +8,7 @@
     { "lv": 4, "branch": "B", "knock": 150, "support": 1050, "targets": 2.1, "aim": 1, "cooldown": 2.47, "damage": 7, "params": { "projectiles": 1, "pierce": 2 }, "note": "저격: 정밀 조준, 관통" },
     { "lv": 5, "branch": "A", "knock": 150, "support": 1050, "targets": 3.4, "aim": 0.7, "cooldown": 2.2, "damage": 5, "params": { "projectiles": 3 }, "note": "쿨다운 ↓" },
     { "lv": 5, "branch": "B", "knock": 150, "support": 1050, "targets": 2.3, "aim": 1, "cooldown": 2.47, "damage": 8, "params": { "projectiles": 1, "pierce": 2 }, "note": "피해 ↑" },
-    { "lv": 6, "branch": "A", "knock": 150, "support": 1050, "targets": 3.6, "aim": 0.7, "cooldown": 2.2, "damage": 6, "params": { "projectiles": 3 }, "note": "쿨다운 ↓" },
+    { "lv": 6, "branch": "A", "knock": 150, "support": 1050, "targets": 3.6, "aim": 0.7, "cooldown": 2.2, "damage": 6, "params": { "projectiles": 3 }, "note": "피해 ↑" },
     { "lv": 6, "branch": "B", "knock": 150, "support": 1050, "targets": 2.4, "aim": 1, "cooldown": 2.17, "damage": 9, "params": { "projectiles": 1, "pierce": 2 }, "note": "쿨다운 ↓" },
     { "lv": 7, "branch": "A", "knock": 150, "support": 1050, "targets": 4.5, "aim": 0.7, "cooldown": 2.2, "damage": 6, "params": { "projectiles": 3, "puddleRadius": 30 }, "note": "완성: 맞은 지점에 작은 페인트 웅덩이" },
     { "lv": 7, "branch": "B", "knock": 150, "support": 1250, "targets": 1.9, "aim": 1, "cooldown": 1.79, "damage": 10, "params": { "projectiles": 1, "pierce": 2, "unify": 1 }, "note": "완성: 관통한 적을 첫 번째 적의 색으로 통일" },
