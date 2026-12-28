@@ -98,7 +98,7 @@
 로고 글자는 게임에 들어 있는 Jua(SIL Open Font License 1.1)의 윤곽선을 바탕으로 그렸다.
 
 ## 영어판 (12/26)
-- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 임시 "Pop Club" (확정 전). 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
+- `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 "Pop Club Survivors"(12/28 확정). 둘째 줄 "Survivors"는 작게, 'p'의 꼬리 오른쪽에 끼운다. 작은 캡슐(462×174)은 상점 목록에서 231×87·184×69로 줄어도 둘째 줄이 읽히고, 120×45에서는 겨우 읽힌다. 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-latin.mjs` (제목이 바뀌면 다시 뽑아야 한다).
 - `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 13장은 12/27 빌드(스무 명).
 
 ## 예고 영상

@@ -12,16 +12,16 @@ npm run dist:linux   # 리눅스 AppImage (desktop/dist/)
 npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또는 아래 GitHub 작업으로)
 ```
 
-- 이름 (12/27에 한 벌로 맞춤. 영어 제목 "Pop Club"은 임시):
+- 이름 (12/27에 한 벌로 맞춤. 영어 제목은 12/28에 "Pop Club Survivors"로 확정):
 
 | 보이는 곳 | 한국어 | 영어 |
 | --- | --- | --- |
-| 게임 안 제목·창 제목 (화면 언어를 따른다) | 팡클럽 | Pop Club |
+| 게임 안 제목·창 제목 (화면 언어를 따른다) | 팡클럽 | Pop Club Survivors |
 | 설치 프로그램·바로가기 (`productName`, 언어에 따라 바꿀 수 없다) | 팡클럽 | 팡클럽 |
 | 설치 파일 이름 (`artifactName`)·내보낸 세이브 | popclub-… | popclub-… |
 | 만든 곳 (`author`) | Pop Club | Pop Club |
 
-  영어 제목을 확정하면 `productName`을 영어로 할지 정한다. 세이브 폴더는 `PopClub`으로 따로 정해 두어 이름을 바꿔도 잃지 않는다.
+  `productName`을 영어로 할지는 아직 정하지 않았다. 세이브 폴더는 `PopClub`으로 따로 정해 두어 이름을 바꿔도 잃지 않는다.
 - 세이브: 브라우저 저장소와 함께 `userData/save.json`에도 쓴다. 시작할 때 이 파일이 있으면 그것이 기준이다. 스팀 자동 클라우드에 이 파일을 등록하면 된다. 임시 파일에 쓰고 바꿔치기하며, 실패하면 바로 덮어쓰고 남은 임시 파일은 다음에 켤 때 더 새것이면 쓴다. 깨진 세이브는 원본을 따로 남기고 새로 시작한다.
 - 세이브 위치 (Electron `userData`): 영문 폴더 `PopClub`. 제품 이름·창 제목은 "팡클럽" 그대로다.
   - 윈도우 `%APPDATA%\PopClub\save.json`, 리눅스 `~/.config/PopClub/save.json` (`XDG_CONFIG_HOME`이 있으면 그 아래).

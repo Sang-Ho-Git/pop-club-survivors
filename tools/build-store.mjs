@@ -10,7 +10,7 @@ import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HER
 import { LATIN } from "./logo-latin.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
-/** --en: 영어 제목(임시 "Pop Club")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
+/** --en: 영어 제목("Pop Club Survivors")이 들어간 로고·캡슐만 assets/store/en/에 따로 굽는다 */
 const EN = process.argv.includes("--en");
 const OUT = EN ? "assets/store/en" : "assets/store";
 
@@ -24,30 +24,37 @@ const GLYPH = {
 };
 /** 로고 (가운데 0, 0). 폭 약 640, 높이 약 270. deco=false면 작은 장식을 뺀다 (아주 작은 캡슐용) */
 const LOGO = { w: 640, h: 272 };
-/** 영어 로고의 글자 배치: 낱말 사이를 띄우고 색 셋을 돌려 칠한다. 폭은 한글 로고(약 560)에 맞춘다 */
+/**
+ * 영어 로고의 글자 배치: 첫 줄 "Pop Club"은 색 셋을 돌려 칠하고 폭을 한글 로고(약 560)에 맞춘다.
+ * 둘째 줄 "Survivors"는 한 색(크림 → 금빛)으로 작게, 'p'의 꼬리 오른쪽에 끼워 높이가 덜 늘게 한다.
+ */
 function latinLetters() {
   const colors = [
     { c: ["#ffd6ee", "#ff7ac3", "#e2409a"], side: "#8a1c66" },
     { c: ["#fffbd0", "#ffe14d", "#ffab1f"], side: "#a85208" },
     { c: ["#dcfaff", "#7ee8ff", "#35a4e8"], side: "#1a4f9c" },
   ];
-  const word = "Pop Club";
-  const gap = 12;
-  const space = 46;
-  const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
-  const total = widths.reduce((a, b) => a + b, 0);
-  const k = 600 / total;
-  let at = -total / 2;
-  let n = 0;
-  return [...word].flatMap((ch, i) => {
-    const x = (at + widths[i] / 2) * k;
-    at += widths[i];
-    if (ch === " ") return [];
-    const col = colors[n % 3];
-    const rot = n % 2 ? 4 : -5;
-    n++;
-    return [{ g: `en${i}`, d: LATIN[ch].d, x, y: n % 2 ? 4 : -2, rot, k: k * 1.04, ...col }];
-  });
+  /** 낱말 하나를 가운데 cx, 폭 width로 놓는다 */
+  const line = (word, { cx, y, width, gap, space = 0, grow, tilt, bob, color, id }) => {
+    const widths = [...word].map((ch) => (ch === " " ? space : LATIN[ch].w + gap));
+    const total = widths.reduce((a, b) => a + b, 0);
+    const k = width / total;
+    let at = -total / 2;
+    let n = 0;
+    return [...word].flatMap((ch, i) => {
+      const x = cx + (at + widths[i] / 2) * k;
+      at += widths[i];
+      if (ch === " ") return [];
+      const odd = n % 2 === 1;
+      const col = color ?? colors[n % 3];
+      n++;
+      return [{ g: `${id}${i}`, d: LATIN[ch].d, x, y: y + (odd ? -bob : bob), rot: odd ? tilt : -tilt, k: k * grow, ...col }];
+    });
+  };
+  return [
+    ...line("Survivors", { id: "sv", cx: 125, y: 75, width: 378, gap: 14, grow: 1.02, tilt: 2, bob: 1.5, color: { c: ["#ffffff", "#fff3c4", "#ffc94a"], side: "#a85208" } }),
+    ...line("Pop Club", { id: "en", cx: 0, y: -34, width: 600, gap: 12, space: 46, grow: 1.04, tilt: 4.5, bob: 3 }),
+  ];
 }
 function logoArt(deco = true) {
   const hangul = [
@@ -70,7 +77,7 @@ function logoArt(deco = true) {
   s += L.map((l) => `<g transform="translate(${l.x} ${l.y}) rotate(${l.rot}) scale(${l.k})"><g clip-path="url(#lc-${l.g})"><path d="M-100 -100H100V-34Q50 -52 0 -36T-100 -30Z" fill="#fff" fill-opacity="0.36"/></g></g>`).join("");
   if (deco) {
     const b = (x, y, q, c, key, look) => `<g transform="translate(${x} ${y}) scale(${q / 100})">${bubbleFig(c, `lg${key}`, look, 13)}</g>`;
-    s += b(-300, -84, 30, "blue", 1, [0.7, 0.5]) + b(302, 92, 32, "red", 2, [-0.7, -0.5]) + b(98, -112, 23, "green", 3, [-0.4, 0.8]);
+    s += b(-300, -84, 30, "blue", 1, [0.7, 0.5]) + (EN ? b(-186, 82, 33, "red", 2, [0.7, -0.5]) : b(302, 92, 32, "red", 2, [-0.7, -0.5])) + b(98, -112, 23, "green", 3, [-0.4, 0.8]);
     s += [[-98, -122, 19], [296, -100, 23], [-296, 100, 17]].map(([x, y, q]) => `<path d="${spark(x, y, q)}" fill="#fff" stroke="${INK}" stroke-width="13" stroke-linejoin="round" paint-order="stroke"/>`).join("");
   }
   return s;
@@ -144,7 +151,7 @@ const LAYOUT = {
   capsule_header: { w: 920, h: 430, src: header },
   capsule_small: {
     w: 462, h: 174, // 2868×1080. 로고가 거의 가득
-    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [2680, 820, 178, "y", -8]] }),
+    src: () => scene(462, 174, { moon: [1434, 520, 3.2], logo: [1434, 520, 2230], deco: false, ground: 900, balls: [[175, 300, 150, "b", -10], [190, 830, 175, "r", 8], [2690, 260, 150, "g", 10], [EN ? 2738 : 2680, 820, 178, "y", -8]] }),
   },
   capsule_main: {
     w: 1232, h: 706, // 1885×1080
