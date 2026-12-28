@@ -1,5 +1,5 @@
 // 팡클럽 데스크톱판: 웹 빌드를 창에 띄우고, 세이브를 파일로도 남기고(스팀 클라우드용), 스팀 업적을 연결한다.
-const { app, BrowserWindow, ipcMain, screen, shell, powerMonitor } = require("electron");
+const { app, BrowserWindow, ipcMain, screen, session, shell, powerMonitor } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
 const { readSave, readBackup, writeSave, migrateSave } = require("./savefile.cjs");
@@ -113,6 +113,10 @@ ipcMain.on("toggle-fullscreen", (ev) => {
 
 app.whenReady().then(() => {
   if (!first) return;
+  // 맞춤법 검사를 끈다: 켜 두면 게임을 켤 때마다 사전을 받으러 구글 서버에 접속한다 (글을 쓰는 곳은 세이브 상자뿐이다)
+  // 끄기만 하면 이미 받기 시작한 뒤라 접속이 남는다: 받을 언어부터 비운다
+  session.defaultSession.setSpellCheckerLanguages([]);
+  session.defaultSession.setSpellCheckerEnabled(false);
   // 화면 안쪽이 1280×720이 되게 (윈도우의 창 크기는 테두리·제목 줄을 포함해 안쪽이 1264×681이었다)
   const stateFile = path.join(app.getPath("userData"), "window.json");
   let stored = "";
@@ -131,7 +135,7 @@ app.whenReady().then(() => {
     autoHideMenuBar: true,
     icon: path.join(__dirname, "build", "icon.png"),
     show: !SMOKE,
-    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: false, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), contextIsolation: true, sandbox: false, backgroundThrottling: false, spellcheck: false },
   });
   win.setMenu(null);
   // 저장해 둔 자리, 없으면 1280×720(안쪽)을 작업 영역 가운데에. 작은 화면에서는 작업 표시줄에 가리지 않게 줄인다

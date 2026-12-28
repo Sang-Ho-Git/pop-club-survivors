@@ -91,15 +91,21 @@ async function open(steps, pad) {
   return { ctx, p, errors };
 }
 
+/** 화면이 두 번 그려질 때까지: 느린 기계에서 시간으로만 기다리면 게임이 누름이나 뗌을 못 보고 지나간다 */
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const press = async (p, button) => {
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-  await p.waitForTimeout(60);
+  await frames(p);
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
-  await p.waitForTimeout(160);
+  await frames(p);
+  await p.waitForTimeout(60);
 };
 
-for (const [name, steps] of SCREENS) {
-  for (const way of ["패드", "방향키", "키보드"]) {
+/** 화면마다 세 가지 길. 거의 기다리는 시간이라 넷씩 함께 돈다 (하나씩이면 5분) */
+const jobs = SCREENS.flatMap(([name, steps]) => ["패드", "방향키", "키보드"].map((way) => [name, steps, way]));
+async function worker() {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const [name, steps, way] = job;
     const { ctx, p, errors } = await open(steps, way === "패드");
     if (way === "패드") await p.evaluate(() => (window.__pad.connected = true));
     const total = (await probe(p)).total;
@@ -151,6 +157,7 @@ for (const [name, steps] of SCREENS) {
     await ctx.close();
   }
 }
+await Promise.all([1, 2, 3, 4].map(worker));
 // 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
 {
   const { ctx, p, errors } = await open([click(/^시작$/)], true);

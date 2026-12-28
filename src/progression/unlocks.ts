@@ -76,6 +76,9 @@ export interface UnlockCondition {
   /** 이 캐릭터의 기록만 본다 (stat reached·runs·wins에만) */
   char?: string;
 }
+/** 진행 줄의 이름: "쿠션 팝", 한 판 기록이면 "한 판에 주운 체리" (최고 스테이지·연쇄는 "최고 …") */
+export const conditionLabel = (c: UnlockCondition): string =>
+  `${c.kind !== "best" || c.stat === "runs" ? "" : c.stat === "reached" || c.stat === "maxChain" ? "최고 " : "한 판에 "}${STAT_LABEL[c.stat]}`;
 export interface UnlockRule {
   /** 이 중 하나만 채우면 열린다 */
   any: UnlockCondition[];

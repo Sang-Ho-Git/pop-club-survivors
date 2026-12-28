@@ -137,6 +137,17 @@ async function run([lang, [w, h]]) {
   }
   await p.context().close();
 
+  // 다 끝낸 세이브 (큰 수, 꽉 찬 칸, 남은 목표 없음)와 열 판째 세이브
+  for (const name of ["done", "mid"]) {
+    p = await open(read(`./saves/${name}.json`));
+    await measure(p, `title-${name}`);
+    await menu(p, `select-${name}`, ".btn.start");
+    await menu(p, `dex-${name}`, byText("도감", "Collection"));
+    await p.locator(".dex-tabs .ctab").nth(4).click();
+    await measure(p, `dex-${name}-rec`);
+    await p.context().close();
+  }
+
   // 판 안: HUD → 일시정지 → 레벨업
   p = await open(base, "#stage6-cue");
   await p.waitForTimeout(2600);
