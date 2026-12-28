@@ -46,16 +46,16 @@
 | 파직 | 연쇄 ×8까지 잇기 280번 |
 | 빙글 | 하드 모드로 두 번 완주 |
 | 새록 | 서로 다른 캐릭터 8명으로 완주 |
-| 총총 | 끝없는 밤 25스테이지 넘기기 |
+| 총총 | 끝없는 밤 23스테이지 넘기기 |
 | 까불 | 서로 다른 장난 3가지로 완주 (오늘의 도전도 하나로 침) |
 | 후룩 | 체리 600개 (또는 한 판에 97개) |
 | 야호 | 3쿠션 130번 (또는 한 판 73번, 쿠션 2,500번) |
 | 차곡 | 진화 90번 (또는 한 판에 색 폭탄 63번) |
 | 두근 | 스테이지 450개 (또는 한 판 안 맞고 6개) |
-| 주렁 | 짝 과제 모두 합쳐 5개 끝내기 |
-| 넘실 | 대가를 치르는 길로 5번 완주 |
+| 주렁 | 짝 과제 모두 합쳐 3개 끝내기 |
+| 넘실 | 대가를 치르는 길로 4번 완주 |
 | 신나 | 소동 모두 합쳐 110번 버티기 |
-| 느긋 | 주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 3번) |
+| 느긋 | 주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 2번) |
 
 - 휴대폰: 누르고 끌면 이동, 톡 치면 그곳으로 던지기, 오른쪽 아래 버튼이 입바람·바꾸기.
 - 스테이지 시험(웹판만): 주소에 `?dev`를 붙이거나 설정의 '개발자 도구'를 켜면 타이틀에 단추가 나온다. 또는 링크 끝에 `#stage15-cue`. 기록·코인에는 넣지 않는다.
@@ -85,7 +85,7 @@ node tools/realtime.mjs --runs auto-cue-x3,auto-olly-s15 --out <폴더>   # 브�
 node tools/i18n-missing.mjs   # 영어 문구가 빠진 곳
 node tools/focus-check.mjs; node tools/input-check.mjs   # 패드·키보드 초점, 입력 씹힘 (build:web 뒤)
 node tools/resize-check.mjs; node tools/keys-check.mjs   # 창 크기를 바꾸는 동안, 마우스 없이 한 바퀴 (build:web 뒤)
-node tools/spawn-check.mjs   # 벽·구석에 붙어 있을 때 새 방울이 화면 안에서 생기는지, 화면 비율 넷 (build:web 뒤, 2분 반)
+node tools/spawn-check.mjs   # 벽·구석에 붙어 있을 때 새 방울이 화면 안에서 생기는지, 화면 비율 넷 (build:web 뒤, 2분 반, CI에는 없음)
 node tools/sound-check.mjs   # 소리를 수로: 볼륨·끄기, 최고값, 숨김·일시정지 (build:web 뒤, 1분 반)
 node tools/desktop-check.mjs   # 데스크톱 앱을 진짜 창으로 (desktop에서 npm ci·copy-game 뒤. xvfb openbox xdotool x11-utils 필요)
 node tools/weekly-measure.ts 24   # 앞으로 24주의 주간 도전 도장 도달률
