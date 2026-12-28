@@ -81,7 +81,8 @@ if (WIN) {
 
 function launch(label, env = {}, program = path.join(appDir, exe)) {
   const r = spawnSync(program, ["--smoke", "--no-sandbox", "--lang=ko"], { env: { ...process.env, ...env }, encoding: "utf8", timeout: 120000 });
-  const line = (r.stdout ?? "").split("\n").find((l) => l.startsWith("SMOKE {"));
+  // 줄 중간에서도 찾는다: AppImage를 풀어 실행하면 런타임이 늦게 비우는 파일 목록의 잘린 줄 뒤에 앱의 SMOKE 줄이 붙는다
+  const line = (r.stdout ?? "").split("\n").map((l) => l.slice(Math.max(0, l.indexOf("SMOKE {")))).find((l) => l.startsWith("SMOKE {"));
   check(`${label}: 켜지고 정상 종료`, r.status === 0 && !r.error && !!line, `status ${r.status} ${r.error?.code ?? ""}\n${r.stdout}\n${r.stderr}`);
   return line ? JSON.parse(line.slice(6)) : {};
 }
