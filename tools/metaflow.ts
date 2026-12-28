@@ -9,7 +9,7 @@
  * 확인하는 것
  *   - 다음 판 시작 때 능력치(체력·방어·속도·힘·쿨다운·시작 골드·부활)가 세이브의 그 캐릭터 트리와 같은지 (applyMeta로 계산)
  *   - 결과 화면의 코인 증가가 세이브의 코인 증가와 같은지, 새로 열린 캐릭터가 결과 화면에 뜨는지
- *   - 두 판마다 새로고침: localStorage 세이브가 그대로이고 제목 화면 기록이 같은지
+ *   - 두 판마다 새로고침: localStorage 세이브가 그대로인지 (제목 화면에는 이제 기록 줄이 없다)
  *   - --legacy: 버전 1 세이브(공용 트리 구매)를 넣으면 환불 안내가 한 번만 뜨고 해금이 유지되는지
  * 결과: <폴더>/metaflow.json (판별 기록·문제 목록), 화면 스크린샷.
  * 파일을 바로 열지 않고 호스트처럼 doctype·viewport를 붙여 http로 연다 (Artifact로 올릴 때와 같은 조건).
@@ -39,6 +39,8 @@ mkdirSync(out, { recursive: true });
 const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 const KEY = "pop-club-survivors-save-v1";
 const html = readFileSync(new URL("../dist/pop-club-survivors.html", import.meta.url), "utf8");
+/** 화면 글의 수 (쉼표를 뗀다) */
+const numIn = (re: RegExp, text: string, none: number): number => Number(re.exec(text)?.[1]?.replace(/,/g, "") ?? none);
 const issues: string[] = [];
 const log = (s: string): void => console.log(s);
 const issue = (s: string): void => {
@@ -69,9 +71,9 @@ async function readSave(p: Page): Promise<SaveData | null> {
   return r.ok ? r.save : null;
 }
 
-/** 오버레이에서 글자가 맞는 버튼을 누른다 (폰은 탭) */
-async function press(p: Page, name: string | RegExp): Promise<void> {
-  const b = p.locator("#overlay button", { hasText: name }).first();
+/** 오버레이에서 이름표(data-act)나 고르기 식에 맞는 단추를 누른다 (폰은 탭). 글로 찾지 않는다 */
+async function press(p: Page, act: string): Promise<void> {
+  const b = p.locator(act.startsWith("[") ? `#overlay ${act}` : `#overlay button[data-act="${act}"]`).first();
   await b.scrollIntoViewIfNeeded();
   if (phone) await b.tap();
   else await b.click();
@@ -149,21 +151,21 @@ async function flow(): Promise<RunLog[]> {
   let prevUnlocked = ["olly"];
   for (let i = 1; i <= runs; i++) {
     const t0 = Date.now();
-    await press(p, /^시작$/);
+    await press(p, "start");
     const before = (await readSave(p))!;
     // 가장 최근에 열린 캐릭터 (새로 연 캐릭터를 바로 써 보는 사람). --rotate면 열린 캐릭터를 번갈아 (다른 캐릭터 강화가 새지 않는지)
     const ch = (rotate ? before.unlocked[(i - 1) % before.unlocked.length] : before.unlocked[before.unlocked.length - 1]) as string;
     if (i === 1 || before.unlocked.length !== prevUnlocked.length) await shot(p, `select-run${i}`);
     // 잠긴 캐릭터 카드는 꺼져 있어야 한다
     const disabled = await p.$$eval("button.char", (bs: HTMLButtonElement[]) => bs.filter((b) => b.disabled).length);
-    if (disabled !== 4 - before.unlocked.length) issue(`run${i} 잠긴 카드 수 ${disabled} (열린 ${before.unlocked.length})`);
+    if (disabled !== Object.keys(CHARACTERS).length - before.unlocked.length) issue(`run${i} 잠긴 카드 수 ${disabled} (열린 ${before.unlocked.length})`);
     // 앞 판 끝의 능력치가 남아 있지 않게 지운 뒤 시작
     await p.evaluate(() => {
       const d = (globalThis as { __pop?: { player: unknown; result: unknown } }).__pop!;
       d.player = null;
       d.result = null;
     });
-    await press(p, new RegExp(`^${NAME[ch]}`));
+    await press(p, `[data-char="${ch}"]`);
     // 판 시작 직후 능력치 (스테이지 1의 처음 1초 안: 레벨업 전)
     await p.waitForFunction(() => {
       const d = (globalThis as { __pop?: { player: unknown; time: number; screen: string } }).__pop!;
@@ -180,27 +182,29 @@ async function flow(): Promise<RunLog[]> {
     await p.waitForTimeout(300);
     const text: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);
     const after = (await readSave(p))!;
-    const coinsShown = Number(/코인 \+(\d+)/.exec(text)?.[1] ?? -1);
+    const coinsShown = numIn(/코인 \+([\d,]+)/, text, -1);
     const fresh = after.unlocked.filter((x) => !before.unlocked.includes(x));
-    const shownFresh = [...text.matchAll(/새로 열림: (\S+)/g)].map((m) => m[1]);
+    const shownFresh = [...text.matchAll(/새로 열림: (\S+)/g)].map((m) => m[1]!).filter((x) => Object.values(NAME).includes(x)); // 모드가 열린 줄은 뺀다
     if (coinsShown !== after.coins - before.coins) issue(`run${i} 코인: 화면 +${coinsShown}, 세이브 +${after.coins - before.coins}`);
     if (shownFresh.join() !== fresh.map((x) => NAME[x]).join()) issue(`run${i} 새로 열림: 화면 ${shownFresh.join()} / 세이브 ${fresh.join()}`);
     // 화면 숫자는 정수로 (남은 골드가 4848.891000000002처럼 나온 적이 있다)
     if (/\d\.\d{3,}/.test(text)) issue(`run${i} 결과 화면에 긴 소수: ${/\S*\d\.\d{3,}\S*/.exec(text)?.[0]}`);
     if (after.runs !== before.runs + 1) issue(`run${i} 런 수 ${before.runs} → ${after.runs}`);
     if (i === 1 || fresh.length > 0) await shot(p, `result-run${i}`);
-    const reached = Number(/클리어 (\d+)/.exec(text)?.[1] ?? 0);
+    const reached: number = await p.evaluate(() => (globalThis as { __pop?: { result?: { reached: number } | null } }).__pop!.result?.reached ?? -1);
+    if (reached < 0) issue(`run${i} 결과 값(__pop.result)이 없음`);
     log(`run${i} ${ch} 클리어 ${reached} · 코인 +${coinsShown} (보유 ${after.coins})${fresh.length ? ` · 새로 열림 ${fresh.join(",")}` : ""}`);
     // 영구 강화: 가장 싼 노드부터
-    const advertised = Number(/(\d+)개 살 수 있음/.exec(text)?.[1] ?? 0);
-    await press(p, new RegExp(`^${NAME[ch]} 영구 강화( · \\d+개 살 수 있음)?$`));
+    // 처음 세 판의 단추("받은 코인으로 … 강화하기")에는 수가 없다: 하나라도 살 수 있어야 한다
+    const advertised = text.includes("받은 코인으로") ? null : numIn(/(\d+)개 살 수 있음/, text, 0);
+    await press(p, "meta");
     await waitScreen(p, "meta", 5000);
     const enabledNodes = await p.$$eval("button.node:not(:disabled)", (bs: HTMLButtonElement[]) => bs.length);
-    if (enabledNodes !== advertised) issue(`run${i} 결과 화면 "${advertised}개 살 수 있음" ≠ 영구 강화 화면 ${enabledNodes}개`);
+    if (advertised === null ? enabledNodes === 0 : enabledNodes !== advertised) issue(`run${i} 결과 화면 "${advertised}개 살 수 있음" ≠ 영구 강화 화면 ${enabledNodes}개`);
     const bought: string[] = [];
     for (let k = 0; k < 60; k++) {
       const pick = await p.$$eval("button.node:not(:disabled)", (bs: HTMLButtonElement[]) => {
-        const c = bs.map((b, idx) => ({ idx, name: b.querySelector("strong")?.textContent ?? "", cost: Number(/(\d+) 코인/.exec(b.querySelector(".price")?.textContent ?? "")?.[1] ?? 1e9) }));
+        const c = bs.map((b, idx) => ({ idx, name: b.querySelector("strong")?.textContent ?? "", cost: Number(/([\d,]+) 코인/.exec(b.querySelector(".price")?.textContent ?? "")?.[1]?.replace(/,/g, "") ?? 1e9) }));
         c.sort((a, b) => a.cost - b.cost);
         return c[0] ?? null;
       });
@@ -227,7 +231,7 @@ async function flow(): Promise<RunLog[]> {
       won: text.includes("ALL CLEAR"),
       coinsShown,
       coinsSaved: after.coins - before.coins,
-      goldNote: /남은 골드 [\d.]+ → 코인 \d+/.exec(text)?.[0] ?? "",
+      goldNote: /남은 골드 [\d,.]+ → [\d,]+/.exec(text)?.[0] ?? "",
       unlocked: end.unlocked,
       bought,
       coinsLeft: end.coins,
@@ -243,11 +247,9 @@ async function flow(): Promise<RunLog[]> {
       await waitScreen(p, "title", 5000);
       const textAfter = await p.evaluate((k: string) => localStorage.getItem(k), KEY);
       if (textBefore !== textAfter) issue(`run${i} 새로고침 뒤 세이브가 바뀜`);
-      const title: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);
-      if (!title.includes(`기록: ${end.runs}런`)) issue(`run${i} 새로고침 뒤 제목 기록이 다름: ${/기록: [^\n]*/.exec(title)?.[0]}`);
       log(`  새로고침: 세이브 유지 ${textBefore === textAfter ? "O" : "X"}`);
     } else {
-      await press(p, /^처음으로$/);
+      await press(p, "back");
     }
   }
   await shot(p, "title-end");
@@ -289,11 +291,11 @@ async function legacy(): Promise<void> {
   await p.reload();
   const t2: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);
   if (/돌려받았다/.test(t2)) issue("예전 세이브: 새로고침 뒤에도 환불 안내가 또 뜸");
-  await press(p, /^영구 강화$/);
+  await press(p, "meta");
   const t3: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);
   if (/돌려받았다/.test(t3)) issue("예전 세이브: 영구 강화 화면에 환불 안내가 또 뜸");
   await shot(p, "legacy-meta");
-  await press(p, /^캐릭터 고르기$/);
+  await press(p, "select");
   const open3 = await p.$$eval("button.char:not(:disabled) strong", (bs: HTMLElement[]) => bs.map((b) => b.textContent));
   log(`  선택 화면에서 열린 캐릭터: ${open3.join(", ")}`);
   if (open3.length !== 3) issue(`예전 세이브: 선택 화면 열린 캐릭터 ${open3.length}`);

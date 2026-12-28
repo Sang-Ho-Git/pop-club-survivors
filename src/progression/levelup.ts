@@ -201,7 +201,7 @@ export function botChooseCard(cards: Card[], g: Game): number {
 
 /** 봇이 카드(또는 상점 품목) 하나에 매기는 점수. 0 이하는 원하지 않음. */
 export function botCardScore(c: Card, g: Game): number {
-  return baseCardScore(c, g) + (g.cardBias?.(c) ?? 0);
+  return baseCardScore(c, g) + (g.cardBias?.(c, g) ?? 0);
 }
 
 function baseCardScore(c: Card, g: Game): number {
@@ -349,7 +349,11 @@ export function checkLevelUp(g: Game): void {
       return;
     }
     p.level++;
-    const cards = drawCards(g);
+    let cards = drawCards(g);
+    while (p.cardRerolls > 0 && g.botReroll?.(cards, g)) {
+      cards = drawCards(g, new Set(cards.map(cardLabel)));
+      p.cardRerolls--;
+    }
     const pick = (g.chooseCard ?? botChooseCard)(cards, g);
     const card = cards[pick] ?? cards[0];
     if (!card) break;

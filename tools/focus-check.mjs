@@ -18,12 +18,13 @@ save.bestStage = 15;
 save.characters.olly = { ...save.characters.olly, runs: 9, wins: 2, bestStage: 15, endlessBest: 25 };
 save.feats = { ...save.feats, hardWinners: ["olly"] };
 
-const click = (re) => async (p) => {
-  await p.locator("#overlay button, #overlay summary", { hasText: re }).first().click();
+/** 단추는 글이 아니라 이름표(data-act)로 찾는다: 글을 고쳐도 깨지지 않게 */
+const click = (act) => async (p) => {
+  await p.locator(`#overlay button[data-act="${act}"]`).first().click();
   await p.waitForTimeout(200);
 };
 const start = async (p) => {
-  await click(/^시작$/)(p);
+  await click("start")(p);
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(600);
 };
@@ -31,25 +32,25 @@ const giveUp = async (p) => {
   await start(p);
   await p.waitForTimeout(8000); // 무기가 방울을 맞혀야 결과에 무기 막대(펼침 줄)가 생긴다
   await p.keyboard.press("Escape");
-  await click(/포기하고 결과로/)(p);
+  await click("give-up")(p);
   await p.waitForTimeout(900);
 };
-const dex = (tab) => [click(/도감/), async (p) => { await p.locator(`[data-dex-tab="${tab}"]`).click(); await p.waitForTimeout(200); }];
+const dex = (tab) => [click("dex"), async (p) => { await p.locator(`[data-dex-tab="${tab}"]`).click(); await p.waitForTimeout(200); }];
 
 /** [화면 이름, 가는 길] */
 const SCREENS = [
   ["제목", []],
-  ["캐릭터 선택", [click(/^시작$/)]],
-  ["새 옷 단추", [click(/^시작$/), async (p) => { if ((await p.locator(".skin-btn").count()) === 0) throw new Error("새 옷 단추가 없다"); }]],
-  ["장난 펼침", [click(/^시작$/), click(/오늘의 장난/)]],
-  ["끝없는 밤 선택", [click(/끝없는 밤/)]],
-  ["오늘의 도전", [click(/오늘의 도전/)]],
+  ["캐릭터 선택", [click("start")]],
+  ["새 옷 단추", [click("start"), async (p) => { if ((await p.locator(".skin-btn").count()) === 0) throw new Error("새 옷 단추가 없다"); }]],
+  ["장난 펼침", [click("start"), click("pranks")]],
+  ["끝없는 밤 선택", [click("endless")]],
+  ["오늘의 도전", [click("daily")]],
   ...["characters", "weapons", "enemies", "achievements", "records"].map((t) => [`도감 ${t}`, dex(t)]),
-  ["설정", [click(/^설정$/)]],
-  ["세이브", [click(/^설정$/), click(/내보내기/)]],
-  ["키 설정", [click(/^설정$/), click(/키 설정/)]],
-  ["영구 강화", [click(/^영구 강화$/)]],
-  ["꾸미기", [click(/^꾸미기$/)]],
+  ["설정", [click("settings")]],
+  ["세이브", [click("settings"), click("saves")]],
+  ["키 설정", [click("settings"), click("keys")]],
+  ["영구 강화", [click("meta")]],
+  ["꾸미기", [click("decor")]],
   ["일시정지", [start, async (p) => { await p.keyboard.press("Escape"); await p.waitForTimeout(200); }]],
   ["결과", [giveUp]],
 ];
@@ -91,15 +92,21 @@ async function open(steps, pad) {
   return { ctx, p, errors };
 }
 
+/** 화면이 두 번 그려질 때까지: 느린 기계에서 시간으로만 기다리면 게임이 누름이나 뗌을 못 보고 지나간다 */
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const press = async (p, button) => {
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-  await p.waitForTimeout(60);
+  await frames(p);
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
-  await p.waitForTimeout(160);
+  await frames(p);
+  await p.waitForTimeout(60);
 };
 
-for (const [name, steps] of SCREENS) {
-  for (const way of ["패드", "방향키", "키보드"]) {
+/** 화면마다 세 가지 길. 거의 기다리는 시간이라 넷씩 함께 돈다 (하나씩이면 5분) */
+const jobs = SCREENS.flatMap(([name, steps]) => ["패드", "방향키", "키보드"].map((way) => [name, steps, way]));
+async function worker() {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const [name, steps, way] = job;
     const { ctx, p, errors } = await open(steps, way === "패드");
     if (way === "패드") await p.evaluate(() => (window.__pad.connected = true));
     const total = (await probe(p)).total;
@@ -151,9 +158,10 @@ for (const [name, steps] of SCREENS) {
     await ctx.close();
   }
 }
+await Promise.all([1, 2, 3, 4].map(worker));
 // 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
 {
-  const { ctx, p, errors } = await open([click(/^시작$/)], true);
+  const { ctx, p, errors } = await open([click("start")], true);
   await p.evaluate(() => (window.__pad.connected = true));
   await press(p, 13);
   await p.locator(".skin-btn").first().focus();

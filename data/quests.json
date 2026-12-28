@@ -13,7 +13,7 @@
      "stat": "weaponHits",
      "n": 50000,
      "mode": "total",
-     "text": "짝꿍 방울이 방울 50000번 모으기"
+     "text": "짝꿍 방울이 방울 50,000번 모으기"
     },
     {
      "stat": "bigPops",
@@ -36,13 +36,13 @@
      "stat": "weaponHits",
      "n": 16000,
      "mode": "total",
-     "text": "방패로 방울 16000번 밀어내기"
+     "text": "방패로 방울 16,000번 밀어내기"
     },
     {
      "stat": "poppedEnemies",
      "n": 9000,
      "mode": "best",
-     "text": "한 판에 방울 9000마리 터뜨리기"
+     "text": "한 판에 방울 9,000마리 터뜨리기"
     },
     {
      "stat": "cleanStages",
@@ -59,7 +59,7 @@
      "stat": "weaponFires",
      "n": 1900,
      "mode": "total",
-     "text": "보조 공 1900번 쏘기"
+     "text": "보조 공 1,900번 쏘기"
     },
     {
      "stat": "cushionPops",
@@ -71,7 +71,7 @@
      "stat": "bigPops",
      "n": 10000,
      "mode": "total",
-     "text": "큰 팝 모두 10000번"
+     "text": "큰 팝 모두 10,000번"
     }
    ]
   },
@@ -82,19 +82,19 @@
      "stat": "weaponFires",
      "n": 1000,
      "mode": "total",
-     "text": "색 웅덩이 1000번 만들기"
+     "text": "색 웅덩이 1,000번 만들기"
     },
     {
      "stat": "weaponHits",
      "n": 26000,
      "mode": "best",
-     "text": "한 판에 웅덩이로 26000번 물들이기"
+     "text": "한 판에 웅덩이로 26,000번 물들이기"
     },
     {
      "stat": "bombPops",
      "n": 1500,
      "mode": "total",
-     "text": "색 폭탄 모두 1500번"
+     "text": "색 폭탄 모두 1,500번"
     }
    ]
   },
@@ -105,13 +105,13 @@
      "stat": "weaponHits",
      "n": 15000,
      "mode": "total",
-     "text": "방울 15000번 얼리기"
+     "text": "방울 15,000번 얼리기"
     },
     {
      "stat": "weaponHits",
      "n": 10000,
      "mode": "best",
-     "text": "한 판에 10000번 얼리기"
+     "text": "한 판에 10,000번 얼리기"
     },
     {
      "stat": "longChains",
@@ -128,7 +128,7 @@
      "stat": "weaponHits",
      "n": 50000,
      "mode": "total",
-     "text": "폭죽에 방울 50000번 휘말리게 하기"
+     "text": "폭죽에 방울 50,000번 휘말리게 하기"
     },
     {
      "stat": "weaponFires",
@@ -140,7 +140,7 @@
      "stat": "bigPops",
      "n": 2700,
      "mode": "total",
-     "text": "큰 팝 모두 2700번"
+     "text": "큰 팝 모두 2,700번"
     }
    ]
   },
@@ -151,13 +151,13 @@
      "stat": "weaponHits",
      "n": 120000,
      "mode": "total",
-     "text": "바람으로 방울 120000번 밀기"
+     "text": "바람으로 방울 120,000번 밀기"
     },
     {
      "stat": "weaponHits",
      "n": 60000,
      "mode": "best",
-     "text": "한 판에 바람으로 60000번 밀기"
+     "text": "한 판에 바람으로 60,000번 밀기"
     },
     {
      "stat": "cleanStages",
@@ -174,13 +174,13 @@
      "stat": "weaponFires",
      "n": 1000,
      "mode": "total",
-     "text": "번개 줄 1000번 치기"
+     "text": "번개 줄 1,000번 치기"
     },
     {
      "stat": "weaponHits",
      "n": 5200,
      "mode": "best",
-     "text": "한 판에 방울 5200번 잇기"
+     "text": "한 판에 방울 5,200번 잇기"
     },
     {
      "stat": "longChains",
@@ -197,7 +197,7 @@
      "stat": "weaponHits",
      "n": 11000,
      "mode": "total",
-     "text": "꽃밭에 방울 11000번 붙잡기"
+     "text": "꽃밭에 방울 11,000번 붙잡기"
     },
     {
      "stat": "weaponFires",
@@ -209,7 +209,7 @@
      "stat": "cherries",
      "n": 1600,
      "mode": "total",
-     "text": "체리 모두 1600개 줍기"
+     "text": "체리 모두 1,600개 줍기"
     }
    ]
   },
@@ -220,13 +220,13 @@
      "stat": "weaponHits",
      "n": 16000,
      "mode": "total",
-     "text": "요요로 방울 16000번 치기"
+     "text": "요요로 방울 16,000번 치기"
     },
     {
      "stat": "weaponHits",
      "n": 11000,
      "mode": "best",
-     "text": "한 판에 요요로 11000번 치기"
+     "text": "한 판에 요요로 11,000번 치기"
     },
     {
      "stat": "longChains",
@@ -243,13 +243,13 @@
      "stat": "weaponFires",
      "n": 1600,
      "mode": "total",
-     "text": "별가루 1600번 떨어뜨리기"
+     "text": "별가루 1,600번 떨어뜨리기"
     },
     {
      "stat": "weaponHits",
      "n": 29000,
      "mode": "best",
-     "text": "한 판에 별로 29000번 맞히기"
+     "text": "한 판에 별로 29,000번 맞히기"
     },
     {
      "stat": "longChains",
@@ -266,7 +266,7 @@
      "stat": "weaponHits",
      "n": 7000,
      "mode": "total",
-     "text": "방울 7000번 바꿔치기"
+     "text": "방울 7,000번 바꿔치기"
     },
     {
      "stat": "weaponFires",
@@ -278,7 +278,7 @@
      "stat": "bigPops",
      "n": 4100,
      "mode": "total",
-     "text": "큰 팝 모두 4100번"
+     "text": "큰 팝 모두 4,100번"
     }
    ]
   },
@@ -289,19 +289,19 @@
      "stat": "weaponHits",
      "n": 5000,
      "mode": "total",
-     "text": "방울 5000마리 삼키기"
+     "text": "방울 5,000마리 삼키기"
     },
     {
      "stat": "weaponHits",
      "n": 3400,
      "mode": "best",
-     "text": "한 판에 3400마리 삼키기"
+     "text": "한 판에 3,400마리 삼키기"
     },
     {
      "stat": "cherries",
      "n": 2900,
      "mode": "total",
-     "text": "체리 모두 2900개 줍기"
+     "text": "체리 모두 2,900개 줍기"
     }
    ]
   },
@@ -312,13 +312,13 @@
      "stat": "weaponFires",
      "n": 1800,
      "mode": "total",
-     "text": "메아리 1800번 울리기"
+     "text": "메아리 1,800번 울리기"
     },
     {
      "stat": "weaponFires",
      "n": 1200,
      "mode": "best",
-     "text": "한 판에 메아리 1200번"
+     "text": "한 판에 메아리 1,200번"
     },
     {
      "stat": "longChains",
@@ -347,7 +347,7 @@
      "stat": "bombPops",
      "n": 1600,
      "mode": "total",
-     "text": "색 폭탄 모두 1600번"
+     "text": "색 폭탄 모두 1,600번"
     }
    ]
   },
@@ -381,19 +381,19 @@
      "stat": "weaponHits",
      "n": 9000,
      "mode": "total",
-     "text": "방울 9000개 묶기"
+     "text": "방울 9,000마리 묶기"
     },
     {
      "stat": "weaponHits",
      "n": 4200,
      "mode": "best",
-     "text": "한 판에 4200개 묶기"
+     "text": "한 판에 4,200마리 묶기"
     },
     {
      "stat": "bigPops",
      "n": 6000,
      "mode": "total",
-     "text": "큰 팝 모두 6000번"
+     "text": "큰 팝 모두 6,000번"
     }
    ]
   },
@@ -404,13 +404,13 @@
      "stat": "weaponHits",
      "n": 4200,
      "mode": "total",
-     "text": "물결 안에서 4200번 터뜨리기"
+     "text": "물결 안에서 4,200번 터뜨리기"
     },
     {
      "stat": "weaponHits",
      "n": 2000,
      "mode": "best",
-     "text": "한 판에 물결 팝 2000번"
+     "text": "한 판에 물결 팝 2,000번"
     },
     {
      "stat": "longChains",
@@ -427,19 +427,19 @@
      "stat": "weaponHits",
      "n": 6000,
      "mode": "total",
-     "text": "방울 6000마리 모으기"
+     "text": "방울 6,000마리 모으기"
     },
     {
      "stat": "weaponHits",
      "n": 2700,
      "mode": "best",
-     "text": "한 판에 2700마리 모으기"
+     "text": "한 판에 2,700마리 모으기"
     },
     {
      "stat": "bigPops",
      "n": 5000,
      "mode": "total",
-     "text": "큰 팝 모두 5000번"
+     "text": "큰 팝 모두 5,000번"
     }
    ]
   },
@@ -450,19 +450,19 @@
      "stat": "weaponHits",
      "n": 18000,
      "mode": "total",
-     "text": "모래에 18000마리 담기"
+     "text": "모래에 18,000마리 담기"
     },
     {
      "stat": "weaponHits",
      "n": 11000,
      "mode": "best",
-     "text": "한 판에 11000마리 담기"
+     "text": "한 판에 11,000마리 담기"
     },
     {
      "stat": "bigPops",
      "n": 3000,
      "mode": "total",
-     "text": "큰 팝 모두 3000번"
+     "text": "큰 팝 모두 3,000번"
     }
    ]
   }

@@ -49,7 +49,7 @@ const PATTERNS: Pattern[] = Object.entries(EN)
 
 /** 이름 뒤에 수만 붙은 줄: "넓은 모으기 0/2", "몽글 57%" */
 // 사이 공백은 줄 바꿈 없는 공백일 수도 있다 (제목의 영구 강화 줄)
-const NAME_NUMBER = /^([\s\S]*\S)(\s)([+−-]?\d+(?:\/\d+)?%?)$/;
+const NAME_NUMBER = /^([\s\S]*\S)(\s)([+−-]?\d[\d,]*(?:\/\d[\d,]*)?%?)$/;
 const hangulCount = (s: string): number => [...s].filter((c) => HANGUL.test(c)).length;
 /** 영어에서 따로 떼어 둘 앞 기호 */
 const PREFIX = /^(🔒\s*|✔\s*|·\s*|★\s*)/;
