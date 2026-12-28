@@ -101,7 +101,7 @@ for (const [name, v] of [["기본 볼륨 (효과음 0.7, 음악 0.5)", [0.7, 0.5
   await p.waitForTimeout(700);
   const full = await hear(2500);
   check(full.rms > 0.005, "메뉴 음악이 난다 (음악 10/10)", show(full));
-  await p.locator("#overlay button", { hasText: /^설정$/ }).click();
+  await p.locator('#overlay button[data-act="settings"]').click();
   const step = async (label, n) => { for (let i = 0; i < n; i++) await p.locator(`[aria-label="${label}"]`).click(); await p.waitForTimeout(700); };
   await step("음악 줄이기", 5);
   const half = await hear(2500);
@@ -147,7 +147,7 @@ for (const [name, v] of [["기본 볼륨 (효과음 0.7, 음악 0.5)", [0.7, 0.5
   await p.waitForTimeout(1300);
   const pause = await p.evaluate(() => __hear(1500));
   check(pause.peak < 0.001, "일시정지하면 1.3초 뒤에는 효과음이 남지 않는다", `판 중 ${show(play)} → ${show(pause)}`);
-  await p.locator("#overlay button", { hasText: /포기하고/ }).click();
+  await p.locator('#overlay button[data-act="give-up"]').click();
   await p.waitForTimeout(4000);
   const end = await p.evaluate(() => __hear(1500));
   check(end.peak < 0.001, "결과 화면에서 4초 뒤에는 효과음이 남지 않는다", show(end));

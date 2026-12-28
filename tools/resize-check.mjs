@@ -26,7 +26,7 @@ const open = async (hash = "") => {
   await p.waitForTimeout(600);
   return p;
 };
-const button = (p, re) => p.locator("#overlay button", { hasText: re }).first();
+const button = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first();
 const read = (p) => p.evaluate(() => {
   const c = document.querySelector("#game");
   const o = document.querySelector("#overlay");
@@ -53,18 +53,18 @@ const read = (p) => p.evaluate(() => {
 
 const SCREENS = [
   ["제목", "", async () => {}],
-  ["고르기", "", async (p) => { await button(p, /^시작$/).click(); }],
-  ["설정", "", async (p) => { await button(p, /^설정$/).click(); }],
+  ["고르기", "", async (p) => { await button(p, "start").click(); }],
+  ["설정", "", async (p) => { await button(p, "settings").click(); }],
   ["판", "#stage6-cue", async (p) => { await p.waitForTimeout(1500); }],
   ["레벨업", "#stage6-cue", async (p) => { await p.waitForTimeout(1500); await p.evaluate(() => __pop.xp(400)); await p.locator("#overlay .card").first().waitFor({ timeout: 15000 }); }],
   ["일시정지", "#stage6-cue", async (p) => { await p.waitForTimeout(1500); await p.keyboard.press("Escape"); }],
   ["정비 상점", "#stage6-cue", async (p) => { await p.waitForTimeout(1500); await p.evaluate(() => __pop.shop()); }],
   ["결과", "", async (p) => {
-    await button(p, /^시작$/).click();
+    await button(p, "start").click();
     await p.locator(".char:not(.locked)").first().click();
     await p.waitForTimeout(3000);
     await p.keyboard.press("Escape");
-    await button(p, /포기하고 결과로/).click();
+    await button(p, "give-up").click();
     await p.waitForTimeout(2500);
   }],
 ];

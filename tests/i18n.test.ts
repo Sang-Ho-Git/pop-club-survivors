@@ -62,4 +62,8 @@ describe("카드 번호가 붙은 이름표", () => {
     expect(translate("1 · 무기 강화")).toBe("1 · Weapon up");
     expect(translate("3 · 새 패시브")).toBe("3 · New passive");
   });
+
+  it("쉼표가 붙은 진행 수가 뒤에 있어도 옮긴다", () => {
+    for (const s of ["★ 한 판에 방울 8,000마리 터뜨리기 0/8,000", "짝 과제 0/3 · 방울 9,000마리 묶기 1,234/9,000", "한 판에 터뜨린 방울 1,200/9,000"]) expect(translate(s)).not.toMatch(/[가-힣]/);
+  });
 });

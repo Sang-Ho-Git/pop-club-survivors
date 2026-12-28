@@ -46,7 +46,8 @@ const weeklyDone = { ...full, weekly: { history: [{ date: thisWeek, reached: 12,
 const weak = JSON.stringify({ ...JSON.parse(save), meta: {}, coins: 0 });
 
 const hidden = () => document.querySelector("#overlay")?.hidden === true;
-const press = (p, re) => p.locator("#overlay button", { hasText: re }).first().click();
+/** 단추는 글이 아니라 이름표(data-act)로 찾는다 */
+const press = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first().click();
 /**
  * 지금 스테이지를 끝내고, 열리는 창을 넘긴 뒤 stop이 참이 되면 멈춘다. 대장 판은 __pop.win(), 버티기 판은 시간만 끝으로 보낸다
  * (win은 체력을 크게 올려 화면에 그대로 보인다).
@@ -60,7 +61,7 @@ const advance = async (p, stop, boss = false) => {
     if (!(await p.evaluate(hidden)))
       await p.evaluate(() => {
         const bs = [...document.querySelectorAll("#overlay button")].filter((x) => !x.disabled);
-        (bs.find((x) => /스테이지 \d+로|To stage|정비 상점으로|To the pit|상자 열기|Open/.test(x.innerText)) ?? bs[0])?.click();
+        (bs.find((x) => ["next-stage", "chest", "chest-done"].includes(x.dataset.act)) ?? bs[0])?.click();
       });
   }
   return false;
@@ -99,7 +100,7 @@ const SCENES = [
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 5, run: dense({ keep: 3, secs: 70 }) },
   { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: dense({ secs: 120, ok: (v) => !v.hit && v.near <= 1 }) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 5, run: exact(1, 101.8) },
-  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, /^(시작|Play)$/); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
   { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 7, run: exact(1, 31.8) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
@@ -136,7 +137,7 @@ const SCENES = [
     name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     run: async (p, shot) => {
       // 숫자가 진짜인 화면이어야 해서 자동 플레이가 한 판을 다 하게 둔다 (몇 분 걸린다)
-      await press(p, /^(시작|Play)$/);
+      await press(p, "start");
       await p.locator(".char:not(.locked)").nth(2).click();
       await p.waitForSelector(".result-head", { timeout: 900_000 });
       if (!(await p.evaluate(() => /15\/15/.test(document.querySelector("#overlay").innerText)))) throw new Error("완주하지 못한 판");
@@ -144,7 +145,7 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "weekly", file: "13-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, /^(주간 도전|Weekly Challenge)$/); await still(p, shot); } },
+  { name: "weekly", file: "13-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, "weekly"); await still(p, shot); } },
   // -cdark: 소동 '깜깜 시간'. 불이 꺼지고 방울만 빛나는 것이 그림 한 장으로 읽힌다 (둘러싸기 고리·줄 행진은 화면에서 모양이 안 보였다)
   { name: "commotion", file: "06-commotion", show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 5, run: exact(3, 84) },
   {
@@ -157,7 +158,7 @@ const SCENES = [
       });
       await p.waitForSelector("#overlay button", { timeout: 20000 });
       await p.waitForTimeout(500);
-      await press(p, /상자 열기|Open chest/);
+      await press(p, "chest");
       await p.mouse.move(2, 2);
       await p.waitForTimeout(700);
       await shot();
@@ -171,8 +172,8 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, /^(영구 강화|Upgrades)/); await still(p, shot); } },
-  { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, /도감|Collection/); await still(p, shot); } },
+  { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
+  { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
 ];
 
 const browser = await chromium.launch();

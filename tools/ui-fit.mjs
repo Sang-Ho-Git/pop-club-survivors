@@ -113,7 +113,7 @@ async function run([lang, [w, h]]) {
     await page.locator(sel).first().click();
     await measure(page, name);
   };
-  const byText = (ko, en) => `#overlay button:has-text("${lang === "en" ? en : ko}")`;
+  const byAct = (act) => `#overlay button[data-act="${act}"]`;
 
   let p = await open(null);
   await measure(p, "title-new");
@@ -121,16 +121,16 @@ async function run([lang, [w, h]]) {
   p = await open(base);
   await measure(p, "title");
   await menu(p, "select", ".btn.start");
-  await p.locator(byText("오늘의 장난", "pranks")).first().click();
+  await p.locator(byAct("pranks")).first().click();
   await measure(p, "select-pranks");
   await menu(p, "daily", ".btn.daily");
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
-  await menu(p, "settings", byText("설정", "Settings"));
-  await p.locator(byText("라이선스", "licenses")).first().click();
+  await menu(p, "settings", byAct("settings"));
+  await p.locator(byAct("about")).first().click();
   await measure(p, "about");
-  await menu(p, "meta", byText("영구 강화", "Upgrades"));
-  await menu(p, "dex-0", byText("도감", "Collection"));
+  await menu(p, "meta", byAct("meta"));
+  await menu(p, "dex-0", byAct("dex"));
   for (let i = 1; i < 5; i++) {
     await p.locator(".dex-tabs .ctab").nth(i).click();
     await measure(p, `dex-${i}`);
@@ -142,7 +142,7 @@ async function run([lang, [w, h]]) {
     p = await open(read(`./saves/${name}.json`));
     await measure(p, `title-${name}`);
     await menu(p, `select-${name}`, ".btn.start");
-    await menu(p, `dex-${name}`, byText("도감", "Collection"));
+    await menu(p, `dex-${name}`, byAct("dex"));
     await p.locator(".dex-tabs .ctab").nth(4).click();
     await measure(p, `dex-${name}-rec`);
     await p.context().close();
@@ -180,7 +180,7 @@ async function run([lang, [w, h]]) {
     for (let i = 0; i < 40; i++) {
       const at = await p.evaluate((sel) => (document.querySelector(sel) ? "here" : document.querySelector("#overlay").hidden ? "play" : "menu"), sel);
       if (at === "here") return true;
-      if (at === "menu" && !chest && (await p.evaluate(() => /상자|chest/i.test(document.querySelector("#overlay h2")?.textContent ?? "")))) {
+      if (at === "menu" && !chest && (await p.evaluate(() => !!document.querySelector('#overlay button[data-act="chest"], #overlay button[data-act="chest-done"]')))) {
         chest = true;
         await measure(p, "chest");
       }
@@ -190,7 +190,7 @@ async function run([lang, [w, h]]) {
       } else {
         await p.evaluate(() => {
           const list = [...document.querySelectorAll("#overlay button")].filter((x) => !x.disabled && !x.classList.contains("later"));
-          (list.find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent)) ?? list[0])?.click();
+          (list.find((x) => x.dataset.act === "next-stage") ?? list[0])?.click();
         });
         await p.waitForTimeout(500);
       }
@@ -219,13 +219,13 @@ async function run([lang, [w, h]]) {
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");
-    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click());
     await p.waitForTimeout(400);
     if (await until("[data-fork]")) await measure(p, "fork");
     await jump(13);
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
-    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click());
     await p.waitForTimeout(400);
     if (await until(".result-head")) {
       await p.waitForTimeout(1800);
@@ -241,7 +241,7 @@ async function run([lang, [w, h]]) {
   news.totals = { ...news.totals, reached: 440 };
   p = await open(news, "", true);
   await p.locator(".btn.start").click();
-  await p.locator(".char:not(.locked)", { hasText: lang === "en" ? "Fizzy" : "뽀글" }).first().click();
+  await p.locator('.char[data-char="shepherd"]').first().click();
   if (await until(".later")) {
     const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-club-survivors-save-v1")));
     s.resume.run.stageIndex = 13;
@@ -249,7 +249,7 @@ async function run([lang, [w, h]]) {
     p = await open(s, "", true);
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
-    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => /(스테이지|stage) [0-9]/i.test(x.textContent))?.click());
+    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click());
     await p.waitForTimeout(400);
     if (await until(".result-head")) {
       await p.waitForTimeout(1800);
