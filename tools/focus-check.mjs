@@ -98,8 +98,11 @@ const press = async (p, button) => {
   await p.waitForTimeout(160);
 };
 
-for (const [name, steps] of SCREENS) {
-  for (const way of ["패드", "방향키", "키보드"]) {
+/** 화면마다 세 가지 길. 거의 기다리는 시간이라 넷씩 함께 돈다 (하나씩이면 5분) */
+const jobs = SCREENS.flatMap(([name, steps]) => ["패드", "방향키", "키보드"].map((way) => [name, steps, way]));
+async function worker() {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const [name, steps, way] = job;
     const { ctx, p, errors } = await open(steps, way === "패드");
     if (way === "패드") await p.evaluate(() => (window.__pad.connected = true));
     const total = (await probe(p)).total;
@@ -151,6 +154,7 @@ for (const [name, steps] of SCREENS) {
     await ctx.close();
   }
 }
+await Promise.all([1, 2, 3, 4].map(worker));
 // 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
 {
   const { ctx, p, errors } = await open([click(/^시작$/)], true);

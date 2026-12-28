@@ -540,6 +540,8 @@
   .set-row { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 9px; height: 45px; box-sizing: border-box; padding: 0 8px 2px 11px; border: 2px solid var(--card-edge); border-radius: 15px; background: rgba(11,13,42,0.42); }
   .set-row .ui { --u: 29px; }
   .set-label { flex: 1 1 auto; min-width: 0; font-family: var(--display); color: var(--cream); font-size: 16.5px; line-height: 1.2; word-break: keep-all; }
+  .set-label:has(.set-help) { line-height: 1.12; padding-top: 3px; }
+  .set-help { display: block; margin-top: 1px; font-family: var(--body, inherit); font-size: 12px; line-height: 14px; color: #b9b4ea; }
   .set-ctl { display: flex; align-items: center; justify-content: flex-end; gap: 7px; flex: none; max-width: 68%; }
   /* 단추 높이는 모두 같게, 짧은 단추는 너비도 같게 (켜짐·꺼짐이 줄마다 달라 보였다) */
   .panel.settings .set-ctl .btn { box-sizing: border-box; min-width: 84px; height: 34px; padding: 0 14px; line-height: 1; border-width: 3px; font-size: 16px; }
