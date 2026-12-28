@@ -37,7 +37,7 @@
 | `UNLOCK_THUMP` | 두근 합류 | 두근을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_THUMP.png`, `UNLOCK_THUMP_locked.png` | (임시) 두근 얼굴 |
 | `UNLOCK_STRING` | 주렁 합류 | 주렁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_STRING.png`, `UNLOCK_STRING_locked.png` | (임시) 주렁 얼굴 |
 | `UNLOCK_WAVE` | 넘실 합류 | 넘실을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_WAVE.png`, `UNLOCK_WAVE_locked.png` | (임시) 넘실 얼굴 |
-| `UNLOCK_CLAP` | 신나 합류 | 신나을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CLAP.png`, `UNLOCK_CLAP_locked.png` | (임시) 두근 그림 |
+| `UNLOCK_CLAP` | 신나 합류 | 신나를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CLAP.png`, `UNLOCK_CLAP_locked.png` | (임시) 두근 그림 |
 | `UNLOCK_SAND` | 느긋 합류 | 느긋을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SAND.png`, `UNLOCK_SAND_locked.png` | (임시) 꽁꽁 그림 |
 | `CHAIN_6` | 팡팡 연쇄 | 연쇄 ×6을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_6.png`, `CHAIN_6_locked.png` | 방울 세 개가 사슬처럼 차례로 터지는 모습 |
 | `CHAIN_12` | 연쇄 장인 | 연쇄 ×12를 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | 금색 사슬과 크게 터지는 방울 |
