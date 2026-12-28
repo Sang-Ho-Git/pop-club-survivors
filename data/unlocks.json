@@ -115,13 +115,13 @@
       "at": 38
     },
     "string": {
-      "any": [{ "kind": "total", "stat": "questsDone", "n": 5 }],
-      "text": "짝 과제 모두 합쳐 5개 끝내기",
+      "any": [{ "kind": "total", "stat": "questsDone", "n": 3 }],
+      "text": "짝 과제 모두 합쳐 3개 끝내기",
       "at": 36
     },
     "wave": {
-      "any": [{ "kind": "total", "stat": "pactWins", "n": 5 }],
-      "text": "대가를 치르는 길로 5번 완주",
+      "any": [{ "kind": "total", "stat": "pactWins", "n": 4 }],
+      "text": "대가를 치르는 길로 4번 완주",
       "at": 44
     },
     "clap": {
@@ -130,8 +130,8 @@
       "at": 30
     },
     "sand": {
-      "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 3 }],
-      "text": "주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 3번)",
+      "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 2 }],
+      "text": "주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 2번)",
       "at": 60
     },
     "gulp": {
@@ -149,10 +149,10 @@
         {
           "kind": "total",
           "stat": "endlessBest",
-          "n": 25
+          "n": 23
         }
       ],
-      "text": "끝없는 밤에서 25스테이지 넘기기",
+      "text": "끝없는 밤에서 23스테이지 넘기기",
       "at": 37
     },
     "prank": {
