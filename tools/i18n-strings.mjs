@@ -27,7 +27,7 @@ export function collectStrings() {
   const out = new Map();
   const add = (s, f) => {
     const key = s.trim();
-    if (HANGUL.test(key) && !key.startsWith("await ") && !key.startsWith("button(") && !out.has(key)) out.set(key, f);
+    if (HANGUL.test(key) && !key.startsWith("await ") && !key.startsWith("button(") && !key.startsWith("act(") && !out.has(key)) out.set(key, f);
   };
   const files = [...walk("web").filter((f) => f.endsWith(".ts")), ...walk("src"), ...walk("data"), "desktop/main.cjs"].filter((f) => !SKIP_FILES.test(f));
   for (const f of files) {
