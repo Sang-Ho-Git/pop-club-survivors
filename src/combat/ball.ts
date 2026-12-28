@@ -17,7 +17,7 @@ import { breakGuard, guarded } from "./traits.ts";
  * - 다른 색·엘리트·보스에 맞으면 당구공처럼 맞고 튕긴다 (적은 살짝 밀리기만, 공은 느려진다).
  * - 공은 굴러가며 느려지고, 울타리·바위·반사벽(쿠션)에서 튕긴다. 너무 느려지면 멈춰 사라진다.
  * - 쿠션을 많이 거친 팝일수록 경험치·골드를 더 준다 (3쿠션 이상이 가장 크다).
- * 길잡이 별(aim_assist)이 있으면 던질 때 조준 방향 둘레의 같은 색 무리 쪽으로 꺾어 준다.
+ * 길잡이 별(aim_assist)이 있으면, 조준 그대로는 빗나갈 공을 조준 각도에 가장 가까운 같은 색 무리 쪽으로 꺾어 준다.
  */
 
 /** 공 색 고르기: 플레이어 근처(600px) 색마다, 같은 색끼리 닿은 짝이 많을수록 더 자주. 근처에 없는 색은 absentWeight */
@@ -68,6 +68,55 @@ export function readyClusters(g: Game, color: MatchColor, minSize = 2): { x: num
   return out;
 }
 
+/** 플레이어가 (ux, uy) 쪽으로 곧게 던진 공이 사거리 안에서 쿠션에 닿는지 */
+function cushionAhead(g: Game, ux: number, uy: number): boolean {
+  const p = g.player;
+  const r = RULES.ball.radius;
+  const reach: number = RULES.ball.range;
+  const x = p.x + ux * reach;
+  const y = p.y + uy * reach;
+  if (x < r || x > g.arena.w - r || y < r || y > g.arena.h - r) return true;
+  for (const rk of g.stage?.rocks ?? []) {
+    const along = (rk.x - p.x) * ux + (rk.y - p.y) * uy;
+    if (along > 0 && along < reach && Math.abs((rk.x - p.x) * uy - (rk.y - p.y) * ux) <= rk.r + r) return true;
+  }
+  for (const w of g.walls) {
+    // 광선과 선분이 만나는지
+    const sx = w.x2 - w.x1;
+    const sy = w.y2 - w.y1;
+    const den = ux * sy - uy * sx;
+    if (Math.abs(den) < 1e-9) continue;
+    const t = ((w.x1 - p.x) * sy - (w.y1 - p.y) * sx) / den;
+    const s = ((w.x1 - p.x) * uy - (w.y1 - p.y) * ux) / den;
+    if (t > 0 && t < reach && s >= 0 && s <= 1) return true;
+  }
+  return false;
+}
+
+/** 플레이어가 ang 쪽으로 곧게 던진 공이 처음 닿는 것이 같은 색·무지개, 또는 지금 색이 통하는 대장·엘리트인지 */
+function aimHits(g: Game, ang: number, color: MatchColor): boolean {
+  const p = g.player;
+  const ux = Math.cos(ang);
+  const uy = Math.sin(ang);
+  let first: Enemy | null = null;
+  let near: number = RULES.ball.range;
+  for (const e of g.enemies) {
+    if (e.dead || strung(g, e)) continue;
+    const dx = e.x - p.x;
+    const dy = e.y - p.y;
+    const along = dx * ux + dy * uy;
+    if (along <= 0 || along >= near || Math.abs(dx * uy - dy * ux) > e.radius + RULES.ball.radius) continue;
+    near = along;
+    first = e;
+  }
+  // 방울보다 쿠션(울타리·바위·반사벽)에 먼저 닿는 조준은 일부러 튕기는 것이다
+  if (!first) return cushionAhead(g, ux, uy);
+  if (first.rank === "normal") return first.color === color || first.color === "rainbow";
+  // 약점 색이 아니면 곧게 맞아도 튕기기만 한다
+  const b = first.boss;
+  return !!b && b.shield <= 0 && (b.groggy > 0 || b.weak === color);
+}
+
 /** 던지기: 쿨다운이 끝났고 throwBall이면 조준점 쪽으로 */
 export function tickBallThrow(g: Game, input: Input): void {
   const b = g.ball;
@@ -88,10 +137,11 @@ export function tickBallThrow(g: Game, input: Input): void {
     d = 1;
   }
   let ang = Math.atan2(dy, dx);
-  // 길잡이 별: 조준 방향 ±assist° 안의 같은 색 무리 중 가장 가까운 쪽으로 꺾는다 (180° 이상이면 완전 자동)
+  // 길잡이 별: 조준 방향 ±assist° 안의 같은 색 무리 중 각도가 가장 가까운 쪽으로 꺾는다 (180° 이상이면 어느 쪽이든).
+  // 이미 같은 색·대장 약점을 맞히거나 쿠션을 노린 조준은 건드리지 않는다 (노린 곳에서 옆 무리로 휘었다)
   const assist = p.stats.aim_assist;
-  if (assist > 0) {
-    let best: { a: number; dist: number } | null = null;
+  if (assist > 0 && !aimHits(g, ang, b.current)) {
+    let best: { a: number; off: number } | null = null;
     for (const c of readyClusters(g, b.current, 1)) {
       const dist = Math.hypot(c.x - p.x, c.y - p.y);
       if (dist > RULES.ball.range) continue;
@@ -100,7 +150,7 @@ export function tickBallThrow(g: Game, input: Input): void {
       while (diff > Math.PI) diff -= 2 * Math.PI;
       while (diff < -Math.PI) diff += 2 * Math.PI;
       if (Math.abs(diff) > (assist * Math.PI) / 180) continue;
-      if (!best || dist < best.dist) best = { a, dist };
+      if (!best || Math.abs(diff) < best.off) best = { a, off: Math.abs(diff) };
     }
     if (best) ang = best.a;
   }
