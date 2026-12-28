@@ -1,3 +1,4 @@
+import { cameraCenter } from "../src/core/camera.ts";
 import { RULES } from "../src/core/rules.ts";
 import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
@@ -110,11 +111,9 @@ function computeScale(cw: number, ch: number): number {
 
 export function computeView(g: Game, cw: number, ch: number): View {
   const scale = computeScale(cw, ch);
-  const hw = cw / scale / 2;
-  const hh = ch / scale / 2;
-  const clamp = (c: number, half: number, size: number, lo = 0, hi = 0): number => (half * 2 >= size ? size / 2 : Math.min(size - half + hi, Math.max(half - lo, c)));
-  // 위아래는 HUD 높이만큼 더 밀린다: 구석에 몰린 보스가 아래 체력·경험치 막대에 가려졌다 (12/5)
-  return { scale, ox: cw / 2, oy: ch / 2, camX: clamp(g.player.x, hw, g.arena.w), camY: clamp(g.player.y, hh, g.arena.h, (ch * 0.07) / scale, (ch * 0.14) / scale) };
+  // 벽에서 멈추는 식은 시뮬의 판정과 같은 것 (위아래는 HUD 높이만큼 더: 구석에 몰린 보스가 아래 막대에 가려졌다, 12/5)
+  const c = cameraCenter(g.player.x, g.player.y, g.arena.w, g.arena.h, cw / scale, ch / scale);
+  return { scale, ox: cw / 2, oy: ch / 2, camX: c.x, camY: c.y };
 }
 
 function toScreen(v: View, x: number, y: number): [number, number] {
