@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [base, nodir, hangul, cmd, sig, sleep, noav]
+        variant: [base, nodir, hangul, space, sig]
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
@@ -39,4 +39,4 @@ jobs:
           name: setup
           path: setup
       - shell: bash
-        run: node desktop/installer-diag.cjs ${{ matrix.variant }} "$(cygpath -w "$(ls "$PWD"/setup/*.exe)")" 10
+        run: node desktop/installer-diag.cjs ${{ matrix.variant }} "$(cygpath -w "$(ls "$PWD"/setup/*.exe)")" 20
