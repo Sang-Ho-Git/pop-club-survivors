@@ -927,10 +927,14 @@
   .hint-text { display: inline; }
   .hint-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 2px 0 7px; }
   .hint-key { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 1.15em; color: #ffe27a; }
+  /* 마지막으로 쓴 입력만 보인다 (web/main.ts의 useInput) */
+  body[data-input="pad"] .by-key, body:not([data-input="pad"]) .by-pad { display: none !important; }
+  body:not([data-input="pad"]) .tag[data-no]::before { content: attr(data-no) " · "; }
+  body:not([data-input="pad"]) .btn[data-tail]::after { content: attr(data-tail); white-space: pre; }
   /* 다시 뽑기: 키 모양 · 하는 일 · 남은 횟수 */
   .btn.redraw { display: inline-flex; align-items: center; gap: 10px; }
   .btn.redraw kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
-  .btn.redraw kbd.pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
+  .btn.redraw kbd.by-pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
   .btn.redraw small { font-size: 0.78em; color: #ffe27a; text-shadow: none; }
   .btn.redraw:disabled { opacity: 0.45; filter: saturate(0.4); cursor: default; }
   .btn.redraw:disabled small { color: inherit; }
