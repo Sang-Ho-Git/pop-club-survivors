@@ -36,7 +36,16 @@ jobs:
       - if: runner.os == 'Windows'
         run: node smoke.cjs
         working-directory: desktop
+      # 만든 설치 파일을 실제로 설치해 본다: 크기·서명 상태·세이브 자리·오류 기록·삭제 뒤 세이브 (윈도우는 설치 프로그램, 리눅스는 풀어 놓은 앱)
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node install-check.cjs
+        working-directory: desktop
+      - if: runner.os == 'Windows'
+        run: node install-check.cjs
+        working-directory: desktop
+      # 점검이 실패해도 만든 설치 파일은 올린다 (무엇이 잘못됐는지 받아 보게)
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: pangclub-${{ matrix.os }}
           path: |

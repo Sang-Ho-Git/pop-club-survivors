@@ -1,5 +1,5 @@
 import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
-import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor } from "./meta.ts";
+import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor, suggestNode } from "./meta.ts";
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
 import { applyQuests } from "./quests.ts";
@@ -163,17 +163,15 @@ export function newSave(): SaveData {
 }
 
 /**
- * 첫 판 선물: 판 기록이 하나도 없는 세이브에서, 첫 판 코인으로도 가장 싼 영구 강화를 못 사면 모자란 만큼 채워 준다.
- * 값은 그 캐릭터 트리에서 처음부터 살 수 있는 가장 싼 노드 (데이터에서 읽는다).
+ * 첫 판 선물: 판 기록이 하나도 없는 세이브에서, 첫 판 코인으로도 첫 영구 강화를 못 사면 모자란 만큼 채워 준다.
+ * 값은 강화 화면이 '추천'으로 짚는 노드 (가장 싼 값의 1.5배 안에서 생존 먼저, suggestNode) — 가장 싼 값만 채우면
+ * 한 스테이지도 못 넘긴 사람의 첫 강화가 '골드 +10%'뿐이라, 다음 판에 달라진 것을 느끼기 어려웠다.
  */
 export function firstRunGift(save: SaveData, characterId: string, coins: number): number {
   if (save.runs > 0) return 0;
-  const costs = nodesFor(characterId)
-    .filter((n) => isUnlocked({}, n.id))
-    .map((n) => costFor(save.meta, characterId, n.id)?.cost)
-    .filter((c): c is number => c !== undefined);
-  if (costs.length === 0) return 0;
-  return Math.max(0, Math.min(...costs) - save.coins - Math.max(0, Math.round(coins)));
+  const want = suggestNode(save.meta, characterId, Number.MAX_SAFE_INTEGER);
+  if (!want) return 0;
+  return Math.max(0, want.cost - save.coins - Math.max(0, Math.round(coins)));
 }
 
 /**
