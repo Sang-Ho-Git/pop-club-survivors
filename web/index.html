@@ -204,8 +204,8 @@
   .char.locked:disabled { opacity: 1; border-style: dashed; background: rgba(8,8,40,0.5); }
   .char.locked > :not(.cond):not(.cond-progress):not(.near-tag):not(.near-bar) { opacity: 0.55; }
   .char.locked.near { position: relative; border-style: solid; border-color: #ffe14d; }
-  .char .near-tag { position: absolute; top: -11px; right: 4px; padding: 0 6px; font: 12px/13px var(--display) !important; color: var(--ink) !important; background: #ffe14d; border: 2px solid var(--ink); border-radius: 10px; white-space: nowrap; }
-  .char .near-bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 5px; border-radius: 3px; border: 1px solid var(--cream); background: linear-gradient(90deg, #ffe14d var(--p), transparent var(--p)); }
+  .char .near-tag, .node .near-tag { position: absolute; top: -11px; right: 4px; padding: 0 6px; font: 12px/13px var(--display) !important; color: var(--ink) !important; background: #ffe14d; border: 2px solid var(--ink); border-radius: 10px; white-space: nowrap; }
+  .char .near-bar, .node .near-bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 5px; border-radius: 3px; border: 1px solid var(--cream); background: linear-gradient(90deg, #ffe14d var(--p), transparent var(--p)); }
   /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */
   .panel.select.rookie .chars:not(.hush) .char { width: min(100%, 300px); grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 14px 16px; }
   .panel.select.rookie .chars:not(.hush) .char .portrait { width: 104px; grid-row: 1 / span 6; align-self: center; }
@@ -278,13 +278,17 @@
   .panel.decor-panel { width: min(100%, 850px); }
   .node.decor { padding: 8px 10px 9px; gap: 3px; }
   .node.decor strong { font-size: 17px; line-height: 1.2; }
-  .node.decor .price { font-size: 13px !important; }
+  .node.decor .nfoot .price { font-size: 13px !important; padding: 0 9px 0 2px; }
+  .node.decor .nfoot .price::before { width: 18px; height: 18px; }
+  .node.decor .nfoot .off { font-size: 12px !important; }
+  .node.hidden-decor .nfoot .price { color: #c9c5f2 !important; background: none; border-color: transparent; padding-left: 0; }
+  .node.hidden-decor .nfoot .price::before { content: none; }
+  .node.hidden-decor::before { filter: saturate(0.45) brightness(0.7); }
   .node.decor span { font-size: 12.5px; line-height: 1.35; word-break: keep-all; }
   /* 장식 미리보기 (그림은 web/decor.ts가 만들어 넣는다) */
   .node.decor::before { content: ""; display: block; align-self: stretch; height: 70px; margin-bottom: 4px; border: 2px solid var(--ink); border-radius: 12px; background-position: center; background-size: cover, cover; background-repeat: no-repeat; }
   .node.decor.short::before { filter: saturate(0.45) brightness(0.7); }
   .node.decor.short:disabled { opacity: 0.8; }
-  .node.decor.short .price { color: var(--mute) !important; }
   .node.decor.done:disabled { opacity: 0.7; }
   .node.decor.done { border-color: #ffd43b; }
   /* 꾸미기 단추: 붓 */
@@ -474,7 +478,14 @@
   .node.shut strong, .node.shut .note { color: #a7a4d6 !important; }
   .node.shut .nfoot .price { color: #d9d6ff !important; background: none; border-color: transparent; padding-left: 0; font-size: 13.5px !important; }
   .node.shut .nfoot .price::before { background-image: var(--ui-lock); }
-  .branch .node.done { background: linear-gradient(180deg, #2b6d77, #234a6c); border-color: #6ff0c0; }
+  /* 끝낸 칸은 한 걸음 물러나고, 살 수 있는 칸이 앞에 선다 */
+  .branch .node.done { background: linear-gradient(180deg, #235561, #1e3d5c); border-color: #46a78f; }
+  .node.done .nhead strong { color: #d5f3e8; }
+  /* 여럿 가운데 하나: 금빛 테와 꼬리표 (모자라면 테는 옅고 모은 만큼 막대) */
+  .branch .node.pick { border-color: #ffe14d; }
+  .branch .node.pick.buy { box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 5.5px #ffe14d, 0 0 20px rgba(255,225,77,0.5), inset 0 2px 0 rgba(255,255,255,0.3); }
+  .branch .node.pick.short { padding-bottom: 13px; }
+  .node .near-tag { top: -13px; right: 8px; font: 14px/16px var(--display) !important; }
   .node.done .nfoot .price { color: #c9ffe6 !important; background: none; border-color: transparent; padding-left: 0; }
   .node.done .nfoot .price::before { background-image: var(--ui-check); }
   .node:focus-visible, .ctab:focus-visible { z-index: 2; }
@@ -597,6 +608,11 @@
   .stamp.got .stamp-coin { color: #9ff0c4; }
   .stamp.got .stamp-coin::before { content: ""; display: inline-block; width: 17px; height: 17px; margin: -2px 4px -4px 0; background: var(--ui-check) center / contain no-repeat; }
   @media (max-width: 560px) { .stamp { display: flex; flex-direction: column; gap: 1px; padding: 7px 4px; text-align: center; } .stamp > .ui { --u: 48px; } }
+  .daily-goal { margin: 0; font-family: var(--display); font-size: 16px; color: #ffe27a; }
+  .daily-prize { box-sizing: border-box; width: 100%; column-gap: 12px; padding: 7px 14px; border: 2px solid #b8913a; }
+  .daily-prize > .ui { --u: 40px; grid-row: 1 / span 2; filter: none; }
+  .daily-prize strong { color: var(--cream); }
+  .daily-prize.got > .ui { transform: none; }
   .stamp-gain { justify-content: flex-start; }
   .stamp-new .ui { --u: 46px; margin-right: 8px; vertical-align: middle; }
   .stamp-count { display: inline-flex; align-items: center; gap: 3px; }
@@ -817,7 +833,8 @@
   @media (max-width: 560px) { .result-stars .stars, .panel.fit-tight .result-stars .stars { font-size: 15px; line-height: 17px; gap: 1px; } .result-stars > span:last-child:not(.stars) { font-size: 12px; } }
   /* 처음 세 판의 강화 화면: 지금 살 수 있는 칸만 밝게 */
   .panel.meta.rookie .node:not(.buy):not(.done):not(.bought) { opacity: 0.55; }
-  .panel.meta.rookie .node.buy { box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 6px #ffe14d, 0 0 26px rgba(255,225,77,0.55); }
+  .panel.meta.rookie .node.buy.pick { box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 6px #ffe14d, 0 0 26px rgba(255,225,77,0.55); }
+  .panel.meta.rookie .node.buy:not(.pick) { border-color: #ffe14d; }
   /* 영구 강화를 산 순간 */
   .node.bought { animation: boughtpop .38s cubic-bezier(.3, 1.6, .5, 1); z-index: 3; }
   .node.bought .nhead .ico { animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1); }
@@ -899,6 +916,13 @@
   .hint-text { display: inline; }
   .hint-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin: 2px 0 7px; }
   .hint-key { display: inline-flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 1.15em; color: #ffe27a; }
+  /* 다시 뽑기: 키 모양 · 하는 일 · 남은 횟수 */
+  .btn.redraw { display: inline-flex; align-items: center; gap: 10px; }
+  .btn.redraw kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
+  .btn.redraw kbd.pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
+  .btn.redraw small { font-size: 0.78em; color: #ffe27a; text-shadow: none; }
+  .btn.redraw:disabled { opacity: 0.45; filter: saturate(0.4); cursor: default; }
+  .btn.redraw:disabled small { color: inherit; }
   .hint-key kbd { padding: 2px 13px 4px; font: inherit; color: var(--ink); background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
   /* 업적 알림: 조작 안내와 달리 금테와 트로피 */
   #hint.award { border-color: var(--gold); color: #ffe9a0; font-family: var(--display); background: linear-gradient(180deg, rgba(91,66,153,0.96), rgba(51,36,110,0.96)); box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.5); }

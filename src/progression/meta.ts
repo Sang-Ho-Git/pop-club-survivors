@@ -76,6 +76,26 @@ export function canBuyNode(profile: MetaProfile, id: string, coins: number, cost
   return cost !== null && cost <= coins && isUnlocked(profile, id);
 }
 
+/** 추천의 갈래 차례: 처음에는 오래 버티는 것이 가장 와닿는다 */
+const SUGGEST_ORDER = ["survival", "power", "own", "cue", "economy"];
+
+/**
+ * 화면에서 강조할 '다음 하나' (살 것을 정해 주지 않고 눈이 갈 곳만 준다).
+ * 살 수 있으면 싼 편(가장 싼 값의 1.5배까지) 가운데 갈래 차례로, 못 사면 가장 싼 것. 다 찼으면 null.
+ */
+export function suggestNode(book: MetaBook, characterId: string, coins: number): { id: string; cost: number; buy: boolean } | null {
+  const profile = book[characterId] ?? {};
+  const open = nodesFor(characterId).flatMap((n) => {
+    const c = isUnlocked(profile, n.id) ? costFor(book, characterId, n.id) : null;
+    return c ? [{ id: n.id, cost: c.cost, rank: SUGGEST_ORDER.indexOf(n.branch) }] : [];
+  }).sort((a, b) => a.cost - b.cost);
+  const first = open[0];
+  if (!first) return null;
+  if (first.cost > coins) return { id: first.id, cost: first.cost, buy: false };
+  const pick = open.filter((x) => x.cost <= coins && x.cost <= first.cost * 1.5).sort((a, b) => a.rank - b.rank || a.cost - b.cost)[0]!;
+  return { id: pick.id, cost: pick.cost, buy: true };
+}
+
 export function buyNode(profile: MetaProfile, id: string): MetaProfile {
   if (!isUnlocked(profile, id)) throw new Error(`${id}: 아직 잠김`);
   if (nextCost(profile, id) === null) throw new Error(`${id}: 이미 최대`);
