@@ -43,7 +43,10 @@ if (WIN) {
   check("설치 프로그램이 있다", !!setup);
   if (!setup) process.exit(1);
   // 서명 상태는 알려 주기만 한다. 서명이 없으면 처음 실행할 때 '알 수 없는 게시자' 경고가 뜬다
-  const sig = spawnSync("powershell", ["-NoProfile", "-Command", `(Get-AuthenticodeSignature -LiteralPath '${path.join(dist, setup)}').Status`], { encoding: "utf8" });
+  // CI의 pwsh가 넘긴 PSModulePath를 두면 Windows PowerShell이 서명 모듈을 못 읽는다
+  const psEnv = Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath"));
+  const sig = spawnSync("powershell", ["-NoProfile", "-Command", `(Get-AuthenticodeSignature -LiteralPath '${path.join(dist, setup)}').Status`], { encoding: "utf8", env: psEnv });
+  if (!sig.stdout?.trim()) console.log(sig.stderr);
   console.log(`  · 코드 서명: ${(sig.stdout ?? "").trim() || "알 수 없음"}${/NotSigned/.test(sig.stdout ?? "") ? " (실행할 때 '알 수 없는 게시자' 경고가 뜬다)" : ""}`);
   appDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "popclub-install-")), "app");
   // NSIS: /D=는 마지막에, 따옴표 없이
