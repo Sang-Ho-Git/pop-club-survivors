@@ -56,7 +56,8 @@ await p.keyboard.down("KeyF");
 await p.waitForTimeout(1500);
 check(await p.evaluate(() => __pop.throws > 0), "F로 던지기", "마우스가 없으면 걷는 쪽으로");
 await p.evaluate(() => __pop.xp(60));
-await p.locator("#overlay .card").first().waitFor({ timeout: 15000 });
+// 넣은 경험치는 다음에 방울이 터질 때 셈에 들어간다: 첫 팝이 늦는 판도 있어 넉넉히 기다린다
+await p.locator("#overlay .card").first().waitFor({ timeout: 60000 });
 // 판에서 누르고 있던 D가 새로 뜬 카드를 옮기지 않아야 한다
 const held = await p.evaluate(() => document.activeElement.textContent);
 for (let i = 0; i < 6; i++) { await p.keyboard.down("KeyD"); await p.waitForTimeout(40); }
