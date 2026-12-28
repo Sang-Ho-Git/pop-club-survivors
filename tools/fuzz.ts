@@ -22,7 +22,7 @@ import { RULES } from "../src/core/rules.ts";
 import type { Card, Game, Input } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, PASSIVES, passiveAllowed, weaponAllowed, WEAPONS } from "../src/data/index.ts";
 import { openHeldChest, grantEvolutionChest, settleChests } from "../src/progression/chest.ts";
-import { botChooseCard, canEvolve, cardLabel, needsBranch, resolveChoice, surgeMax, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
+import { botChooseCard, canEvolve, cardLabel, needsBranch, rerollChoice, resolveChoice, surgeMax, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { applyMeta, nodesFor } from "../src/progression/meta.ts";
 import { recomputeStats } from "../src/progression/passives.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
@@ -322,6 +322,16 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
           const ch = cur.choices[0];
           if (!ch) return;
           checkCards(cur, ch.cards, ch.kind, bad);
+          if (ch.kind === "levelup" && r.chance(0.3)) {
+            const before = ch.cards.map(cardLabel).sort().join();
+            const left = cur.player.cardRerolls;
+            if (rerollChoice(cur)) {
+              note("다시 뽑기");
+              if (cur.choices[0]!.cards.map(cardLabel).sort().join() === before) bad("다시 뽑기", `같은 카드 ${before}`);
+              if (cur.player.cardRerolls !== left - 1) bad("다시 뽑기", "횟수");
+              continue;
+            }
+          }
           const k = Math.floor(r.next() * ch.cards.length);
           resolveChoice(cur, k, needsBranch(cur, ch.cards[k]!) ? (r.chance(0.5) ? "A" : "B") : undefined);
           checkBuild(cur, bad);
