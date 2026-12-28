@@ -319,6 +319,8 @@ export interface Player {
   surge: Partial<Record<SurgeStat, number>>;
   /** 남은 부활 횟수 (영구 강화 두 번째 기회) */
   revives: number;
+  /** 남은 레벨업 다시 뽑기 횟수 */
+  cardRerolls: number;
   /** 영구 강화 당구 가지: 색 공 쿨다운 감소 비율 (0~1), 쿠션 보너스 배율 증가 (0이면 기본) */
   ballCooldownCut?: number;
   cushionBonusUp?: number;

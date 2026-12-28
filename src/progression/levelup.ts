@@ -88,9 +88,12 @@ export function cardWeight(g: Game, c: Card): number {
 }
 
 /** 카드 3장 뽑기: 종류를 가중치로 고르고 그 안에서 하나, 중복 없이. 후보가 모자라면 채움 카드(회복, 골드)로 채운다. */
-export function drawCards(g: Game): Card[] {
+export function drawCards(g: Game, avoid?: ReadonlySet<string>): Card[] {
   const pool = candidates(g);
   const kinds = Object.keys(pool) as (keyof typeof pool)[];
+  // 다시 뽑기: 다른 후보로 세 장을 채울 수 있으면 방금 본 카드는 뺀다
+  if (avoid && kinds.reduce((n, k) => n + pool[k].filter((c) => !avoid.has(cardLabel(c))).length, 0) >= RULES.cards.count)
+    for (const k of kinds) pool[k] = pool[k].filter((c) => !avoid.has(cardLabel(c)));
   const out: Card[] = [];
   while (out.length < RULES.cards.count) {
     const live = kinds.filter((k) => pool[k].length > 0);
@@ -265,6 +268,30 @@ export function resolveChoice(g: Game, index: number, branch?: "A" | "B"): void 
   const c = card.kind === "weaponUp" && branch ? { ...card, branch } : card;
   applyCard(g, c);
   if (ch.kind === "levelup") g.events.push({ type: "level-up", level: ch.level ?? g.player.level, picked: cardLabel(c) });
+}
+
+/** 지금 레벨업 창에서 다시 뽑을 수 있는지 (상자는 안 된다) */
+export function canReroll(g: Game): boolean {
+  return g.choices[0]?.kind === "levelup" && g.player.cardRerolls > 0;
+}
+
+/**
+ * 맨 앞 레벨업 선택지를 다시 뽑는다 (판 난수를 쓴다). 방금과 같은 세 장은 나오지 않는다.
+ * 뽑을 것이 그 세 장뿐이면 횟수를 쓰지 않고 false.
+ */
+export function rerollChoice(g: Game): boolean {
+  if (!canReroll(g)) return false;
+  const ch = g.choices[0]!;
+  const before = new Set(ch.cards.map(cardLabel));
+  const same = (cards: Card[]): boolean => cards.every((c) => before.has(cardLabel(c)));
+  for (let tries = 0; tries < 10; tries++) {
+    const cards = drawCards(g, before);
+    if (same(cards)) continue;
+    ch.cards = cards;
+    g.player.cardRerolls--;
+    return true;
+  }
+  return false;
 }
 
 /**
