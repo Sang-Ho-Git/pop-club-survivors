@@ -141,6 +141,13 @@ let saveBroken = false;
 let saveRecovered = false;
 /** 읽지 못한 것이 더 새 버전의 저장이다 */
 let saveNewer = false;
+
+/** 체력 '현재/최대' 글. 최대가 소수일 때 현재만 올림해서 '30970/30969'처럼 넘어 보이지 않게 한다 */
+function hpNumbers(hp: number, max: number): string {
+  const top = Math.round(max);
+  return `${Math.min(top, Math.ceil(Math.max(0, hp)))}/${top}`;
+}
+
 function keepBroken(text: string): void {
   saveBroken = true;
   try {
@@ -568,7 +575,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       return { title, body: `${body} · 이번 스테이지 끝까지만`, tag: "반짝" };
     }
     case "vigor":
-      return { title: "방울막 덧대기", body: `최대 체력 +${SHOP.vigorHp} (지금 ${g.player.maxHp}). 살 때마다 값이 오른다`, tag: "몸 만들기" };
+      return { title: "방울막 덧대기", body: `최대 체력 +${SHOP.vigorHp} (지금 ${Math.round(g.player.maxHp)}). 살 때마다 값이 오른다`, tag: "몸 만들기" };
     case "evolve":
       return { title: `${ownedName(g.weapons.find((x) => x.def.id === c.id)!)} 진화`, body: WEAPONS[c.id]!.levels.find((l) => l.lv === "evo")!.note, tag: "진화" };
   }
@@ -2274,7 +2281,7 @@ function renderShop(): void {
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
-    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${Math.ceil(g.player.hp)}/${Math.round(g.player.maxHp)}`),
+    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
     firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
@@ -4390,7 +4397,7 @@ function renderHud(game: Game): void {
   else if (st.clear === "boss") {
     const boss = game.enemies.find((e) => e.rank === "boss");
     goal = boss
-      ? `BOSS ${Math.ceil(Math.max(0, boss.hp))}/${Math.round(boss.maxHp)}`
+      ? `BOSS ${hpNumbers(boss.hp, boss.maxHp)}`
       : game.stats.bossKilled > 0
         ? "BOSS CLEAR!"
         : `BOSS 등장까지 ${Math.max(0, Math.ceil((st.boss?.at ?? 0) - game.time))}초`;
@@ -4406,7 +4413,7 @@ function renderHud(game: Game): void {
   const uproarKey = uproar ? `${uproar.c.id}${uproar.c.state}` : reward ? "gold" : "";
   // 배율이 바뀌면 한 줄에 드는 길이도 다시 잰다
   const sig = `${document.documentElement.style.getPropertyValue("--ui")}|${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
-  const hpText = `${Math.ceil(Math.max(0, p.hp))}/${Math.round(p.maxHp)}`;
+  const hpText = hpNumbers(p.hp, p.maxHp);
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
   const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";

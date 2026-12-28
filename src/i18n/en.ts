@@ -785,6 +785,7 @@ export const EN: Record<string, string> = {
   /* ── 업적 ── */
   "{0} 합류": "{0} joins",
   "{0}을 연다": "Unlock {0}",
+  "{0}를 연다": "Unlock {0}",
   "밤을 지켰다": "Night Guardian",
   "15스테이지를 완주한다": "Clear all 15 stages",
   "매운 밤도 거뜬": "Spicy Night",
