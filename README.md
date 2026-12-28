@@ -78,6 +78,8 @@ node tools/realtime.mjs --runs auto-cue-x3,auto-olly-s15 --out <폴더>   # 브�
 node tools/i18n-missing.mjs   # 영어 문구가 빠진 곳
 node tools/focus-check.mjs; node tools/input-check.mjs   # 패드·키보드 초점, 입력 씹힘 (build:web 뒤)
 node tools/resize-check.mjs; node tools/keys-check.mjs   # 창 크기를 바꾸는 동안, 마우스 없이 한 바퀴 (build:web 뒤)
+node tools/sound-check.mjs   # 소리를 수로: 볼륨·끄기, 최고값, 숨김·일시정지 (build:web 뒤, 1분 반)
+node tools/desktop-check.mjs   # 데스크톱 앱을 진짜 창으로 (desktop에서 npm ci·copy-game 뒤. xvfb openbox xdotool x11-utils 필요)
 node tools/weekly-measure.ts 24   # 앞으로 24주의 주간 도전 도장 도달률
 node tools/screenshots.mjs --out <폴더> --lang ko   # 상점 스크린샷 후보 (예고 영상은 tools/trailer.mjs)
 ```
