@@ -5565,7 +5565,7 @@ function autoTick(dt: number): void {
         return;
       }
     }
-    overlayButton((b) => /^스테이지 \d+로$/.test(koText(b)))?.click();
+    overlayButton((b) => /^스테이지 \d+으?로$/.test(koText(b)))?.click();
     return;
   }
   if (screen === "result") {
