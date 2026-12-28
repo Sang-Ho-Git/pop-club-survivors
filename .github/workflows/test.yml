@@ -17,3 +17,19 @@ jobs:
       - run: npm run check
       - name: 헤드리스 시뮬 (M1 기준 보고)
         run: npm run sim -- --seeds 5
+
+  focus:
+    # 마우스 없이(게임패드·키보드) 메뉴를 다 오갈 수 있는지. 브라우저가 필요하고 몇 분 걸려 따로 돈다
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm install --no-save playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - run: node tools/focus-check.mjs
