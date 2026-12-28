@@ -1,16 +1,20 @@
 /**
  * 레벨업 카드의 완주율 기여: 스무 명 × N시드를 '그 카드를 먼저 고른 판'과 '안 고른 판'으로 돌려 견준다
  * (카드·상자·상점 모두. 같은 시드라 난수 흔들림이 줄지만 판은 첫 선택부터 갈라진다).
- *   node tools/card-value.ts [--seeds 3] [--coins 2500] [--cards chain_amp,kick] [--jobs 4] [--json 파일]
+ * --add: 그 카드를 고르는 값(다른 카드를 놓치는 것)을 뺀다. 판 시작에 Lv3을 칸 하나를 늘려 공짜로 얹은 판과 안 받은 판을 견준다.
+ *   node tools/card-value.ts [--add] [--seeds 3] [--coins 2500] [--cards chain_amp,kick] [--jobs 4] [--json 파일]
  * --json에 한 판씩 덧붙여 적고, 다시 돌리면 이미 잰 판은 건너뛴다.
  */
 import { fork } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { fileURLToPath } from "node:url";
+import { RULES } from "../src/core/rules.ts";
 import { CHARACTERS, PASSIVES, WEAPONS } from "../src/data/index.ts";
+import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import { botSpend, newSave, profileOf } from "../src/progression/save.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
+import { makeWeapon } from "../src/weapons/weapons.ts";
 
 const arg = (k: string, d: string): string => {
   const i = process.argv.indexOf(`--${k}`);
@@ -25,9 +29,31 @@ interface Job {
 type Row = Job & { won: boolean; reached: number; got: number };
 const coins = Number(arg("coins", "2500"));
 
+const add = process.argv.includes("--add");
+const GRANT_LEVEL = 3;
+const slots = { passive: RULES.cards.passiveSlots, weapon: RULES.cards.weaponSlots };
+
 const run = (j: Job): Row => {
   const meta = profileOf(botSpend({ ...newSave(), coins }, j.character), j.character);
-  const r = runCampaign(j.seed * 37 + 3, j.character, undefined, { meta, ballMode: true, cardBias: (c) => ("id" in c && c.id === j.card ? (j.mode === "first" ? 1000 : -1000) : 0) });
+  // --add: 'first'는 공짜로 받은 판. 두 쪽 다 그 카드를 카드로는 고르지 않는다
+  const give = add && j.mode === "first";
+  const passive = !!PASSIVES[j.card];
+  (RULES.cards as { passiveSlots: number }).passiveSlots = slots.passive + (give && passive ? 1 : 0);
+  (RULES.cards as { weaponSlots: number }).weaponSlots = slots.weapon + (give && !passive ? 1 : 0);
+  const r = runCampaign(j.seed * 37 + 3, j.character, undefined, {
+    meta,
+    ballMode: true,
+    cardBias: (c) => ("id" in c && c.id === j.card ? (j.mode === "first" && !add ? 1000 : -1000) : 0),
+    grant: give
+      ? (g) => {
+          if (passive) for (let k = 0; k < GRANT_LEVEL; k++) addPassive(g, j.card);
+          else if (!g.weapons.some((w) => w.def.id === j.card)) {
+            g.weapons.push(makeWeapon(WEAPONS[j.card]!, GRANT_LEVEL));
+            recomputeStats(g);
+          }
+        }
+      : undefined,
+  });
   // 마지막 스테이지에 든 그 카드의 레벨 (안 들었으면 0)
   const last = r.stages.at(-1)!;
   const held = new RegExp(`(?:^| )${j.card}(\\d+|evo)`).exec(PASSIVES[j.card] ? last.passives : last.weapons);
@@ -45,7 +71,8 @@ else {
   // 시드를 바깥에 두어, 도중에 끊겨도 모든 카드가 같은 시드 수를 갖게 한다
   for (let seed = 1; seed <= Number(arg("seeds", "3")); seed++)
     for (const card of cards)
-      for (const character of PASSIVES[card]?.chars ?? Object.keys(CHARACTERS))
+      // --add로 무기를 얹을 때는 그 무기가 카드로 나오는 캐릭터만
+      for (const character of PASSIVES[card]?.chars ?? Object.keys(CHARACTERS).filter((c) => !add || PASSIVES[card] || (CHARACTERS[c]!.weaponPool?.includes(card) ?? true)))
         for (const mode of ["first", "never"] as const) if (!done.has(key({ card, mode, character, seed }))) jobs.push({ card, mode, character, seed });
   let next = 0;
   await Promise.all(
