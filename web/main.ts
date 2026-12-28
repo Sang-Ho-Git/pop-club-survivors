@@ -1334,9 +1334,13 @@ function newlyFound(before: SaveData, after: SaveData): string[] {
 const challengeName = (c: DailyChallenge): string => (c.week ? "주간 도전" : "오늘의 도전");
 const challengeNow = (week: boolean): DailyChallenge => (week ? weeklyChallenge(weekKey(new Date())) : dailyChallenge(dailyKey(new Date())));
 
-/** 도전 시작: 날짜(주)가 바뀌었으면 새 조건으로 */
-function startDaily(week = false): void {
+/** 도전 시작. 화면을 띄워 둔 사이 날짜(주)가 바뀌었으면 바로 시작하지 않고 새 조건을 먼저 보여 준다 (전에는 다른 친구로 곧장 시작했다) */
+function startDaily(week: boolean, shown: string): void {
   const c = challengeNow(week);
+  if (c.date !== shown) {
+    g = null; // 끝난 판의 바닥 대신 메뉴 배경
+    return renderDaily(week, true);
+  }
   if (startRun(c.character, false, { daily: c })) sfx.dailyStart();
 }
 
@@ -1351,7 +1355,7 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
     return s;
   };
   if (r.assist) line.title = "조준 도움 사용";
-  line.append(el("strong", "", r.assist ? `${title} · 도움` : title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", String(r.pops)));
+  line.append(el("strong", "", r.assist ? `${title} · 도움` : title), cell(r.won ? "trophy" : "flag", `클리어 ${r.reached}`), cell("clock", clockText(r.time)), cell("bubble", num(r.pops)));
   return line;
 };
 
@@ -1367,7 +1371,7 @@ function dailyReward(date: string): HTMLElement {
   return line;
 }
 
-function renderDaily(week = false): void {
+function renderDaily(week = false, turned = false): void {
   screen = "select";
   const c = challengeNow(week);
   const pic = faceImg(c.character, "daily-pic");
@@ -1378,6 +1382,7 @@ function renderDaily(week = false): void {
   show([
     el("p", "eyebrow", `${challengeName(c)} · ${c.date}`),
     el("h2", "", week ? `이번 주는 ${who}` : `오늘은 ${who}`),
+    ...(turned ? [el("p", "notice", week ? "새 주가 시작됐다. 이번 주의 도전은 이렇다" : "날짜가 바뀌었다. 오늘의 도전은 이렇다")] : []),
     row([
       ...(pic ? [pic] : []),
       row([
@@ -1403,7 +1408,7 @@ function renderDaily(week = false): void {
       ...(today ? [dailyRow(today, week ? "이번 주 최고" : "오늘 최고")] : [el("p", "small", week ? "이번 주는 아직 기록이 없다" : "오늘은 아직 기록이 없다")]),
       ...past.map((r) => dailyRow(r)),
     ], `daily-log${today ? " has-today" : ""}`),
-    row([button("도전 시작", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
+    row([button("도전 시작", () => startDaily(week, c.date)), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], `panel title daily${week ? " weekly" : ""}`);
 }
 
@@ -1436,7 +1441,7 @@ function finishDaily(won: boolean): null {
       stat("level", "레벨", g.player.level),
       stat("flag", "클리어", `${rec.reached}/${CAMPAIGN.length}`),
       stat("clock", "걸린 시간", clockText(rec.time)),
-      stat("bubble", "터뜨린 방울", rec.pops),
+      stat("bubble", "터뜨린 방울", num(rec.pops)),
     ], "stat-row"),
     ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
     ...(rec.assist ? [el("p", "small", "조준 도움을 켠 기록")] : []),
@@ -1449,10 +1454,14 @@ function finishDaily(won: boolean): null {
         }), "row stamp-gain")]
       : []),
     ...(res.bonus > 0 ? [el("p", "coins coins-count", `코인 +${res.bonus}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
+    // 이미 받은 날에 다시 하면 왜 코인이 없는지
+    ...(!week && res.bonus === 0 && rec.reached > 0 && !botOnly() ? [el("p", "small", "오늘의 코인은 이미 받았다. 기록은 더 좋은 쪽이 남는다")] : []),
     ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
     ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map(unlockedCard), "row unlock-row")] : []),
-    row([button("다시 도전", () => startDaily(week)), button("처음으로", () => renderTitle(), "btn ghost")]),
+    row([button("다시 도전", () => startDaily(week, rec.date)), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], botOnly() ? "panel" : "panel result-in");
+  // 도장 셋·업적·새 친구·한마디가 한꺼번에 오면 작은 창에서 넘칠 수 있다
+  fitResultScreen();
   if (!botOnly()) {
     if (rec.won) sfx.win();
     else sfx.dailyDone();
@@ -1807,6 +1816,7 @@ const dexUi: DexUi = {
     if (crowned) e.append(crown());
     return e;
   },
+  faceFilter: (id) => face(id)?.style.filter ?? "",
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
@@ -2239,7 +2249,10 @@ function renderSelect(endless = false): void {
       }
       if (stars < SHINE_STARS) return b;
       const slot = el("div", "char-slot");
-      slot.append(b, skinButton(id));
+      const skin = skinButton(id);
+      // 옷 단추에 가 있을 때도 아래 설명은 그 친구
+      skin.addEventListener("focus", () => showDetail(id));
+      slot.append(b, skin);
       return slot;
   };
   // 처음 세 판: 고를 수 있는 캐릭터를 크게 앞에, 잠긴 캐릭터는 그림자와 이름만 작게 (조건은 가장 가까운 하나만 아래 한 줄로)
@@ -2382,9 +2395,9 @@ function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew:
 function restartRun(): void {
   if (!run) return;
   if (run.daily) {
-    const week = run.daily.week === true;
+    const { date, week } = run.daily;
     finishRun(false);
-    return startDaily(week);
+    return startDaily(week === true, date);
   }
   const { character } = run;
   const hard = run.hard === true;
@@ -3041,7 +3054,8 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
   area.addEventListener("keydown", (e) => e.stopPropagation());
   const read = (): void => {
     const r = parseSave(area.value);
-    if (!r.ok) again("읽을 수 없는 세이브다. 지금 세이브는 그대로다.");
+    if (!area.value.trim()) again("글이 비어 있다. 옮겨 올 세이브 글을 붙여넣자. 지금 세이브는 그대로다.");
+    else if (!r.ok) again(r.newer ? "더 새 버전의 게임에서 만든 세이브다. 게임을 최신으로 올린 뒤 가져오자. 지금 세이브는 그대로다." : "읽을 수 없는 세이브다. 처음부터 끝까지 다 복사했는지 보자. 지금 세이브는 그대로다.");
     else again("", area.value, r.save);
   };
   const file = document.createElement("input");
@@ -3058,7 +3072,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
   const broken = stored(BROKEN_KEY);
   const summary = (title: string, s: SaveData, cls = ""): HTMLElement => {
     const c = el("div", `save-card ${cls}`.trim());
-    c.append(el("strong", "", title), row([stat("flag", "판", s.runs), stat("trophy", "완주", s.wins), stat("coin", "코인", s.coins)], "stat-row"));
+    c.append(el("strong", "", title), row([stat("flag", "판", num(s.runs)), stat("trophy", "완주", num(s.wins)), stat("coin", "코인", num(s.coins))], "stat-row"));
     return c;
   };
   show([

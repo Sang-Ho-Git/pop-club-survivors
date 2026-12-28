@@ -29,6 +29,8 @@ export interface DexUi {
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 입고 있는 옷까지 넣은 얼굴 색 (CSS filter, 기본이면 빈 글) */
+  faceFilter: (id: string) => string;
   /** 솜씨 별 줄 */
   starRow: (n: number) => HTMLElement;
   /** 이름 줄 (별 다섯이면 왕관) */
@@ -141,7 +143,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       img.src = face.src;
       img.alt = "";
       img.className = "dex-pic";
-      if (face.filter) img.style.filter = face.filter;
+      const filter = ui.faceFilter(id);
+      if (filter) img.style.filter = filter;
       pic = img;
     }
     const stars = starsOf(save, id);
