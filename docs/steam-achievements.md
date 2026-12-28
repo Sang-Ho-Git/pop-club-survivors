@@ -19,12 +19,12 @@
 | 12 | `UNLOCK_TWINKLE` | 총총 합류 | Twinkly joins | 총총을 연다 | Unlock Twinkly | 아니오 | `UNLOCK_TWINKLE.png` | `UNLOCK_TWINKLE_locked.png` |
 | 13 | `UNLOCK_PRANK` | 까불 합류 | Cheeky joins | 까불을 연다 | Unlock Cheeky | 아니오 | `UNLOCK_PRANK.png` | `UNLOCK_PRANK_locked.png` |
 | 14 | `UNLOCK_GULP` | 후룩 합류 | Gulpy joins | 후룩을 연다 | Unlock Gulpy | 아니오 | `UNLOCK_GULP.png` | `UNLOCK_GULP_locked.png` |
-| 15 | `UNLOCK_ECHO` | 야호 합류 | Echo joins | 야호을 연다 | Unlock Echo | 아니오 | `UNLOCK_ECHO.png` | `UNLOCK_ECHO_locked.png` |
+| 15 | `UNLOCK_ECHO` | 야호 합류 | Echo joins | 야호를 연다 | Unlock Echo | 아니오 | `UNLOCK_ECHO.png` | `UNLOCK_ECHO_locked.png` |
 | 16 | `UNLOCK_STACK` | 차곡 합류 | Stacky joins | 차곡을 연다 | Unlock Stacky | 아니오 | `UNLOCK_STACK.png` | `UNLOCK_STACK_locked.png` |
 | 17 | `UNLOCK_THUMP` | 두근 합류 | Thumpy joins | 두근을 연다 | Unlock Thumpy | 아니오 | `UNLOCK_THUMP.png` | `UNLOCK_THUMP_locked.png` |
 | 18 | `UNLOCK_STRING` | 주렁 합류 | Stringy joins | 주렁을 연다 | Unlock Stringy | 아니오 | `UNLOCK_STRING.png` | `UNLOCK_STRING_locked.png` |
 | 19 | `UNLOCK_WAVE` | 넘실 합류 | Wavy joins | 넘실을 연다 | Unlock Wavy | 아니오 | `UNLOCK_WAVE.png` | `UNLOCK_WAVE_locked.png` |
-| 20 | `UNLOCK_CLAP` | 신나 합류 | Clappy joins | 신나을 연다 | Unlock Clappy | 아니오 | `UNLOCK_CLAP.png` | `UNLOCK_CLAP_locked.png` |
+| 20 | `UNLOCK_CLAP` | 신나 합류 | Clappy joins | 신나를 연다 | Unlock Clappy | 아니오 | `UNLOCK_CLAP.png` | `UNLOCK_CLAP_locked.png` |
 | 21 | `UNLOCK_SAND` | 느긋 합류 | Sandy joins | 느긋을 연다 | Unlock Sandy | 아니오 | `UNLOCK_SAND.png` | `UNLOCK_SAND_locked.png` |
 | 22 | `CHAIN_6` | 팡팡 연쇄 | Pop Pop Chain | 연쇄 ×6을 만든다 | Make a ×6 chain | 아니오 | `CHAIN_6.png` | `CHAIN_6_locked.png` |
 | 23 | `CHAIN_12` | 연쇄 장인 | Chain Artist | 연쇄 ×12를 만든다 | Make a ×12 chain | 아니오 | `CHAIN_12.png` | `CHAIN_12_locked.png` |
