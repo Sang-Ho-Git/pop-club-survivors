@@ -81,11 +81,7 @@ const SCENES = [
     },
   },
   // 무지개 대왕 3초: 앞쪽에 (31.6초부터 ×6·×7)
-<<<<<<< HEAD
   { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 30, sec: 3, save: shotWeak, prep: exact(1, 102.4) },
-=======
-  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 2, sec: 3, save: shotWeak, prep: exact(1, 39.2) },
->>>>>>> origin/claude/keen-fermi-kozt4p
   { name: "late", hash: "auto-olly-s12-god-hard-ccherry", seed: 9, sec: 3, weak: true, prep: dense(3, 85.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
   {

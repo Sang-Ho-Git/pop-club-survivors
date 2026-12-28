@@ -107,25 +107,15 @@
 
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
-<<<<<<< HEAD
 | `trailer/trailer-ko.webm` | 한국어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.2MB | **없음** |
 | `trailer/trailer-en.webm` | 영어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.2MB | **없음** |
-=======
-| `trailer/trailer-ko.webm` | 한국어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.0MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.1MB | **없음** |
->>>>>>> origin/claude/keen-fermi-kozt4p
 
 - 스팀에 올릴 mp4(저장소에 넣지 않음, 아래 명령으로 만든다). 12/28에 ffprobe로 확인한 규격:
 
 | 파일 | 코덱 | 해상도·fps | 비트레이트 | 길이 | 크기 |
 | --- | --- | --- | --- | --- | --- |
-<<<<<<< HEAD
 | trailer-ko.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.36Mbps | 40초 | 36.8MB |
 | trailer-en.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.34Mbps | 40초 | 36.8MB |
-=======
-| trailer-ko.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.35Mbps | 40초 | 36.8MB |
-| trailer-en.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.36Mbps | 40초 | 36.8MB |
->>>>>>> origin/claude/keen-fermi-kozt4p
 
 - 장면(12/28 촬영):
 
@@ -134,11 +124,7 @@
 | early | 4 | 방울 떼에 연쇄 (스크린샷 01번과 같은 판) |
 | cushion | 4 | 쿠션으로 각 재기 |
 | newhero | 3.5 | 신나의 박수 |
-<<<<<<< HEAD
 | bossking | 3 | 무지개 대왕 약점 타격과 ×4·×5 연쇄 |
-=======
-| bossking | 3 | 무지개 대왕 |
->>>>>>> origin/claude/keen-fermi-kozt4p
 | late | 3 | 방울이 가득한 후반의 연쇄 |
 | title | 1.5 | 제목 |
 | card | 1.5 | 레벨업 카드 |
