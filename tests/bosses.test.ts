@@ -277,6 +277,13 @@ describe("처치형 스테이지", () => {
     run(g, 12 * RULES.tickHz);
     expect(g.phase).toBe("play");
     boss.hp = 1;
+    // 12초 동안 돌진·내려찍기로 어디에 가 있든 같은 자리에서 본다
+    g.enemies = [boss];
+    boss.x = g.arena.w / 2;
+    boss.y = g.arena.h / 2;
+    boss.boss!.atkCd = 99;
+    boss.boss!.groggy = 0;
+    boss.boss!.summonT = 99;
     // 11/26: 클리어 때 자동 수거는 줍는 거리 ×1.1 안만 — 보스 곁에 서 있어야 상자를 챙긴다
     g.player.x = boss.x;
     g.player.y = boss.y;

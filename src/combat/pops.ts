@@ -1,3 +1,4 @@
+import { judgeViews } from "../core/camera.ts";
 import { RULES } from "../core/rules.ts";
 import type { Color, Enemy, Game, MatchColor } from "../core/types.ts";
 import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
@@ -288,10 +289,9 @@ export function shockwave(
   return hits;
 }
 
-/** 색 폭탄: 주운 자리 기준 화면(1280×720) 안의 그 색 적을 전부 터뜨린다. 한 번의 팝으로 세고, 충격파와 새 폭탄은 없다. */
-export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.player.y): number {
-  const hw = g.view.w / 2;
-  const hh = g.view.h / 2;
+/** 색 폭탄: 보이는 네모(core/camera.ts judgeViews) 안의 그 색 적을 전부 터뜨린다. 한 번의 팝으로 세고, 충격파와 새 폭탄은 없다. */
+export function detonateBomb(g: Game, color: MatchColor): number {
+  const boxes = judgeViews(g);
   let xp = 0;
   let count = 0;
   const ids: number[] = [];
@@ -301,7 +301,7 @@ export function detonateBomb(g: Game, color: MatchColor, x = g.player.x, y = g.p
   const split: Enemy[] = [];
   for (const e of g.enemies) {
     if (e.dead || e.color !== color || e.rank !== "normal") continue;
-    if (Math.abs(e.x - x) > hw || Math.abs(e.y - y) > hh) continue;
+    if (!boxes.some((b) => Math.abs(e.x - b.x) <= b.hw && Math.abs(e.y - b.y) <= b.hh)) continue;
     e.dead = true;
     fell(g, e);
     xp += e.xp;
