@@ -153,15 +153,24 @@ for (const [name, v] of [["기본 볼륨 (효과음 0.7, 음악 0.5)", [0.7, 0.5
   check(end.peak < 0.001, "결과 화면에서 4초 뒤에는 효과음이 남지 않는다", show(end));
   // 숨김: 사건만 흉내 낸다 (화면 없는 브라우저는 탭을 바꿔도 숨김이 되지 않는다)
   const hide = (on) => p.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, on);
+  /** 소리 장치가 그 상태가 될 때까지 (느린 기계는 몇백 ms 걸린다). 걸린 ms, 5초가 넘으면 -1 */
+  const until = async (state) => {
+    const t = Date.now();
+    while (Date.now() - t < 5000) {
+      if ((await p.evaluate(() => __ear.ctx.state)) === state) return Date.now() - t;
+      await p.waitForTimeout(20);
+    }
+    return -1;
+  };
   await hide(true);
-  await p.waitForTimeout(300);
+  await until("suspended");
   const t0 = await p.evaluate(() => [__ear.ctx.state, __ear.ctx.currentTime]);
   await p.waitForTimeout(700);
   const t1 = await p.evaluate(() => [__ear.ctx.state, __ear.ctx.currentTime]);
   check(t0[0] === "suspended" && t0[1] === t1[1], "탭을 숨기면 소리가 통째로 멈춘다", `${t1[0]}`);
   await hide(false);
-  await p.waitForTimeout(300);
-  check((await p.evaluate(() => __ear.ctx.state)) === "running", "돌아오면 다시 난다");
+  const woke = await until("running");
+  check(woke >= 0, "돌아오면 다시 난다", woke >= 0 ? `${woke}ms 뒤` : "5초가 지나도 안 켜짐");
   await p.context().close();
 }
 await browser.close();
