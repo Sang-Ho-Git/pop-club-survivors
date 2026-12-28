@@ -5,6 +5,7 @@
  * 하드가 열리면 HARD_EVERY판에 한 번은 완주해 본 캐릭터 중 가장 많이 키운 것으로 하드를 한다.
  * 끝없는 밤·장난으로 여는 캐릭터가 잠겨 있으면, 첫 완주 뒤 NEW_MODE_EVERY판에 한 번씩 끝없는 밤 한 판과 장난 하나를 켠 판을 한다
  * (사람처럼 완주해 본 것 중 많이 키운 캐릭터로, 장난은 아직 안 깬 것 중 견딜 만한 것부터).
+ * PICK=even을 주면 가장 적게 해 본 캐릭터를 고른다 (사람처럼 골고루).
  * 오늘의·주간 도전은 하지 않는다. CHALLENGE=3을 주면 (첫 완주 뒤) 세 판에 한 번은 도전 판을 한다:
  * 오늘의 도전과 주간 도전을 번갈아(주간은 열린 뒤), 도전 한 번마다 날짜가 하루 지난다. 도전 판은 누적 기록에 안 들어가고 도장만 남는다.
  * 하드·끝없는 밤·장난·대가 길의 차례는 도전이 아닌 판만 세어 정한다 (도전이 그 차례를 가로채면 파도·총총이 안 열린다).
@@ -53,6 +54,8 @@ function pickChar(save: SaveData, run: number, turn: number): { char: string; ha
     const pool = won.slice(0, 3);
     if (pool.length > 0) return { char: pool[(run / HARD_EVERY) % pool.length | 0]!, hard: true };
   }
+  // PICK=even: 사람처럼 골고루 고른다 (가장 적게 해 본 캐릭터부터). 기본은 완주 못 한 것을 돌려 쓰는데, 일찍 완주한 캐릭터가 거의 안 뽑힌다
+  if (process.env.PICK === "even") return { char: [...open].sort((a, b) => (save.characters[a]?.runs ?? 0) - (save.characters[b]?.runs ?? 0) || open.indexOf(a) - open.indexOf(b))[0]!, hard: false };
   const todo = open.filter((c) => !(save.characters[c]?.wins ?? 0));
   const list = todo.length > 0 ? todo : open;
   return { char: list[turn % list.length]!, hard: false };
