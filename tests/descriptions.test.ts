@@ -21,10 +21,10 @@ describe("설명과 데이터", () => {
     for (const w of Object.values(WEAPONS)) for (const l of w.levels) if (l.params.allColors) expect(l.params.dogs).toBeGreaterThanOrEqual(MATCH_COLORS.length);
   });
 
-  it("접촉 피해 감소를 %로 적은 설명은 guard 값과 같다", () => {
+  it("닿는 피해 감소를 %로 적은 설명은 guard 값과 같다", () => {
     for (const w of Object.values(WEAPONS))
       for (const l of w.levels) {
-        const m = /(?:접촉 피해|감소는) -(\d+)%/.exec(l.note);
+        const m = /(?:닿는 피해|감소는) -(\d+)%/.exec(l.note);
         if (m) expect(Number(m[1]), `${w.id} ${l.lv}${l.branch ?? ""}`).toBe(Math.round((l.params.guard ?? 0) * 100));
       }
   });
