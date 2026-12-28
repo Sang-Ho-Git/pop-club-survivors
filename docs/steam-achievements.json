@@ -21,7 +21,7 @@
     },
     "description": {
       "koreana": "하드 모드로 완주한다",
-      "english": "Win in Hard mode"
+      "english": "Win in Hard Mode"
     },
     "hidden": false,
     "iconAchieved": "assets/store/achievements/WIN_HARD.png",
@@ -566,8 +566,8 @@
       "english": "Daily Pop"
     },
     "description": {
-      "koreana": "오늘의 도전을 한 번 끝낸다",
-      "english": "Finish one Daily Challenge"
+      "koreana": "오늘의 도전에서 스테이지를 하나라도 넘긴다",
+      "english": "Clear at least one stage in a Daily Challenge"
     },
     "hidden": false,
     "iconAchieved": "assets/store/achievements/DAILY_FIRST.png",
@@ -580,8 +580,8 @@
       "english": "A Week of Dailies"
     },
     "description": {
-      "koreana": "서로 다른 날 7번 오늘의 도전을 끝낸다",
-      "english": "Finish the Daily Challenge on 7 different days"
+      "koreana": "서로 다른 날 7번, 오늘의 도전에서 스테이지를 하나라도 넘긴다",
+      "english": "Clear at least one Daily Challenge stage on 7 different days"
     },
     "hidden": false,
     "iconAchieved": "assets/store/achievements/DAILY_7.png",

@@ -1,4 +1,4 @@
-// 웹 빌드: web/main.ts를 하나의 스크립트로 묶어 web/index.html에 넣는다 → dist/pop-shepherd.html
+// 웹 빌드: web/main.ts를 하나의 스크립트로 묶어 web/index.html에 넣는다 → dist/pop-club-survivors.html
 //   npm run build:web
 import { build, transform } from "esbuild";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -32,7 +32,7 @@ const html = page
   .replace("<!--FONTS-->", () => `<style>${fonts}</style>`)
   .replace("<!--BUNDLE-->", () => `<script>${js}</script>`);
 mkdirSync("dist", { recursive: true });
-writeFileSync("dist/pop-shepherd.html", html);
+writeFileSync("dist/pop-club-survivors.html", html);
 // 시험 진입 빌드는 게임 파일에 넣지 않는다 (-sN·스테이지 시험 때만 읽는다)
 writeFileSync("dist/dev-builds.js", `window.__popDevBuilds=${readFileSync("web/dev-builds.json", "utf8").trim()};`);
-console.log(`dist/pop-shepherd.html ${(Buffer.byteLength(html) / 1024).toFixed(0)}KB`);
+console.log(`dist/pop-club-survivors.html ${(Buffer.byteLength(html) / 1024).toFixed(0)}KB`);

@@ -5,7 +5,7 @@
  */
 
 const PENTA = [0, 2, 4, 7, 9];
-const MUTE_KEY = "pop-shepherd-mute";
+const MUTE_KEY = "pop-club-survivors-mute";
 
 let ac: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -17,7 +17,7 @@ let muted = (() => {
   }
 })();
 
-const VOL_KEY = "pop-shepherd-volume";
+const VOL_KEY = "pop-club-survivors-volume";
 /** 볼륨 0~1 (효과음, 음악). 저장해 두고 다음에도 쓴다 */
 const vol = (() => {
   try {

@@ -1,9 +1,9 @@
 {
-  "name": "pangclub-desktop",
+  "name": "pop-club-survivors-desktop",
   "productName": "팡클럽",
   "version": "0.1.0",
   "private": true,
-  "description": "팡클럽 데스크톱판 (Electron). 웹 빌드(dist/pop-shepherd.html)를 창에 띄운다.",
+  "description": "팡클럽 데스크톱판 (Electron). 웹 빌드(dist/pop-club-survivors.html)를 창에 띄운다.",
   "main": "main.cjs",
   "scripts": {
     "prestart": "npm --prefix .. run build:web && node copy-game.cjs",
@@ -15,15 +15,15 @@
   },
   "devDependencies": {
     "electron": "^33.4.11",
-    "electron-builder": "^25.1.8"
+    "electron-builder": "^26.18.0"
   },
   "optionalDependencies": {
     "steamworks.js": "^0.4.0"
   },
   "build": {
-    "appId": "club.pang.game",
+    "appId": "games.popclubsurvivors.app",
     "productName": "팡클럽",
-    "artifactName": "popclub-${version}-${os}-${arch}.${ext}",
+    "artifactName": "pop-club-survivors-${version}-${os}-${arch}.${ext}",
     "directories": {
       "buildResources": "build",
       "output": "dist"

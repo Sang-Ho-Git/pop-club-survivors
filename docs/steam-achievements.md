@@ -6,7 +6,7 @@
 | # | API Name | 이름 | Name | 설명 | Description | 숨김 | 열림 아이콘 | 잠김 아이콘 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `WIN_RUN` | 밤을 지켰다 | Night Guardian | 15스테이지를 완주한다 | Clear all 15 stages | 아니오 | `WIN_RUN.png` | `WIN_RUN_locked.png` |
-| 2 | `WIN_HARD` | 매운 밤도 거뜬 | Spicy Night | 하드 모드로 완주한다 | Win in Hard mode | 아니오 | `WIN_HARD.png` | `WIN_HARD_locked.png` |
+| 2 | `WIN_HARD` | 매운 밤도 거뜬 | Spicy Night | 하드 모드로 완주한다 | Win in Hard Mode | 아니오 | `WIN_HARD.png` | `WIN_HARD_locked.png` |
 | 3 | `UNLOCK_SHEPHERD` | 뽀글 합류 | Fizzy joins | 뽀글을 연다 | Unlock Fizzy | 아니오 | `UNLOCK_SHEPHERD.png` | `UNLOCK_SHEPHERD_locked.png` |
 | 4 | `UNLOCK_CUE` | 통통 합류 | Bouncy joins | 통통을 연다 | Unlock Bouncy | 아니오 | `UNLOCK_CUE.png` | `UNLOCK_CUE_locked.png` |
 | 5 | `UNLOCK_PALE` | 알록 합류 | Dotty joins | 알록을 연다 | Unlock Dotty | 아니오 | `UNLOCK_PALE.png` | `UNLOCK_PALE_locked.png` |
@@ -45,8 +45,8 @@
 | 38 | `ENDLESS_25` | 새벽이 올 때까지 | Until Dawn | 끝없는 밤에서 25스테이지를 넘긴다 | Pass stage 25 in Endless Night | 아니오 | `ENDLESS_25.png` | `ENDLESS_25_locked.png` |
 | 39 | `PRANK_3` | 장난꾸러기 | Little Rascal | 오늘의 장난을 3개 이상 켜고 완주한다 | Win with 3 or more pranks on | 아니오 | `PRANK_3.png` | `PRANK_3_locked.png` |
 | 40 | `PRANK_ALL` | 장난의 달인 | Master Prankster | 오늘의 장난을 모두 켜고 완주한다 | Win with every prank on | 아니오 | `PRANK_ALL.png` | `PRANK_ALL_locked.png` |
-| 41 | `DAILY_FIRST` | 오늘도 팡 | Daily Pop | 오늘의 도전을 한 번 끝낸다 | Finish one Daily Challenge | 아니오 | `DAILY_FIRST.png` | `DAILY_FIRST_locked.png` |
-| 42 | `DAILY_7` | 일곱 번의 오늘 | A Week of Dailies | 서로 다른 날 7번 오늘의 도전을 끝낸다 | Finish the Daily Challenge on 7 different days | 아니오 | `DAILY_7.png` | `DAILY_7_locked.png` |
+| 41 | `DAILY_FIRST` | 오늘도 팡 | Daily Pop | 오늘의 도전에서 스테이지를 하나라도 넘긴다 | Clear at least one stage in a Daily Challenge | 아니오 | `DAILY_FIRST.png` | `DAILY_FIRST_locked.png` |
+| 42 | `DAILY_7` | 일곱 번의 오늘 | A Week of Dailies | 서로 다른 날 7번, 오늘의 도전에서 스테이지를 하나라도 넘긴다 | Clear at least one Daily Challenge stage on 7 different days | 아니오 | `DAILY_7.png` | `DAILY_7_locked.png` |
 | 43 | `WEEKLY_FIRST` | 이번 주의 첫 도장 | First Stamp of the Week | 주간 도전에서 도장을 처음 받는다 | Earn your first Weekly Challenge stamp | 아니오 | `WEEKLY_FIRST.png` | `WEEKLY_FIRST_locked.png` |
 | 44 | `WEEKLY_GOLD` | 금빛 한 주 | A Golden Week | 주간 도전에서 금 도장을 받는다 | Earn a gold stamp in the Weekly Challenge | 아니오 | `WEEKLY_GOLD.png` | `WEEKLY_GOLD_locked.png` |
 | 45 | `WEEKLY_GOLD_4` | 네 번의 금빛 | Four Golden Weeks | 서로 다른 주에 금 도장을 4번 받는다 | Earn gold stamps in 4 different weeks | 아니오 | `WEEKLY_GOLD_4.png` | `WEEKLY_GOLD_4_locked.png` |

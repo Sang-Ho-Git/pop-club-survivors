@@ -32,6 +32,8 @@ export interface Carry {
   gold: number;
   purchases: number;
   revives: number;
+  /** 남은 카드 다시 뽑기 (예전 기록에는 없다: 다 남은 것으로) */
+  cardRerolls?: number;
   /** 상점에서 올린 최대 체력 (예전 기록에는 없다) */
   bonusHp?: number;
   /** 한계 돌파 횟수 (예전 기록에는 없다) */
@@ -147,6 +149,8 @@ export interface CampaignOptions {
   commotion?: boolean;
   /** 측정용: 봇의 카드 점수에 더한다 */
   cardBias?: Game["cardBias"];
+  /** 판 시작 때 한 번 (첫 스테이지): 카드 값어치를 잴 때 무기·패시브를 공짜로 얹는다 (tools/card-value.ts) */
+  grant?: (g: Game) => void;
   /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
   fork?: ForkId;
   /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
@@ -211,6 +215,7 @@ export function startStage(
     g.player.gold = carry.gold;
     g.player.purchases = carry.purchases;
     g.player.revives = carry.revives;
+    g.player.cardRerolls = carry.cardRerolls ?? RULES.cards.rerolls;
   } else {
     // 첫 스테이지: 장난이 최대 체력을 바꾸면 여기서 다시 계산한다
     if (g.hpMul || g.bare || g.noRegen) {
@@ -253,6 +258,7 @@ export function carryOf(g: Game): Carry {
     gold: g.player.gold,
     purchases: g.player.purchases,
     revives: g.player.revives,
+    cardRerolls: g.player.cardRerolls,
     bonusHp: g.player.bonusHp,
     surge: { ...g.player.surge },
   };
@@ -268,6 +274,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   for (const [i, id] of list.entries()) {
     const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion });
     if (opts.cardBias) g.cardBias = opts.cardBias;
+    if (opts.grant && !carry) opts.grant(g);
     const goldStart = g.player.gold;
     const revivesStart = g.player.revives;
     const hpStart = g.player.hp / g.player.maxHp;

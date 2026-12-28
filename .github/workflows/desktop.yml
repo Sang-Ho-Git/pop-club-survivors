@@ -20,8 +20,8 @@ jobs:
             script: dist:linux
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 22
       - run: npm ci
@@ -36,9 +36,18 @@ jobs:
       - if: runner.os == 'Windows'
         run: node smoke.cjs
         working-directory: desktop
-      - uses: actions/upload-artifact@v4
+      # 만든 설치 파일을 실제로 설치해 본다: 크기·서명 상태·세이브 자리·오류 기록·삭제 뒤 세이브 (윈도우는 설치 프로그램, 리눅스는 풀어 놓은 앱)
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1280x800x24" node install-check.cjs
+        working-directory: desktop
+      - if: runner.os == 'Windows'
+        run: node install-check.cjs
+        working-directory: desktop
+      # 점검이 실패해도 만든 설치 파일은 올린다 (무엇이 잘못됐는지 받아 보게)
+      - uses: actions/upload-artifact@v6
+        if: always()
         with:
-          name: pangclub-${{ matrix.os }}
+          name: pop-club-survivors-${{ matrix.os }}
           path: |
             desktop/dist/*.exe
             desktop/dist/*.zip
