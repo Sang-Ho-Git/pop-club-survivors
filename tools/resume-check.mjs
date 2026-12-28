@@ -123,7 +123,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await press(/^(스테이지 2로|To stage 2)$/);
   await p.waitForTimeout(800);
   await p.keyboard.press("Escape");
-  await press(/포기하고 결과로|Give up/);
+  await press(/포기하고 결과로|End run/);
   check("포기하면 지워진다", (await saved()) === null);
   // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (짝 과제): 값을 얹어 두고 이어서 바로 포기
   await p.evaluate(() => localStorage.removeItem("pop-shepherd-save-v1"));
@@ -145,7 +145,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await press(/^(스테이지 2로|To stage 2)$/);
   await p.waitForTimeout(500);
   await p.keyboard.press("Escape");
-  await press(/포기하고 결과로|Give up/);
+  await press(/포기하고 결과로|End run/);
   const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-shepherd-save-v1")).quests?.olly?.[0] ?? 0);
   check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 5000 && quest < 5500, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다

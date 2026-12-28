@@ -5,7 +5,7 @@ export interface Notice {
   /** 업적 알림 (다 못 보여 주면 다시 띄운다) */
   toast?: boolean;
   /** 조작 안내의 [키, 하는 일] */
-  keys?: [string, string][];
+  keys?: { key: [string, string][]; pad: [string, string][] } | null;
 }
 
 /** 이만큼 넘게 남았으면 못 읽은 것으로 본다 (s) */
