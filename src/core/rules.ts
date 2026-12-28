@@ -242,6 +242,8 @@ export const RULES = {
   xp: { base: 80, growth: 4, lateFrom: 20, lateGrowth: 20 },
   cards: {
     count: 3,
+    /** 한 판에 레벨업 카드를 다시 뽑을 수 있는 횟수 (영구 강화와 무관) */
+    rerolls: 2,
     /** 11/30 무기 슬롯 6 → 4 (캐릭터 전용 무기 + 무기 풀 6종: 6칸이면 후반에 결국 풀을 다 쓴다) */
     weaponSlots: 4,
     passiveSlots: 6,

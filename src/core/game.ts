@@ -68,6 +68,7 @@ export function createGame(cfg: GameConfig): Game {
       bonusHp: 0,
       surge: {},
       revives: 0,
+      cardRerolls: RULES.cards.rerolls,
       dead: false,
     },
     enemies: [],
