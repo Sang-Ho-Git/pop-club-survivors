@@ -17,6 +17,7 @@ class FakeContext {
   createOscillator() { const o = node(); made.push(o); return o; }
   createBufferSource() { const s = node(); made.push(s); return s; }
   createBiquadFilter() { return node(); }
+  createWaveShaper() { return node(); }
   createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
   resume() { return Promise.resolve(); }
   suspend() { return Promise.resolve(); }
@@ -71,5 +72,20 @@ describe("효과음", () => {
     }
     audio.setVolume("sfx", 0);
     expect(gains[0]!.gain.value).toBe(0);
+  });
+});
+
+describe("넘치는 소리 누르기", () => {
+  it("평소 소리는 그대로, 큰 소리는 1.0을 넘지 않고 순서도 지킨다", () => {
+    for (const v of [0, 0.3, -0.5, 0.8]) expect(audio.softClip(v)).toBe(v);
+    let last = 0.8;
+    for (const v of [0.9, 1, 1.2, 1.5]) {
+      const y = audio.softClip(v);
+      expect(y).toBeGreaterThan(last);
+      expect(y).toBeLessThan(1);
+      expect(audio.softClip(-v)).toBe(-y);
+      last = y;
+    }
+    expect(audio.softClip(9)).toBeLessThanOrEqual(1);
   });
 });

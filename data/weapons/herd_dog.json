@@ -7,11 +7,11 @@
   "chars": ["olly"],
   "implemented": true,
   "levels": [
-    {"lv": 1, "branch": null, "knock": 0, "support": 300, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 187, "speed": 49}, "note": "기본: 짝꿍 방울이 가장 큰 같은 색 무리 둘레를 돌며 바깥의 같은 색 방울을 무리 쪽으로 모아 줌"},
+    {"lv": 1, "branch": null, "knock": 0, "support": 300, "targets": 6.25, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 187, "speed": 49}, "note": "기본: 짝꿍 방울이 가장 큰 같은 색 무리 둘레를 돌며 바깥의 같은 색 방울을 무리 쪽으로 모은다"},
     {"lv": 2, "branch": null, "knock": 0, "support": 300, "targets": 7.31, "aim": 0.8, "cooldown": 2.7, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 221, "speed": 56}, "note": "모으는 범위 ↑, 속도 ↑"},
     {"lv": 3, "branch": null, "knock": 0, "support": 300, "targets": 8.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 255, "speed": 63}, "note": "범위 ↑, 회전 ↑"},
     {"lv": 4, "branch": "A", "knock": 0, "support": 300, "targets": 10.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 255, "speed": 63}, "note": "두 무리: 짝꿍 둘이 서로 다른 두 색 무리를 동시에 모은다"},
-    {"lv": 4, "branch": "B", "knock": 0, "support": 300, "targets": 10.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 255, "speed": 63, "surround": 1, "stun": 1.0, "minCluster": 5}, "note": "포위: 무리가 5마리 이상이면 짝꿍이 에워싸 1초간 꼼짝 못 하게 함"},
+    {"lv": 4, "branch": "B", "knock": 0, "support": 300, "targets": 10.0, "aim": 0.8, "cooldown": 2.4, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 255, "speed": 63, "surround": 1, "stun": 1.0, "minCluster": 5}, "note": "포위: 무리가 5마리 이상이면 짝꿍이 에워싸 1초간 꼼짝 못 하게 한다"},
     {"lv": 5, "branch": "A", "knock": 0, "support": 300, "targets": 11.0, "aim": 0.8, "cooldown": 2.2, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 289, "speed": 70}, "note": "모으는 범위 ↑, 속도 ↑"},
     {"lv": 5, "branch": "B", "knock": 0, "support": 300, "targets": 11.0, "aim": 0.8, "cooldown": 2.2, "damage": 0, "params": {"herd": 1, "dogs": 1, "range": 289, "speed": 70, "surround": 1, "stun": 1.2, "minCluster": 5}, "note": "포위 시간 ↑, 범위 ↑"},
     {"lv": 6, "branch": "A", "knock": 0, "support": 300, "targets": 12.08, "aim": 0.8, "cooldown": 2.0, "damage": 0, "params": {"herd": 1, "dogs": 2, "range": 323, "speed": 77}, "note": "범위 ↑, 속도 ↑"},
