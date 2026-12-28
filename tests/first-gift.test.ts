@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { nodesFor } from "../src/progression/meta.ts";
+import { suggestNode } from "../src/progression/meta.ts";
 import { botSpend, earlyBonus, firstRunGift, newSave, recordRun } from "../src/progression/save.ts";
 import { CHARACTERS } from "../src/data/index.ts";
 
-/** 처음부터 살 수 있는 가장 싼 노드 값 (데이터에서) */
-const cheapest = (c: string): number => Math.min(...nodesFor(c).filter((n) => !n.requires).map((n) => n.costs[0]!));
+/** 첫 판 선물이 채워 주는 값: 강화 화면이 추천으로 짚는 첫 노드 (데이터에서) */
+const cheapest = (c: string): number => suggestNode({}, c, Number.MAX_SAFE_INTEGER)!.cost;
 const run = (coins: number, firstGift = true) => ({ character: "olly", reached: 1, won: false, coins, firstGift });
 
 describe("첫 판 선물", () => {
-  it("첫 판 코인이 모자라면 가장 싼 강화 값까지 채운다", () => {
+  it("첫 판 코인이 모자라면 추천하는 첫 강화 값까지 채운다", () => {
     for (const c of Object.keys(CHARACTERS)) expect(firstRunGift(newSave(), c, 5)).toBe(cheapest(c) - 5);
     expect(recordRun(newSave(), run(5)).coins).toBe(cheapest("olly"));
   });

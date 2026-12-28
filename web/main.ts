@@ -8,7 +8,7 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } f
 import type { MetaNode } from "../src/data/index.ts";
 import { botCardScore, botChooseBranch, botChooseCard, needsBranch, canReroll, rerollChoice, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
-import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel } from "../src/progression/meta.ts";
+import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel, suggestNode } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
 import { addPassive, recomputeStats } from "../src/progression/passives.ts";
 import * as TS from "../src/progression/testsave.ts";
@@ -864,6 +864,12 @@ const REDUCED_MOTION = typeof matchMedia === "function" ? matchMedia("(prefers-r
 
 /** 안내를 띄우는 순간 게임패드가 꽂혀 있으면 패드 조작으로, 아니면 (바꾼) 키로 설명한다 */
 const byPad = (pad: string, other: () => string): (() => string) => () => (readPad() ? pad : other());
+/** 지금 쓰는 조작: 손가락, 패드(꽂혀 있으면), 키보드와 마우스 */
+const inputNow = (): "touch" | "pad" | "key" => (COARSE ? "touch" : readPad() ? "pad" : "key");
+/** 카드 머리의 숫자 키 번호. 숫자 키를 쓰지 않으면 뜻이 없어 뺀다 */
+const keyNo = (n: number): string => (inputNow() === "key" ? `${n} · ` : "");
+/** 단추 글 뒤의 키 이름 (패드로는 못 누르는 키라 뺀다) */
+const keyTail = (key: string): string => (inputNow() === "key" ? ` (${key})` : "");
 /** 조작 안내의 [키, 하는 일] 짝. 글 위에 단추 모양으로 크게 보인다 (문장 속에 묻히면 처음 보는 사람이 놓친다) */
 type KeyChips = [string, string][];
 const chips = (pad: KeyChips, keys: () => KeyChips): (() => KeyChips) => () => (COARSE ? [] : readPad() ? pad : keys());
@@ -1348,6 +1354,15 @@ const dailyRow = (r: DailyRecord, title = r.date.slice(5).replace("-", "/")): HT
 /** 주간 도장 [동, 은, 금]의 그림 */
 const STAMP_ICON: readonly UiIcon[] = ["bronze", "silver", "gold"];
 
+/** 오늘의 도전에서 받는 것 한 줄: 받았으면 도장처럼 초록 딱지 */
+function dailyReward(date: string): HTMLElement {
+  const got = save.daily.bonusDate === date;
+  const line = el("div", got ? "stamp daily-prize got" : "stamp daily-prize");
+  const coins = el("span", "stamp-coin", got ? "받음" : `코인 +${DAILY_BONUS.base}, 넘긴 스테이지마다 +${DAILY_BONUS.perStage}`);
+  line.append(uiIcon("coin"), el("strong", "", "1스테이지만 넘겨도 오늘의 코인"), coins);
+  return line;
+}
+
 function renderDaily(week = false): void {
   screen = "select";
   const c = challengeNow(week);
@@ -1368,17 +1383,18 @@ function renderDaily(week = false): void {
     ], "daily-top"),
     // 도전은 날짜가 캐릭터를 정하니, 아직 열지 않은 친구도 써 볼 수 있다
     ...(save.unlocked.includes(c.character) ? [] : [el("p", "small locked-note", "아직 열지 않은 친구지만 도전에서는 써 볼 수 있다.")]),
-    el("p", "small", week
-      ? "한 주 동안 같은 판이다. 영구 강화는 표준 상태이고, 도장은 주마다 새로 받는다."
-      : "영구 강화는 모두 같은 표준 상태다. 내 기록에는 들어가지 않고, 하루 첫 완료에 코인 덤이 있다."),
-    ...(week ? [row(STAMPS.map((s, i) => {
+    // 무엇을 하면 무엇을 받는지가 먼저, 규칙은 그 아래 작게
+    ...(week ? [el("p", "daily-goal", "스테이지를 넘기면 도장과 코인을 받는다"), row(STAMPS.map((s, i) => {
       const got = stampsOf(today) > i;
       const card = el("div", got ? "stamp got" : "stamp");
       const coins = el("span", "stamp-coin", got ? "받음" : `+${s.coins}`);
       if (!got) coins.prepend(uiIcon("coin"));
       card.append(uiIcon(STAMP_ICON[i]!), el("strong", "", s.name), el("span", "", i === 2 ? "15스테이지 완주" : `${s.stage}스테이지 클리어`), coins);
       return card;
-    }), "stamp-row")] : []),
+    }), "stamp-row")] : [dailyReward(c.date)]),
+    el("p", "small", week
+      ? "이번 주 내내 같은 판이라 몇 번이든 다시 할 수 있다. 영구 강화는 모두 같고, 도장은 주마다 새로 받는다."
+      : "모두가 같은 판, 같은 강화로 한다. 몇 번이든 다시 할 수 있고, 내 판 기록에는 들어가지 않는다."),
     row([
       ...(today ? [dailyRow(today, week ? "이번 주 최고" : "오늘 최고")] : [el("p", "small", week ? "이번 주는 아직 기록이 없다" : "오늘은 아직 기록이 없다")]),
       ...past.map((r) => dailyRow(r)),
@@ -1444,11 +1460,11 @@ function finishDaily(won: boolean): null {
 }
 
 /** 결과 화면의 머리: 초상과 큰 글자 */
-function resultHead(id: string, eyebrow: string, title: string, won: boolean, extra?: HTMLElement): HTMLElement {
+function resultHead(id: string, eyebrow: string, title: string, won: boolean, extra?: HTMLElement, side = ""): HTMLElement {
   const h = el("div", `result-head${won ? " won" : " lost"}`);
   const pic = faceImg(id, "result-face");
   const words = el("div", "");
-  words.append(el("p", "eyebrow", eyebrow), el("h1", "", title), el("p", "who", CHAR_NAME[id] ?? id));
+  words.append(el("p", "eyebrow", eyebrow), el("h1", "", title), el("p", "who", `${CHAR_NAME[id] ?? id}${side}`));
   if (pic) h.append(pic);
   h.append(words);
   if (extra) h.append(extra);
@@ -1655,7 +1671,7 @@ function finishRun(won: boolean): RunNews | null {
   const hard = run.hard === true;
   const pranks = run.pranks ?? [];
   show([
-    resultHead(played, `${run.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !run.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined),
+    resultHead(played, `${run.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${run.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !run.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined, g.player.cardRerolls < RULES.cards.rerolls ? ` · 카드 다시 뽑기 ${RULES.cards.rerolls - g.player.cardRerolls}번` : ""),
     row([
       countStat("level", "레벨", g.player.level),
       broken.has("reached") ? markRecord(stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`)) : stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`),
@@ -1674,25 +1690,28 @@ function finishRun(won: boolean): RunNews | null {
     ...questNews(beforeRun, save, run.character),
     ...(desktop ? achievementNews(achievedNow) : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
-    ...(rookie ? [tipBox(rookieTip(run.thrown ?? 0, run.popped))] : storyNodes(run.story ?? emptyStory(), firsts)),
+    ...(rookie ? [tipBox(rookieTip(run.thrown ?? 0, run.popped, inputNow()))] : storyNodes(run.story ?? emptyStory(), firsts)),
     ...(endless && !run.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
     ...(found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 3).join(", ")}${found.length > 3 ? ` 외 ${found.length - 3}개` : ""}`)] : []),
-    // 코인 줄은 짧게, 내역은 따로 (폰에서 "보유"가 두 줄로 갈라지던 것)
-    // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
-    ...(coins === 0 && gift > 0 ? [] : [coinLine]),
-    ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
-    ...(g.player.cardRerolls < RULES.cards.rerolls ? [el("p", "small", `카드 다시 뽑기 ${RULES.cards.rerolls - g.player.cardRerolls}번`)] : []),
-    ...(gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
+    // 코인은 한 묶음: 왼쪽에 받은 코인, 오른쪽에 내역과 가진 코인 (작은 줄이 넷까지 늘어져 어수선했다)
+    row([
+      // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
+      coins === 0 && gift > 0 ? el("p", "coins coins-count", `첫 판 선물 +${gift} 코인`) : coinLine,
+      row([
+        // 스테이지 보상(뒤 스테이지일수록 큼) · 완주 덤 · 남은 골드(깊이 간 만큼 비율이 오름)
+        ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
+        ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
+        ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
+      ], "coin-side"),
+    ], "coin-box"),
+    ...(coins > 0 && gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인`)] : []),
     ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
-    // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
-    ...(run.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(run.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
-    ...(run.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
     row([
       ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
-      resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks),
+      resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks, !run.dev && beforeRun.runs < 3),
     ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
   fitResultScreen();
@@ -1858,7 +1877,7 @@ function renderTitle(): void {
       el("p", "eyebrow", "색깔 방울 서바이벌"),
       logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
-      ...goalLine(),
+      ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
       row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
         endlessOpen ? button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night") : locked("끝없는 밤"),
@@ -1909,17 +1928,20 @@ function renderDecor(): void {
       if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
       renderDecor();
-    }, owned ? (off ? "node decor" : "node decor done") : short ? "node decor short" : "node decor");
+    }, owned ? (off ? "node decor hidden-decor" : "node decor done") : short ? "node decor short" : "node decor");
     // 못 사는 것도 꺼 두지 않는다: 패드·키보드로 둘러볼 수 있게 (눌러도 코인이 모자라면 그대로)
     if (short) b.setAttribute("aria-disabled", "true");
     b.dataset.decor = d.id;
-    b.append(el("strong", "", d.name), el("span", "", d.desc), el("span", "price", owned ? (off ? "숨김 · 눌러서 보이기" : "놓는 중 · 눌러서 숨기기") : !open ? `${d.price} 코인 · 잠김` : short ? `${d.price} 코인 · ${d.price - save.coins} 모자람` : `${d.price} 코인`));
+    const foot = el("div", "nfoot");
+    foot.append(el("span", "price", owned ? (off ? "숨김" : "놓는 중") : `${d.price} 코인`));
+    if (owned) foot.append(el("span", "off", off ? "누르면 보인다" : "누르면 숨긴다"));
+    if (short) foot.append(el("span", "off", open ? `${d.price - save.coins} 모자람` : "잠김"));
+    b.append(el("strong", "", d.name), el("span", "", d.desc), foot);
     return b;
   });
   show([
-    el("p", "eyebrow sticky-coins", `코인 ${save.coins} · 장식 ${save.decor.owned.length}/${DECOR.length}`),
-    el("h2", "", "방울 나라 꾸미기"),
-    el("p", "small", "산 장식은 메뉴 배경에 놓인다. 게임의 힘은 달라지지 않는다."),
+    row([el("h2", "", "방울 나라 꾸미기"), coinPill(), el("strong", "can-line none", `장식 ${save.decor.owned.length}/${DECOR.length}`)], "meta-head sticky-coins"),
+    el("p", "small", "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
     ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost")]),
@@ -1991,13 +2013,16 @@ let menuTick = 0;
 /** 이번에 켠 뒤로 새로 연 친구: 제목 화면에 먼저 나온다 */
 let newFriends: string[] = [];
 let menuRoom = 0;
-function menuCast(): { id: string; skin: boolean }[] {
+function menuCast(): { id: string; skin: boolean; shy?: boolean }[] {
   const ids = Object.keys(CHARACTERS).filter((id) => save.unlocked.includes(id));
   // 넷씩 건너뛰며 뽑아 옆자리끼리 늘 같은 짝이 되지 않게 한다
   const step = [5, 7, 11, 1].find((k) => ids.length % k !== 0) ?? 1;
   const turn = ids.map((_, i) => ids[(menuTurn + i * step) % ids.length]!);
   const first = newFriends.filter((id) => ids.includes(id));
-  return [...new Set([...first, ...turn])].slice(0, 10).map((id) => ({ id, skin: wearsSkin(id) }));
+  const here = [...new Set([...first, ...turn])].slice(0, 10).map((id) => ({ id, skin: wearsSkin(id) }));
+  // 친구가 몇 안 될 때는 곧 만날 친구들이 그림자로 지켜본다 (열리는 차례대로, 모두 여섯까지)
+  const shy = here.length >= 6 ? [] : CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).slice(0, 6 - here.length).map((id) => ({ id, skin: false, shy: true }));
+  return [...here, ...shy];
 }
 /** 캐릭터 그림 (새 옷이면 색을 돌려서) */
 function face(id: string): HTMLImageElement | null {
@@ -2018,7 +2043,7 @@ function crown(): HTMLElement {
 /** 선택 카드 모서리의 옷 갈아입기 단추 (카드 단추와 겹치지 않게 옆에 둔다) */
 function skinButton(id: string): HTMLElement {
   const on = wearsSkin(id);
-  const b = button(on ? "기본 옷" : "새 옷", () => {
+  const b = button(on ? "기본 옷 입기" : "새 옷 입기", () => {
     const rest = (save.skins ?? []).filter((x) => x !== id);
     save = { ...save, skins: on ? rest : [...rest, id] };
     writeSave(store, save);
@@ -2108,6 +2133,8 @@ function achievementNews(ids: string[]): HTMLElement[] {
 
 /** 별마다 할 일 한 줄: 채운 것은 ✔, 여러 번 해야 하는 것은 진행도 */
 /** 처음 세 판(완주 전)에는 선택 화면에 별 목표·잠긴 무기 줄을 빼서 글을 줄인다 */
+/** 아직 열지 않은 캐릭터 수 */
+const lockedFriends = (): number => CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
 const rookieSelect = (): boolean => save.runs < 3 && save.wins === 0;
 
 function starLines(id: string): HTMLElement {
@@ -2131,7 +2158,7 @@ function renderSelect(endless = false): void {
     const extra = statExtras(s);
     const rec = save.characters[id];
     const tp = treeProgress(save, id);
-    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : [])].join(" · ");
+    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : []), ...(!rookieSelect() && starCount(save, id) < SHINE_STARS ? [`별 ${SHINE_STARS}개면 새 옷`] : [])].join(" · ");
     // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘, 옅은 수치) → 내 기록과 다음 목표(한 상자)
     const pool = el("p", "pool");
     for (const w of ch.weaponPool?.filter((x) => x !== ch.startWeapon) ?? []) {
@@ -2207,6 +2234,7 @@ function renderSelect(endless = false): void {
   const cards = rookieSelect()
     ? [
         row(all.filter((id) => isCharacterUnlocked(save, id)).map(makeCard), "chars"),
+        ...(lockedFriends() > 0 ? [el("p", "small hush-head", `기다리는 친구 ${lockedFriends()}명`)] : []),
         row(all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard), "chars hush"),
       ]
     : [row(all.map(makeCard), "chars")];
@@ -2316,7 +2344,8 @@ function nextUpgradeText(ch: string): string {
     .filter((c): c is number => c !== null);
   const can = costs.filter((c) => c <= save.coins).length;
   const next = costs.filter((c) => c > save.coins).sort((a, b) => a - b)[0];
-  if (can > 0) return `가진 코인 ${save.coins} · 지금 살 수 있는 강화 ${can}개`;
+  // 살 수 있는 수는 바로 아래 노란 단추가 말한다
+  if (can > 0) return `가진 코인 ${save.coins}`;
   return next !== undefined ? `가진 코인 ${save.coins} · 다음 강화까지 ${next - save.coins}코인` : `가진 코인 ${save.coins}`;
 }
 
@@ -2324,10 +2353,11 @@ function nextUpgradeText(ch: string): string {
  * 결과 화면 단추. 첫 단추에 초점이 간다: 살 수 있는 강화가 있으면 영구 강화, 없으면 같은 캐릭터로 바로 다시.
  * 새 캐릭터가 열렸으면 고르기를 다시보다 앞에 둔다. 시험 판은 다시 하기가 없다.
  */
-function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew: boolean, endless = false, pranks: PrankId[] = []): HTMLElement {
+function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew: boolean, endless = false, pranks: PrankId[] = [], first = false): HTMLElement {
   const can = affordable(played);
   const name = CHAR_NAME[played] ?? played;
-  const meta = button(`${name} 영구 강화${can > 0 ? ` · ${can}개 살 수 있음` : ""}`, () => renderMeta(played));
+  // 처음 세 판: 무엇인지 모르는 이름보다 하는 일로
+  const meta = button(can > 0 && first ? `받은 코인으로 ${name} 강화하기` : `${name} 영구 강화${can > 0 ? ` · ${can}개 살 수 있음` : ""}`, () => renderMeta(played));
   const again = button("같은 캐릭터로 바로 다시", () => startRun(played, false, { hard, endless, pranks }));
   const pick = button("캐릭터 고르기", () => renderSelect(endless));
   const rest = dev ? [pick] : unlockedNew ? [pick, again] : [again, pick];
@@ -2396,7 +2426,14 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
 
 function nextUnlockLine(): HTMLElement[] {
   const near = nextUnlock(save);
-  return near ? [el("p", "small", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${conditionText(near.cond)}`)] : [];
+  if (!near) return [];
+  // 처음 보는 사람에게는 세는 것의 이름("최고 클리어 스테이지")보다 해야 할 일
+  const c = near.cond;
+  const line = el("p", "next-friend");
+  const pic = faceImg(near.id, "cface");
+  if (pic) line.append(pic);
+  line.append(el("span", "", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", `${Math.min(c.n, statValue(save, c.kind, c.stat, c.char))}/${c.n}`));
+  return [line];
 }
 
 function affordable(ch: string): number {
@@ -2511,6 +2548,7 @@ function renderMeta(characterId?: string): void {
   const total = nodes.filter((n: MetaNode) => canBuy(n.id)).length;
   const openCosts = nodes.filter((n: MetaNode) => isUnlocked(profile, n.id)).map((n: MetaNode) => costFor(save.meta, ch, n.id)?.cost).filter((c): c is number => c !== undefined);
   const cheapest = openCosts.length > 0 ? Math.min(...openCosts) : null;
+  const next = suggestNode(save.meta, ch, save.coins);
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
@@ -2568,6 +2606,17 @@ function renderMeta(characterId?: string): void {
         if (short) b.classList.add("short");
         if (canBuy(n.id)) b.classList.add("buy");
         if (c === null) b.classList.add("done");
+        // 여럿 가운데 눈이 먼저 갈 하나: 살 수 있으면 '추천', 모자라면 '다음 목표'와 모은 만큼의 막대
+        if (next?.id === n.id) {
+          b.classList.add("pick");
+          b.append(el("span", "near-tag", next.buy ? "추천" : "다음 목표"));
+          if (!next.buy) {
+            const bar = el("i", "near-bar");
+            bar.setAttribute("aria-hidden", "true");
+            bar.style.setProperty("--p", `${Math.round((save.coins / next.cost) * 100)}%`);
+            b.append(bar);
+          }
+        }
         col.append(b);
       }
       return col;
@@ -2583,8 +2632,8 @@ function renderMeta(characterId?: string): void {
     cols,
     row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost"), button("처음으로", () => renderTitle(), "btn ghost")]),
   ], rookie ? "panel meta rookie" : "panel meta");
-  // 처음 초점: 살 수 있는 칸이 하나뿐이면 찾아 헤매지 않게 그 칸에
-  if (entering && rookie) overlay.querySelector<HTMLElement>(".node.buy")?.focus({ preventScroll: true });
+  // 처음 초점: 찾아 헤매지 않게 추천 칸에
+  if (entering && rookie) overlay.querySelector<HTMLElement>(".node.buy.pick")?.focus({ preventScroll: true });
 }
 
 /**
@@ -2697,7 +2746,7 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.dataset.kind = c.kind;
-      b.append(cardHead(cardIcon(c), `${i + 1} · ${info.tag}`), cardTitle(info.title), el("span", "", info.body));
+      b.append(cardHead(cardIcon(c), `${keyNo(i + 1)}${info.tag}`), cardTitle(info.title), el("span", "", info.body));
       duoMark(g!, c, b);
       return b;
     }),
@@ -2706,16 +2755,23 @@ function renderChoice(): void {
   // 한꺼번에 오른 레벨업이 몇 번 더 남았는지 (보스 경험치 등)
   let more = 0;
   while (ch.kind === "levelup" && g.stats.xp >= xpTotalFor(g.player.level + 1 + more)) more++;
-  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다") : []), cards, ...rerollRow()]);
+  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? firstNote("@levelup", {
+    key: "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다",
+    pad: "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다",
+    touch: "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 카드를 톡 치면 고른다",
+  }[inputNow()]) : []), cards, ...rerollRow()]);
 }
 
-/** 레벨업 창의 '다시 뽑기' 단추 (R·패드 Y). 횟수를 다 쓰면 사라진다 */
+/** 레벨업 창의 '다시 뽑기' 단추. 키 모양은 지금 쓰는 쪽만 (패드가 꽂혔으면 Y, 아니면 R, 손가락이면 없음). 다 쓰면 흐리게 남아 카드 자리가 흔들리지 않는다 */
 function rerollRow(): HTMLElement[] {
-  if (!g || !canReroll(g)) return [];
-  const b = button(`다시 뽑기 ${g.player.cardRerolls}번 남음 (R·Y)`, () => {
+  if (!g || g.choices[0]?.kind !== "levelup") return [];
+  const b = button("", () => {
     if (!rerollChoice(g!)) return;
     renderChoice();
-  }, "btn ghost later");
+  }, "btn ghost later redraw");
+  if (!COARSE) b.append(el("kbd", readPad() ? "pad" : "", readPad() ? "Y" : "R"));
+  b.append(el("span", "", "다시 뽑기"), el("small", "", `${g.player.cardRerolls}번 남음`));
+  b.disabled = !canReroll(g);
   b.dataset.key = "r";
   return [row([b])];
 }
@@ -2763,7 +2819,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
     const lv7 = weaponLevel(w.def, MAX_LEVEL, b);
     const btn = button("", () => onPick(b), "card");
     btn.dataset.key = String(k + 1);
-    btn.append(cardHead(icon(w.def.id), `${k + 1} · 갈래 ${b}`), el("strong", "", lv4.note.split(":")[0] ?? b), el("span", "", lv4.note), el("span", "small", `Lv7 ${lv7.note}`));
+    btn.append(cardHead(icon(w.def.id), keyNo(k + 1) + `갈래 ${b}`), el("strong", "", lv4.note.split(":")[0] ?? b), el("span", "", lv4.note), el("span", "small", `Lv7 ${lv7.note}`));
     return btn;
   });
   show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "갈래를 고른다"), row(opts, "cards"), el("p", "small", "진화해도 고른 갈래의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost")])] : [])]);
@@ -2804,7 +2860,7 @@ function renderPause(): void {
     ];
     build.push(
       ...left,
-      keyTable(),
+      keyTable(readPad() ? "pad" : "key"),
     );
   }
   const title = el("div", "pause-head");
@@ -3036,7 +3092,7 @@ function keyHint(): string {
     : `이동 ${keyLabel(binds.up)}${keyLabel(binds.left)}${keyLabel(binds.down)}${keyLabel(binds.right)}/방향키 · 조준 마우스 · 던지기 클릭/${keyLabel(binds.throw)} · 공 바꾸기 오른쪽 클릭/${keyLabel(binds.swap)} · 입바람 ${keyLabel(binds.whistle)} · 일시정지 Esc · 카드 1/2/3`;
 }
 /** 조작표 (설정·일시정지): 동작마다 키보드와 게임패드를 위아래로. 손가락으로 할 때는 글 한 줄이 더 짧다 */
-function keyTable(): HTMLElement {
+function keyTable(only?: "key" | "pad"): HTMLElement {
   if (COARSE) {
     const box = el("div", "");
     box.append(el("p", "small keys", keyHint()));
@@ -3052,10 +3108,10 @@ function keyTable(): HTMLElement {
     ["일시정지", "Esc", "Start"],
     ["카드 고르기", "1 · 2 · 3", "방향 패드 · A"],
   ];
-  const box = el("div", "keytable");
+  const box = el("div", only ? `keytable only-${only}` : "keytable");
   const col = (head: HTMLElement, a: HTMLElement, b: HTMLElement): void => {
     const c = el("div", "keycol");
-    c.append(head, a, b);
+    c.append(head, ...(only === "pad" ? [] : [a]), ...(only === "key" ? [] : [b]));
     box.append(c);
   };
   col(el("span", ""), uiIcon("key"), uiIcon("pad"));
@@ -3129,7 +3185,7 @@ function renderSettings(back: () => void): void {
     volRow("효과음", "sfx"),
     volRow("음악", "music"),
     line("sound", "전체 소리",
-      button(`${isMuted() ? "꺼짐" : "켜짐"} (${keyLabel(binds.mute)})`, () => {
+      button(`${isMuted() ? "꺼짐" : "켜짐"}${keyTail(keyLabel(binds.mute))}`, () => {
         setMuted(!isMuted());
         again();
       }, "btn ghost toggle"),
@@ -3137,7 +3193,7 @@ function renderSettings(back: () => void): void {
     ),
     group("화면",
     line("full", el("span", "set-label fullscreen-label", "전체 화면"),
-      button(fullscreenOn() ? "켜짐 (Alt+Enter)" : "꺼짐 (Alt+Enter)", () => {
+      button(`${fullscreenOn() ? "켜짐" : "꺼짐"}${keyTail("Alt+Enter")}`, () => {
         toggleFullscreen();
         // 데스크톱판은 창이 바뀐 뒤 onFullscreen이 다시 그린다
         if (!desktop) setTimeout(again, 150);

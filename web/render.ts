@@ -2350,11 +2350,43 @@ function heroPool(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
   ctx.fillRect(x - R, y - R, R * 2, R * 2);
 }
 
+/** 아직 못 만난 친구의 그림자 (윤곽만 남긴 짙은 보라) */
+const shadeCache = new Map<string, HTMLCanvasElement>();
+function shaded(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLImageElement | HTMLCanvasElement {
+  let c = shadeCache.get(id);
+  if (c) return c;
+  c = document.createElement("canvas");
+  c.width = art instanceof HTMLImageElement ? art.naturalWidth : art.width;
+  c.height = art instanceof HTMLImageElement ? art.naturalHeight : art.height;
+  const cx = c.getContext("2d");
+  if (!cx) return art;
+  // 어두운 언덕에 묻히지 않게 옅은 테를 먼저 두른다
+  const e = c.width * 0.014;
+  for (let k = 0; k < 12; k++) cx.drawImage(art, Math.cos((k / 6) * Math.PI) * e, Math.sin((k / 6) * Math.PI) * e);
+  cx.globalCompositeOperation = "source-in";
+  cx.fillStyle = "#8f7de0";
+  cx.fillRect(0, 0, c.width, c.height);
+  cx.globalCompositeOperation = "source-over";
+  const body = document.createElement("canvas");
+  body.width = c.width;
+  body.height = c.height;
+  const bx = body.getContext("2d");
+  if (bx) {
+    bx.drawImage(art, 0, 0);
+    bx.globalCompositeOperation = "source-in";
+    bx.fillStyle = "#2a1f63";
+    bx.fillRect(0, 0, c.width, c.height);
+    cx.drawImage(body, 0, 0);
+  }
+  shadeCache.set(id, c);
+  return c;
+}
+
 /**
  * 제목 화면에서 뛰노는 친구들: 메뉴 판 양옆의 언덕에 서서 저마다 다른 때에 깡충 뛴다. 안쪽(판 쪽)을 본다.
  * room은 판 옆의 빈 폭(캔버스 px). 자리가 모자라면 덜 세우고, 폰 세로처럼 아예 없으면 그리지 않는다.
  */
-export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { id: string; skin: boolean }[], room: number, crowded: boolean, time: number, calm: boolean): void {
+export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { id: string; skin: boolean; shy?: boolean }[], room: number, crowded: boolean, time: number, calm: boolean): void {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
@@ -2362,14 +2394,15 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   const side = Math.min(5, Math.floor((room - 16 * u) / (84 * u)));
   if (side <= 0) return;
   // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
-  cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin }, i) => {
+  cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin, shy }, i) => {
     const plain = ART.heroes[id] ?? placeholderHero(id);
     if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
     // 왼쪽·오른쪽 번갈아, 바깥쪽 언덕부터
     const left = i % 2 === 0;
     const slot = crowded ? side - 1 : Math.floor(i / 2);
     const gap = (room - 16 * u) / side;
-    const beat = calm ? 0 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
+    // 그림자 친구는 뛰지 않고 가만히 지켜본다
+    const beat = calm || shy ? 0.9 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
     // 앞 3할은 뛰고, 내려앉으며 납작해졌다가 돌아온다
     const jump = beat < 0.3 ? Math.sin((beat / 0.3) * Math.PI) : 0;
     const land = beat >= 0.3 && beat < 0.45 ? Math.sin(((beat - 0.3) / 0.15) * Math.PI) * 0.13 : 0;
@@ -2380,10 +2413,19 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     ctx.save();
     ctx.translate(x, foot - jump * 30 * u);
     ctx.scale((1 + land - jump * 0.05) * (left ? 1 : -1), 1 - land + jump * 0.06);
-    const art = skin ? skinned(id, plain) : plain;
+    const art = shy ? shaded(id, plain) : skin ? skinned(id, plain) : plain;
     if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
     sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
-    heroFace(ctx, r, 0.7, 0);
+    if (shy) {
+      // 어둠 속의 눈 두 개: 저마다 다른 때에 깜빡인다
+      const blink = !calm && (time / 3.1 + i * 0.41) % 1 > 0.95 ? 0.12 : 1;
+      ctx.fillStyle = "#fff1d6";
+      for (const s of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(r * 0.11 + s * r * 0.29, -r * 0.92, r * 0.1, r * 0.16 * blink, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else heroFace(ctx, r, 0.7, 0);
     ctx.restore();
   });
 }
