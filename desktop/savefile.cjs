@@ -80,24 +80,31 @@ function readSave(fs, file) {
 }
 
 /**
- * 옛 저장 폴더(한글 이름)에서 새 폴더로 옮겨 온다. 새 폴더에 세이브가 이미 있으면 아무것도 하지 않는다.
- * 옛 것은 지우지 않는다. 설정(음량·키·색 보정)이 든 브라우저 저장소 폴더도 새 쪽에 없으면 복사한다.
+ * 옛 저장 폴더(oldDirs, 앞의 것부터)에서 새 폴더로 옮겨 온다. 새 폴더에 세이브가 이미 있으면 아무것도 하지 않는다.
+ * 옛 것은 지우지 않는다. 세이브와 한 벌 전(.bak), 창 자리(window.json), 설정이 든 브라우저 저장소 폴더를 새 쪽에 없는 것만 복사한다.
  */
-function migrateSave(fs, path, oldDir, newDir) {
-  if (path.resolve(oldDir) === path.resolve(newDir)) return false;
+function migrateSave(fs, path, oldDirs, newDir) {
   const file = path.join(newDir, "save.json");
   if (fs.existsSync(file) || fs.existsSync(file + ".tmp")) return false;
-  const text = readSave(fs, path.join(oldDir, "save.json"));
-  if (text === null) return false;
+  const oldDir = [oldDirs].flat().find((d) => path.resolve(d) !== path.resolve(newDir) && (readSave(fs, path.join(d, "save.json")) !== null || fs.existsSync(path.join(d, "Local Storage"))));
+  if (!oldDir) return false;
   try {
     fs.mkdirSync(newDir, { recursive: true });
-    const from = path.join(oldDir, "Local Storage");
-    const to = path.join(newDir, "Local Storage");
-    if (fs.existsSync(from) && !fs.existsSync(to)) fs.cpSync(from, to, { recursive: true });
+    // 하나가 안 옮겨져도 나머지는 옮긴다
+    for (const name of ["Local Storage", "window.json", "save.json.bak"]) {
+      try {
+        const from = path.join(oldDir, name);
+        const to = path.join(newDir, name);
+        if (fs.existsSync(from) && !fs.existsSync(to)) fs.cpSync(from, to, { recursive: true });
+      } catch {
+        // 설정·창 자리를 못 옮겨도 세이브는 옮긴다
+      }
+    }
   } catch {
-    // 설정을 못 옮겨도 세이브는 옮긴다
+    return false;
   }
-  return writeSave(fs, file, text);
+  const text = readSave(fs, path.join(oldDir, "save.json"));
+  return text === null ? true : writeSave(fs, file, text);
 }
 
 module.exports = { writeSave, readSave, readBackup, migrateSave };

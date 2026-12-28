@@ -10,7 +10,7 @@ import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const out = process.argv[2] ?? "docs/shots";
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
