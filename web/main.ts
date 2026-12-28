@@ -6,7 +6,7 @@ import type { Card, CharacterStats, Game, Input, MatchColor } from "../src/core/
 import { NO_INPUT } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
-import { botCardScore, botChooseBranch, botChooseCard, needsBranch, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
+import { botCardScore, botChooseBranch, botChooseCard, needsBranch, canReroll, rerollChoice, resolveChoice, validateFrontChoice, xpTotalFor } from "../src/progression/levelup.ts";
 import { botInput } from "../src/sim/bot.ts";
 import { applyMeta, costFor, isUnlocked, nodesFor, runCoins, effectiveLevel, suggestNode } from "../src/progression/meta.ts";
 import type { MetaSpecials } from "../src/progression/meta.ts";
@@ -1691,6 +1691,7 @@ function finishRun(won: boolean): RunNews | null {
     // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
     ...(coins === 0 && gift > 0 ? [] : [coinLine]),
     ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
+    ...(g.player.cardRerolls < RULES.cards.rerolls ? [el("p", "small", `카드 다시 뽑기 ${RULES.cards.rerolls - g.player.cardRerolls}번`)] : []),
     ...(gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인 · 영구 강화 하나를 바로 살 수 있다`)] : []),
     ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
     // 코인 내역: 스테이지 보상(뒤 스테이지일수록 큼) · 완주 보너스 · 남은 골드(깊이 간 만큼 비율이 오름)
@@ -2730,7 +2731,18 @@ function renderChoice(): void {
   // 한꺼번에 오른 레벨업이 몇 번 더 남았는지 (보스 경험치 등)
   let more = 0;
   while (ch.kind === "levelup" && g.stats.xp >= xpTotalFor(g.player.level + 1 + more)) more++;
-  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다") : []), cards]);
+  show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다") : []), cards, ...rerollRow()]);
+}
+
+/** 레벨업 창의 '다시 뽑기' 단추 (R·패드 Y). 횟수를 다 쓰면 사라진다 */
+function rerollRow(): HTMLElement[] {
+  if (!g || !canReroll(g)) return [];
+  const b = button(`다시 뽑기 ${g.player.cardRerolls}번 남음 (R·Y)`, () => {
+    if (!rerollChoice(g!)) return;
+    renderChoice();
+  }, "btn ghost later");
+  b.dataset.key = "r";
+  return [row([b])];
 }
 
 /** 상점에서 Lv4가 되는 무기를 살 때의 갈래 선택 */
@@ -3336,6 +3348,7 @@ addEventListener("keydown", (e) => {
     const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(-1)}"]`);
     b?.click();
   }
+  if (e.code === "KeyR" && !e.repeat && !overlay.hidden) overlay.querySelector<HTMLButtonElement>('button[data-key="r"]')?.click();
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
     const back = [...overlay.querySelectorAll<HTMLButtonElement>("button")].find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "취소");
@@ -3519,6 +3532,7 @@ function padMenu(now: number): void {
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
+    if (pressed(3) && now - padPanelAt > PAD_GUARD_MS) (btns.find((x) => x.dataset.key === "r") as HTMLElement | undefined)?.click();
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
     if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => koText(x) === "뒤로" || koText(x) === "돌아가기" || koText(x) === "처음으로" || koText(x) === "계속" || koText(x) === "취소")?.click();
