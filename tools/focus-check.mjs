@@ -91,11 +91,14 @@ async function open(steps, pad) {
   return { ctx, p, errors };
 }
 
+/** 화면이 두 번 그려질 때까지: 느린 기계에서 시간으로만 기다리면 게임이 누름이나 뗌을 못 보고 지나간다 */
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const press = async (p, button) => {
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-  await p.waitForTimeout(60);
+  await frames(p);
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
-  await p.waitForTimeout(160);
+  await frames(p);
+  await p.waitForTimeout(60);
 };
 
 /** 화면마다 세 가지 길. 거의 기다리는 시간이라 넷씩 함께 돈다 (하나씩이면 5분) */
