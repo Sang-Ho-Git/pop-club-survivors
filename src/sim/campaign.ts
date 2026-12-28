@@ -32,6 +32,8 @@ export interface Carry {
   gold: number;
   purchases: number;
   revives: number;
+  /** 남은 카드 다시 뽑기 (예전 기록에는 없다: 다 남은 것으로) */
+  cardRerolls?: number;
   /** 상점에서 올린 최대 체력 (예전 기록에는 없다) */
   bonusHp?: number;
   /** 한계 돌파 횟수 (예전 기록에는 없다) */
@@ -211,6 +213,7 @@ export function startStage(
     g.player.gold = carry.gold;
     g.player.purchases = carry.purchases;
     g.player.revives = carry.revives;
+    g.player.cardRerolls = carry.cardRerolls ?? RULES.cards.rerolls;
   } else {
     // 첫 스테이지: 장난이 최대 체력을 바꾸면 여기서 다시 계산한다
     if (g.hpMul || g.bare || g.noRegen) {
@@ -253,6 +256,7 @@ export function carryOf(g: Game): Carry {
     gold: g.player.gold,
     purchases: g.player.purchases,
     revives: g.player.revives,
+    cardRerolls: g.player.cardRerolls,
     bonusHp: g.player.bonusHp,
     surge: { ...g.player.surge },
   };
