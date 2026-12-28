@@ -15,8 +15,8 @@ export const QUESTS = questsJson as unknown as { rewards: number[]; chars: Recor
 /** 이 스테이지에서 시작 무기가 맞힌 수와 움직인 횟수 */
 export function startWeaponUse(g: Game, startId: string): { weaponHits: number; weaponFires: number } {
   const w = g.weapons.find((x) => x.def.id === startId);
-  // 두근 밀어내기는 막은 것이 아니다
-  return { weaponHits: (w?.hits ?? 0) - (w?.beatHits ?? 0), weaponFires: w?.fires ?? 0 };
+  // 짝 과제 글이 말하는 일만 센다 (막기·잇기·붙잡기·물들이기)
+  return { weaponHits: (w?.hits ?? 0) - (w?.extraHits ?? 0), weaponFires: w?.fires ?? 0 };
 }
 
 export interface QuestState extends Quest {

@@ -851,6 +851,8 @@ export function fireWeapons(g: Game): void {
     w.cd = cooldownOf(g, w.level, w.def.id);
     w.fires++;
     w.hits += hits;
+    // 색 웅덩이가 돌려주는 값은 만든 웅덩이 수다
+    if (w.level.params.paint) w.extraHits = (w.extraHits ?? 0) + hits;
     for (const e of g.enemies) if (firedIds.includes(e.id)) markCause(e, w.def.id);
     g.events.push({ type: "fire", weapon: w.def.id, hits, ids: firedIds });
   }
@@ -891,7 +893,11 @@ export function tickTotems(g: Game): void {
       if (t.weapon) e.cause = t.weapon.def.id;
       if (!t.pulled.has(e.id)) {
         t.pulled.add(e.id);
-        if (t.weapon) t.weapon.hits++;
+        if (t.weapon) {
+          t.weapon.hits++;
+          // 색 웅덩이: 들어온 것은 물들인 것이 아니다 (물들인 것은 tickPuddle이 센다)
+          if (t.weapon.level.params.paint) t.weapon.extraHits = (t.weapon.extraHits ?? 0) + 1;
+        }
       }
       // 색 웅덩이 A: 끌지 않는다 (색만 바꾼다)
       if (t.pullSpeed <= 0) continue;
@@ -1562,6 +1568,7 @@ export function tickFlowers(g: Game): void {
         }
         damage(g, e, lv.damage);
         f.weapon.hits++;
+        f.weapon.extraHits = (f.weapon.extraHits ?? 0) + 1;
       }
       g.events.push({ type: "blast", x: f.x, y: f.y, radius });
     }
@@ -1974,7 +1981,7 @@ function tickBeat(g: Game, w: WeaponInstance): void {
     if (e.state === "launched" && e.cause === "ball") continue;
     launch(e, e.x - p.x, e.y - p.y, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
     w.hits++;
-    w.beatHits = (w.beatHits ?? 0) + 1;
+    w.extraHits = (w.extraHits ?? 0) + 1;
   }
   w.fires++;
   g.events.push({ type: "beat", x: p.x, y: p.y, radius });
