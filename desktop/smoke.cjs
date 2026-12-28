@@ -153,7 +153,7 @@ fs.rmSync(appData, { recursive: true, force: true });
 for (const lang of ["en-US", "ja"]) {
   const ldir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-lang-"));
   const got = launch(`시스템 언어 ${lang}`, { SMOKE_USER_DATA: ldir, SMOKE_LANG: "1" }, lang);
-  check(`시스템 언어가 ${lang}이면 영어로 켜진다`, got.title === "Pop Club" && got.buttons?.includes("Play"), JSON.stringify({ title: got.title, buttons: got.buttons }));
+  check(`시스템 언어가 ${lang}이면 영어로 켜진다`, got.title === "Pop Club Survivors" && got.buttons?.includes("Play"), JSON.stringify({ title: got.title, buttons: got.buttons }));
   fs.rmSync(ldir, { recursive: true, force: true });
 }
 

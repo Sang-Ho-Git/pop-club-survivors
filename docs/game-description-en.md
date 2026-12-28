@@ -1,13 +1,9 @@
-# Pop Club: descriptions (English)
+# Pop Club Survivors: descriptions (English)
 
 Store and game text in English. Matches `docs/game-description.md` (12/28 build).
 
-## Title (for the owner to decide)
-The Korean title is 팡클럽 (Pang Club: "pang" is the Korean popping sound). The game currently shows **Pop Club** in English as a temporary name. Check trademarks and existing Steam titles before choosing; none of these were checked.
-- Pop Club
-- Bubble Pop Club
-- Pang Club
-- Popnight Club
+## Title
+**Pop Club Survivors** (decided by the owner, 12/28). The Korean title stays 팡클럽 ("pang" is the Korean popping sound). Trademarks and existing Steam titles have not been checked yet; the owner checks them before paying the app fee.
 
 ## One line
 Gather three bubbles of one color and POP! Bank, herd and chain your way through the night in this arcade survival game.
@@ -25,7 +21,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind 
 - Keyboard and mouse or gamepad, aim assist, colorblind colors, save export and import, English and Korean
 
 ## Long description
-**Pop Club** is a color-matching survival arcade game. A full run takes 30 to 40 minutes.
+**Pop Club Survivors** is a color-matching survival arcade game. A full run takes 30 to 40 minutes.
 
 **How to pop**
 - Aim and throw color balls. Three bubbles of one color pop.
