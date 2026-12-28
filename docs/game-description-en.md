@@ -58,7 +58,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind 
 - Cheeky (prank): swaps bubbles around to complete a group of three.
 - Gulpy (snack): swallows nearby bubbles and spits them into a far pack of the same color.
 - Stacky (saver): banks popped bubbles, then pops every group at once.
-- Thumpy (brave): a bubble shield takes a hit for them; long chains bring it back sooner.
+- Thumpy (brave): bubble armor takes a hit for them; long chains bring it back sooner.
 - Echo (yodel): every so often your thrown ball echoes once more.
 - Stringy (knitter): ties same-color bubbles onto a thread and sets them down in one pile.
 - Wavy (splash): leaves ripples where bubbles pop; pops inside a ripple spread wider.
@@ -72,7 +72,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a kind 
 - If the save file breaks, the previous save is restored; you can also export and import it from Settings.
 - Three partner tasks per hero: coins, a name color, footprints and a glow.
 - A collection screen tracks heroes, weapons, bubbles and achievements.
-- Steam achievements. After a win: Hard mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
+- Steam achievements. After a win: Hard Mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and No cherries tonight) for extra coins.
 - Spend coins on ten menu decorations. Earn five mastery stars per hero for a new outfit and a crown.
 
 **On PC**
