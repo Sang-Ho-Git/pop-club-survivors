@@ -51,7 +51,7 @@ import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
 import { nextTargets, type Target } from "../src/progression/targets.ts";
-import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, STAT_LABEL, UNLOCKS } from "../src/progression/unlocks.ts";
+import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, isWeaponUnlocked, lockedWeapons, newlyUnlocked, newlyUnlockedExtras, nextUnlock, stageExtras, statValue, conditionLabel, UNLOCKS } from "../src/progression/unlocks.ts";
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
@@ -1492,10 +1492,12 @@ function countTo(e: HTMLElement, from: number, to: number, ms: number, wait = 0,
   };
   requestAnimationFrame(tick);
 }
+/** 화면에 보이는 수: 세 자리마다 쉼표 (오래 하면 코인·터뜨린 수가 다섯 자리를 넘는다) */
+const num = (n: number): string => n.toLocaleString("ko-KR");
 /** 결과 화면의 숫자 칸: 세어 올라가고, 신기록이면 금테에 딱지가 찍힌다 */
 function countStat(ic: UiIcon, label: string, value: number, record = false): HTMLElement {
-  const c = stat(ic, label, value);
-  if (!botOnly() && value > 0) countTo(c.querySelector("strong")!, 0, value, Math.min(900, 350 + value * 12), 250);
+  const c = stat(ic, label, num(value));
+  if (!botOnly() && value > 0) countTo(c.querySelector("strong")!, 0, value, Math.min(900, 350 + value * 12), 250, num);
   return record ? markRecord(c) : c;
 }
 function markRecord(c: HTMLElement): HTMLElement {
@@ -1651,14 +1653,14 @@ function finishRun(won: boolean): RunNews | null {
   // 이 판에서 처음 해낸 것 (세이브에 적기 전과 견준다)
   const firsts = run.dev ? [] : [...(won && beforeRun.wins === 0 ? ["15스테이지를 완주했다"] : []), ...(reached >= 5 && beforeRun.bestStage < 5 ? ["솜사탕 거인을 쓰러뜨렸다"] : []), ...(reached >= 10 && beforeRun.bestStage < 10 ? ["보름달 방울을 쓰러뜨렸다"] : [])];
   // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
-  const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${botOnly() || stillMenu() ? coins : 0}`);
+  const coinLine = el("p", "coins coins-count", run.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${num(botOnly() || stillMenu() ? coins : 0)}`);
   if (!run.dev && !botOnly() && !stillMenu() && coins > 0) {
     const t0 = performance.now();
     const span = Math.min(1400, 500 + coins * 4);
     const tick = (now: number): void => {
       if (!coinLine.isConnected && now - t0 > 100) return;
       const k = Math.min(1, (now - t0 - 350) / span);
-      coinLine.textContent = `코인 +${Math.round(coins * Math.max(0, 1 - (1 - k) ** 3))}`;
+      coinLine.textContent = `코인 +${num(Math.round(coins * Math.max(0, 1 - (1 - k) ** 3)))}`;
       if (k < 1) requestAnimationFrame(tick);
       else coinLine.classList.add("coins-done");
     };
@@ -1951,7 +1953,7 @@ function renderDecor(): void {
   });
   show([
     row([el("h2", "", "방울 나라 꾸미기"), coinPill(), el("strong", "can-line none", `장식 ${save.decor.owned.length}/${DECOR.length}`)], "meta-head sticky-coins"),
-    el("p", "small", "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
+    el("p", "small", save.decor.owned.length >= DECOR.length ? "장식을 모두 모았다! 누르면 숨기고, 다시 누르면 보인다." : "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
     ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost")]),
@@ -1960,7 +1962,7 @@ function renderDecor(): void {
 
 function conditionText(c: UnlockCondition): string {
   const v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char));
-  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} ${v}/${c.n}`;
+  return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${conditionLabel(c)} ${v}/${c.n}`;
 }
 
 const PRANK_KEY = "pop-club-survivors-pranks";
@@ -2355,8 +2357,8 @@ function nextUpgradeText(ch: string): string {
   const can = costs.filter((c) => c <= save.coins).length;
   const next = costs.filter((c) => c > save.coins).sort((a, b) => a - b)[0];
   // 살 수 있는 수는 바로 아래 노란 단추가 말한다
-  if (can > 0) return `가진 코인 ${save.coins}`;
-  return next !== undefined ? `가진 코인 ${save.coins} · 다음 강화까지 ${next - save.coins}코인` : `가진 코인 ${save.coins}`;
+  if (can > 0) return `가진 코인 ${num(save.coins)}`;
+  return next !== undefined ? `가진 코인 ${num(save.coins)} · 다음 강화까지 ${next - save.coins}코인` : `가진 코인 ${num(save.coins)}`;
 }
 
 /**
@@ -2399,6 +2401,9 @@ function restartRun(): void {
 function goalLine(): HTMLElement[] {
   const goal = nextGoal(save);
   if (!goal) return [];
+  // 별도 다 채우고 이번 주 도장까지 받았으면 남은 것은 자기 기록
+  const week = weekKey(new Date());
+  if (goal.kind === "weekly" && stampsOf(save.weekly.history.find((x) => x.date === week)) >= 3) return [el("p", "small goal-line", `모두 이루었다! 끝없는 밤 ${save.endlessBest + 1}스테이지에 도전해 보자`)];
   const name = goal.kind === "weekly" ? "" : (CHAR_NAME[goal.char] ?? goal.char);
   const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도전 도장" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${goal.value}/${goal.goal}` : ""}`;
   return [el("p", "small goal-line", text)];
@@ -2459,7 +2464,7 @@ let metaChar = "";
 
 /** 가진 코인 */
 function coinPill(): HTMLElement {
-  const c = el("strong", "coin-pill", `코인 ${save.coins}`);
+  const c = el("strong", "coin-pill", `코인 ${num(save.coins)}`);
   c.prepend(uiIcon("coin"));
   return c;
 }
@@ -2514,7 +2519,7 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   if (pill) {
     const n = el("span", "");
     pill.lastChild!.replaceWith(n);
-    countTo(n, was.coins, save.coins, 380, 0, (v) => `코인 ${v}`);
+    countTo(n, was.coins, save.coins, 380, 0, (v) => `코인 ${num(v)}`);
     const less = el("em", "spent", `−${was.coins - save.coins}`);
     less.setAttribute("aria-hidden", "true");
     pill.append(less);
