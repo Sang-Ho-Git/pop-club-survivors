@@ -71,6 +71,27 @@ export function setAsleep(on: boolean): void {
   else void ac.resume();
 }
 
+/** 넘치기 전의 소리는 그대로 두고, LIMIT_FROM을 넘는 부분만 1.0 아래로 둥글게 누른다 */
+const LIMIT_FROM = 0.8;
+export const softClip = (v: number): number => {
+  const a = Math.abs(v);
+  return a <= LIMIT_FROM ? v : Math.sign(v) * (LIMIT_FROM + (1 - LIMIT_FROM) * Math.tanh((a - LIMIT_FROM) / (1 - LIMIT_FROM)));
+};
+/**
+ * 스피커 앞의 마지막 칸. 볼륨을 끝까지 올리고 효과음이 몰리면 겹치는 운에 따라 1.0을 넘어 찢어지는 소리가 났다 (tools/sound-check.mjs, 최고 1.06).
+ * 압축기(DynamicsCompressor)는 평소 소리까지 키우고 늦춰서 쓰지 않는다. 곡선은 -1~1만 받으므로 4배까지의 소리를 줄여 넣는다.
+ */
+function softLimit(ctx: AudioContext): AudioNode {
+  const pre = ctx.createGain();
+  pre.gain.value = 0.25;
+  const shape = ctx.createWaveShaper();
+  const n = 8193;
+  shape.curve = Float32Array.from({ length: n }, (_, i) => softClip(((i / (n - 1)) * 2 - 1) * 4));
+  pre.connect(shape);
+  shape.connect(ctx.destination);
+  return pre;
+}
+
 export function unlock(): void {
   if (ac) {
     if (ac.state === "suspended") void ac.resume();
@@ -79,9 +100,10 @@ export function unlock(): void {
   try {
     ac = new AudioContext();
     master = ac.createGain();
-    master.connect(ac.destination);
+    const out = softLimit(ac);
+    master.connect(out);
     musicBus = ac.createGain();
-    musicBus.connect(ac.destination);
+    musicBus.connect(out);
     applyGain();
     setInterval(musicTick, 120);
   } catch {
