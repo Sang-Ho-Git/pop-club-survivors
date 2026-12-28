@@ -1981,11 +1981,7 @@ function tickBeat(g: Game, w: WeaponInstance): void {
     if (e.state === "launched" && e.cause === "ball") continue;
     launch(e, e.x - p.x, e.y - p.y, param(w.level, "beatKnock") * p.stats.knock_power, { chainDepth: 0, chainT: 0, by: w.def.id });
     w.hits++;
-<<<<<<< HEAD
     w.extraHits = (w.extraHits ?? 0) + 1;
-=======
-    w.beatHits = (w.beatHits ?? 0) + 1;
->>>>>>> 50de839bfa9b657481b8315edcf85e59c2d60ddd
   }
   w.fires++;
   g.events.push({ type: "beat", x: p.x, y: p.y, radius });
