@@ -349,7 +349,11 @@ export function checkLevelUp(g: Game): void {
       return;
     }
     p.level++;
-    const cards = drawCards(g);
+    let cards = drawCards(g);
+    while (p.cardRerolls > 0 && g.botReroll?.(cards, g)) {
+      cards = drawCards(g, new Set(cards.map(cardLabel)));
+      p.cardRerolls--;
+    }
     const pick = (g.chooseCard ?? botChooseCard)(cards, g);
     const card = cards[pick] ?? cards[0];
     if (!card) break;
