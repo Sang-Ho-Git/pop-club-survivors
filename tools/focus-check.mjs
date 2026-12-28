@@ -1,5 +1,5 @@
 /**
- * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 Tab 키로 화면마다 초점을 돌려,
+ * 마우스 없이 메뉴를 다 오갈 수 있는지 점검: 가상 게임패드(방향 패드 네 방향)와 방향키, Tab 키로 화면마다 초점을 돌려,
  * 켜진 단추·펼침 줄 가운데 닿지 않는 것, 초점 표시가 안 보이는 것, 화면 밖에 남는 것을 적는다.
  *   node tools/focus-check.mjs [--size 1280x800]   (npm run build:web 뒤. 문제가 있으면 종료 코드 1)
  */
@@ -91,15 +91,21 @@ async function open(steps, pad) {
   return { ctx, p, errors };
 }
 
+/** 화면이 두 번 그려질 때까지: 느린 기계에서 시간으로만 기다리면 게임이 누름이나 뗌을 못 보고 지나간다 */
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 const press = async (p, button) => {
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), button);
-  await p.waitForTimeout(60);
+  await frames(p);
   await p.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), button);
-  await p.waitForTimeout(160);
+  await frames(p);
+  await p.waitForTimeout(60);
 };
 
-for (const [name, steps] of SCREENS) {
-  for (const way of ["패드", "키보드"]) {
+/** 화면마다 세 가지 길. 거의 기다리는 시간이라 넷씩 함께 돈다 (하나씩이면 5분) */
+const jobs = SCREENS.flatMap(([name, steps]) => ["패드", "방향키", "키보드"].map((way) => [name, steps, way]));
+async function worker() {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const [name, steps, way] = job;
     const { ctx, p, errors } = await open(steps, way === "패드");
     if (way === "패드") await p.evaluate(() => (window.__pad.connected = true));
     const total = (await probe(p)).total;
@@ -115,14 +121,25 @@ for (const [name, steps] of SCREENS) {
       reached.add(s.i);
       return s.i;
     };
-    if (way === "패드") {
+    if (way !== "키보드") {
+      const step = way === "패드" ? (dir) => press(p, dir) : async (dir) => {
+        // 긴 화면에서는 다음 단추가 멀면 화면이 먼저 밀린다: 초점이 옮겨 갈 때까지 누른다
+        const was = await p.evaluate(() => (window.__was = document.activeElement) && scrollY);
+        for (let k = 0, y = was; k < 60; k++) {
+          await p.keyboard.press({ 12: "ArrowUp", 13: "ArrowDown", 14: "ArrowLeft", 15: "ArrowRight" }[dir]);
+          await p.waitForTimeout(k ? 20 : 60);
+          const now = await p.evaluate(() => [document.activeElement !== window.__was, scrollY]);
+          if (now[0] || now[1] === y) break;
+          y = now[1];
+        }
+      };
       // 패드는 화면에 놓인 자리를 따라 움직인다: 닿은 칸마다 네 방향을 눌러 넓혀 간다
-      await press(p, 13);
+      await step(13);
       const todo = [await look()].filter((i) => i >= 0);
       for (const from of todo)
         for (const dir of [12, 13, 14, 15]) {
           await p.evaluate((i) => [...document.querySelectorAll("#overlay button:not(:disabled), #overlay summary")].filter((e) => e.getClientRects().length > 0)[i]?.focus(), from);
-          await press(p, dir);
+          await step(dir);
           const known = reached.size;
           const at = await look();
           if (reached.size > known) todo.push(at);
@@ -140,6 +157,7 @@ for (const [name, steps] of SCREENS) {
     await ctx.close();
   }
 }
+await Promise.all([1, 2, 3, 4].map(worker));
 // 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
 {
   const { ctx, p, errors } = await open([click(/^시작$/)], true);

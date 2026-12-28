@@ -10,8 +10,8 @@
     { "lv": 5, "branch": "B", "knock": 600, "support": 600, "targets": 3.52, "aim": 0.8, "cooldown": 2.81, "damage": 0, "params": { "duration": 4, "length": 255, "boost": 2 }, "note": "길이 ↑, 쿨다운 ↓" },
     { "lv": 6, "branch": "A", "knock": 300, "support": 600, "targets": 5.62, "aim": 0.8, "cooldown": 2.79, "damage": 0, "params": { "duration": 4, "length": 255, "walls": 2 }, "note": "쿨다운 ↓" },
     { "lv": 6, "branch": "B", "knock": 600, "support": 600, "targets": 3.66, "aim": 0.8, "cooldown": 2.42, "damage": 0, "params": { "duration": 4, "length": 255, "boost": 2 }, "note": "쿨다운 ↓" },
-    { "lv": 7, "branch": "A", "knock": 300, "support": 600, "targets": 5.6, "aim": 1, "cooldown": 2.79, "damage": 0, "params": { "duration": 4, "length": 255, "walls": 2, "aimAssist": 1 }, "note": "완성: 튕긴 적이 가장 가까운 같은 색 쪽으로 각도 보정" },
-    { "lv": 7, "branch": "B", "knock": 600, "support": 900, "targets": 3.32, "aim": 0.8, "cooldown": 2.35, "damage": 5, "params": { "duration": 4, "length": 255, "boost": 2, "wallShock": 50 }, "note": "완성: 벽 충돌 시 소형 충격파" },
+    { "lv": 7, "branch": "A", "knock": 300, "support": 600, "targets": 5.6, "aim": 1, "cooldown": 2.79, "damage": 0, "params": { "duration": 4, "length": 255, "walls": 2, "aimAssist": 1 }, "note": "완성: 벽에 튕기면 가까운 같은 색 쪽으로 꺾인다" },
+    { "lv": 7, "branch": "B", "knock": 600, "support": 900, "targets": 3.32, "aim": 0.8, "cooldown": 2.35, "damage": 5, "params": { "duration": 4, "length": 255, "boost": 2, "wallShock": 50 }, "note": "완성: 방울이 벽에 튕기면 작은 충격파가 인다" },
     { "lv": "evo", "branch": null, "knock": 300, "support": 600, "targets": 7.01, "aim": 1, "cooldown": 2.52, "damage": 0, "params": { "duration": 4, "length": 255, "triangle": 1, "aimAssist": 1 }, "note": "만화경 (Lv7 + 거울 조각): 벽 3장을 ㄷ자 주머니 모양으로 설치" }
   ]
 }

@@ -76,6 +76,9 @@ export interface UnlockCondition {
   /** 이 캐릭터의 기록만 본다 (stat reached·runs·wins에만) */
   char?: string;
 }
+/** 진행 줄의 이름: "쿠션 팝", 한 판 기록이면 "한 판에 주운 체리" (최고 스테이지·연쇄는 "최고 …") */
+export const conditionLabel = (c: UnlockCondition): string =>
+  `${c.kind !== "best" || c.stat === "runs" ? "" : c.stat === "reached" || c.stat === "maxChain" ? "최고 " : "한 판에 "}${STAT_LABEL[c.stat]}`;
 export interface UnlockRule {
   /** 이 중 하나만 채우면 열린다 */
   any: UnlockCondition[];
@@ -100,6 +103,12 @@ export function emptyRunStats(): RunStats {
 /** 스테이지 하나가 끝났을 때 판 기록에 더할 값 (시뮬과 화면이 같이 쓴다) */
 export function stageExtras(s: Game["stats"], cleared: boolean): Pick<RunStats, "bombPops" | "bigPops" | "longChains" | "cherries" | "cleanStages" | "commotions"> {
   return { bombPops: s.bombPops, bigPops: s.bigPops, longChains: s.longChains, cherries: s.milkPicked, cleanStages: cleared && s.damageTaken === 0 ? 1 : 0, commotions: s.commotions ?? 0 };
+}
+export type RunExtras = ReturnType<typeof stageExtras>;
+/** 스테이지마다 더하는 기록의 빈 값. 칸 목록을 stageExtras에서 뽑아, 새 칸을 더해도 빠지지 않는다 (이어 하기가 이 목록으로 되살린다) */
+export function emptyExtras(): RunExtras {
+  const keys = Object.keys(stageExtras({ damageTaken: 0 } as Game["stats"], false));
+  return Object.fromEntries(keys.map((k) => [k, 0])) as unknown as RunExtras;
 }
 export function emptyTotals(): RunTotals {
   return { ...emptyRunStats(), reached: 0 };

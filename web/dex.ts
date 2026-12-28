@@ -29,6 +29,8 @@ export interface DexUi {
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 입고 있는 옷까지 넣은 얼굴 색 (CSS filter, 기본이면 빈 글) */
+  faceFilter: (id: string) => string;
   /** 솜씨 별 줄 */
   starRow: (n: number) => HTMLElement;
   /** 이름 줄 (별 다섯이면 왕관) */
@@ -61,14 +63,14 @@ export function showFreshTab(): void {
 
 /** 적 한 줄 설명. 새 적은 data/enemies.json의 desc를 먼저 쓴다 */
 const ENEMY_DESC: Record<string, string> = {
-  jelly: "가장 흔한 방울. 같은 색 셋이 모이면 터진다.",
-  gray: "색이 없어 무리에 끼지 않는다. 다른 팝의 충격으로 치워야 한다.",
+  jelly: "가장 흔한 방울. 같은 색 둘에 그 색 공을 맞히면 터진다.",
+  gray: "색이 없어 무리에 끼지 않는다. 공을 맞히면 그 공 색으로 물든다.",
   stone: "무겁고 단단하다. 잘 밀리지 않는다.",
-  spiky: "몸에 가시가 있어 닿으면 더 아프다.",
+  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팝 충격파에는 날아간다.",
   runner: "겁이 많아 가까이 가면 달아난다.",
   chief_jelly: "엘리트. 작은 방울을 거느린다.",
   chameleon: "엘리트. 몸 색을 계속 바꾼다.",
-  armored: "엘리트. 갑옷이 팝을 버틴다.",
+  armored: "엘리트. 앞쪽 갑옷이 팝을 반만 받는다. 등 뒤에서 터뜨리자.",
   wool_giant: "보스. 바닥을 내려찍고 작은 방울을 내보낸다.",
   rainbow_shepherd: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
 };
@@ -108,6 +110,13 @@ function marks(ui: DexUi, list: [boolean, string][]): HTMLElement {
   );
 }
 
+/** 조각마다 꺾이지 않는 한 줄 (lines면 조각마다 한 줄씩). 자리가 모자라면 조각째 다음 줄로 (가운뎃점이 줄 앞에 홀로 남지 않게) */
+function nowrapJoin(ui: DexUi, parts: string[], lines = false): HTMLElement {
+  const box = ui.el("span", lines ? "bits lines" : "bits");
+  box.append(...parts.map((t) => ui.el("i", "", t)));
+  return box;
+}
+
 function card(ui: DexUi, cls: string, parts: (HTMLElement | null)[]): HTMLElement {
   const c = ui.el("div", `dex-card ${cls}`.trim());
   for (const p of parts) if (p) c.append(p);
@@ -134,7 +143,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       img.src = face.src;
       img.alt = "";
       img.className = "dex-pic";
-      if (face.filter) img.style.filter = face.filter;
+      const filter = ui.faceFilter(id);
+      if (filter) img.style.filter = filter;
       pic = img;
     }
     const stars = starsOf(save, id);
@@ -146,17 +156,17 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ...(open
         ? [
             // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 짝 과제
-            ui.el("span", "", `${r?.runs ?? 0}판 · 최고 ${r?.bestStage ?? 0}스테이지`),
+            ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
             ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
             // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
-            ...(r?.endlessBest || r?.prankBest ? [ui.el("span", "", [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])].join(" · "))] : []),
+            ...(r?.endlessBest || r?.prankBest ? [nowrapJoin(ui, [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])])] : []),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${next.value}/${next.goal}` : ""}`)] : []),
             // 짝 과제 셋과 보상 (깬 것은 ✔)
             ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${q.value}/${q.n}`}`)), "quests"),
           ]
-        : [ui.el("span", "", ui.lockText(id))]),
+        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
     ]));
   });
 }

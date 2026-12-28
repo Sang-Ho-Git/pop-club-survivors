@@ -62,8 +62,10 @@ describe("오늘의 장난", () => {
     expect(g.weaponSlots).toBeUndefined();
   });
 
-  it("코인 배율은 켠 몫의 합이고 상한이 있다. 모르는 값은 버린다", () => {
+  it("코인 배율은 가장 큰 덤에 나머지의 일부를 더하고 상한이 있다. 모르는 값은 버린다", () => {
     expect(prankCoinMul(["swift"])).toBeCloseTo(1 + RULES.pranks.list.swift.bonus);
+    const { swift, prickly } = RULES.pranks.list;
+    expect(prankCoinMul(["swift", "prickly"])).toBeCloseTo(1 + prickly.bonus + RULES.pranks.extraShare * swift.bonus, 1);
     expect(prankCoinMul(PRANK_IDS)).toBeLessThanOrEqual(1 + RULES.pranks.maxBonus);
     expect(validPranks(["bare", "nope", "swift", "swift"])).toEqual(["swift", "bare"]);
     for (const id of PRANK_IDS) expect(PRANK_TEXT[id].name.length).toBeGreaterThan(0);
