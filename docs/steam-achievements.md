@@ -31,7 +31,7 @@
 | 24 | `LEVEL_40` | 레벨 부자 | Level Legend | 한 판에서 레벨 40이 된다 | Reach level 40 in one run | 아니오 | `LEVEL_40.png` | `LEVEL_40_locked.png` |
 | 25 | `NO_HIT_STAGE` | 털끝 하나 안 닿고 | Untouchable | 3스테이지부터, 한 번도 안 맞고 넘긴다 | Clear a stage (from 3 on) without being hit | 아니오 | `NO_HIT_STAGE.png` | `NO_HIT_STAGE_locked.png` |
 | 26 | `FIRST_EVOLVE` | 반짝 진화 | Shiny Evolution | 무기를 진화시킨다 | Evolve a weapon | 아니오 | `FIRST_EVOLVE.png` | `FIRST_EVOLVE_locked.png` |
-| 27 | `FIRST_BOSS` | 첫 대장 처치 | First Boss Down | 5스테이지 보스를 쓰러뜨린다 | Defeat the stage 5 boss | 아니오 | `FIRST_BOSS.png` | `FIRST_BOSS_locked.png` |
+| 27 | `FIRST_BOSS` | 첫 보스 처치 | First Boss Down | 5스테이지 보스를 쓰러뜨린다 | Defeat the stage 5 boss | 아니오 | `FIRST_BOSS.png` | `FIRST_BOSS_locked.png` |
 | 28 | `MISSION_3` | 도전왕 | Goal Getter | 한 판에서 도전에 3번 성공한다 | Complete 3 goals in one run | 아니오 | `MISSION_3.png` | `MISSION_3_locked.png` |
 | 29 | `POP_50000` | 방울 5만 팡 | 50,000 Pops | 방울을 모두 합쳐 50,000마리 터뜨린다 | Pop 50,000 bubbles in total | 아니오 | `POP_50000.png` | `POP_50000_locked.png` |
 | 30 | `ELITE_100` | 엘리트 해결사 | Elite Buster | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | Defeat 100 elites in total | 아니오 | `ELITE_100.png` | `ELITE_100_locked.png` |

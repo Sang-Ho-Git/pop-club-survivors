@@ -248,7 +248,7 @@ const CHAR_BLURB: Record<string, string> = {
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
-  gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 토해 낸다. 다가오는 방울이 곧 탄약이다.",
+  gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 쏟아 낸다. 다가오는 방울이 곧 탄약이다.",
   echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
   string: "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 한 무더기로 내려놓는다. 공 하나면 팡.",
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
@@ -2240,7 +2240,7 @@ function renderSelect(endless = false): void {
     el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
     el("h2", "", "누구로 터뜨릴까"),
     ...(rookieSelect() ? [] : goalLine()),
-    ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 대장이 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
+    ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 보스가 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
     ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
     ...cards,
     detail,
@@ -3370,6 +3370,7 @@ addEventListener("keydown", (e) => {
     setMuted(!isMuted());
     if (screen === "title") renderTitle();
   }
+  keyMenu(e);
   // 누르고 있던 Space·Enter의 반복 입력이 새로 뜬 창의 단추를 누르지 않게 한다
   if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
   if (e.code === "Escape" && screen === "play") {
@@ -3523,6 +3524,45 @@ function readPad(): Pad | null {
   const dz = (v: number): number => (Math.abs(v) < 0.22 ? 0 : v);
   return { lx: dz(gp.axes[0] ?? 0), ly: dz(gp.axes[1] ?? 0), rx: dz(gp.axes[2] ?? 0), ry: dz(gp.axes[3] ?? 0), b: gp.buttons.map((x) => x.pressed || x.value > 0.4) };
 }
+/** 메뉴에서 고를 수 있는 것: 단추와 펼침 줄. 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다 */
+const menuButtons = (): HTMLElement[] => [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
+function focusMenu(next: HTMLElement | undefined): void {
+  // 마우스를 쓰다가 패드나 방향키를 잡아도 포커스 테두리가 보이게 한다. 갈 곳이 없어 제자리면 한 번 뗐다 다시 잡아야
+  // 테두리가 생긴다 (코드가 잡아 둔 첫 초점에는 테두리가 없어, 눌러도 어디가 골라졌는지 안 보였다)
+  if (next && next === document.activeElement) next.blur();
+  next?.focus({ focusVisible: true } as FocusOptions);
+}
+/** 방향키·이동 키로 메뉴를 옮겨 다닌다 (전에는 Tab만 들었다). 메뉴가 뜬 뒤에 누른 키만 듣는다: 달리며 누르고 있던 키가 카드를 옮기지 않게 */
+let menuKey = "";
+let menuKeyAt = 0;
+function keyMenu(e: KeyboardEvent): void {
+  if (overlay.hidden || e.ctrlKey || e.altKey || e.metaKey || (e.target as HTMLElement).matches?.("input, textarea, select")) return;
+  const dirs: [PadDir, string, string][] = [["up", "ArrowUp", binds.up], ["down", "ArrowDown", binds.down], ["left", "ArrowLeft", binds.left], ["right", "ArrowRight", binds.right]];
+  const dir = dirs.find(([, arrow, own]) => e.code === arrow || (e.code === own && e.code !== "KeyR"))?.[0];
+  if (!dir) return;
+  if (!e.repeat) menuKey = e.code;
+  const now = performance.now();
+  if (menuKey !== e.code || (e.repeat && now - menuKeyAt < 110)) return void e.preventDefault();
+  menuKeyAt = now;
+  const btns = menuButtons();
+  const i = btns.indexOf(document.activeElement as HTMLElement);
+  const boxes = btns.map((b) => b.getBoundingClientRect());
+  const next = i < 0 ? 0 : padNext(boxes, i, dir);
+  const to = boxes[next];
+  // 긴 화면(도감·라이선스)에서 다음 단추가 멀면 건너뛰지 않고 화면을 민다
+  if (to && (dir === "up" || dir === "down")) {
+    const page = document.scrollingElement!;
+    const room = dir === "down" ? page.scrollHeight - innerHeight - page.scrollTop > 2 : page.scrollTop > 2;
+    const far = dir === "down" ? to.bottom > innerHeight * 1.4 || (i >= 0 && to.top <= boxes[i]!.top) : to.top < innerHeight * -0.4 || (i >= 0 && to.top >= boxes[i]!.top);
+    if (room && far) {
+      e.preventDefault();
+      window.scrollBy(0, innerHeight * (dir === "down" ? 0.18 : -0.18));
+      return;
+    }
+  }
+  e.preventDefault();
+  focusMenu(btns[next]);
+}
 /** 메뉴에서 게임패드: 방향 패드·왼쪽 스틱으로 버튼 포커스 이동, A로 누르기, B로 뒤로. 플레이 중 Start는 일시정지 */
 function padMenu(now: number): void {
   // 어느 메뉴가 떠 있는지는 패드가 없을 때도 따라간다: 메뉴에서 처음 패드를 잡은 사람의 첫 A가 '판에서 막 넘어온 메뉴'로 걸려 무시됐다
@@ -3549,9 +3589,7 @@ function padMenu(now: number): void {
     padThrowHeld = !!pad.b[0];
   }
   if (!overlay.hidden) {
-    // 펼침 줄(summary: 결과 화면의 무기 막대)도 단추처럼 고르고 누른다
-    // 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다
-    const btns = [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
+    const btns = menuButtons();
     // 방향 패드가 먼저, 스틱은 더 많이 기운 쪽
     const stick = Math.max(Math.abs(pad.lx), Math.abs(pad.ly)) > 0.5 ? (Math.abs(pad.lx) > Math.abs(pad.ly) ? (pad.lx > 0 ? "right" : "left") : pad.ly > 0 ? "down" : "up") : null;
     const dir: PadDir | null = pad.b[12] ? "up" : pad.b[13] ? "down" : pad.b[14] ? "left" : pad.b[15] ? "right" : stick;
@@ -3564,10 +3602,7 @@ function padMenu(now: number): void {
       padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
       const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
-      // 마우스를 쓰다가 패드를 잡아도 포커스 테두리가 보이게 한다. 갈 곳이 없어 제자리면 한 번 뗐다 다시 잡아야
-      // 테두리가 생긴다 (코드가 잡아 둔 첫 초점에는 테두리가 없어, 눌러도 어디가 골라졌는지 안 보였다)
-      if (btns[next] === document.activeElement) (document.activeElement as HTMLElement).blur();
-      btns[next]?.focus({ focusVisible: true } as FocusOptions);
+      focusMenu(btns[next]);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
