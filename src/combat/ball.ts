@@ -423,6 +423,7 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
   const d = Math.max(1e-6, Math.hypot(ball.x - e.x, ball.y - e.y));
   const gap = e.radius + 14;
   const j = spawnEnemy(g, "jelly", ball.color, e.x + ((ball.x - e.x) / d) * gap, e.y + ((ball.y - e.y) / d) * gap);
+  j.origin = "stick";
   j.state = "stunned";
   j.stunT = Math.max(RULES.ball.stickStun, j.frozenT ?? 0);
   g.stats.spawned--; // 소환 통계에는 넣지 않는다
