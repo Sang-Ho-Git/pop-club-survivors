@@ -131,7 +131,7 @@
     },
     "sand": {
       "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 3 }],
-      "text": "도전 도장 12개 (또는 하드 완주 3번)",
+      "text": "주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 3번)",
       "at": 60
     },
     "gulp": {

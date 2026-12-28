@@ -1779,9 +1779,9 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
 const GAME_TITLE = "팡클럽";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
-function logoEl(text: string): HTMLElement {
+function logoEl(text: string, sub = ""): HTMLElement {
   const h = el("h1", "logo");
-  h.setAttribute("aria-label", text);
+  h.setAttribute("aria-label", sub ? `${text} ${sub}` : text);
   const cols = ["#ff7ac3", "#ffe14d", "#7ee8ff", "#3ddc84", "#ff8f5a"];
   let k = 0;
   for (const ch of text) {
@@ -1793,6 +1793,17 @@ function logoEl(text: string): HTMLElement {
       k++;
     } else s.style.width = "0.3em";
     h.append(s);
+  }
+  // 영어 제목의 둘째 줄: 작게, 첫 줄 'p'의 꼬리 오른쪽에 끼운다 (스토어 로고와 같은 모양, tools/build-store.mjs)
+  if (sub) {
+    const low = el("span", "logo-sub");
+    [...sub].forEach((ch, i) => {
+      const s = el("b", "", ch);
+      s.style.setProperty("--tilt", `${i % 2 ? 2 : -2}deg`);
+      low.append(s);
+    });
+    h.append(low);
+    h.classList.add("two");
   }
   return h;
 }
@@ -1891,7 +1902,7 @@ function renderTitle(): void {
   show(
     [
       el("p", "eyebrow", "색깔 방울 서바이벌"),
-      logoEl(currentLang() === "en" ? translate(GAME_TITLE) : GAME_TITLE),
+      currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
       row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start")], pending ? "row resume-row" : "row"),

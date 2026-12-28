@@ -161,8 +161,8 @@ ACHIEVEMENTS.push(
 );
 
 ACHIEVEMENTS.push(
-  { id: "DAILY_FIRST", name: "오늘도 팡", desc: "오늘의 도전을 한 번 끝낸다", met: (s) => s.daily.days >= 1 },
-  { id: "DAILY_7", name: "일곱 번의 오늘", desc: "서로 다른 날 7번 오늘의 도전을 끝낸다", met: (s) => s.daily.days >= 7 },
+  { id: "DAILY_FIRST", name: "오늘도 팡", desc: "오늘의 도전에서 스테이지를 하나라도 넘긴다", met: (s) => s.daily.days >= 1 },
+  { id: "DAILY_7", name: "일곱 번의 오늘", desc: "서로 다른 날 7번, 오늘의 도전에서 스테이지를 하나라도 넘긴다", met: (s) => s.daily.days >= 7 },
 );
 
 const stampTotal = (s: SaveData): number => s.weekly.stamps.reduce((a, n) => a + n, 0);

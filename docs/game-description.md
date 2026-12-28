@@ -1,6 +1,6 @@
 # 팡클럽 설명문
 
-쓰임새별로 세 가지. 내용은 12/27 빌드 기준.
+쓰임새별로 세 가지. 내용은 12/28 빌드 기준.
 
 ## 1. 한 줄
 같은 색 방울 셋을 모아 팡! 튕기고, 모으고, 연쇄로 방울 나라의 밤을 버티는 서바이벌 아케이드.
@@ -28,7 +28,7 @@
 
 **한 판의 흐름**
 - 스테이지 15개. 대부분은 정해진 시간을 버티면 되고, 5·10·15스테이지는 보스(솜사탕 거인·보름달 방울·무지개 대왕)를 잡아야 한다. 보름달 방울은 연쇄에 약하고, 달이 가려지는 월식 동안은 끄떡없다. 한 번 완주하면 15 뒤에도 이어지는 "끝없는 밤"이 열린다. 30·40·50스테이지부터는 밤의 색과 손님이 바뀌고 보스가 둘씩 오기도 한다.
-- 레벨이 오르면 카드 셋 중 하나를 고른다. 무기 27종과 패시브 11종을 모으고, 짝이 맞으면 무기가 진화한다.
+- 레벨이 오르면 카드 셋 중 하나를 고른다. 마음에 안 들면 한 판에 두 번까지 다시 뽑는다. 무기 27종과 패시브 11종을 모으고, 짝이 맞으면 무기가 진화한다.
 - 스테이지 사이 정비 상점에서 골드로 회복과 강화를 사고, 다음 스테이지에 위험을 거는 도전 카드로 보상을 더 노릴 수 있다.
 - 스테이지마다 무대가 다르다: 소다 개울, 안개, 꽃 범퍼, 블록, 돌풍.
 - 5·10스테이지의 대장을 잡으면 갈림길: 붐비는 길(골드를 더), 대가를 치르는 길(체력을 내고 무기를 올림), 곧장 가기 가운데 하나를 고른다.
@@ -58,7 +58,8 @@
 - 느긋(모래시계): 모래 자리를 깔면 그 안의 시간이 느려져 뒤따라온 방울이 겹쳐 모인다.
 
 **판 밖 성장**
-- 판이 끝나면 받은 코인으로 영구 강화를 찍고, 조건을 채워 캐릭터와 무기를 연다.
+- 판이 끝나면 받은 코인으로 영구 강화를 찍고, 조건을 채워 캐릭터와 무기를 연다. 무엇을 살지 모르겠으면 '추천' 표시를 따라가면 된다.
+- 처음에는 몽글 혼자다. 제목 화면에 그림자로 서서 기다리는 열아홉 친구를 하나씩 만난다.
 - 첫 판이 일찍 끝나도 영구 강화 하나는 바로 살 수 있고, "바로 다시"로 곧장 다음 판을 시작한다.
 - 한 번 완주하면 "오늘의 장난" 규칙(맨몸의 밤, 체리 없는 밤 등 여섯)을 골라 더 어렵게, 코인은 더 많이.
 - 코인으로 메뉴 배경을 꾸미는 장식 열 가지. 캐릭터마다 솜씨 별 다섯을 모으면 새 옷과 왕관.
@@ -74,7 +75,7 @@
 
 ## 5. 그림 요청용 설명 (영문, 이미지 생성기에 맨 처음 붙여 넣기)
 ```
-"Pop Club" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are twenty round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg), Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan), and nine more for lightning, sprouts, yo-yo, stars, pranks, snacks (caramel pudding hat, puffy cheeks), echoes (snowy peak hat, golden horn), saving (piggy bank), bravery (bubble armor), knitting (yarn hat with two needles), waves (curling wave hair, striped swim ring), clapping (cheerful, clapping hands) and hourglasses (sleepy, holding an hourglass). Bosses are a giant cotton-candy bubble, a full-moon bubble with a crescent crown and a rainbow king bubble.
+"Pop Club Survivors" is a casual arcade survival game seen from directly above. It takes place at night in the Bubble Kingdom, a candy-like playground under a starry sky. Swarms of cute colored bubbles with simple faces (red, blue, yellow, green, plus rainbow and gray ones) roll toward the player like billiard balls. The player throws colored balls: when three bubbles of the same color touch, they pop with sparkles, and the blast knocks other bubbles into more matches, creating chain reactions. Bubbles bounce off candy walls, pink flower bumpers and angular jelly blocks. There are twenty round, cute heroes: Ppogeul (shield), Tongtong (billiards), Monggeul (gathering), Allok (paint), Kkongkkong (ice: pale sky-blue body, snowflake hat, frosty breath), Pungpung (fireworks: coral red body, party cone hat, holding a small firework keg), Sallang (wind: mint body, leaf or pinwheel hat, holding a paper fan), and nine more for lightning, sprouts, yo-yo, stars, pranks, snacks (caramel pudding hat, puffy cheeks), echoes (snowy peak hat, golden horn), saving (piggy bank), bravery (bubble armor), knitting (yarn hat with two needles), waves (curling wave hair, striped swim ring), clapping (cheerful, clapping hands) and hourglasses (sleepy, holding an hourglass). Bosses are a giant cotton-candy bubble, a full-moon bubble with a crescent crown and a rainbow king bubble.
 Mood: cheerful, cute, night-time arcade, neon candy. Palette: deep navy and purple backgrounds with pink (#ff6fb5), cyan (#7ee8ff) and yellow (#ffd43b) accents; bubble colors red #ff5470, blue #42a5ff, yellow #ffd43b, green #3ddc84.
 Style: polished 2D casual game art, glossy candy shapes, thick dark navy outlines (#170f3a), soft gradients and highlights. Backgrounds stay dark and calm so the bright bubbles stand out. Never add text or watermarks.
 ```
