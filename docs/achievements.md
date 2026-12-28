@@ -31,14 +31,14 @@
 | `UNLOCK_YOYO` | 빙글 합류 | 빙글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_YOYO.png`, `UNLOCK_YOYO_locked.png` | (있음) 빙글 얼굴 |
 | `UNLOCK_TWINKLE` | 총총 합류 | 총총을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_TWINKLE.png`, `UNLOCK_TWINKLE_locked.png` | (있음) 총총 얼굴 |
 | `UNLOCK_PRANK` | 까불 합류 | 까불을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_PRANK.png`, `UNLOCK_PRANK_locked.png` | (있음) 까불 얼굴 |
-| `UNLOCK_GULP` | 후룩 합류 | 후룩을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_GULP.png`, `UNLOCK_GULP_locked.png` | (임시) 후룩 도형 |
-| `UNLOCK_ECHO` | 야호 합류 | 야호를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_ECHO.png`, `UNLOCK_ECHO_locked.png` | (임시) 야호 도형 |
-| `UNLOCK_STACK` | 차곡 합류 | 차곡을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_STACK.png`, `UNLOCK_STACK_locked.png` | (임시) 차곡 얼굴 |
-| `UNLOCK_THUMP` | 두근 합류 | 두근을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_THUMP.png`, `UNLOCK_THUMP_locked.png` | (임시) 두근 얼굴 |
-| `UNLOCK_STRING` | 주렁 합류 | 주렁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_STRING.png`, `UNLOCK_STRING_locked.png` | (임시) 주렁 얼굴 |
-| `UNLOCK_WAVE` | 넘실 합류 | 넘실을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_WAVE.png`, `UNLOCK_WAVE_locked.png` | (임시) 넘실 얼굴 |
-| `UNLOCK_CLAP` | 신나 합류 | 신나를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CLAP.png`, `UNLOCK_CLAP_locked.png` | (임시) 두근 그림 |
-| `UNLOCK_SAND` | 느긋 합류 | 느긋을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SAND.png`, `UNLOCK_SAND_locked.png` | (임시) 꽁꽁 그림 |
+| `UNLOCK_GULP` | 후룩 합류 | 후룩을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_GULP.png`, `UNLOCK_GULP_locked.png` | 후룩 얼굴 |
+| `UNLOCK_ECHO` | 야호 합류 | 야호를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_ECHO.png`, `UNLOCK_ECHO_locked.png` | 야호 얼굴 |
+| `UNLOCK_STACK` | 차곡 합류 | 차곡을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_STACK.png`, `UNLOCK_STACK_locked.png` | 차곡 얼굴 |
+| `UNLOCK_THUMP` | 두근 합류 | 두근을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_THUMP.png`, `UNLOCK_THUMP_locked.png` | 두근 얼굴 |
+| `UNLOCK_STRING` | 주렁 합류 | 주렁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_STRING.png`, `UNLOCK_STRING_locked.png` | 주렁 얼굴 |
+| `UNLOCK_WAVE` | 넘실 합류 | 넘실을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_WAVE.png`, `UNLOCK_WAVE_locked.png` | 넘실 얼굴 |
+| `UNLOCK_CLAP` | 신나 합류 | 신나를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CLAP.png`, `UNLOCK_CLAP_locked.png` | 신나 얼굴 |
+| `UNLOCK_SAND` | 느긋 합류 | 느긋을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SAND.png`, `UNLOCK_SAND_locked.png` | 느긋 얼굴 |
 | `CHAIN_6` | 팡팡 연쇄 | 연쇄 ×6을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_6.png`, `CHAIN_6_locked.png` | 방울 세 개가 사슬처럼 차례로 터지는 모습 |
 | `CHAIN_12` | 연쇄 장인 | 연쇄 ×12를 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | 금색 사슬과 크게 터지는 방울 |
 | `LEVEL_40` | 레벨 부자 | 한 판에서 레벨 40이 된다 | `feats.level` (web/main.ts `liveFeats`) | `LEVEL_40.png`, `LEVEL_40_locked.png` | 위로 쑥 자라는 화살표와 별 |

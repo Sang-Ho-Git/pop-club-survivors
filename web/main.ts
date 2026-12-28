@@ -5073,6 +5073,8 @@ interface PopDebug {
   boss: string;
   /** 그리기 해상도 (느린 기기에서 낮아진다) */
   renderScale: number;
+  /** 자동 화질 단계가 효과를 줄였는가 */
+  lowFx: boolean;
   /** 지금 판의 캐릭터와 능력치 (영구 강화가 실제로 붙었는지 확인용) */
   player: { character: string; maxHp: number; revives: number; gold: number; stats: Record<string, number> } | null;
   /** 반사벽 중 가장 빨리 사라지는 벽의 남은 시간 (없으면 −1), 게임 단계 (스크린샷 시점 고르기용) */
@@ -5133,7 +5135,7 @@ interface PopDebug {
   thaw: () => void;
 }
 const dbg: PopDebug = {
-  screen: "", stage: 0, time: 0, hp: 0, maxHp: 0, level: 0, enemies: 0, balls: 0, fps: 0, result: null, runs: 0, log: [], hazards: 0, boss: "", player: null, renderScale: 0, wallT: -1, phase: "",
+  screen: "", stage: 0, time: 0, hp: 0, maxHp: 0, level: 0, enemies: 0, balls: 0, fps: 0, result: null, runs: 0, log: [], hazards: 0, boss: "", player: null, renderScale: 0, lowFx: false, wallT: -1, phase: "",
   give: (id, lv, branch = null) => {
     const def = WEAPONS[id];
     if (!g || !def) return;
@@ -5298,6 +5300,7 @@ function autoTick(dt: number): void {
     dbg.hp = g.player.hp;
     dbg.maxHp = g.player.maxHp;
     dbg.renderScale = quality.scale;
+    dbg.lowFx = quality.autoLow;
     dbg.level = g.player.level;
     dbg.player = { character: run?.character ?? "", maxHp: g.player.maxHp, revives: g.player.revives, gold: g.player.gold, stats: { ...g.player.stats } };
     dbg.enemies = g.enemies.filter((e) => !e.dead).length;
