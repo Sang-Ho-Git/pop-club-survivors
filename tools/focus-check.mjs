@@ -8,7 +8,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 const sizeArg = process.argv.indexOf("--size");
 const [W, H] = (sizeArg >= 0 ? process.argv[sizeArg + 1] : "1280x720").split("x").map(Number);
 const save = JSON.parse(readFileSync(fileURLToPath(new URL("./saves/meta2500.json", import.meta.url)), "utf8"));
@@ -73,8 +73,8 @@ const probe = (p) =>
 async function open(steps, pad) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, locale: "ko-KR" });
   await ctx.addInitScript((s) => {
-    localStorage.setItem("pop-shepherd-save-v1", s);
-    localStorage.setItem("pop-shepherd-hints-seen", "3");
+    localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, JSON.stringify(save));
   if (pad) {
     await ctx.addInitScript(() => {

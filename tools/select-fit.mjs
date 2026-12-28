@@ -13,7 +13,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 const args = process.argv.slice(2);
 const shotAt = args.indexOf("--shots");
 const shots = shotAt >= 0 ? resolve(args.splice(shotAt, 2)[1]) : null;
-const html = args[0] ? resolve(args[0]) : fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const html = args[0] ? resolve(args[0]) : fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8"));
 
 const four = read("./saves/meta2500.json");
@@ -35,7 +35,7 @@ for (const locale of ["ko-KR", "en-US"]) {
       const page = await context.newPage();
       const errors = [];
       page.on("pageerror", (e) => errors.push(String(e)));
-      if (save) await page.addInitScript((s) => localStorage.setItem("pop-shepherd-save-v1", s), JSON.stringify(save));
+      if (save) await page.addInitScript((s) => localStorage.setItem("pop-club-survivors-save-v1", s), JSON.stringify(save));
       await page.goto(`file://${html}`);
       await page.locator(".btn.start").click();
       await page.waitForSelector(".panel.select");

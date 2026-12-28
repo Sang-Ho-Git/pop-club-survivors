@@ -9,13 +9,13 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const page = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = process.argv[2] ? resolve(process.argv[2]) : fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 const browser = await chromium.launch();
 
 /** 새 시험 판(1스테이지). 가만히 서 있어도 잠깐은 안 쓰러진다 */
 async function open(pad = false) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
-  await p.addInitScript(() => localStorage.setItem("pop-shepherd-hints-seen", "3"));
+  await p.addInitScript(() => localStorage.setItem("pop-club-survivors-hints-seen", "3"));
   if (pad) {
     await p.addInitScript(() => {
       window.__pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };

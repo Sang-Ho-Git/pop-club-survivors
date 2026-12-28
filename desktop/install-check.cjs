@@ -1,7 +1,7 @@
 // 만든 설치 파일을 실제로 설치해 보고 확인한다. smoke.cjs는 저장소의 코드를 바로 띄우므로 "설치본에 빠진 파일"은 못 잡는다.
 //   npm run dist:win|dist:linux 뒤에 node install-check.cjs
 // 윈도우: 설치 프로그램을 조용히 설치 → 띄움 → 삭제. 리눅스: dist/linux-unpacked를 띄운다.
-// 진짜 세이브 자리(%APPDATA%\PopClub, ~/.config/PopClub)를 쓰므로 CI에서만 돈다. 내 컴퓨터에서 돌리려면 CI=1을 주되,
+// 진짜 세이브 자리(%APPDATA%\PopClubSurvivors, ~/.config/PopClubSurvivors)를 쓰므로 CI에서만 돈다. 내 컴퓨터에서 돌리려면 CI=1을 주되,
 // 그 자리에 세이브가 이미 있으면 멈춘다.
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
@@ -28,7 +28,7 @@ function powershell(command) {
   return (r.stdout ?? "").trim();
 }
 
-const userData = path.join(WIN ? process.env.APPDATA : (process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config")), "PopClub");
+const userData = path.join(WIN ? process.env.APPDATA : (process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config")), "PopClubSurvivors");
 if (!process.env.CI) {
   console.log("CI가 아니면 돌리지 않는다 (진짜 세이브 자리를 쓴다)");
   process.exit(2);
@@ -53,7 +53,7 @@ if (WIN) {
   // 서명 상태는 알려 주기만 한다. 서명이 없으면 처음 실행할 때 '알 수 없는 게시자' 경고가 뜬다
   const sig = powershell(`(Get-AuthenticodeSignature -LiteralPath '${path.join(dist, setup)}').Status`);
   console.log(`  · 코드 서명: ${sig || "알 수 없음"}${sig === "NotSigned" ? " (실행할 때 '알 수 없는 게시자' 경고가 뜬다)" : ""}`);
-  appDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "popclub-install-")), "app");
+  appDir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-install-")), "app");
   // NSIS: /D=는 마지막에, 따옴표 없이
   const r = spawnSync(path.join(dist, setup), ["/S", `/D=${appDir}`], { windowsVerbatimArguments: true, timeout: 180000 });
   check("조용한 설치가 끝난다", r.status === 0 && !r.error, `status ${r.status} ${r.error?.code ?? ""}`);

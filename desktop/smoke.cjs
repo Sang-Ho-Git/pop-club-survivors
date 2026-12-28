@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const electron = require("electron");
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-smoke-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-smoke-"));
 const file = (name) => path.join(dir, name);
 let failed = 0;
 
@@ -101,7 +101,7 @@ check("아이콘·배지 그림 시트가 실제로 그려진다", shown.sheets?
 check("--dev 없이는 화면 어디에도 개발 단추가 없다", !shown.buttons?.some((b) => /개발자 도구|스테이지 시험|테스트 설정/.test(b)), JSON.stringify(shown.buttons));
 
 // 판 이어 하기: 정비 상점에서 창을 닫아도 남고, 저장소가 없어도 save.json만으로 돌아온다
-const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-resume-"));
+const rdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-resume-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(rdir, "save.json"));
 const made = launch("정비 상점에서 창 닫기", { SMOKE_USER_DATA: rdir, SMOKE_RESUME: "make" });
 const onDisk = JSON.parse(fs.readFileSync(path.join(rdir, "save.json"), "utf8")).resume;
@@ -115,7 +115,7 @@ check("save.json만으로도 이어 하기가 된다", fileOnly.shop === true, J
 fs.rmSync(rdir, { recursive: true, force: true });
 
 // 판 도중에 닫아도(창 닫기·Alt+F4) 마지막 정비 상점의 판이 남는다
-const mdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-mid-"));
+const mdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-mid-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(mdir, "save.json"));
 const mid = launch("판 도중에 창 닫기", { SMOKE_USER_DATA: mdir, SMOKE_RESUME: "make", SMOKE_RESUME_MID: "1" });
 const left = JSON.parse(fs.readFileSync(path.join(mdir, "save.json"), "utf8")).resume;
@@ -123,7 +123,7 @@ check("판 도중에 닫아도 이어 할 판이 남는다", mid.playing === tru
 fs.rmSync(mdir, { recursive: true, force: true });
 
 // 고장 대비: 오류 기록, 폴더 단추, 절전, 모니터 분리, 화면 프로세스 죽음
-const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-fault-"));
+const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-fault-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(fdir, "save.json"));
 const fault = launch("고장 대비", { SMOKE_USER_DATA: fdir, SMOKE_FAULTS: "1" });
 const logged = (kind, text) => fault.log?.find((l) => l.kind === kind && l.message.includes(text));
@@ -136,10 +136,10 @@ check("모니터가 빠지면 창이 남은 화면으로 온다", fault.inside =
 check("화면 프로세스가 죽으면 적고 다시 불러온다", fault.reloaded === true && fault.title === true && !!fault.log?.some((l) => l.kind === "renderer-gone"), JSON.stringify(fault));
 fs.rmSync(fdir, { recursive: true, force: true });
 
-// 옛 한글 폴더의 세이브는 새 영문 폴더로 옮겨 오고, 옛 것은 남는다
-const appData = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-appdata-"));
+// 옛 폴더(PopClub, 더 옛날의 한글 팡클럽)의 세이브는 새 폴더로 옮겨 오고, 옛 것은 남는다
+const appData = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-appdata-"));
 const oldFile = path.join(appData, "팡클럽", "save.json");
-const newFile = path.join(appData, "PopClub", "save.json");
+const newFile = path.join(appData, "PopClubSurvivors", "save.json");
 fs.mkdirSync(path.dirname(oldFile), { recursive: true });
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), oldFile);
 const moved = launch("옛 폴더에서 옮기기", { SMOKE_APP_DATA: appData });
@@ -149,9 +149,19 @@ fs.writeFileSync(oldFile, JSON.stringify({ ...JSON.parse(fs.readFileSync(oldFile
 check("새 폴더 세이브가 있으면 옛 것으로 덮지 않는다", launch("다시 실행", { SMOKE_APP_DATA: appData }).runs === runs);
 fs.rmSync(appData, { recursive: true, force: true });
 
+// 직전 이름(PopClub) 폴더만 있는 컴퓨터. 옛 한글 폴더도 있으면 PopClub이 우선. 브라우저 저장소의 옛 열쇠도 화면이 옮겨 읽는다
+const renamed = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-renamed-"));
+for (const [folder, n] of [["PopClub", runs], ["팡클럽", runs + 50]]) {
+  fs.mkdirSync(path.join(renamed, folder), { recursive: true });
+  fs.writeFileSync(path.join(renamed, folder, "save.json"), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), "utf8")), runs: n }));
+}
+const carried = launch("PopClub 폴더에서 옮기기", { SMOKE_APP_DATA: renamed });
+check("PopClub 폴더의 세이브를 새 폴더로 옮겨 읽고 옛 것은 남긴다", carried.runs === runs && fs.existsSync(path.join(renamed, "PopClubSurvivors", "save.json")) && fs.existsSync(path.join(renamed, "PopClub", "save.json")), JSON.stringify(carried));
+fs.rmSync(renamed, { recursive: true, force: true });
+
 // 처음 켜면 시스템 언어를 따른다: 한국어면 한국어(위의 모든 점검), 그 밖은 영어
 for (const lang of ["en-US", "ja"]) {
-  const ldir = fs.mkdtempSync(path.join(os.tmpdir(), "pangclub-lang-"));
+  const ldir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-lang-"));
   const got = launch(`시스템 언어 ${lang}`, { SMOKE_USER_DATA: ldir, SMOKE_LANG: "1" }, lang);
   check(`시스템 언어가 ${lang}이면 영어로 켜진다`, got.title === "Pop Club" && got.buttons?.includes("Play"), JSON.stringify({ title: got.title, buttons: got.buttons }));
   fs.rmSync(ldir, { recursive: true, force: true });

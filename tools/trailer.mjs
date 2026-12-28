@@ -20,7 +20,7 @@ const lang = arg("lang", "ko");
 const out = arg("out", `assets/store/trailer/trailer-${lang}.webm`);
 const only = arg("only", "").split(",").filter(Boolean);
 const FPS = 30;
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 const full = JSON.parse(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8"));
 full.unlocked = Object.keys(JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url), "utf8")));
 // 주간 도전 단추가 열려 있게 (완주 3번부터)
@@ -138,8 +138,8 @@ let frame = 0;
 for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: lang === "en" ? "en-US" : "ko-KR" });
   await ctx.addInitScript((save) => {
-    localStorage.setItem("pop-shepherd-save-v1", save);
-    localStorage.setItem("pop-shepherd-hints-seen", "3");
+    localStorage.setItem("pop-club-survivors-save-v1", save);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, JSON.stringify(s.save ?? (s.weak ? weak : full)));
   await seedRandom(ctx, s.seed);
   const p = await ctx.newPage();

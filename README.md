@@ -1,6 +1,6 @@
 # 팡클럽 (옛 이름: 팝 셰퍼드)
 
-같은 색 방울 셋을 모아 터뜨리는 색깔 방울 서바이벌. 스테이지 15개(30~40분), 캐릭터 20명, 무기 27종(갈래·진화), 보스 3종(5·10·15). 폴더와 패키지 이름은 아직 `pop-shepherd`다.
+같은 색 방울 셋을 모아 터뜨리는 색깔 방울 서바이벌. 스테이지 15개(30~40분), 캐릭터 20명, 무기 27종(갈래·진화), 보스 3종(5·10·15). 패키지 이름은 `pop-club-survivors`다 (영어 제목 "Pop Club Survivors").
 코어 시뮬레이션은 화면 없이 돌고 규칙은 자동 테스트로 묶여 있다. 그 위에 브라우저 화면(`web/`)이 있다.
 
 설계 문서: "팡클럽 구조 트리와 로드맵" (코어 규칙 명세, 보스·엘리트·드롭 탭), "팝 셰퍼드 무기 밸런스" 시트.
@@ -62,7 +62,7 @@ Node 22.18 이상 (TypeScript 파일을 Node가 직접 실행한다).
 ```bash
 npm install
 npm run check        # 타입 검사(코어 + 웹) + 전체 테스트
-npm run build:web    # 브라우저판을 한 파일로: dist/pop-shepherd.html
+npm run build:web    # 브라우저판을 한 파일로: dist/pop-club-survivors.html
 npm run campaign -- --seeds 8 --character olly --ball   # 스테이지 1→15 시뮬 (--ball: 색 공 규칙, --meta-coins N: 영구 강화)
 npm run progress -- --runs 20 --character shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo --ball   # 세이브를 이어 쓰는 연속 런 (트리가 차는 속도)
 npm run sim -- --stage m1_proving --weapons kick:4B,shockwave:3,magnet_totem:evo   # 고정 구성 한 판

@@ -2,7 +2,7 @@
 import { build } from "esbuild";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-const outFile = process.argv[2] ?? "dist/pop-shepherd-dev.html";
+const outFile = process.argv[2] ?? "dist/pop-club-survivors-dev.html";
 const r = await build({ entryPoints: ["web/main.ts"], bundle: true, format: "iife", minify: false, target: "es2022", write: false, charset: "utf8" });
 const js = r.outputFiles[0].text.replaceAll("</script", "<\\/script");
 writeFileSync(outFile, readFileSync("web/index.html", "utf8").replace("<!--BUNDLE-->", () => `<script>${js}</script>`));

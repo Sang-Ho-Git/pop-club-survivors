@@ -1,3 +1,4 @@
+import "./old-keys.ts"; // 다른 모듈보다 먼저: 옛 이름의 저장소 열쇠를 옮긴다
 import { rebuildGrid, step } from "../src/core/game.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
@@ -132,7 +133,7 @@ const desktop = (window as unknown as {
 }).popDesktop;
 // 데스크톱판: 화면에서 난 오류를 어느 화면·스테이지·캐릭터였는지와 함께 기록 파일에
 watchErrors(desktop?.logError?.bind(desktop), () => ({ screen, size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`, stage: run ? run.stageIndex + 1 : undefined, character: run?.character }));
-const SAVE_KEY = "pop-shepherd-save-v1";
+const SAVE_KEY = "pop-club-survivors-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
 /** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
@@ -214,7 +215,7 @@ setLang(save.lang ?? defaultLang(navigator.language));
 const ballMode = true;
 
 /** 하드 모드 (12/4): 완주 1번에 열린다. 켜고 끈 것을 브라우저에 기억한다. 처음에는 꺼져 있다. */
-const HARD_KEY = "pop-shepherd-hard";
+const HARD_KEY = "pop-club-survivors-hard";
 let hardMode = (() => {
   try {
     return localStorage.getItem(HARD_KEY) === "on";
@@ -900,7 +901,7 @@ const HINTS_BALL: [number, () => string, (() => BothChips)?][] = [
   [40, () => "쿠션을 거쳐 터뜨리면 보너스: 1쿠션 +30%, 2쿠션 +60%, 3쿠션 이상 +120%. 조준선이 꺾이는 길을 보여 준다"],
   [48, () => (COARSE ? "터질 때의 충격파가 옆 무리를 날려 연쇄가 된다. 입바람 버튼은 주변 방울을 밀어낸다" : "터질 때의 충격파가 옆 무리를 날려 연쇄가 된다. 급하면 입바람으로 주변 방울을 밀어낸다"), chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]])],
 ];
-const HINT_KEY = "pop-shepherd-hints-seen";
+const HINT_KEY = "pop-club-survivors-hints-seen";
 function hintsLeft(): number {
   try {
     return 3 - Number(localStorage.getItem(HINT_KEY) ?? "0");
@@ -1837,7 +1838,7 @@ let nightMenu = false;
  * 개발용 단추(스테이지 시험·테스트 설정)를 보일지: 주소에 ?dev, 또는 설정 맨 아래의 '개발자 도구'를 켠 경우.
  * 데스크톱판은 --dev 인자나 POP_DEV 환경 변수로 켠다 (desktop/main.cjs가 ?dev로 넘긴다).
  */
-const DEV_KEY = "pop-shepherd-dev";
+const DEV_KEY = "pop-club-survivors-dev";
 const devByUrl = typeof location !== "undefined" && new URLSearchParams(location.search).has("dev");
 let devTools = ((): boolean => {
   try {
@@ -1969,7 +1970,7 @@ function conditionText(c: UnlockCondition): string {
   return `${c.char ? `${CHAR_NAME[c.char] ?? c.char} ` : ""}${c.kind === "best" && c.stat !== "runs" ? "최고 " : ""}${STAT_LABEL[c.stat]} ${v}/${c.n}`;
 }
 
-const PRANK_KEY = "pop-shepherd-pranks";
+const PRANK_KEY = "pop-club-survivors-pranks";
 /** 고른 장난 (다음에도 그대로) */
 function chosenPranks(): PrankId[] {
   try {
@@ -2904,7 +2905,7 @@ function renderPause(): void {
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
-const UI_KEY = "pop-shepherd-ui-scale";
+const UI_KEY = "pop-club-survivors-ui-scale";
 /** 0이면 화면 높이에 맞춰 자동 */
 let uiPref = (() => {
   try {
@@ -2914,7 +2915,7 @@ let uiPref = (() => {
   }
 })();
 const UI_STEPS = [0, 1, 1.25, 1.5, 1.75, 2];
-const SHAKE_KEY = "pop-shepherd-shake";
+const SHAKE_KEY = "pop-club-survivors-shake";
 let shakeOn = (() => {
   try {
     return localStorage.getItem(SHAKE_KEY) !== "off";
@@ -2922,7 +2923,7 @@ let shakeOn = (() => {
     return true;
   }
 })();
-const AIM_KEY = "pop-shepherd-aim";
+const AIM_KEY = "pop-club-survivors-aim";
 const AIM_LABEL: Record<AimMode, string> = { off: "꺼짐", soft: "약하게", auto: "자동" };
 let aimMode: AimMode = (() => {
   try {
@@ -2932,7 +2933,7 @@ let aimMode: AimMode = (() => {
     return "off";
   }
 })();
-const CVD_KEY = "pop-shepherd-color-assist";
+const CVD_KEY = "pop-club-survivors-color-assist";
 let colorAssist = (() => {
   try {
     return localStorage.getItem(CVD_KEY) === "on";
@@ -3073,7 +3074,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
       button("파일로 저장", () => {
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob([serializeSave(save)], { type: "application/json" }));
-        a.download = "popclub-save.json";
+        a.download = "pop-club-survivors-save.json";
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
         // 막힌 곳(웹 미리보기 등)에서는 아무 일도 안 일어날 수 있어 복사 길을 함께 알린다
@@ -3328,7 +3329,7 @@ const ACTIONS: { id: Action; name: string; def: string }[] = [
   { id: "whistle", name: "입바람", def: "Space" },
   { id: "mute", name: "소리 끄기", def: "KeyM" },
 ];
-const BIND_KEY = "pop-shepherd-keys";
+const BIND_KEY = "pop-club-survivors-keys";
 /** 바꿀 수 없는 키: 일시정지·카드 고르기·확인에 쓴다 */
 const RESERVED = /^(Escape|Enter|Tab|F\d+|Digit\d|Numpad\d|NumpadEnter|Arrow.*|Meta.*|Alt.*|Control.*)$/;
 const binds: Record<Action, string> = (() => {
@@ -4642,7 +4643,7 @@ function renderHud(game: Game): void {
 const deviceScale = (): number => Math.min(2, window.devicePixelRatio || 1);
 /** 창을 배율이 다른 모니터로 옮기면 바뀐다 */
 let maxRenderScale = deviceScale();
-const FX_KEY = "pop-shepherd-effects";
+const FX_KEY = "pop-club-survivors-effects";
 let fxMode: FxMode = (() => {
   try {
     const v = localStorage.getItem(FX_KEY) as FxMode | null;

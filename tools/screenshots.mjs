@@ -21,7 +21,7 @@ const out = arg("out", lang === "en" ? "assets/store/screenshots-en" : "assets/s
 const only = arg("only", "").split(",").filter(Boolean);
 const wanted = (name) => only.length === 0 || only.includes(name);
 const save = readFileSync(arg("save", "tools/saves/meta2500.json"), "utf8");
-const page = fileURLToPath(new URL("../dist/pop-shepherd.html", import.meta.url));
+const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
 mkdirSync(out, { recursive: true });
 
 const characters = Object.keys(JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url), "utf8")));
@@ -183,9 +183,9 @@ const worker = async () => {
     if (!s) return;
     const ctx = await browser.newContext({ locale, viewport: { width: 1920, height: 1080 } });
     await ctx.addInitScript((data) => {
-      if (!sessionStorage.getItem("seeded")) localStorage.setItem("pop-shepherd-save-v1", data);
+      if (!sessionStorage.getItem("seeded")) localStorage.setItem("pop-club-survivors-save-v1", data);
       sessionStorage.setItem("seeded", "1");
-      localStorage.setItem("pop-shepherd-hints-seen", "3");
+      localStorage.setItem("pop-club-survivors-hints-seen", "3");
     }, s.save ? (typeof s.save === "string" ? s.save : JSON.stringify(s.save)) : save);
     if (s.seed !== undefined) await seedRandom(ctx, s.seed);
     const p = await ctx.newPage();
