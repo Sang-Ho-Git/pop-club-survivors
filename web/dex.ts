@@ -61,14 +61,14 @@ export function showFreshTab(): void {
 
 /** 적 한 줄 설명. 새 적은 data/enemies.json의 desc를 먼저 쓴다 */
 const ENEMY_DESC: Record<string, string> = {
-  jelly: "가장 흔한 방울. 같은 색 셋이 모이면 터진다.",
-  gray: "색이 없어 무리에 끼지 않는다. 다른 팝의 충격으로 치워야 한다.",
+  jelly: "가장 흔한 방울. 같은 색 둘에 그 색 공을 맞히면 터진다.",
+  gray: "색이 없어 무리에 끼지 않는다. 공을 맞히면 그 공 색으로 물든다.",
   stone: "무겁고 단단하다. 잘 밀리지 않는다.",
-  spiky: "몸에 가시가 있어 닿으면 더 아프다.",
+  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팝 충격파에는 날아간다.",
   runner: "겁이 많아 가까이 가면 달아난다.",
   chief_jelly: "엘리트. 작은 방울을 거느린다.",
   chameleon: "엘리트. 몸 색을 계속 바꾼다.",
-  armored: "엘리트. 갑옷이 팝을 버틴다.",
+  armored: "엘리트. 앞쪽 갑옷이 팝을 반만 받는다. 등 뒤에서 터뜨리자.",
   wool_giant: "보스. 바닥을 내려찍고 작은 방울을 내보낸다.",
   rainbow_shepherd: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
 };

@@ -44,7 +44,7 @@
 | `LEVEL_40` | 레벨 부자 | 한 판에서 레벨 40이 된다 | `feats.level` (web/main.ts `liveFeats`) | `LEVEL_40.png`, `LEVEL_40_locked.png` | 위로 쑥 자라는 화살표와 별 |
 | `NO_HIT_STAGE` | 털끝 하나 안 닿고 | 3스테이지부터, 한 번도 안 맞고 넘긴다 | `feats.noHit` (web/main.ts `handleEvents`의 stage-clear) | `NO_HIT_STAGE.png`, `NO_HIT_STAGE_locked.png` | 방울막에 둘러싸인 주인공과 반짝임 |
 | `FIRST_EVOLVE` | 반짝 진화 | 무기를 진화시킨다 | `feats.evolved` (web/main.ts `liveFeats`) | `FIRST_EVOLVE.png`, `FIRST_EVOLVE_locked.png` | 빛나며 모양이 바뀌는 무기 방울 |
-| `FIRST_BOSS` | 첫 대장 처치 | 5스테이지 보스를 쓰러뜨린다 | `feats.boss` 또는 `bestStage ≥ 5` | `FIRST_BOSS.png`, `FIRST_BOSS_locked.png` | 왕관을 떨어뜨린 큰 솜뭉치 보스 |
+| `FIRST_BOSS` | 첫 보스 처치 | 5스테이지 보스를 쓰러뜨린다 | `feats.boss` 또는 `bestStage ≥ 5` | `FIRST_BOSS.png`, `FIRST_BOSS_locked.png` | 왕관을 떨어뜨린 큰 솜뭉치 보스 |
 | `MISSION_3` | 도전왕 | 한 판에서 도전에 3번 성공한다 | `feats.missions` (web/main.ts `missionWin`) | `MISSION_3.png`, `MISSION_3_locked.png` | 과녁에 꽂힌 별 세 개 |
 | `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000마리 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
