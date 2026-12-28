@@ -3,7 +3,7 @@
  * {0}, {1}은 원문 템플릿의 자리(숫자·이름 등)이고, 들어온 값도 다시 번역된다.
  * 여기 없는 문구는 한국어로 나온다. 빠진 것은 `node tools/i18n-missing.mjs`로 본다.
  *
- * 이름 짓는 법: 캐릭터는 성격을 살린 "-y" 별명, 방울은 "○○ Bubble". 게임 제목 "Pop Club"은 임시 (docs/english-en.md).
+ * 이름 짓는 법: 캐릭터는 성격을 살린 "-y" 별명, 방울은 "○○ Bubble". 게임 제목은 "Pop Club Survivors"(12/28 확정). 만든 곳 이름은 "Pop Club" 그대로.
  */
 export const EN: Record<string, string> = {
   /* ── 이름 ── */
@@ -18,7 +18,7 @@ export const EN: Record<string, string> = {
   "약 1판": "~1 run",
   "약 {0}판": "~{0} runs",
   "새 소식 {0}개 보기": "Show {0} updates",
-  팡클럽: "Pop Club",
+  팡클럽: "Pop Club Survivors",
   뽀글: "Fizzy",
   통통: "Bouncy",
   몽글: "Puffy",
@@ -131,7 +131,7 @@ export const EN: Record<string, string> = {
   최고: "Best",
 
   /* ── 제목·설정 ── */
-  "색깔 방울 서바이벌": "Color bubble survival",
+  "색깔 방울 서바이벌": "Color bubble arcade",
   "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라.": "Three of a color go POP! Knock them, gather them, and chain your way through the night.",
   시작: "Play",
   "영구 강화": "Upgrades",
@@ -296,7 +296,7 @@ export const EN: Record<string, string> = {
   "엘리트 상자 +1": "Elite chest +1",
   "후!": "Puff!",
   바꾸기: "Swap",
-  "팡클럽 게임 화면": "Pop Club game screen",
+  "팡클럽 게임 화면": "Pop Club Survivors game screen",
 
   /* ── 도전·소식 ── */
   "쿠션 팝 {0}번": "{0} bank pops",
@@ -879,7 +879,7 @@ export const EN: Record<string, string> = {
   "정보": "About",
   "정보 · 라이선스": "About · licenses",
   "만든 곳 Pop Club": "Made by Pop Club",
-  "팡클럽 · 버전 {0}": "Pop Club · version {0}",
+  "팡클럽 · 버전 {0}": "Pop Club Survivors · version {0}",
   "내보내기 · 가져오기": "Export · Import",
   "세이브 글": "Save text",
   "읽을 수 없는 세이브다. 지금 세이브는 그대로다.": "That save cannot be read. Your current save is unchanged.",
