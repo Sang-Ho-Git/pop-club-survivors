@@ -40,6 +40,15 @@ describe("캐릭터별 짝 과제", () => {
   });
 });
 
+describe("뽀글 셋째 과제", () => {
+  it("안 맞고 넘긴 스테이지 85개면 끝난다", () => {
+    let s = recordRun(newSave(), run("shepherd", { cleanStages: 84 }));
+    expect(questsOf(s, "shepherd")[2]!.done).toBe(false);
+    s = recordRun(s, run("shepherd", { cleanStages: 1 }));
+    expect(questsOf(s, "shepherd")[2]!.done).toBe(true);
+  });
+});
+
 describe("두근 짝 과제", () => {
   it("밀어내기는 '갑옷으로 막기'에 세지 않는다", () => {
     const g = startStage(1, "thump", "stage01", null, undefined, true, true);
