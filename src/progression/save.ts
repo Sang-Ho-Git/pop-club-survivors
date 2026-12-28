@@ -187,6 +187,18 @@ export function earlyBonus(save: SaveData, r: Pick<RunResult, "reached" | "poppe
   return c.earlyBonus ?? 0;
 }
 
+/**
+ * 첫 완주까지 응원 코인: 완주가 한 번도 없는 세이브는 한 판에 적어도 firstWinFloor 코인을 받는다 (모자란 만큼 채운다).
+ * 2스테이지 언저리에서 계속 쓰러지는 사람은 초반 덤이 끝나는 6판째부터 판당 5코인이라 강화가 사실상 멈췄다.
+ * 완주를 한 번이라도 한 세이브와 끝없는 밤에는 붙지 않는다 (오늘·주간 도전과 하드는 첫 완주 뒤에야 열린다).
+ * got은 이 판에서 이미 받는 코인(판 코인·첫 판 선물·덤). 바로 접은 판에는 주지 않는다 (earlyBonus와 같은 기준).
+ */
+export function cheerCoins(save: SaveData, r: Pick<RunResult, "reached" | "won" | "poppedEnemies" | "endless">, got: number): number {
+  if (save.wins > 0 || r.won || r.endless) return 0;
+  if (r.reached < 1 && (r.poppedEnemies ?? 0) < 100) return 0;
+  return Math.max(0, (META.coins.firstWinFloor ?? 0) - Math.max(0, Math.round(got)));
+}
+
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
 export function recordRun(save: SaveData, r: RunResult): SaveData {
   // 끝없는 밤의 기록은 따로 (일반 모드의 도달·완주 기록을 바꾸지 않는다)
@@ -204,13 +216,14 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
   if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
   if (won && r.pact) feats.pactWins += 1;
   if (won && r.prankIds?.length) feats.prankKinds = [...new Set([...feats.prankKinds, ...r.prankIds])].sort();
+  const paid = Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) + earlyBonus(save, r) : 0);
   const next: SaveData = {
     ...save,
     dex: mergeDex(save.dex, r.dex ?? {}),
     feats,
     totals,
     bests,
-    coins: save.coins + Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) + earlyBonus(save, r) : 0),
+    coins: save.coins + paid + (r.firstGift ? cheerCoins(save, r, paid) : 0),
     runs: save.runs + 1,
     wins: save.wins + (won ? 1 : 0),
     bestStage: Math.max(save.bestStage, normal),

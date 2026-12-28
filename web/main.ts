@@ -46,7 +46,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, cheerCoins, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -1613,6 +1613,7 @@ function finishRun(won: boolean): RunNews | null {
   let achievedNow: string[] = [];
   let gift = 0;
   let early = 0;
+  let cheer = 0;
   let extras = { weapons: [] as string[], hard: false, endless: false };
   // 이번 판에 도감에 새로 들어간 것
   let found: string[] = [];
@@ -1633,6 +1634,7 @@ function finishRun(won: boolean): RunNews | null {
     }
     gift = botOnly() ? 0 : firstRunGift(save, run.character, coins);
     early = botOnly() ? 0 : earlyBonus(save, { reached, poppedEnemies: run.popped, endless });
+    cheer = botOnly() ? 0 : cheerCoins(save, { reached, won, poppedEnemies: run.popped, endless }, coins + gift + early);
     save = recordRun(save, {
       character: run.character,
       reached,
@@ -1718,6 +1720,7 @@ function finishRun(won: boolean): RunNews | null {
     ], "coin-box"),
     ...(coins > 0 && gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인`)] : []),
     ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
+    ...(cheer > 0 ? [newsLine(uiIcon("coin"), `첫 완주까지 응원 +${cheer} 코인`)] : []),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
@@ -5381,6 +5384,18 @@ Object.assign(dbg, {
   peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
+/** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
+let pinAt: [number, number] | null = null;
+Object.assign(dbg, {
+  pin: (x: number, y: number) => (pinAt = [x, y]),
+  // 살아 있는 방울이 화면 어디에 있는가: 화면 가장자리에서 안쪽으로 들어온 깊이(월드 단위, 바깥이면 음수)와 주인공까지 거리
+  foes: () => {
+    if (!g) return [];
+    const v = computeView(g, canvas.width, canvas.height);
+    const [hw, hh] = [canvas.width / v.scale / 2, canvas.height / v.scale / 2];
+    return g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, kind: e.kind, state: e.state, side: hw - Math.abs(e.x - v.camX), end: hh - Math.abs(e.y - v.camY), near: Math.hypot(e.x - g!.player.x, e.y - g!.player.y) }));
+  },
+});
 let fpsAcc = 0;
 let fpsN = 0;
 
@@ -5421,6 +5436,11 @@ function overlayButton(pred: (b: HTMLButtonElement) => boolean): HTMLButtonEleme
 function autoTick(dt: number): void {
   const a = auto!;
   if (a.god && g && !g.player.dead) g.player.hp = g.player.maxHp;
+  if (pinAt && g) {
+    const r = g.player.radius + 2;
+    g.player.x = r + (g.arena.w - r * 2) * pinAt[0];
+    g.player.y = r + (g.arena.h - r * 2) * pinAt[1];
+  }
   if (a.commotion && g?.commotion) g.commotion.id = a.commotion;
   dbg.commotion = g?.commotion?.state ?? "";
   fpsAcc += dt;

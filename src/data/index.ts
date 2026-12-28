@@ -159,6 +159,8 @@ export interface MetaTree {
     earlyBonus?: number;
     earlyRuns?: number;
     earlyMaxReached?: number;
+    /** 첫 완주 전, 한 판에 적어도 받는 코인 (save.ts cheerCoins) */
+    firstWinFloor?: number;
     perPoppedEnemy: number;
     /** 런이 끝날 때 남은 골드 1당 코인 (깊이 배율 전) */
     perGold?: number;
