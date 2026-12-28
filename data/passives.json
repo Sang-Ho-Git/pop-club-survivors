@@ -7,7 +7,7 @@
     "perLevel": {
       "chain_radius": 0.1
     },
-    "note": "팝 충격파 반경 +10% / 레벨 (진화: 충격파·번개 줄·잔물결)"
+    "note": "연쇄 범위 +10% / 레벨 (진화: 충격파·번개 줄·잔물결)"
   },
   "prism_lens": {
     "id": "prism_lens",

@@ -5,7 +5,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | API name | Display name | Description |
 | --- | --- | --- |
 | WIN_RUN | Night Guardian | Clear all 15 stages |
-| WIN_HARD | Spicy Night | Win in Hard mode |
+| WIN_HARD | Spicy Night | Win in Hard Mode |
 | UNLOCK_SHEPHERD | Fizzy joins | Unlock Fizzy |
 | UNLOCK_CUE | Bouncy joins | Unlock Bouncy |
 | UNLOCK_PALE | Dotty joins | Unlock Dotty |
