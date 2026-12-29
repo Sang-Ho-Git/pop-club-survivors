@@ -19,6 +19,15 @@ export const PRANK_TEXT: Record<PrankId, { name: string; desc: string }> = {
   bigshot: { name: "배부른 보스", desc: "엘리트와 보스가 질기고 훨씬 아프게 때린다" },
 };
 
+/**
+ * 장난을 겹칠 이유: 캐릭터마다 장난 count개 이상을 켜고 처음 완주하면 한 번 받는 코인.
+ * 3개를 먼저 하면 둘 다 받는다. 판 안의 규칙은 바꾸지 않는다.
+ */
+export const PRANK_REWARDS = [
+  { count: 2, coins: 150 },
+  { count: 3, coins: 300 },
+] as const;
+
 export const isPranksUnlocked = (save: SaveData): boolean => save.wins > 0;
 
 /** 모르는 값과 겹친 값을 버린다 (데이터 순서로) */

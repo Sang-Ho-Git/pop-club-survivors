@@ -60,6 +60,8 @@
     .panel.select .char-slot { width: max(calc(100% / 10 - 6px), 112px); }
     .panel.select .char { display: grid; grid-template-columns: 36px minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 4px; row-gap: 3px; align-content: start; box-sizing: border-box; width: max(calc(100% / 10 - 6px), 112px); padding: 9px 5px; line-height: 1.32; }
     .panel.select .char > * { grid-column: 1 / -1; }
+    /* 좁은 카드는 이름이 초상 오른쪽에 있다: 장난 딱지는 초상 아래 모서리에 */
+    .panel.select .char .prank-mark { top: 36px; left: 2px; right: auto; padding: 0 3px; font-size: 10.5px !important; line-height: 13px; letter-spacing: -0.04em; border-width: 1.5px; white-space: nowrap; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 36px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
     /* 카드의 줄 구성은 14명 모두 같다: 초상 옆에 이름과 별 / 무기 한 줄 / 소개 두 줄 자리 (긴 무기 이름만 꺾여 줄이 어긋나던 것) */
@@ -247,6 +249,10 @@
   .panel.dex { width: min(100%, 1180px); }
   .dex-head { display: flex; flex-direction: column; gap: 10px; }
   .dex-count { margin: 0; }
+  /* 장난을 켜고 완주해 본 캐릭터의 딱지 */
+  .panel.select .char { position: relative; }
+  .char .prank-mark { position: absolute; top: 3px; right: 3px; padding: 1px 7px; font-size: 12px !important; line-height: 16px; color: var(--ink) !important; background: var(--gold); border: 2px solid var(--ink); border-radius: 999px; pointer-events: none; }
+  .prank-reward { margin: 0; color: var(--gold); }
   .pranks { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .prank-list { gap: 8px; }
   /* 카드 위에 걸친 옷 딱지가 장난 칸의 글을 덮지 않게 */
