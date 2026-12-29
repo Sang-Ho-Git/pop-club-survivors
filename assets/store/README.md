@@ -121,14 +121,14 @@
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
 | `trailer/trailer-ko.webm` | 한국어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.2MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.2MB | **없음** |
+| `trailer/trailer-en.webm` | 영어 | 40초 | 1920×1080, 30fps (VP9, 약 2.2Mbps) | 11.3MB | **없음** |
 
 - 스팀에 올릴 mp4(저장소에 넣지 않음, 아래 명령으로 만든다). 12/29에 ffprobe로 확인한 규격:
 
 | 파일 | 코덱 | 해상도·fps | 비트레이트 | 길이 | 크기 |
 | --- | --- | --- | --- | --- | --- |
 | trailer-ko.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.36Mbps | 40초 | 36.8MB |
-| trailer-en.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.34Mbps | 40초 | 36.8MB |
+| trailer-en.mp4 | H.264 High, yuv420p | 1920×1080, 30fps | 7.37Mbps | 40초 | 36.8MB |
 
 - 장면(12/29 촬영):
 
