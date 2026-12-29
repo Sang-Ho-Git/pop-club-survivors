@@ -2464,7 +2464,7 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
     // 다른 친구의 짝 과제면 누구의 것인지 적는다
     else what.append(...(t.kind === "quest" && t.char !== played ? [el("span", "who", CHAR_NAME[t.char] ?? t.char)] : []), el("span", "", t.text!));
     // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
-    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${t.run}`) : el("em")) : el("em", "", t.delta > 0 ? `+${t.delta}` : "");
+    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${num(t.run)}`) : el("em")) : el("em", "", t.delta > 0 ? `+${num(t.delta)}` : "");
     const pct = Math.min(99, Math.floor((100 * t.value) / t.goal));
     const bar = el("span", "bar");
     const fill = el("i");
