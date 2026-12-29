@@ -5,13 +5,13 @@ import { BALANCE, CAMPAIGN, stage } from "../src/data/index.ts";
 import { carryOf, runCampaign, startStage, startWeapon } from "../src/sim/campaign.ts";
 import { botInput } from "../src/sim/bot.ts";
 
-describe("캠페인 (스테이지 1~10)", () => {
-  it("스테이지 10개가 순서대로 있고, 접촉 피해 배율이 계획표와 같다", () => {
-    expect(CAMPAIGN).toHaveLength(10);
+describe("캠페인 (스테이지 1~15)", () => {
+  it("스테이지 15개가 순서대로 있고, 접촉 피해 배율이 계획표와 같다", () => {
+    expect(CAMPAIGN).toHaveLength(15);
     CAMPAIGN.forEach((id, i) => {
       const st = stage(id);
       expect(st.contactMul ?? 1).toBe(BALANCE.stageContactMul.values[i]);
-      expect(st.clear ?? "survive").toBe(["stage05", "stage10"].includes(id) ? "boss" : id === "stage09" ? "elites" : "survive");
+      expect(st.clear ?? "survive").toBe(["stage05", "stage10", "stage15"].includes(id) ? "boss" : "survive");
       expect(st.spawn.at(-1)?.to).toBe(st.duration);
     });
   });
@@ -21,23 +21,26 @@ describe("캠페인 (스테이지 1~10)", () => {
       const a = stage(CAMPAIGN[i - 1] as string).spawn.at(-1)!;
       const b = stage(CAMPAIGN[i] as string).spawn.at(-1)!;
       expect(b.interval).toBeLessThanOrEqual(a.interval);
-      expect(b.speedMul ?? 1).toBeGreaterThanOrEqual(a.speedMul ?? 1);
+      // 마지막 보스 스테이지는 예외: 보스와 오래 싸우므로 적 속도를 0.85배로 낮췄다 (11/23 밤, 작은 아레나에서 도망칠 곳이 없어 사망이 몰림)
+      if (CAMPAIGN[i] !== "stage15") expect(b.speedMul ?? 1).toBeGreaterThanOrEqual(a.speedMul ?? 1);
     }
   });
 
   it("캐릭터마다 자기 시작 무기로 시작한다", () => {
-    expect(startWeapon("shepherd")).toBe("kick");
-    expect(startWeapon("olly")).toBe("lasso");
-    expect(startWeapon("pale")).toBe("paint_gun");
+    // 11/30: 모든 캐릭터가 자기 전용 무기로 시작한다
+    expect(startWeapon("fizzy")).toBe("hurdle");
+    expect(startWeapon("olly")).toBe("herd_dog");
+    expect(startWeapon("cue")).toBe("break_shot");
+    expect(startWeapon("pale")).toBe("color_puddle");
   });
 
   it("다음 스테이지는 레벨·경험치·패시브·무기·체력을 이어 받는다", () => {
-    const g = startStage(1, "shepherd", "stage01", null);
+    const g = startStage(1, "fizzy", "stage01", null);
     for (let t = 0; t < 150 * RULES.tickHz; t++) step(g, botInput(g));
     expect(g.player.level).toBeGreaterThan(1);
     const c = carryOf(g);
     c.hp = 10;
-    const h = startStage(2, "shepherd", "stage02", c);
+    const h = startStage(2, "fizzy", "stage02", c);
     expect(h.player.level).toBe(c.level);
     expect(h.stats.xp).toBe(c.xp);
     expect(h.player.passives).toEqual(c.passives);
@@ -48,7 +51,7 @@ describe("캠페인 (스테이지 1~10)", () => {
   });
 
   it("짧은 2스테이지 런: 클리어하면 다음으로 넘어가고, 레벨은 줄지 않는다", { timeout: 120_000 }, () => {
-    const r = runCampaign(3, "shepherd", ["stage01", "stage02"]);
+    const r = runCampaign(3, "fizzy", ["stage01", "stage02"]);
     expect(r.stages[0]?.cleared).toBe(true);
     expect(r.stages).toHaveLength(2);
     expect(r.stages[1]!.levelStart).toBe(r.stages[0]!.levelEnd);

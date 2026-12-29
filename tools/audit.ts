@@ -24,12 +24,12 @@ const TRIO = (lv: number) => [
 ];
 
 export const SCENARIOS: Scenario[] = [
-  { name: "스테이지1 · 킥 Lv1 (시작 상태)", stageId: "stage01", characterId: "shepherd", weapons: [{ id: "kick", lv: 1 }] },
-  { name: "검증장 · 킥 Lv1 만", stageId: "m1_proving", characterId: "shepherd", weapons: [{ id: "kick", lv: 1 }] },
-  { name: "검증장 · 충격파 Lv1 만", stageId: "m1_proving", characterId: "shepherd", weapons: [{ id: "shockwave", lv: 1 }] },
-  { name: "검증장 · 토템 Lv1 만", stageId: "m1_proving", characterId: "shepherd", weapons: [{ id: "magnet_totem", lv: 1 }] },
-  { name: "검증장 · 세 무기 Lv1", stageId: "m1_proving", characterId: "shepherd", weapons: TRIO(1) },
-  { name: "검증장 · 세 무기 Lv3", stageId: "m1_proving", characterId: "shepherd", weapons: TRIO(3) },
+  { name: "스테이지1 · 킥 Lv1 (시작 상태)", stageId: "stage01", characterId: "fizzy", weapons: [{ id: "kick", lv: 1 }] },
+  { name: "검증장 · 킥 Lv1 만", stageId: "m1_proving", characterId: "fizzy", weapons: [{ id: "kick", lv: 1 }] },
+  { name: "검증장 · 충격파 Lv1 만", stageId: "m1_proving", characterId: "fizzy", weapons: [{ id: "shockwave", lv: 1 }] },
+  { name: "검증장 · 토템 Lv1 만", stageId: "m1_proving", characterId: "fizzy", weapons: [{ id: "magnet_totem", lv: 1 }] },
+  { name: "검증장 · 세 무기 Lv1", stageId: "m1_proving", characterId: "fizzy", weapons: TRIO(1) },
+  { name: "검증장 · 세 무기 Lv3", stageId: "m1_proving", characterId: "fizzy", weapons: TRIO(3) },
   { name: "검증장 · 큐 · 세 무기 Lv3", stageId: "m1_proving", characterId: "cue", weapons: TRIO(3) },
   { name: "검증장 · 올리 · 세 무기 Lv3", stageId: "m1_proving", characterId: "olly", weapons: TRIO(3) },
   { name: "검증장 · 팔레 · 세 무기 Lv3", stageId: "m1_proving", characterId: "pale", weapons: TRIO(3) },

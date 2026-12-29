@@ -8,7 +8,7 @@ import { character, ENEMIES, stage } from "../src/data/index.ts";
 import { Rng } from "../src/core/rng.ts";
 
 function stageGame(st: StageDef, seed = 1) {
-  return createGame({ seed, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+  return createGame({ seed, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
 }
 
 /** 같은 색으로 서로 닿아 이어진 가장 큰 무리의 크기 */

@@ -1,7 +1,7 @@
 {
   "id": "stage08",
-  "name": "폭풍 초원",
-  "duration": 270,
+  "name": "돌풍 놀이터",
+  "duration": 120,
   "colors": [
     "red",
     "blue",
@@ -9,15 +9,15 @@
     "green"
   ],
   "grayRatio": 0.09,
-  "maxAlive": 240,
-  "enemyHpMul": 1,
-  "contactMul": 2.96,
+  "maxAlive": 180,
+  "enemyHpMul": 1.07,
+  "contactMul": 1.72,
   "spawn": [
     {
-      "from": 0,
-      "to": 54,
+      "from": 0.0,
+      "to": 24.0,
       "interval": 1.38,
-      "speedMul": 1.88,
+      "speedMul": 1.89,
       "colors": [
         "red",
         "blue",
@@ -25,10 +25,10 @@
       ]
     },
     {
-      "from": 54,
-      "to": 108,
+      "from": 24.0,
+      "to": 48.0,
       "interval": 1.19,
-      "speedMul": 1.98,
+      "speedMul": 1.99,
       "colors": [
         "red",
         "blue",
@@ -37,10 +37,10 @@
       ]
     },
     {
-      "from": 108,
-      "to": 162,
+      "from": 48.0,
+      "to": 72.0,
       "interval": 1.01,
-      "speedMul": 2.08,
+      "speedMul": 2.09,
       "colors": [
         "red",
         "blue",
@@ -49,10 +49,10 @@
       ]
     },
     {
-      "from": 162,
-      "to": 216,
+      "from": 72.0,
+      "to": 96.0,
       "interval": 0.83,
-      "speedMul": 2.17,
+      "speedMul": 2.19,
       "colors": [
         "red",
         "blue",
@@ -61,10 +61,10 @@
       ]
     },
     {
-      "from": 216,
-      "to": 270,
+      "from": 96.0,
+      "to": 120,
       "interval": 0.65,
-      "speedMul": 2.27,
+      "speedMul": 2.28,
       "colors": [
         "red",
         "blue",
@@ -75,21 +75,30 @@
   ],
   "elites": [
     {
-      "at": 60,
+      "at": 35,
       "kind": "armored"
     },
     {
-      "at": 140,
+      "at": 85,
       "kind": "chief_jelly"
-    },
-    {
-      "at": 220,
-      "kind": "chameleon"
     }
   ],
   "pairs": [
     3,
     5
   ],
-  "eliteHpMul": 2.5
+  "eliteHpMul": 2.5,
+  "mix": {
+    "spiky": 0.18,
+    "runner": 0.15,
+    "stone": 0.06
+  },
+  "wind": {
+    "every": 12,
+    "duration": 4
+  },
+  "note": "돌방울: 무겁지만 터지면 충격파가 크다",
+  "events": [
+    {"at": 60, "enemy": "runner", "pairs": 5, "name": "바람 탄 겁쟁이", "sub": "돌풍에 실려 도망친다"}
+  ]
 }

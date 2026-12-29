@@ -12,37 +12,44 @@ function shortStage(duration: number): StageDef {
 }
 
 function gameOn(st: StageDef) {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
   g.spawnTimer = 9999;
   return g;
 }
 
-describe("스테이지 클리어 (생존형, 마무리 시간)", () => {
-  it("시간이 끝나면 마무리 시간이 시작되고, 소환이 멈춘다", () => {
+describe("스테이지 클리어 (생존형, 11/24부터 마무리 시간 없음)", () => {
+  it("시간이 끝나면 바로 클리어한다 (마무리 시간 없음, 마무리 배너도 없음)", () => {
+    expect(RULES.stage.wrapUpSeconds).toBe(0);
     const st = { ...stage("stage01"), duration: 2 };
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     const events = run(g, 2 * RULES.tickHz + 1);
-    expect(g.phase).toBe("wrapup");
-    expect(events.some((e) => e.type === "wrapup-start")).toBe(true);
-    const spawned = g.stats.spawned;
-    run(g, 5 * RULES.tickHz);
-    expect(g.stats.spawned).toBe(spawned);
+    expect(g.phase).toBe("cleared");
+    expect(events.some((e) => e.type === "wrapup-start")).toBe(false);
+    expect(g.time).toBeCloseTo(2, 1);
   });
 
-  it("마무리 시간의 팝은 경험치 +50%이고, 따로 센다", () => {
+  it("클리어 때 남은 적은 경험치 없이 사라진다 (11/30: 클리어 경험치 제거)", () => {
     const g = gameOn(shortStage(1));
-    run(g, RULES.tickHz + 1);
-    expect(g.phase).toBe("wrapup");
-    const a = put(g, "red", 440, 400);
-    put(g, "red", 500, 400);
-    put(g, "red", 528, 400);
-    launch(a, 1, 0, 600);
-    const p = pops(run(g, 10));
-    expect(p[0]?.xp).toBeCloseTo(3 * (1 + RULES.stage.wrapUpXpBonus));
-    expect(g.stats.wrapUpPopped).toBe(3);
+    put(g, "red", 200, 200);
+    put(g, "blue", 300, 300);
+    const before = g.stats.xp;
+    const events = run(g, RULES.tickHz + 2);
+    expect(g.phase).toBe("cleared");
+    expect(g.stats.xp).toBe(before);
+    expect(events.find((e) => e.type === "stage-clear")).toEqual({ type: "stage-clear", vanished: 2 });
   });
 
-  it("마무리 시간이 끝나면 남은 적이 사라지고 클리어. 이후 진행은 멈춘다", () => {
+  it("클리어할 때 바닥에 남은 우유병도 마신다", () => {
+    const g = gameOn(shortStage(1));
+    g.player.hp = g.player.maxHp * 0.5;
+    g.milks.push({ x: g.player.x + 10, y: g.player.y, t: 99 }); // 11/26: 줍는 거리 안의 것만 마신다
+    run(g, RULES.tickHz + 2);
+    expect(g.phase).toBe("cleared");
+    expect(g.milks).toHaveLength(0);
+    expect(g.player.hp).toBeCloseTo(g.player.maxHp * (0.5 + RULES.heal.healFrac));
+  });
+
+  it("클리어하면 남은 적이 사라진다. 이후 진행은 멈춘다", () => {
     const g = gameOn(shortStage(1));
     put(g, "red", 200, 200);
     put(g, "blue", 300, 300);
@@ -66,7 +73,7 @@ describe("스테이지 클리어 (생존형, 마무리 시간)", () => {
   });
 
   it("처치형인데 목표(보스·엘리트)가 없는 스테이지는 만들 수 없다", () => {
-    expect(() => createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "boss" } })).toThrow(/보스가 없음/);
-    expect(() => createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "elites" } })).toThrow(/엘리트가 없음/);
+    expect(() => createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "boss" } })).toThrow(/보스가 없음/);
+    expect(() => createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "elites" } })).toThrow(/엘리트가 없음/);
   });
 });

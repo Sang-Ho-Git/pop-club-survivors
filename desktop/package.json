@@ -1,0 +1,68 @@
+{
+  "name": "pop-club-survivors-desktop",
+  "productName": "팡클럽",
+  "version": "0.1.0",
+  "private": true,
+  "description": "팡클럽 데스크톱판 (Electron). 웹 빌드(dist/pop-club-survivors.html)를 창에 띄운다.",
+  "main": "main.cjs",
+  "scripts": {
+    "prestart": "npm --prefix .. run build:web && node copy-game.cjs",
+    "start": "electron .",
+    "smoke": "node copy-game.cjs && node smoke.cjs",
+    "dist": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder",
+    "dist:linux": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --linux",
+    "dist:win": "npm --prefix .. run build:web && node copy-game.cjs && electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^26.18.0"
+  },
+  "optionalDependencies": {
+    "steamworks.js": "^0.4.0"
+  },
+  "build": {
+    "appId": "games.popclubsurvivors.app",
+    "productName": "팡클럽",
+    "artifactName": "pop-club-survivors-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "savefile.cjs",
+      "errorlog.cjs",
+      "window.cjs",
+      "smoke-screens.cjs",
+      "game.html",
+      "THIRD-PARTY-NOTICES.txt",
+      "steam_appid.txt",
+      "build/icon.png"
+    ],
+    "extraFiles": [
+      "THIRD-PARTY-NOTICES.txt"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "zip"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "팡클럽"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "icon": "build/icon.png",
+      "category": "Game"
+    },
+    "publish": null
+  },
+  "author": "Pop Club"
+}

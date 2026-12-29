@@ -13,6 +13,8 @@ export interface SimOptions {
   weapons: { id: string; lv: number | "evo"; branch?: string | null }[];
   /** 기본값: 스테이지 길이 */
   seconds?: number;
+  /** 색 공 규칙 (실험) */
+  ballMode?: boolean;
 }
 
 export interface WeaponReport {
@@ -57,6 +59,8 @@ export interface SimReport {
   stalls: number;
   stallsPerMinute: number;
   xp: number;
+  /** 터진 적 수를 일으킨 쪽별로 */
+  popsBy: Record<string, number>;
   weapons: WeaponReport[];
 }
 
@@ -90,6 +94,7 @@ export function summarize(g: Game, opts: SimOptions, seconds: number): SimReport
     stalls: s.stalls,
     stallsPerMinute: survived > 0 ? s.stalls / (survived / 60) : 0,
     xp: s.xp,
+    popsBy: { ...s.popsBy },
     weapons: g.weapons.map((w) => {
       const avgHits = w.fires > 0 ? w.hits / w.fires : 0;
       return {
@@ -115,6 +120,7 @@ export function runSim(opts: SimOptions): SimReport {
     enemyDefs: ENEMIES,
     stage: st,
     weapons: opts.weapons.map((w) => makeWeapon(weapon(w.id), w.lv, w.branch ?? null)),
+    ballMode: opts.ballMode ?? false,
   });
   const seconds = opts.seconds ?? st.duration + RULES.stage.wrapUpSeconds;
   const ticks = Math.round(seconds * RULES.tickHz);

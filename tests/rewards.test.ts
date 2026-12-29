@@ -3,7 +3,7 @@ import { RULES } from "../src/core/rules.ts";
 import { chainMultiplier, damage, popShockRadius } from "../src/combat/pops.ts";
 import { launch } from "../src/world/physics.ts";
 import { emptyGame, pops, put, run } from "./helpers.ts";
-import { BALANCE, stage } from "../src/data/index.ts";
+import { BALANCE, CAMPAIGN, stage } from "../src/data/index.ts";
 
 describe("1.5 매치 보상", () => {
   it("3매치: 경험치 3, 무리 중심에서 팝 충격파, 맞은 적은 연쇄 1단계로 날아간다, 폭탄 없음", () => {
@@ -37,7 +37,7 @@ describe("1.5 매치 보상", () => {
     for (let i = 0; i < 4; i++) put(g, "red", 500 + i * 28, 400);
     put(g, "red", 700, 500);
     put(g, "red", 400, 700);
-    put(g, "red", 2000, 300);
+    put(g, "red", 1850, 300);
     put(g, "blue", 600, 600);
     launch(a, 1, 0, 600);
     run(g, 6);
@@ -48,7 +48,7 @@ describe("1.5 매치 보상", () => {
     g.player.y = bomb.y;
     const events = run(g, 1);
     expect(events.some((e) => e.type === "bomb-pickup" && e.count === 2)).toBe(true);
-    expect(g.enemies.map((e) => `${e.color}@${e.x}`)).toEqual(["red@2000", "blue@600"]);
+    expect(g.enemies.map((e) => `${e.color}@${e.x}`)).toEqual(["red@1850", "blue@600"]);
   });
 
   it("연쇄: 팝 충격파에 날아간 적이 일으킨 팝은 1단계, 경험치 ×1.5", () => {
@@ -159,7 +159,7 @@ describe("우유병 (스테이지 안 회복)", () => {
     g.player.hp = 50;
     g.milks.push({ x: g.player.x + 10, y: g.player.y, t: RULES.heal.lifetime });
     run(g, 1);
-    expect(g.player.hp).toBeCloseTo(58);
+    expect(g.player.hp).toBeCloseTo(50 + g.player.maxHp * 0.08);
     expect(g.milks).toHaveLength(0);
     g.player.hp = g.player.maxHp - 2;
     g.milks.push({ x: g.player.x, y: g.player.y, t: RULES.heal.lifetime });
@@ -191,7 +191,7 @@ describe("큐 · 쓰리쿠션", () => {
   });
 
   it("다른 캐릭터에게 캐롬 팝은 쿠션이 아니다", () => {
-    const p = carom("shepherd");
+    const p = carom("fizzy");
     expect(p).toHaveLength(1);
     expect(p[0]?.cushion).toBe(false);
     expect(p[0]?.xp).toBe(3);
@@ -225,9 +225,9 @@ describe("스테이지 접촉 피해 배율", () => {
     expect(1 - hitBy(1, 2, 2) / hitBy(1, 2, 0)).toBeCloseTo(0.2);
   });
 
-  it("스테이지 1~10 계획표는 1.0에서 시작해 줄지 않고 오른다", () => {
+  it("스테이지별 계획표는 1.0에서 시작해 줄지 않고 오른다", () => {
     const v = BALANCE.stageContactMul.values;
-    expect(v).toHaveLength(10);
+    expect(v).toHaveLength(CAMPAIGN.length);
     expect(v[0]).toBe(1);
     for (let i = 1; i < v.length; i++) expect(v[i]!).toBeGreaterThanOrEqual(v[i - 1]!);
     expect(stage("stage01").contactMul).toBe(v[0]);
@@ -258,7 +258,7 @@ describe("1.6 막힘 방지", () => {
 
   it("화면 밖의 적은 막힘 시계를 돌리지 않는다 (걸어오는 중)", () => {
     const g = emptyGame();
-    for (let i = 0; i < 5; i++) put(g, "red", 200 + i * 100, 200);
+    for (let i = 0; i < 5; i++) put(g, "red", 150 + i * 75, 150);
     run(g, 20 * RULES.tickHz);
     expect(g.stats.stalls).toBe(0);
   });

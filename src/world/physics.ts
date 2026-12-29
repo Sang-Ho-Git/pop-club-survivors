@@ -12,6 +12,8 @@ export interface LaunchSource {
   weapon?: boolean;
   /** 무기 갈래 효과 */
   fx?: LaunchFx | null;
+  /** 이 발사를 일으킨 쪽 (색 공 규칙에서 팝 자격을 가린다). 없으면 지운다 */
+  by?: string;
 }
 
 /** 휘슬 등: 연쇄 단계 0 */
@@ -29,6 +31,17 @@ export function speedOf(e: { vx: number; vy: number }): number {
  * 이미 날아가는 중이어도 새 발사가 속도를 덮어쓴다.
  */
 export function launch(e: Enemy, dx: number, dy: number, knock: number, src: LaunchSource = PLAIN_LAUNCH): void {
+  // 가시 젤리: 플레이어 무기로는 밀리지 않는다 (팝 충격파·휘슬은 밀린다)
+  if (e.trait === "spiky" && src.weapon) return;
+  // 언 방울: 팝 충격파(연쇄 단계 1 이상)에 맞으면 더 세고 멀리 난다. 어떤 발사든 얼음은 깨진다
+  let fx = src.fx ?? null;
+  if (e.frozenT !== undefined && e.frozenT > 0) {
+    if (src.chainDepth >= 1 && e.ice) {
+      knock *= e.ice.boost;
+      fx = { ...fx, dampMul: 1 / e.ice.flight, ...(e.ice.homing ? { homing: e.ice.homing } : {}) };
+    }
+    e.frozenT = 0;
+  }
   let len = Math.hypot(dx, dy);
   let ux = 1;
   let uy = 0;
@@ -45,7 +58,8 @@ export function launch(e: Enemy, dx: number, dy: number, knock: number, src: Lau
   e.chainT = src.chainT;
   e.wallBounces = 0;
   e.shot = src.weapon === true;
-  e.fx = src.fx ?? null;
+  e.fx = fx;
+  e.cause = src.by ?? null;
 }
 
 /** 발사 상태를 끝내고 평소 상태로 */
@@ -60,7 +74,8 @@ export function land(e: Enemy): void {
 export function stun(e: Enemy): void {
   e.fx = null;
   e.state = "stunned";
-  e.stunT = RULES.physics.stunTime;
+  // 언 방울은 다른 방울에 부딪혀도 녹지 않는다
+  e.stunT = Math.max(RULES.physics.stunTime, e.frozenT ?? 0);
   e.chainDepth = 0;
   e.chainT = 0;
   e.wallBounces = 0;
@@ -95,6 +110,51 @@ function home(g: Game, e: Enemy, turn: number): void {
   e.vy = Math.sin(cur + step) * sp;
 }
 
+/**
+ * 맵 기믹 바위: 적과 플레이어를 밀어낸다. 날아가던 적은 울타리처럼 튕기고 쿠션 1회로 센다.
+ */
+export function collideRocks(g: Game): void {
+  const rocks = g.stage?.rocks;
+  if (!rocks || rocks.length === 0) return;
+  const wallE = RULES.physics.wallRestitution;
+  const push = (o: { x: number; y: number }, r: number, rk: { x: number; y: number; r: number }): { nx: number; ny: number } | null => {
+    const dx = o.x - rk.x;
+    const dy = o.y - rk.y;
+    const d = Math.hypot(dx, dy);
+    if (d >= rk.r + r || d < 1e-9) return null;
+    const nx = dx / d;
+    const ny = dy / d;
+    o.x = rk.x + nx * (rk.r + r);
+    o.y = rk.y + ny * (rk.r + r);
+    return { nx, ny };
+  };
+  const T = RULES.terrain;
+  for (const rk of rocks) {
+    push(g.player, g.player.radius, rk);
+    for (const e of g.enemies) {
+      if (e.dead) continue;
+      const n = push(e, e.radius, rk);
+      if (!n) continue;
+      if (e.state !== "launched") {
+        // 꽃 범퍼: 걸어서 닿은 적도 바깥으로 튕겨 낸다 (무기 발사가 아니다: 가시 젤리도 튕긴다)
+        if (rk.bumper && e.rank === "normal") launch(e, n.nx, n.ny, T.bumperKick * e.mass, PLAIN_LAUNCH);
+        continue;
+      }
+      const vn = e.vx * n.nx + e.vy * n.ny;
+      if (vn >= 0) continue;
+      const k = rk.bumper ? T.bumperBoost : wallE;
+      e.vx = (e.vx - 2 * vn * n.nx) * k;
+      e.vy = (e.vy - 2 * vn * n.ny) * k;
+      const sp = Math.hypot(e.vx, e.vy);
+      if (sp > T.bumperMax) {
+        e.vx *= T.bumperMax / sp;
+        e.vy *= T.bumperMax / sp;
+      }
+      e.wallBounces++;
+    }
+  }
+}
+
 export function integrate(g: Game): void {
   const { w, h } = g.arena;
   const endSpeed = RULES.physics.launchEndSpeed;
@@ -102,6 +162,7 @@ export function integrate(g: Game): void {
   const bounce = g.player.stats.bounce;
   for (const e of g.enemies) {
     if (e.dead) continue;
+    if (e.wetT > 0) e.wetT = Math.max(0, e.wetT - DT);
     if (e.state !== "walk") {
       const k = e.fx?.dampMul !== undefined ? Math.pow(DAMP_PER_TICK, e.fx.dampMul) : DAMP_PER_TICK;
       e.vx *= k;
@@ -113,8 +174,8 @@ export function integrate(g: Game): void {
     const r = e.radius;
     if (e.state === "launched") {
       if (e.fx?.homing) home(g, e, e.fx.homing);
-      // 탄성: 무기로 날린 적은 처음 몇 번은 울타리에서 속도를 잃지 않는다. 핀볼은 늘.
-      const wallE = e.shot && (e.wallBounces < bounce || e.fx?.homing) ? 1 : wallE0;
+      // 탄성: 무기로 날린 적은 처음 몇 번은 울타리에서 속도를 덜 잃는다 (elasticKeep). 핀볼은 늘.
+      const wallE = e.shot && (e.wallBounces < bounce || e.fx?.homing) ? RULES.physics.elasticKeep : wallE0;
       let bounced = false;
       if (e.x < r) {
         e.x = r + (r - e.x);
@@ -155,9 +216,11 @@ export function integrate(g: Game): void {
       e.x = Math.min(w - r, Math.max(r, e.x));
       e.y = Math.min(h - r, Math.max(r, e.y));
       if (e.state === "stunned") {
+        if (e.frozenT !== undefined && e.frozenT > 0) e.frozenT = Math.max(0, e.frozenT - DT);
         e.stunT -= DT;
         if (e.stunT <= 0) {
           e.stunT = 0;
+          e.frozenT = 0;
           e.state = "walk";
         }
       }
@@ -183,8 +246,11 @@ export function impulse(a: Enemy, b: Enemy, nx: number, ny: number): void {
 export function pushApart(a: Enemy, b: Enemy, ratio: number): void {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
+  const sum = a.radius + b.radius;
+  // 한 축만으로도 떨어져 있으면 거리를 잴 것 없다 (hypot은 비싸고, 늘 |dx|·|dy| 이상이다)
+  if (dx >= sum || dx <= -sum || dy >= sum || dy <= -sum) return;
   const d = Math.hypot(dx, dy);
-  const overlap = a.radius + b.radius - d;
+  const overlap = sum - d;
   if (overlap <= 0) return;
   let nx = 1;
   let ny = 0;

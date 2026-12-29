@@ -10,7 +10,7 @@ import { makeWeapon } from "../src/weapons/weapons.ts";
 function game(seed = 1) {
   return createGame({
     seed,
-    character: character("shepherd"),
+    character: character("fizzy"),
     enemyDefs: ENEMIES,
     stage: null,
     weapons: [makeWeapon(weapon("kick"), 1)],
@@ -49,6 +49,24 @@ describe("2.1 레벨업 카드", () => {
     const g = game();
     g.weapons = Object.values(WEAPONS).filter((d) => d.implemented).map((d) => makeWeapon(d, "evo"));
     for (const p of Object.values(PASSIVES).filter((x) => x.implemented)) for (let i = 0; i < p.maxLevel; i++) addPassive(g, p.id);
+    const cards = drawCards(g);
+    // 빌드가 꽉 차면: 한계 돌파 → 반짝 카드 → 바로 팡 (체력이 적으면 회복)
+    expect(cards.map((c) => c.kind)).toEqual(["surge", "boon", "burst"]);
+    g.player.hp = g.player.maxHp * 0.3;
+    expect(drawCards(g).map((c) => c.kind)).toEqual(["surge", "boon", "heal"]);
+    const a = cards[0] as Card & { kind: "surge" };
+    const before = g.player.stats[a.stat];
+    applyCard(g, a);
+    expect(g.player.stats[a.stat]).toBeCloseTo(before + RULES.cards.surge[a.stat]);
+    // 반짝 카드: 이번 스테이지 능력치에 더해지고, 같은 것은 다시 나오지 않는다
+    const area = g.player.stats.area;
+    applyCard(g, { kind: "boon", id: "wide" });
+    expect(g.player.stats.area).toBeCloseTo(area + 0.2);
+    for (let i = 0; i < 20; i++) expect(drawCards(g)).not.toContainEqual({ kind: "boon", id: "wide" });
+    // 한계 돌파를 상한까지 쌓고 반짝 카드도 다 고르면 회복과 골드만 남는다
+    for (const s of ["knock_power", "area", "chain_radius", "move_speed"] as const) g.player.surge[s] = RULES.cards.surgeMax;
+    g.player.boons = Object.keys(RULES.cards.boons);
+    g.player.hp = g.player.maxHp * 0.3;
     expect(drawCards(g)).toEqual([{ kind: "heal" }, { kind: "gold" }, { kind: "gold" }]);
   });
 
@@ -62,12 +80,14 @@ describe("2.1 레벨업 카드", () => {
 
   it("패시브는 능력치를 더한다. 털옷은 최대 체력과 현재 체력을 함께 올린다", () => {
     const g = game();
+    // 캐릭터 기본 능력치에서 얼마나 더해지는지 본다
+    const { max_hp: hp0, armor: armor0 } = character("fizzy").stats;
     g.player.hp = 60;
     applyCard(g, { kind: "newPassive", id: "thick_fleece" });
     applyCard(g, { kind: "passiveUp", id: "thick_fleece" });
-    expect(g.player.maxHp).toBe(130);
+    expect(g.player.maxHp).toBe(hp0 + 30);
     expect(g.player.hp).toBe(90);
-    expect(g.player.stats.armor).toBe(2);
+    expect(g.player.stats.armor).toBe(armor0 + 2);
     applyCard(g, { kind: "newPassive", id: "mirror_shard" });
     expect(g.player.stats.cooldown).toBeCloseTo(0.06);
   });
@@ -96,7 +116,7 @@ describe("2.1 레벨업 카드", () => {
   });
 
   it("레벨업은 켜야만 일어난다 (고정 구성 측정용 기본값은 꺼짐)", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null });
     expect(g.leveling).toBe(false);
   });
 });
@@ -105,7 +125,7 @@ describe("화면 모드: 사람이 고르는 선택지", () => {
   it("레벨업은 선택지로 쌓이고, 고르기 전에는 진행이 멈춘다", async () => {
     const { resolveChoice, needsBranch } = await import("../src/progression/levelup.ts");
     const { step } = await import("../src/core/game.ts");
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 3)], leveling: true, manualChoices: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 3)], leveling: true, manualChoices: true });
     g.stats.xp = xpTotalFor(3);
     checkLevelUp(g);
     expect(g.choices).toHaveLength(1);

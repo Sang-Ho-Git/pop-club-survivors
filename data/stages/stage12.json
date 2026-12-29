@@ -1,0 +1,137 @@
+{
+  "id": "stage12",
+  "name": "범퍼 숲",
+  "duration": 125,
+  "colors": [
+    "red",
+    "blue",
+    "yellow",
+    "green"
+  ],
+  "grayRatio": 0.1,
+  "maxAlive": 188,
+  "enemyHpMul": 1.72,
+  "contactMul": 2.66,
+  "spawn": [
+    {
+      "from": 0.0,
+      "to": 25.0,
+      "interval": 1.23,
+      "speedMul": 2.26,
+      "colors": [
+        "red",
+        "blue",
+        "yellow"
+      ]
+    },
+    {
+      "from": 25.0,
+      "to": 50.0,
+      "interval": 1.06,
+      "speedMul": 2.37,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 50.0,
+      "to": 75.0,
+      "interval": 0.9,
+      "speedMul": 2.48,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 75.0,
+      "to": 100.0,
+      "interval": 0.73,
+      "speedMul": 2.59,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 100.0,
+      "to": 125,
+      "interval": 0.57,
+      "speedMul": 2.71,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    }
+  ],
+  "clear": "survive",
+  "elites": [
+    {
+      "at": 40,
+      "kind": "chief_jelly"
+    },
+    {
+      "at": 90,
+      "kind": "armored"
+    }
+  ],
+  "pairs": [
+    3,
+    5
+  ],
+  "eliteHpMul": 3,
+  "mix": {
+    "spiky": 0.14,
+    "runner": 0.18,
+    "squirt": 0.07
+  },
+  "rocks": [
+    {
+      "x": 480,
+      "y": 270,
+      "r": 34,
+      "bumper": true
+    },
+    {
+      "x": 1440,
+      "y": 270,
+      "r": 34,
+      "bumper": true
+    },
+    {
+      "x": 960,
+      "y": 540,
+      "r": 40,
+      "bumper": true
+    },
+    {
+      "x": 480,
+      "y": 810,
+      "r": 34,
+      "bumper": true
+    },
+    {
+      "x": 1440,
+      "y": 810,
+      "r": 34,
+      "bumper": true
+    }
+  ],
+  "wind": {
+    "every": 14,
+    "duration": 4
+  },
+  "note": "물총 방울: 조준선이 뜨면 비켜라",
+  "events": [
+    {"at": 70, "enemy": "squirt", "pairs": 3, "name": "물총 놀이", "sub": "사방에서 겨눈다"}
+  ]
+}

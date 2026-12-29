@@ -1,94 +1,298 @@
-import { META } from "../data/index.ts";
-import { buyNode, canBuyNode, isUnlocked, nextCost } from "./meta.ts";
-import type { MetaProfile } from "./meta.ts";
+import { renameOldIds } from "./old-ids.ts";
+import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
+import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor, suggestNode } from "./meta.ts";
+import type { MetaBook, MetaProfile } from "./meta.ts";
+import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
+import { applyQuests } from "./quests.ts";
+import type { RunStats, RunTotals } from "./unlocks.ts";
+import type { Lang } from "../i18n/translate.ts";
+import { emptyDex, mergeDex, readDex } from "./dex.ts";
+import type { Dex } from "./dex.ts";
+import { emptyDaily, readDaily } from "./daily.ts";
+import { emptyWeekly, readWeekly } from "./weekly.ts";
+import type { WeeklySave } from "./weekly.ts";
+import { emptyDecor, readDecor } from "./decor.ts";
+import type { DecorSave } from "./decor.ts";
+import type { DailySave } from "./daily.ts";
+import { addFeats, emptyFeats } from "./achievements.ts";
+import type { Feats, Live } from "./achievements.ts";
 
 /**
  * 5.5 세이브: 런 밖에 남는 것만 저장한다 (영구 강화 코인과 트리, 기록).
- * 런 중간 저장은 하지 않는다 (한 판이 스테이지 10개, 30~40분).
+ * 런 중간 저장은 하지 않는다 (한 판이 스테이지 15개, 약 30분).
  *
  * 저장 형식은 버전이 붙은 JSON이고, 읽을 때 데이터가 바뀌었어도 깨지지 않게 고친다:
  * 없어진 노드는 버리고, 최대 레벨이 줄었으면 깎고, 선행 조건이 안 맞는 노드는 버린다 (코인은 돌려주지 않는다).
+ *
+ * 캐릭터 해금(unlocked, totals, bests)은 버전 1 안에서 나중에 붙인 필드다. 이 필드가 없는 예전 세이브는
+ * 기록으로 판정해 열어 준다: 조건을 이미 채운 캐릭터, 해본 적 있는 캐릭터(characters[id].runs > 0)는 열린다.
+ * 누적 기록(totals)은 예전 세이브에 없으니 0부터 센다 (클리어 스테이지·런 수 조건은 예전 기록으로 판정된다).
+ *
+ * 버전 2 (11/24): 영구 강화가 캐릭터별 트리가 됐다 (meta: 캐릭터 id → 프로필). 코인 지갑은 공용.
+ * 버전 1 세이브의 공용 트리는 쓴 코인을 전부 지갑으로 돌려주고 비운다 (캐릭터별로 다시 고르게).
+ * 돌려준 코인은 metaRefund에 남겨 화면이 한 번 안내하고 0으로 지운다 (acknowledgeRefund).
  */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
+
+/**
+ * 버전 1 세이브의 공용 트리 비용 (11/24 캐릭터별로 바꾸기 직전, 8845 코인 트리). 환불 계산에만 쓴다.
+ * 여기 없는 노드(더 예전 트리에만 있던 것)는 돌려줄 값을 알 수 없어 0으로 본다. 넘친 레벨은 표의 길이로 깎는다.
+ */
+const LEGACY_COSTS: Record<string, number[]> = {
+  sturdy: [80, 110, 145, 190],
+  fleece: [160, 225],
+  lick: [125, 170, 225],
+  second_chance: [405, 720],
+  strength: [80, 110, 145, 190],
+  focus: [135, 180, 235],
+  shock: [125, 170, 225],
+  reach: [135, 190],
+  first_move: [540],
+  chalk: [65, 90, 125],
+  boots: [115, 160, 215],
+  quick_rack: [90, 125, 170],
+  keen_eye: [205, 290],
+  thrift: [65, 90, 125, 170],
+  crook: [100, 145],
+  purse: [90, 125, 170],
+  clover: [135, 190],
+  haggle: [135, 190],
+  regular: [450],
+};
+
+/** 버전 1 공용 트리에 쓴 코인 (환불액) */
+export function legacyRefund(raw: unknown): number {
+  let sum = 0;
+  for (const [id, lv] of Object.entries(record(raw))) {
+    const costs = LEGACY_COSTS[id] ?? [];
+    sum += costs.slice(0, count(lv)).reduce((a, b) => a + b, 0);
+  }
+  return sum;
+}
 
 export interface CharacterRecord {
   runs: number;
   wins: number;
-  /** 가장 멀리 클리어한 스테이지 수 (0~10) */
+  /** 가장 멀리 클리어한 스테이지 수 (0~15) */
   bestStage: number;
+  /** 끝없는 밤에서 가장 멀리 넘긴 스테이지 (안 해 봤으면 없다) */
+  endlessBest?: number;
+  /** 그 기록을 세운 판의 무기: "id:레벨:갈래" (옛 세이브에는 없다) */
+  endlessBuild?: string[];
+  /** 오늘의 장난을 켜고 완주한 판 가운데 가장 많이 켠 수 (없으면 안 해 봤다) */
+  prankBest?: number;
+  /** 이 캐릭터의 한 판 최고 기록 (솜씨 별의 캐릭터별 과제. 없던 세이브는 0) */
+  bests?: RunStats;
 }
 
 export interface SaveData {
   version: typeof SAVE_VERSION;
   coins: number;
-  meta: MetaProfile;
+  /** 캐릭터 id → 그 캐릭터의 영구 강화 트리 */
+  meta: MetaBook;
+  /** 캐릭터별 트리로 바뀌며 돌려받은 코인 (아직 안내하지 않았으면 > 0) */
+  metaRefund: number;
   runs: number;
   wins: number;
   bestStage: number;
+  /** 하드 모드 완주 수, 하드 모드에서 가장 멀리 클리어한 스테이지 (12/4, 없던 세이브는 0) */
+  hardWins: number;
+  hardBest: number;
+  /** 끝없는 밤의 전체 최고 (넘긴 스테이지 수. 없던 세이브는 0) */
+  endlessBest: number;
   characters: Record<string, CharacterRecord>;
+  /** 열린 캐릭터 (src/progression/unlocks.ts) */
+  unlocked: string[];
+  /** 모든 판 누적 기록, 한 판 최고 기록 (해금 조건 판정용) */
+  totals: RunTotals;
+  bests: RunStats;
+  /** 업적 판정용 기록과 이미 달성한 업적 id (achievements.ts. 나중에 붙인 필드라 옛 세이브는 빈 값) */
+  feats: Feats;
+  achieved: string[];
+  /** 도감 기록 (dex.ts. 옛 세이브는 빈 값) */
+  dex: Dex;
+  /** 고른 화면 언어. 없으면 기기 언어 */
+  lang?: Lang;
+  /** 캐릭터별 짝 과제 진행 값 (quests.ts. 없던 세이브는 0) */
+  quests?: Record<string, number[]>;
+  /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
+  skins?: string[];
+  /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
+  guides?: string[];
+  /** 오늘의 도전 기록 (없던 세이브는 빈 값) */
+  daily: DailySave;
+  weekly: WeeklySave;
+  /** 해금 조건을 늦추기 전에 이미 쓸 수 있던 무기 (옛 세이브를 처음 읽을 때 한 번 정한다) */
+  weaponsKept: string[];
+  /** 이어 할 판 (src/sim/resume.ts가 만들고 읽을 때 검사한다). 없으면 필드도 없다 */
+  resume?: unknown;
+  /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
+  decor: DecorSave;
 }
 
-/** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름) */
-export interface RunResult {
+/** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
+export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "level" | "missions" | "noHit" | "boss" | "evolved" | "evoBranches"> {
   character: string;
   /** 클리어한 스테이지 수 */
   reached: number;
   won: boolean;
   coins: number;
+  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  weaponHits?: number;
+  weaponFires?: number;
+  /** 갈림길에서 대가를 치르는 길을 골랐던 판 */
+  pact?: boolean;
+  /** 하드 모드로 한 판 */
+  hard?: boolean;
+  /** 판이 끝날 때 든 무기 "id:레벨:갈래" (끝없는 밤 기록에 남긴다) */
+  build?: string[];
+  /** 끝없는 밤의 판: reached는 15를 넘을 수 있고, 완주·해금 기록에는 15까지만 센다 */
+  endless?: boolean;
+  /** 켠 오늘의 장난 수 */
+  pranks?: number;
+  /** 켠 장난 (완주하면 해 본 장난에 남는다) */
+  prankIds?: string[];
+  /** 첫 판 선물을 받는 판 (사람이 한 판, 진행 측정 도구). firstRunGift 참고 */
+  firstGift?: boolean;
+  /** 이번 판에 본 것 (도감) */
+  dex?: Partial<Dex>;
 }
 
 export function newSave(): SaveData {
-  return { version: SAVE_VERSION, coins: 0, meta: {}, runs: 0, wins: 0, bestStage: 0, characters: {} };
+  const s: SaveData = { version: SAVE_VERSION, coins: 0, meta: {}, metaRefund: 0, runs: 0, wins: 0, bestStage: 0, hardWins: 0, hardBest: 0, endlessBest: 0, characters: {}, unlocked: [], totals: emptyTotals(), bests: emptyRunStats(), feats: emptyFeats(), achieved: [], daily: emptyDaily(), weekly: emptyWeekly(), weaponsKept: [], decor: emptyDecor(), dex: emptyDex() };
+  return { ...s, unlocked: refreshUnlocks(s) };
 }
 
+/**
+ * 첫 판 선물: 판 기록이 하나도 없는 세이브에서, 첫 판 코인으로도 첫 영구 강화를 못 사면 모자란 만큼 채워 준다.
+ * 값은 강화 화면이 '추천'으로 짚는 노드 (가장 싼 값의 1.5배 안에서 생존 먼저, suggestNode) — 가장 싼 값만 채우면
+ * 한 스테이지도 못 넘긴 사람의 첫 강화가 '골드 +10%'뿐이라, 다음 판에 달라진 것을 느끼기 어려웠다.
+ */
+export function firstRunGift(save: SaveData, characterId: string, coins: number): number {
+  if (save.runs > 0) return 0;
+  const want = suggestNode(save.meta, characterId, Number.MAX_SAFE_INTEGER);
+  if (!want) return 0;
+  return Math.max(0, want.cost - save.coins - Math.max(0, Math.round(coins)));
+}
+
+/**
+ * 첫 판들 덤: 새 세이브의 2~5판 가운데 일찍(2스테이지 이하에서) 끝난 판에 얹는 코인. 첫 판은 선물이 첫 강화를 주지만, 그 뒤 1스테이지만 넘기면 판당 5코인이라
+ * 두 번째 강화가 여섯 판 뒤에야 왔다. 다섯 판만 붙어서 오래 한 사람의 수입은 그대로다.
+ * 멀리 가는 사람은 스테이지 보상으로 충분해서 주지 않는다 (모두에게 주면 해금이 오는 판 차례가 통째로 흔들렸다).
+ * 바로 접은 판(한 스테이지도 못 깨고 100마리도 못 터뜨림)에는 주지 않는다.
+ */
+export function earlyBonus(save: SaveData, r: Pick<RunResult, "reached" | "poppedEnemies" | "endless">): number {
+  const c = META.coins;
+  if (save.runs < 1 || save.runs >= (c.earlyRuns ?? 0) || r.endless || r.reached > (c.earlyMaxReached ?? 0)) return 0;
+  if (r.reached < 1 && (r.poppedEnemies ?? 0) < 100) return 0;
+  return c.earlyBonus ?? 0;
+}
+
+/**
+ * 첫 완주까지 응원 코인: 완주가 한 번도 없는 세이브는 한 판에 적어도 firstWinFloor 코인을 받는다 (모자란 만큼 채운다).
+ * 2스테이지 언저리에서 계속 쓰러지는 사람은 초반 덤이 끝나는 6판째부터 판당 5코인이라 강화가 사실상 멈췄다.
+ * 완주를 한 번이라도 한 세이브와 끝없는 밤에는 붙지 않는다 (오늘·주간 도전과 하드는 첫 완주 뒤에야 열린다).
+ * got은 이 판에서 이미 받는 코인(판 코인·첫 판 선물·덤). 바로 접은 판에는 주지 않는다 (earlyBonus와 같은 기준).
+ */
+export function cheerCoins(save: SaveData, r: Pick<RunResult, "reached" | "won" | "poppedEnemies" | "endless">, got: number): number {
+  if (save.wins > 0 || r.won || r.endless) return 0;
+  if (r.reached < 1 && (r.poppedEnemies ?? 0) < 100) return 0;
+  return Math.max(0, (META.coins.firstWinFloor ?? 0) - Math.max(0, Math.round(got)));
+}
+
+/** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
 export function recordRun(save: SaveData, r: RunResult): SaveData {
+  // 끝없는 밤의 기록은 따로 (일반 모드의 도달·완주 기록을 바꾸지 않는다)
+  const normal = r.endless ? 0 : r.reached;
+  const won = r.won && !r.endless;
   const prev = save.characters[r.character] ?? { runs: 0, wins: 0, bestStage: 0 };
-  return {
+  const totals = { ...save.totals, reached: save.totals.reached + Math.max(0, Math.min(CAMPAIGN.length, r.reached)) };
+  const bests = { ...save.bests };
+  for (const k of RUN_STAT_KEYS) {
+    const v = Math.max(0, r[k] ?? 0);
+    totals[k] += v;
+    bests[k] = Math.max(bests[k], v);
+  }
+  const feats = addFeats(save.feats, r);
+  if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
+  if (won && r.pact) feats.pactWins += 1;
+  if (won && r.prankIds?.length) feats.prankKinds = [...new Set([...feats.prankKinds, ...r.prankIds])].sort();
+  const paid = Math.max(0, Math.round(r.coins)) + (r.firstGift ? firstRunGift(save, r.character, r.coins) + earlyBonus(save, r) : 0);
+  const next: SaveData = {
     ...save,
-    coins: save.coins + Math.max(0, Math.round(r.coins)),
+    dex: mergeDex(save.dex, r.dex ?? {}),
+    feats,
+    totals,
+    bests,
+    coins: save.coins + paid + (r.firstGift ? cheerCoins(save, r, paid) : 0),
     runs: save.runs + 1,
-    wins: save.wins + (r.won ? 1 : 0),
-    bestStage: Math.max(save.bestStage, r.reached),
+    wins: save.wins + (won ? 1 : 0),
+    bestStage: Math.max(save.bestStage, normal),
+    hardWins: save.hardWins + (r.hard && won ? 1 : 0),
+    hardBest: r.hard ? Math.max(save.hardBest, normal) : save.hardBest,
+    endlessBest: r.endless ? Math.max(save.endlessBest, r.reached) : save.endlessBest,
     characters: {
       ...save.characters,
-      [r.character]: { runs: prev.runs + 1, wins: prev.wins + (r.won ? 1 : 0), bestStage: Math.max(prev.bestStage, r.reached) },
+      [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}) },
     },
   };
+  const done = applyQuests(next, r);
+  return { ...done, unlocked: refreshUnlocks(done) };
 }
 
-/** 영구 강화 노드 한 레벨을 코인으로 산다. 코인이 모자라거나 잠겨 있으면 오류. */
-export function spendOnMeta(save: SaveData, id: string): SaveData {
-  const cost = nextCost(save.meta, id);
-  if (cost === null) throw new Error(`${id}: 이미 최대`);
-  if (!isUnlocked(save.meta, id)) throw new Error(`${id}: 아직 잠김`);
-  if (save.coins < cost) throw new Error(`${id}: 코인이 모자람 (${save.coins} < ${cost})`);
-  return { ...save, coins: save.coins - cost, meta: buyNode(save.meta, id) };
+/** 캐릭터의 트리 (없으면 빈 트리) */
+export function profileOf(save: SaveData, characterId: string): MetaProfile {
+  return save.meta[characterId] ?? {};
 }
 
-/** 시뮬용: 살 수 있는 가장 싼 노드부터 코인이 떨어질 때까지 산다 */
-export function botSpend(save: SaveData): SaveData {
+/** 캐릭터 트리의 노드 한 레벨을 공용 코인으로 산다. 코인이 모자라거나 잠겨 있거나 다른 캐릭터 전용이면 오류. */
+export function spendOnMeta(save: SaveData, characterId: string, id: string): SaveData {
+  if (!nodeForCharacter(metaNode(id), characterId)) throw new Error(`${id}: ${characterId} 전용 노드가 아님`);
+  const profile = profileOf(save, characterId);
+  const c = costFor(save.meta, characterId, id);
+  if (c === null) throw new Error(`${id}: 이미 최대`);
+  if (!isUnlocked(profile, id)) throw new Error(`${id}: 아직 잠김`);
+  if (save.coins < c.cost) throw new Error(`${id}: 코인이 모자람 (${save.coins} < ${c.cost})`);
+  return { ...save, coins: save.coins - c.cost, meta: { ...save.meta, [characterId]: buyNode(profile, id) } };
+}
+
+/** 시뮬용: 그 캐릭터 트리에서 살 수 있는 가장 싼 노드부터 코인이 떨어질 때까지 산다 (공유 할인 반영) */
+export function botSpend(save: SaveData, characterId: string): SaveData {
   let s = save;
   for (;;) {
-    const options = META.nodes
-      .filter((n) => canBuyNode(s.meta, n.id, s.coins))
-      .map((n) => ({ id: n.id, cost: nextCost(s.meta, n.id) as number }))
+    const profile = profileOf(s, characterId);
+    const options = nodesFor(characterId)
+      .map((n) => ({ id: n.id, cost: costFor(s.meta, characterId, n.id)?.cost ?? null }))
+      .filter((o): o is { id: string; cost: number } => o.cost !== null && canBuyNode(profile, o.id, s.coins, o.cost))
       .sort((a, b) => a.cost - b.cost);
     const pick = options[0];
     if (!pick) return s;
-    s = spendOnMeta(s, pick.id);
+    s = spendOnMeta(s, characterId, pick.id);
   }
 }
 
-/** 트리를 얼마나 채웠는지 (쓴 코인 ÷ 전체 비용) */
-export function treeProgress(save: SaveData): number {
+/** 캐릭터 트리를 얼마나 채웠는지 (산 레벨의 정가 ÷ 트리 전체 정가) */
+export function treeProgress(save: SaveData, characterId: string): number {
   let spent = 0;
   let total = 0;
-  for (const n of META.nodes) {
-    const lv = save.meta[n.id] ?? 0;
+  const profile = profileOf(save, characterId);
+  for (const n of nodesFor(characterId)) {
+    const lv = profile[n.id] ?? 0;
     total += n.costs.reduce((a, b) => a + b, 0);
     spent += n.costs.slice(0, lv).reduce((a, b) => a + b, 0);
   }
   return total > 0 ? spent / total : 1;
+}
+
+/** 모든 캐릭터 트리의 평균 진행 (제목 화면 요약) */
+export function allTreesProgress(save: SaveData): number {
+  const ids = Object.keys(CHARACTERS);
+  return ids.reduce((a, id) => a + treeProgress(save, id), 0) / Math.max(1, ids.length);
+}
+
+/** 환불 안내를 보여 줬다 */
+export function acknowledgeRefund(save: SaveData): SaveData {
+  return save.metaRefund > 0 ? { ...save, metaRefund: 0 } : save;
 }
 
 export function serializeSave(save: SaveData): string {
@@ -96,18 +300,18 @@ export function serializeSave(save: SaveData): string {
 }
 
 function count(v: unknown): number {
-  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.min(Number.MAX_SAFE_INTEGER, Math.floor(v)) : 0;
 }
 
-/** 현재 트리에 맞게 프로필을 고친다 (없어진 노드·넘친 레벨·선행 조건 위반 제거) */
-function repairProfile(raw: unknown): { meta: MetaProfile; dropped: string[] } {
+/** 현재 트리에 맞게 캐릭터 프로필을 고친다 (없어진 노드·다른 캐릭터 전용·넘친 레벨·선행 조건 위반 제거) */
+function repairProfile(raw: unknown, characterId: string): { meta: MetaProfile; dropped: string[] } {
   const dropped: string[] = [];
   const meta: MetaProfile = {};
   const src = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   for (const [id, lv] of Object.entries(src)) {
     const node = META.nodes.find((n) => n.id === id);
     const n = count(lv);
-    if (!node) {
+    if (!node || !nodeForCharacter(node, characterId)) {
       dropped.push(id);
       continue;
     }
@@ -127,45 +331,116 @@ function repairProfile(raw: unknown): { meta: MetaProfile; dropped: string[] } {
   return { meta, dropped };
 }
 
-export type ParseResult = { ok: true; save: SaveData; dropped: string[] } | { ok: false; error: string };
+export type ParseResult = { ok: true; save: SaveData; dropped: string[] } | { ok: false; error: string; /** 더 새 버전의 게임이 만든 세이브 */ newer?: boolean };
 
 export function parseSave(text: string): ParseResult {
   let raw: unknown;
   try {
-    raw = JSON.parse(text);
+    // 메모장 같은 곳을 거치면 앞에 보이지 않는 표시(BOM)가 붙는다
+    raw = renameOldIds(JSON.parse(text.replace(/^\uFEFF/, "")));
   } catch {
     return { ok: false, error: "JSON이 아님" };
   }
   if (!raw || typeof raw !== "object") return { ok: false, error: "객체가 아님" };
   const o = raw as Record<string, unknown>;
-  if (o.version !== SAVE_VERSION) return { ok: false, error: `알 수 없는 버전: ${String(o.version)}` };
-  const { meta, dropped } = repairProfile(o.meta);
+  if (o.version !== SAVE_VERSION && o.version !== 1) return { ok: false, error: `알 수 없는 버전: ${String(o.version)}`, ...(typeof o.version === "number" && o.version > SAVE_VERSION ? { newer: true } : {}) };
+  // 버전 1: 공용 트리 → 쓴 코인을 돌려주고 캐릭터별 트리는 빈 채로 시작
+  const legacy = o.version === 1 ? legacyRefund(o.meta) : 0;
+  const meta: MetaBook = {};
+  const dropped: string[] = [];
+  if (o.version === SAVE_VERSION) {
+    for (const [ch, p] of Object.entries(record(o.meta))) {
+      if (!CHARACTERS[ch]) {
+        dropped.push(...Object.keys(record(p)).map((id) => `${ch}:${id}`));
+        continue;
+      }
+      const r = repairProfile(p, ch);
+      if (Object.keys(r.meta).length > 0) meta[ch] = r.meta;
+      dropped.push(...r.dropped.map((id) => `${ch}:${id}`));
+    }
+  }
   const characters: Record<string, CharacterRecord> = {};
   if (o.characters && typeof o.characters === "object") {
     for (const [id, c] of Object.entries(o.characters as Record<string, unknown>)) {
       const r = (c ?? {}) as Record<string, unknown>;
-      characters[id] = { runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(10, count(r.bestStage)) };
+      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}), ...(r.endlessBuild !== undefined ? { endlessBuild: strings(r.endlessBuild) } : {}), ...(r.bests !== undefined ? { bests: { ...record(r.bests), ...readStats(r.bests) } as RunStats } : {}), ...(r.prankBest !== undefined ? { prankBest: count(r.prankBest) } : {}) };
     }
   }
-  return {
-    ok: true,
-    dropped,
-    save: {
-      version: SAVE_VERSION,
-      coins: count(o.coins),
-      meta,
-      runs: count(o.runs),
-      wins: count(o.wins),
-      bestStage: Math.min(10, count(o.bestStage)),
-      characters,
-    },
+  const save: SaveData = {
+    // 모르는 필드는 그대로 둔다: 더 새 빌드가 붙인 기록을 이 빌드가 저장하며 지우지 않게
+    ...o,
+    version: SAVE_VERSION,
+    coins: count(o.coins) + legacy,
+    meta,
+    metaRefund: count(o.metaRefund) + legacy,
+    runs: count(o.runs),
+    wins: count(o.wins),
+    bestStage: Math.min(CAMPAIGN.length, count(o.bestStage)),
+    hardWins: count(o.hardWins),
+    hardBest: Math.min(CAMPAIGN.length, count(o.hardBest)),
+    endlessBest: count(o.endlessBest),
+    characters,
+    unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
+    totals: { ...record(o.totals), ...readStats(o.totals), reached: count(record(o.totals).reached) },
+    bests: { ...record(o.bests), ...readStats(o.bests) },
+    feats: readFeats(o.feats),
+    achieved: strings(o.achieved),
+    dex: readDex(o.dex),
+    lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
+    daily: readDaily(o.daily),
+    weekly: readWeekly(o.weekly),
+    weaponsKept: Array.isArray(o.weaponsKept) ? strings(o.weaponsKept) : openBefore(o),
+    ...(Array.isArray(o.skins) ? { skins: strings(o.skins) } : {}),
+    ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
+    ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
+    decor: readDecor(o.decor),
   };
+  // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
+  return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
+}
+
+/**
+ * 12/27 전의 세이브(weaponsKept가 없다): 그때의 조건으로 열려 있던 무기를 남긴다.
+ * 써 본 무기를 적기 전의 세이브도 있어 '써 봤는지'만으로는 다시 잠길 수 있었다.
+ */
+function openBefore(o: Record<string, unknown>): string[] {
+  const n = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+  const totals = record(o.totals);
+  const runs = n(o.runs);
+  return [
+    ...(n(totals.cushionPops) >= 40 || runs >= 2 ? ["reflect_wall"] : []),
+    ...(n(totals.poppedEnemies) >= 4000 || runs >= 3 ? ["whirlwind"] : []),
+    ...(n(o.bestStage) >= 7 || runs >= 4 ? ["paint_gun"] : []),
+  ];
+}
+
+function record(v: unknown): Record<string, unknown> {
+  return v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? [...new Set(v.filter((x): x is string => typeof x === "string"))] : [];
+}
+
+function readFeats(v: unknown): Feats {
+  const r = record(v);
+  return { ...r, elites: count(r.elites), level: count(r.level), missions: count(r.missions), noHit: count(r.noHit) > 0 ? 1 : 0, boss: count(r.boss) > 0 ? 1 : 0, evolved: strings(r.evolved), evolutions: Math.max(count(r.evolutions), strings(r.evolved).length), evoBranches: strings(r.evoBranches), prankKinds: strings(r.prankKinds), hardWinners: strings(r.hardWinners), pactWins: count(r.pactWins) };
+}
+
+function readStats(v: unknown): RunStats {
+  const r = record(v);
+  const out = emptyRunStats();
+  for (const k of RUN_STAT_KEYS) out[k] = count(r[k]);
+  return out;
 }
 
 /** 저장 장소 (브라우저 localStorage, 파일, 테스트용 메모리) */
 export interface SaveStore {
   read(): string | null;
-  write(text: string): void;
+  /** 쓰지 못하면 false */
+  write(text: string): boolean | void;
+  /** 한 번 전에 저장한 것 */
+  readBackup?(): string | null;
 }
 
 export function memoryStore(initial: string | null = null): SaveStore & { text: string | null; backup: string | null } {
@@ -173,15 +448,18 @@ export function memoryStore(initial: string | null = null): SaveStore & { text: 
     text: initial,
     backup: null as string | null,
     read: () => s.text,
+    readBackup: () => s.backup,
     write: (t: string) => {
+      if (s.text !== null && s.text !== t && parseSave(s.text).ok) s.backup = s.text;
       s.text = t;
     },
   };
   return s;
 }
 
-/** 브라우저 localStorage. 막혀 있으면(사생활 보호 모드 등) 읽기는 null, 쓰기는 조용히 실패한다. */
-export function browserStore(key = "pop-shepherd-save"): SaveStore {
+/** 브라우저 localStorage. 막혀 있으면(사생활 보호 모드 등) 읽기는 null, 쓰기는 false. 한 번 전 저장을 key-prev에 남긴다. */
+export function browserStore(key = "pop-club-survivors-save"): { read(): string | null; write(text: string): boolean; readBackup(): string | null } {
+  const prevKey = `${key}-prev`;
   const ls = (): Storage | null => {
     try {
       return (globalThis as { localStorage?: Storage }).localStorage ?? null;
@@ -189,37 +467,74 @@ export function browserStore(key = "pop-shepherd-save"): SaveStore {
       return null;
     }
   };
+  const get = (k: string): string | null => {
+    try {
+      return ls()?.getItem(k) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  const set = (k: string, v: string): boolean => {
+    try {
+      const s = ls();
+      s?.setItem(k, v);
+      return !!s;
+    } catch {
+      return false;
+    }
+  };
   return {
-    read: () => {
-      try {
-        return ls()?.getItem(key) ?? null;
-      } catch {
-        return null;
-      }
-    },
+    read: () => get(key),
+    readBackup: () => get(prevKey),
     write: (t) => {
+      const before = get(key);
+      if (before !== null && before !== t && parseSave(before).ok) set(prevKey, before);
+      if (set(key, t)) return true;
+      // 자리가 모자라면 한 벌 전 것을 버리고 지금 것을 남긴다
       try {
-        ls()?.setItem(key, t);
+        ls()?.removeItem(prevKey);
       } catch {
-        // 저장 공간이 막혀 있으면 이번 판 기록만 잃는다
+        return false;
       }
+      return set(key, t);
     },
   };
 }
 
 /**
  * 세이브를 읽는다. 없으면 새로 만든다.
- * 깨져 있으면 새로 시작하되, 원본은 onCorrupt로 넘겨 따로 보관할 수 있게 한다 (덮어쓰기 전에).
+ * 깨져 있으면 원본은 onCorrupt로 넘겨 따로 보관할 수 있게 하고 (덮어쓰기 전에),
+ * 한 번 전에 저장한 것이 온전하면 그것으로 되돌린다 (onRecover). 그것도 없으면 새로 시작한다.
  */
-export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: string) => void): SaveData {
+export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: string) => void, onRecover?: () => void): SaveData {
   const text = store.read();
-  if (text === null) return newSave();
-  const r = parseSave(text);
-  if (r.ok) return r.save;
-  onCorrupt?.(text, r.error);
+  if (text !== null) {
+    const r = parseSave(text);
+    if (r.ok) return r.save;
+    onCorrupt?.(text, r.error);
+  }
+  const prev = store.readBackup?.() ?? null;
+  const back = prev === null ? null : parseSave(prev);
+  if (back?.ok) {
+    onRecover?.();
+    return back.save;
+  }
   return newSave();
 }
 
-export function writeSave(store: SaveStore, save: SaveData): void {
-  store.write(serializeSave(save));
+/**
+ * 데스크톱판: 세이브 파일과 브라우저 저장 중 어느 쪽으로 시작할지. 파일이 읽히면 파일이 기준이다.
+ * 파일이 깨져 있으면 브라우저 저장을 그대로 두고, 깨진 내용은 rejected로 돌려준다 (따로 보관한다).
+ * 둘 다 못 읽으면 한 번 전에 저장한 파일(backup)로 되돌린다.
+ */
+export function pickSaveText(fileText: string | null | undefined, localText: string | null, backup: string | null = null): { text: string | null; rejected: string | null; recovered?: true } {
+  if (fileText && parseSave(fileText).ok) return { text: fileText, rejected: null };
+  const rejected = fileText || null;
+  if (localText !== null && parseSave(localText).ok) return { text: localText, rejected };
+  if (backup !== null && parseSave(backup).ok) return { text: backup, rejected, recovered: true };
+  return { text: localText, rejected };
+}
+
+export function writeSave(store: SaveStore, save: SaveData): boolean {
+  return store.write(serializeSave(save)) !== false;
 }

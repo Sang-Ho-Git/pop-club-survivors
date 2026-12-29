@@ -1,0 +1,108 @@
+{
+  "id": "stage11",
+  "name": "안개 소다강",
+  "duration": 125,
+  "colors": [
+    "red",
+    "blue",
+    "yellow",
+    "green"
+  ],
+  "grayRatio": 0.1,
+  "maxAlive": 188,
+  "enemyHpMul": 1.59,
+  "contactMul": 2.58,
+  "spawn": [
+    {
+      "from": 0.0,
+      "to": 25.0,
+      "interval": 1.26,
+      "speedMul": 2.18,
+      "colors": [
+        "red",
+        "blue",
+        "yellow"
+      ]
+    },
+    {
+      "from": 25.0,
+      "to": 50.0,
+      "interval": 1.09,
+      "speedMul": 2.28,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 50.0,
+      "to": 75.0,
+      "interval": 0.92,
+      "speedMul": 2.38,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 75.0,
+      "to": 100.0,
+      "interval": 0.75,
+      "speedMul": 2.5,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 100.0,
+      "to": 125,
+      "interval": 0.58,
+      "speedMul": 2.6,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    }
+  ],
+  "clear": "survive",
+  "elites": [
+    {
+      "at": 40,
+      "kind": "armored"
+    },
+    {
+      "at": 90,
+      "kind": "chameleon"
+    }
+  ],
+  "pairs": [
+    3,
+    5
+  ],
+  "eliteHpMul": 3,
+  "mix": {
+    "spiky": 0.12,
+    "runner": 0.14,
+    "twin": 0.18
+  },
+  "fog": true,
+  "streams": [
+    {
+      "y": 465,
+      "h": 150
+    }
+  ],
+  "note": "쌍둥이 방울: 터지면 아기 둘로 갈라진다",
+  "events": [
+    {"at": 65, "enemy": "twin", "pairs": 6, "name": "쌍둥이 소풍", "sub": "안개 속에서 쌍둥이가 몰려온다"}
+  ]
+}

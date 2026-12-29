@@ -1,7 +1,7 @@
 {
   "id": "stage07",
-  "name": "돌무지 고개",
-  "duration": 240,
+  "name": "블록 고개",
+  "duration": 115,
   "colors": [
     "red",
     "blue",
@@ -9,15 +9,15 @@
     "green"
   ],
   "grayRatio": 0.08,
-  "maxAlive": 220,
-  "enemyHpMul": 1,
-  "contactMul": 2.68,
+  "maxAlive": 145,
+  "enemyHpMul": 0.97,
+  "contactMul": 1.72,
   "spawn": [
     {
-      "from": 0,
-      "to": 60,
+      "from": 0.0,
+      "to": 28.8,
       "interval": 1.45,
-      "speedMul": 1.79,
+      "speedMul": 1.69,
       "colors": [
         "red",
         "blue",
@@ -25,10 +25,10 @@
       ]
     },
     {
-      "from": 60,
-      "to": 120,
+      "from": 28.8,
+      "to": 57.5,
       "interval": 1.2,
-      "speedMul": 1.91,
+      "speedMul": 1.81,
       "colors": [
         "red",
         "blue",
@@ -37,10 +37,10 @@
       ]
     },
     {
-      "from": 120,
-      "to": 180,
+      "from": 57.5,
+      "to": 86.2,
       "interval": 0.95,
-      "speedMul": 2.04,
+      "speedMul": 1.93,
       "colors": [
         "red",
         "blue",
@@ -49,10 +49,10 @@
       ]
     },
     {
-      "from": 180,
-      "to": 240,
+      "from": 86.2,
+      "to": 115,
       "interval": 0.7,
-      "speedMul": 2.16,
+      "speedMul": 2.05,
       "colors": [
         "red",
         "blue",
@@ -63,21 +63,57 @@
   ],
   "elites": [
     {
-      "at": 60,
+      "at": 35,
       "kind": "chameleon"
     },
     {
-      "at": 130,
+      "at": 80,
       "kind": "armored"
-    },
-    {
-      "at": 200,
-      "kind": "chief_jelly"
     }
   ],
   "pairs": [
     3,
     4
   ],
-  "eliteHpMul": 2
+  "eliteHpMul": 2,
+  "mix": {
+    "spiky": 0.15,
+    "runner": 0.15
+  },
+  "rocks": [
+    {
+      "x": 525,
+      "y": 315,
+      "r": 70
+    },
+    {
+      "x": 1395,
+      "y": 315,
+      "r": 70
+    },
+    {
+      "x": 525,
+      "y": 765,
+      "r": 70
+    },
+    {
+      "x": 1395,
+      "y": 765,
+      "r": 70
+    },
+    {
+      "x": 960,
+      "y": 225,
+      "r": 55
+    },
+    {
+      "x": 960,
+      "y": 855,
+      "r": 55
+    }
+  ],
+  "note": "블록 고개: 블록에 튕긴 공은 쿠션 보너스",
+  "events": [
+    {"at": 55, "enemy": "runner", "pairs": 6, "name": "겁쟁이 대이동", "sub": "도망치는 방울을 몰아 터뜨리자"}
+  ]
 }

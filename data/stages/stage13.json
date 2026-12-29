@@ -1,0 +1,141 @@
+{
+  "id": "stage13",
+  "name": "블록 폭풍",
+  "duration": 130,
+  "colors": [
+    "red",
+    "blue",
+    "yellow",
+    "green"
+  ],
+  "grayRatio": 0.1,
+  "maxAlive": 188,
+  "enemyHpMul": 1.87,
+  "contactMul": 2.69,
+  "spawn": [
+    {
+      "from": 0.0,
+      "to": 26.0,
+      "interval": 1.2,
+      "speedMul": 2.37,
+      "colors": [
+        "red",
+        "blue",
+        "yellow"
+      ]
+    },
+    {
+      "from": 26.0,
+      "to": 52.0,
+      "interval": 1.03,
+      "speedMul": 2.47,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 52.0,
+      "to": 78.0,
+      "interval": 0.87,
+      "speedMul": 2.58,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 78.0,
+      "to": 104.0,
+      "interval": 0.71,
+      "speedMul": 2.71,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    },
+    {
+      "from": 104.0,
+      "to": 130,
+      "interval": 0.55,
+      "speedMul": 2.83,
+      "colors": [
+        "red",
+        "blue",
+        "yellow",
+        "green"
+      ]
+    }
+  ],
+  "clear": "survive",
+  "elites": [
+    {
+      "at": 30,
+      "kind": "chameleon"
+    },
+    {
+      "at": 70,
+      "kind": "armored"
+    },
+    {
+      "at": 110,
+      "kind": "chief_jelly"
+    }
+  ],
+  "pairs": [
+    3,
+    5
+  ],
+  "eliteHpMul": 3,
+  "mix": {
+    "spiky": 0.18,
+    "runner": 0.12,
+    "stone": 0.22
+  },
+  "rocks": [
+    {
+      "x": 525,
+      "y": 315,
+      "r": 70
+    },
+    {
+      "x": 1395,
+      "y": 315,
+      "r": 70
+    },
+    {
+      "x": 525,
+      "y": 765,
+      "r": 70
+    },
+    {
+      "x": 1395,
+      "y": 765,
+      "r": 70
+    },
+    {
+      "x": 960,
+      "y": 225,
+      "r": 55
+    },
+    {
+      "x": 960,
+      "y": 855,
+      "r": 55
+    }
+  ],
+  "wind": {
+    "every": 12,
+    "duration": 4
+  },
+  "events": [
+    {"at": 45, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"},
+    {"at": 95, "enemy": "stone", "pairs": 8, "name": "돌방울 사태", "sub": "크게 터뜨릴 기회"}
+  ]
+}

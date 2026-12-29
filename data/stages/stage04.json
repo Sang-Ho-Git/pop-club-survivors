@@ -1,7 +1,7 @@
 {
   "id": "stage04",
-  "name": "안개 골짜기",
-  "duration": 210,
+  "name": "솜구름 골짜기",
+  "duration": 105,
   "colors": [
     "red",
     "blue",
@@ -9,14 +9,14 @@
     "green"
   ],
   "grayRatio": 0.05,
-  "maxAlive": 150,
+  "maxAlive": 72,
   "enemyHpMul": 1,
-  "contactMul": 1.84,
+  "contactMul": 1.4,
   "spawn": [
     {
-      "from": 0,
-      "to": 70,
-      "interval": 1.67,
+      "from": 0.0,
+      "to": 35.0,
+      "interval": 2.12,
       "speedMul": 1.27,
       "colors": [
         "red",
@@ -25,9 +25,9 @@
       ]
     },
     {
-      "from": 70,
-      "to": 140,
-      "interval": 1.26,
+      "from": 35.0,
+      "to": 70.0,
+      "interval": 1.6,
       "speedMul": 1.43,
       "colors": [
         "red",
@@ -36,10 +36,10 @@
       ]
     },
     {
-      "from": 140,
-      "to": 210,
-      "interval": 0.85,
-      "speedMul": 1.58,
+      "from": 70.0,
+      "to": 105,
+      "interval": 0.9,
+      "speedMul": 1.47,
       "colors": [
         "red",
         "blue",
@@ -50,12 +50,16 @@
   ],
   "elites": [
     {
-      "at": 90,
+      "at": 45,
       "kind": "chief_jelly"
     },
     {
-      "at": 170,
+      "at": 85,
       "kind": "chameleon"
     }
-  ]
+  ],
+  "mix": {
+    "spiky": 0.12
+  },
+  "fog": true
 }
