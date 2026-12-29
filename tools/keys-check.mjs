@@ -50,7 +50,7 @@ const go = async (want, wait = 500) => {
 await go('[data-act="start"]');
 check(/누구로/.test(await heading()), "고르기 화면");
 await key("ArrowRight");
-check((await p.evaluate(() => document.activeElement.dataset.char)) === "shepherd", "오른쪽 키로 옆 캐릭터");
+check((await p.evaluate(() => document.activeElement.dataset.char)) === "fizzy", "오른쪽 키로 옆 캐릭터");
 await key("Enter", 900);
 check((await heading()) === "판", "판 시작");
 await p.keyboard.down("KeyD");

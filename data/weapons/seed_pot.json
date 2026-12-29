@@ -5,7 +5,7 @@
   "tags": ["control",
   "place",
   "area"],
-  "evolvesWith": "shepherd_bell",
+  "evolvesWith": "fizzy_bell",
   "chars": ["sprout"],
   "implemented": true,
   "levels": [

@@ -117,7 +117,7 @@ export const prankBest = (s: SaveData): number => Math.max(0, ...Object.values(s
 export const ACHIEVEMENTS: Achievement[] = [
   { id: "WIN_RUN", name: "밤을 지켰다", desc: "15스테이지를 완주한다", met: (s) => s.wins > 0 },
   { id: "WIN_HARD", name: "매운 밤도 거뜬", desc: "하드 모드로 완주한다", met: (s) => s.hardWins > 0 },
-  unlock("shepherd", "뽀글"),
+  unlock("fizzy", "뽀글"),
   unlock("cue", "통통"),
   unlock("pale", "알록"),
   unlock("frost", "꽁꽁"),

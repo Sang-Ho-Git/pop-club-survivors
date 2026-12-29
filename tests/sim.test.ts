@@ -15,7 +15,7 @@ const M1_WEAPONS = [
 function playSeconds(seed: number, seconds: number) {
   const g = createGame({
     seed,
-    character: character("shepherd"),
+    character: character("fizzy"),
     enemyDefs: ENEMIES,
     stage: stage("m1_proving"),
     weapons: M1_WEAPONS.map((w) => makeWeapon(weapon(w.id), w.lv)),
@@ -45,7 +45,7 @@ describe("5.3 재현성", () => {
 
 describe("6.3 헤드리스 시뮬레이터", () => {
   it("봇이 2분을 플레이하면 팝이 일어나고 지표가 정상 범위에 있다", () => {
-    const r = runSim({ seed: 1, stageId: "m1_proving", characterId: "shepherd", weapons: M1_WEAPONS, seconds: 120 });
+    const r = runSim({ seed: 1, stageId: "m1_proving", characterId: "fizzy", weapons: M1_WEAPONS, seconds: 120 });
     expect(r.survived).toBeGreaterThan(0);
     expect(r.pops).toBeGreaterThan(0);
     expect(r.matchKillRatio).toBeGreaterThanOrEqual(0);
@@ -56,7 +56,7 @@ describe("6.3 헤드리스 시뮬레이터", () => {
 
   it("시트의 타격 수 가정값이 봇 실측의 ±25% 안에 있다 (충격파·자석 토템 Lv3)", () => {
     const reps = Array.from({ length: 6 }, (_, i) =>
-      runSim({ seed: i + 1, stageId: "m1_proving", characterId: "shepherd", weapons: M1_WEAPONS }),
+      runSim({ seed: i + 1, stageId: "m1_proving", characterId: "fizzy", weapons: M1_WEAPONS }),
     );
     for (const id of ["shockwave", "magnet_totem"]) {
       const ws = reps.flatMap((r) => r.weapons.filter((w) => w.id === id));

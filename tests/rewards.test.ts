@@ -191,7 +191,7 @@ describe("큐 · 쓰리쿠션", () => {
   });
 
   it("다른 캐릭터에게 캐롬 팝은 쿠션이 아니다", () => {
-    const p = carom("shepherd");
+    const p = carom("fizzy");
     expect(p).toHaveLength(1);
     expect(p[0]?.cushion).toBe(false);
     expect(p[0]?.xp).toBe(3);

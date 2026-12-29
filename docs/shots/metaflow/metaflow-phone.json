@@ -28,7 +28,7 @@
       "goldNote": "남은 골드 118 → 코인 2",
       "unlocked": [
         "olly",
-        "shepherd"
+        "fizzy"
       ],
       "bought": [
         "초크(50)"
@@ -39,7 +39,7 @@
     },
     {
       "run": 3,
-      "character": "shepherd",
+      "character": "fizzy",
       "reached": 12,
       "won": false,
       "coinsShown": 204,
@@ -47,7 +47,7 @@
       "goldNote": "남은 골드 2532 → 코인 63",
       "unlocked": [
         "olly",
-        "shepherd"
+        "fizzy"
       ],
       "bought": [
         "초크(30)",

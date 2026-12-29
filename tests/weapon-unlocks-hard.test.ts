@@ -39,8 +39,8 @@ describe("무기 해금", () => {
   });
 
   it("잠긴 무기는 새 무기 후보에 나오지 않는다", () => {
-    const open = startStage(1, "shepherd", "stage01", null);
-    const shut = startStage(1, "shepherd", "stage01", null, null, false, false, { lockedWeapons: ["reflect_wall", "whirlwind"] });
+    const open = startStage(1, "fizzy", "stage01", null);
+    const shut = startStage(1, "fizzy", "stage01", null, null, false, false, { lockedWeapons: ["reflect_wall", "whirlwind"] });
     const ids = (g: typeof open): string[] => candidates(g).newWeapon.map((c) => ("id" in c ? c.id : ""));
     expect(ids(open)).toContain("reflect_wall");
     expect(ids(shut)).not.toContain("reflect_wall");

@@ -8,7 +8,7 @@ import { spawnEnemy } from "../src/combat/spawner.ts";
 export function emptyGame(opts: { weapons?: WeaponInstance[]; characterId?: string; seed?: number } = {}): Game {
   return createGame({
     seed: opts.seed ?? 1,
-    character: character(opts.characterId ?? "shepherd"),
+    character: character(opts.characterId ?? "fizzy"),
     enemyDefs: ENEMIES,
     stage: null,
     weapons: opts.weapons ?? [],

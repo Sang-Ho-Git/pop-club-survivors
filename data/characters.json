@@ -1,6 +1,6 @@
 {
-  "shepherd": {
-    "id": "shepherd",
+  "fizzy": {
+    "id": "fizzy",
     "name": "뽀글 (방패)",
     "startWeapon": "hurdle",
     "stats": {
