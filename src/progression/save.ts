@@ -13,6 +13,8 @@ import { emptyDaily, readDaily } from "./daily.ts";
 import { emptyWeekly, readWeekly } from "./weekly.ts";
 import type { WeeklySave } from "./weekly.ts";
 import { emptyDecor, readDecor } from "./decor.ts";
+import { readSparkles } from "./sparkle.ts";
+import type { SparkleSave } from "./sparkle.ts";
 import type { DecorSave } from "./decor.ts";
 import type { DailySave } from "./daily.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
@@ -131,6 +133,8 @@ export interface SaveData {
   resume?: unknown;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
+  /** 캐릭터별 팡 반짝이 (sparkle.ts. 없던 세이브는 칸이 없다) */
+  sparkles?: Record<string, SparkleSave>;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -405,6 +409,7 @@ export function parseSave(text: string): ParseResult {
     ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
+    ...(Object.keys(readSparkles(o.sparkles)).length > 0 ? { sparkles: readSparkles(o.sparkles) } : {}),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };

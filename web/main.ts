@@ -43,6 +43,7 @@ import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
+import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
@@ -2566,6 +2567,42 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   }
 }
 
+/** 켠 팡 반짝이를 터진 자리에 몇 개 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
+function popSparkle(x: number, y: number, size: number): void {
+  const s = run ? sparkleOf(save, run.character) : null;
+  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= 30) return;
+  const color = colorAssist ? "#fff8e7" : s.color;
+  for (let k = 0; k < Math.min(5, 2 + Math.floor(size / 2)); k++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 90 + Math.random() * 130;
+    fx.push({ kind: "shape", shape: s.shape, x, y, t: 0, life: 0.6 + Math.random() * 0.3, color, radius: 8 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70, ang: a });
+  }
+}
+
+/** 영구 강화 화면 아래: 이 캐릭터의 팡 반짝이 (보이는 것뿐). 안 가진 것은 사고, 가진 것은 켜고 끈다 */
+function sparkleRow(ch: string, chName: string): HTMLElement {
+  const on = sparkleOf(save, ch);
+  const items = SPARKLES.map((s) => {
+    const owned = save.sparkles?.[ch]?.owned.includes(s.id) === true;
+    const b = button("", () => {
+      save = owned ? toggleSparkle(save, ch, s.id) : buySparkle(save, ch, s.id);
+      if (owned) sfx.toggle(on?.id === s.id ? 0 : 1);
+      else sfx.buy();
+      writeSave(store, save);
+      renderMeta(ch);
+      overlay.querySelector<HTMLElement>(`[data-sparkle="${s.id}"]`)?.focus({ preventScroll: true });
+    }, on?.id === s.id ? "btn ghost sparkle on" : "btn ghost sparkle");
+    b.dataset.sparkle = s.id;
+    b.disabled = !owned && save.coins < s.price;
+    b.setAttribute("aria-pressed", String(on?.id === s.id));
+    b.append(stepMark(s.shape, s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
+    return b;
+  });
+  const box = el("div", "sparkles");
+  box.append(el("p", "small", `${chName}의 팡 반짝이 · 방울이 터질 때 흩날린다 (보이는 것만 바뀐다)`), row(items));
+  return box;
+}
+
 function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
@@ -2685,6 +2722,7 @@ function renderMeta(characterId?: string): void {
     ...(rookie && open.length === 1 ? [] : [tabs]),
     ...(rookie ? [] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
     cols,
+    ...(!rookie && decorOpen(save) ? [sparkleRow(ch, chName)] : []),
     row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")]),
   ], rookie ? "panel meta rookie" : "panel meta");
   // 처음 초점: 찾아 헤매지 않게 추천 칸에
@@ -3882,6 +3920,7 @@ function handleEvents(game: Game): void {
         }
         const color = PALETTE[e.color === "rainbow" ? "yellow" : e.color];
         const prevPop = lastPop;
+        popSparkle(e.x, e.y, e.size);
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color, radius: 60 + e.size * 12 });
         // 번쩍: 채운 색 원 (얇은 고리만으로는 후반의 어수선한 화면에서 팝이 안 보였다. 12/5)
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.2, color, radius: 34 + e.size * 9 });
