@@ -150,10 +150,10 @@ describe("해금·세이브", () => {
   });
 
   it("옛 세이브(새 캐릭터 없음)를 읽어도 깨지지 않고, 새 기록이 없으면 잠긴 채이며 열린 것은 그대로다", () => {
-    const old = { ...newSave(), runs: 5, wins: 5, unlocked: ["olly", "shepherd", "frost"], characters: { olly: { runs: 5, wins: 5, bestStage: 15 } }, meta: { olly: { sturdy: 1 } } };
+    const old = { ...newSave(), runs: 5, wins: 5, unlocked: ["olly", "fizzy", "frost"], characters: { olly: { runs: 5, wins: 5, bestStage: 15 } }, meta: { olly: { sturdy: 1 } } };
     const p = parseSave(JSON.stringify(old));
     if (!p.ok) throw new Error(p.error);
-    expect(p.save.unlocked).toEqual(expect.arrayContaining(["olly", "shepherd", "frost"]));
+    expect(p.save.unlocked).toEqual(expect.arrayContaining(["olly", "fizzy", "frost"]));
     for (const id of ["boomer", "breeze"]) expect(p.save.unlocked).not.toContain(id);
     expect(p.save.meta.olly).toEqual({ sturdy: 1 });
     expect(p.dropped).toEqual([]);

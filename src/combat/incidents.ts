@@ -1,7 +1,7 @@
 import { DT, RULES } from "../core/rules.ts";
 import { Rng } from "../core/rng.ts";
 import type { Game, StageDef } from "../core/types.ts";
-import { spawnEnemy, spawnPoint, spawnSwarm } from "./spawner.ts";
+import { clearOfView, spawnEnemy, spawnPoint, spawnSwarm } from "./spawner.ts";
 
 /**
  * 판 안의 작은 사건. 판마다 이야기가 달라지게 가끔 하나가 일어난다.
@@ -33,7 +33,9 @@ export function tickIncident(g: Game): void {
     const uy = (p.x - at.x) / d;
     for (let i = 0; i < I.parade; i++) {
       const k = (i - (I.parade - 1) / 2) * 34;
-      spawnEnemy(g, "jelly", "rainbow", Math.min(g.arena.w - 20, Math.max(20, at.x + ux * k)), Math.min(g.arena.h - 20, Math.max(20, at.y + uy * k)));
+      // 줄 끝이 화면에 걸치지 않게 하나씩 밖으로 민다
+      const to = clearOfView(g, at.x + ux * k, at.y + uy * k, 15, 20);
+      spawnEnemy(g, "jelly", "rainbow", to.x, to.y);
     }
     g.events.push({ type: "incident", what: "parade" });
     return;

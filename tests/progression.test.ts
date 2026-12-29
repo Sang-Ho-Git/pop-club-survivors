@@ -10,7 +10,7 @@ import { makeWeapon } from "../src/weapons/weapons.ts";
 function game(seed = 1) {
   return createGame({
     seed,
-    character: character("shepherd"),
+    character: character("fizzy"),
     enemyDefs: ENEMIES,
     stage: null,
     weapons: [makeWeapon(weapon("kick"), 1)],
@@ -81,7 +81,7 @@ describe("2.1 레벨업 카드", () => {
   it("패시브는 능력치를 더한다. 털옷은 최대 체력과 현재 체력을 함께 올린다", () => {
     const g = game();
     // 캐릭터 기본 능력치에서 얼마나 더해지는지 본다
-    const { max_hp: hp0, armor: armor0 } = character("shepherd").stats;
+    const { max_hp: hp0, armor: armor0 } = character("fizzy").stats;
     g.player.hp = 60;
     applyCard(g, { kind: "newPassive", id: "thick_fleece" });
     applyCard(g, { kind: "passiveUp", id: "thick_fleece" });
@@ -116,7 +116,7 @@ describe("2.1 레벨업 카드", () => {
   });
 
   it("레벨업은 켜야만 일어난다 (고정 구성 측정용 기본값은 꺼짐)", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null });
     expect(g.leveling).toBe(false);
   });
 });
@@ -125,7 +125,7 @@ describe("화면 모드: 사람이 고르는 선택지", () => {
   it("레벨업은 선택지로 쌓이고, 고르기 전에는 진행이 멈춘다", async () => {
     const { resolveChoice, needsBranch } = await import("../src/progression/levelup.ts");
     const { step } = await import("../src/core/game.ts");
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 3)], leveling: true, manualChoices: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 3)], leveling: true, manualChoices: true });
     g.stats.xp = xpTotalFor(3);
     checkLevelUp(g);
     expect(g.choices).toHaveLength(1);

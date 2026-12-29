@@ -36,7 +36,7 @@ const legacyOnly = process.argv.includes("--legacy");
 const rotate = process.argv.includes("--rotate");
 mkdirSync(out, { recursive: true });
 
-const NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
+const NAME: Record<string, string> = { fizzy: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 const KEY = "pop-club-survivors-save-v1";
 const html = readFileSync(new URL("../dist/pop-club-survivors.html", import.meta.url), "utf8");
 /** 화면 글의 수 (쉼표를 뗀다) */
@@ -267,7 +267,7 @@ async function legacy(): Promise<void> {
     wins: 0,
     bestStage: 7,
     characters: { olly: { runs: 3, wins: 0, bestStage: 7 }, cue: { runs: 1, wins: 0, bestStage: 2 } },
-    unlocked: ["olly", "shepherd", "cue"],
+    unlocked: ["olly", "fizzy", "cue"],
     totals: { poppedEnemies: 5000, cushionPops: 40, threeCushions: 2, maxChain: 8, reached: 15 },
     bests: { poppedEnemies: 2500, cushionPops: 20, threeCushions: 1, maxChain: 8 },
     hardWins: 0,
@@ -286,7 +286,7 @@ async function legacy(): Promise<void> {
   if (!shown) issue("예전 세이브: 환불 안내가 안 뜸");
   else if (Number(shown[1]) !== refund) issue(`예전 세이브: 환불 ${shown[1]} ≠ ${refund}`);
   if (s.coins !== 120 + refund) issue(`예전 세이브: 코인 ${s.coins} ≠ ${120 + refund}`);
-  if (s.unlocked.join() !== "olly,shepherd,cue") issue(`예전 세이브: 해금 ${s.unlocked.join()}`);
+  if (s.unlocked.join() !== "olly,fizzy,cue") issue(`예전 세이브: 해금 ${s.unlocked.join()}`);
   if (Object.values(s.meta).some((m) => Object.keys(m).length > 0)) issue("예전 세이브: 트리가 비지 않음");
   await p.reload();
   const t2: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);

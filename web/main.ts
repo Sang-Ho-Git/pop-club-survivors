@@ -46,7 +46,7 @@ import { stepMark } from "./steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, cheerCoins, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, cheerCoins, prankReward, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -65,7 +65,7 @@ import type { ShopItem, ShopState } from "../src/progression/shop.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 import { makeWeapon, weaponLevel, MAX_LEVEL, BRANCH_LEVEL } from "../src/weapons/weapons.ts";
-import { isPranksUnlocked, PRANK_IDS, PRANK_TEXT, prankCoinMul, validPranks } from "../src/progression/pranks.ts";
+import { isPranksUnlocked, PRANK_IDS, PRANK_REWARDS, PRANK_TEXT, prankCoinMul, validPranks } from "../src/progression/pranks.ts";
 import type { PrankId } from "../src/progression/pranks.ts";
 import { currentLang, koText, setLang } from "./i18n.ts";
 import { defaultLang, LANG_LABEL, LANGS, translate } from "../src/i18n/translate.ts";
@@ -232,12 +232,12 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
+const CHAR_ORDER = ["olly", "fizzy", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+const CHAR_NAME: Record<string, string> = { fizzy: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
-  shepherd: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
+  fizzy: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
@@ -260,7 +260,7 @@ const CHAR_BLURB: Record<string, string> = {
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
 const CHAR_LINE: Record<string, string> = {
   olly: "같은 색을 한 무리로 모은다",
-  shepherd: "방패로 막고 밀어낸다",
+  fizzy: "방패로 막고 밀어낸다",
   cue: "쿠션 길로 보조 공을 쏜다",
   pale: "웅덩이로 한 색을 만든다",
   frost: "얼려 멈추고 멀리 날린다",
@@ -283,7 +283,7 @@ const CHAR_LINE: Record<string, string> = {
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
   olly: "몽글: 짝꿍 방울이 같은 색을 모아 준다. 모인 무리에 공을 던지자",
-  shepherd: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
+  fizzy: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
   cue: "통통: 벽이나 블록에 한 번 튕겨 맞히면 더 세다. 조준선이 길을 보여 준다",
   pale: "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자",
   frost: "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자",
@@ -1614,6 +1614,7 @@ function finishRun(won: boolean): RunNews | null {
   let gift = 0;
   let early = 0;
   let cheer = 0;
+  let prankPay: { count: number; coins: number }[] = [];
   let extras = { weapons: [] as string[], hard: false, endless: false };
   // 이번 판에 도감에 새로 들어간 것
   let found: string[] = [];
@@ -1629,9 +1630,10 @@ function finishRun(won: boolean): RunNews | null {
       if (endless && reached > prevEndless) broken.add("reached"), records.push(`${CHAR_NAME[run.character] ?? run.character} 끝없는 밤 ${prevEndless} → ${reached}`);
       if (!endless && reached > prevBest) broken.add("reached"), records.push(`${CHAR_NAME[run.character] ?? run.character} 최고 스테이지 ${prevBest} → ${reached}`);
       if (run.bestChain > (before.bests.maxChain ?? 0)) broken.add("chain"), records.push(`가장 긴 연쇄 ${before.bests.maxChain ?? 0} → ${run.bestChain}`);
-      if (run.popped > (before.bests.poppedEnemies ?? 0)) broken.add("popped"), records.push(`터뜨린 방울 ${before.bests.poppedEnemies ?? 0} → ${run.popped}`);
+      if (run.popped > (before.bests.poppedEnemies ?? 0)) broken.add("popped"), records.push(`터뜨린 방울 ${num(before.bests.poppedEnemies ?? 0)} → ${num(run.popped)}`);
       if (run.threeCushions > (before.bests.threeCushions ?? 0)) broken.add("three"), records.push(`3쿠션 이상 ${before.bests.threeCushions ?? 0} → ${run.threeCushions}`);
     }
+    prankPay = prankReward(save, { character: run.character, won, endless, pranks: run.pranks?.length ?? 0 });
     gift = botOnly() ? 0 : firstRunGift(save, run.character, coins);
     early = botOnly() ? 0 : earlyBonus(save, { reached, poppedEnemies: run.popped, endless });
     cheer = botOnly() ? 0 : cheerCoins(save, { reached, won, poppedEnemies: run.popped, endless }, coins + gift + early);
@@ -1720,6 +1722,7 @@ function finishRun(won: boolean): RunNews | null {
     ], "coin-box"),
     ...(coins > 0 && gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인`)] : []),
     ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
+    ...prankPay.map((r) => newsLine(uiIcon("coin"), `장난 ${r.count}개 완주 보상 +${r.coins}`)),
     ...(cheer > 0 ? [newsLine(uiIcon("coin"), `첫 완주까지 응원 +${cheer} 코인`)] : []),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
@@ -1774,7 +1777,7 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   return r;
 }
 
-/** 게임 제목 (제목 화면·탭 이름). 12/4 "팝 셰퍼드" → "팡클럽". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
+/** 게임 제목 (제목 화면·탭 이름). 한국어 "팡클럽", 영어 "Pop Club Survivors". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
 const GAME_TITLE = "팡클럽";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
@@ -1992,8 +1995,16 @@ function chosenPranks(): PrankId[] {
 let prankOpen = false;
 
 /** 선택 화면의 접힌 한 줄: 펼치면 규칙마다 켜고 끈다 */
-function prankPicker(): HTMLElement {
+function prankPicker(): { box: HTMLElement; show: (id: string) => void } {
   const box = el("div", "pranks");
+  // 겹침 보상 줄: 초점(마우스)이 마지막으로 간 캐릭터의 것
+  let who = "";
+  const reward = el("p", "small prank-reward");
+  const fill = (): void => {
+    const paid = save.characters[who]?.prankPaid ?? 0;
+    const parts = PRANK_REWARDS.map((r) => (paid >= r.count ? `${r.count}개 보상 받음` : `${r.count}개 완주하면 +${r.coins}`));
+    reward.textContent = who ? [CHAR_NAME[who] ?? who, ...parts].join(" · ") : "";
+  };
   const draw = (focus = ""): void => {
     const on = chosenPranks();
     // 조각을 " · "로 잇고 여닫는 표시는 따로 붙인다 (영어는 조각마다 옮긴다)
@@ -2020,11 +2031,16 @@ function prankPicker(): HTMLElement {
       b.append(el("strong", "", `${picked ? "✔ " : ""}${PRANK_TEXT[id].name}`), el("span", "", PRANK_TEXT[id].desc), el("span", "bonus", `코인 +${Math.round(RULES.pranks.list[id].bonus * 100)}%`));
       return b;
     });
-    box.replaceChildren(head, ...(prankOpen ? [row(list, "row prank-list")] : []));
+    fill();
+    box.replaceChildren(head, ...(prankOpen ? [row(list, "row prank-list"), reward] : []));
     if (focus) (focus === "head" ? head : list.find((b) => b.dataset.prank === focus))?.focus();
   };
   draw();
-  return box;
+  const show = (id: string): void => {
+    who = id;
+    fill();
+  };
+  return { box, show };
 }
 
 /** 솜씨 별 다섯 (채운 것은 밝게). 글꼴에 빈 별이 없어 같은 별을 흐리게 그린다 */
@@ -2179,7 +2195,9 @@ function renderSelect(endless = false): void {
   const detail = el("div", "char-detail");
   // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
   const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
+  const pranks = !endless && isPranksUnlocked(save) ? prankPicker() : null;
   const showDetail = (id: string): void => {
+    pranks?.show(id);
     const ch = CHARACTERS[id]!;
     const s = ch.stats;
     const extra = statExtras(s);
@@ -2229,6 +2247,9 @@ function renderSelect(endless = false): void {
       if (tag) name.style.color = tag;
       b.append(name, own, el("span", "trait", CHAR_LINE[id] ?? ""));
       if (open) b.append(starRow(stars));
+      // 장난을 켜고 완주해 본 가장 많은 수
+      const pranked = open ? (save.characters[id]?.prankBest ?? 0) : 0;
+      if (pranked >= 1) b.append(el("span", "prank-mark", `장난 ${pranked}`));
       // 고를 친구가 하나뿐인 첫 화면: 카드가 곧 시작 단추라는 것을 보인다
       if (firstPick) b.append(el("span", "go", "시작"));
       if (open) {
@@ -2282,7 +2303,7 @@ function renderSelect(endless = false): void {
     el("h2", "", "누구로 터뜨릴까"),
     ...(rookieSelect() ? [] : goalLine()),
     ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 보스가 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
-    ...(!endless && isPranksUnlocked(save) ? [prankPicker()] : []),
+    ...(pranks ? [pranks.box] : []),
     ...cards,
     detail,
     ...(lockedW.length > 0 && !rookieSelect() ? [row(lockedW)] : []),
@@ -2443,7 +2464,7 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
     // 다른 친구의 짝 과제면 누구의 것인지 적는다
     else what.append(...(t.kind === "quest" && t.char !== played ? [el("span", "who", CHAR_NAME[t.char] ?? t.char)] : []), el("span", "", t.text!));
     // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
-    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${t.run}`) : el("em")) : el("em", "", t.delta > 0 ? `+${t.delta}` : "");
+    const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${num(t.run)}`) : el("em")) : el("em", "", t.delta > 0 ? `+${num(t.delta)}` : "");
     const pct = Math.min(99, Math.floor((100 * t.value) / t.goal));
     const bar = el("span", "bar");
     const fill = el("i");
@@ -2549,7 +2570,7 @@ function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
   if (characterId && open.includes(characterId)) metaChar = characterId;
-  if (!open.includes(metaChar)) metaChar = open[0] ?? "shepherd";
+  if (!open.includes(metaChar)) metaChar = open[0] ?? "fizzy";
   const ch = metaChar;
   const profile = profileOf(save, ch);
   const chName = CHAR_NAME[ch] ?? ch;
@@ -5603,7 +5624,7 @@ function autoTick(dt: number): void {
 }
 
 /** 시험 판에서 고를 캐릭터 (스테이지 시험 화면) */
-let devChar = "shepherd";
+let devChar = "fizzy";
 
 /**
  * 스테이지 시험: 캐릭터와 스테이지를 골라 바로 시작한다. 기록·코인에는 넣지 않는다.

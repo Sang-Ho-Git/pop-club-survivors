@@ -13,7 +13,7 @@ import { CHARACTERS } from "../src/data/index.ts";
 import { botSpend, newSave, profileOf } from "../src/progression/save.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 
-const WEAK = new Set(["kick", "lasso", "paint_gun", "whirlwind", "reflect_wall", "shepherd_bell", "elasticity", "guiding_star", "prism_lens", "centrifuge", "mixing_palette"]);
+const WEAK = new Set(["kick", "lasso", "paint_gun", "whirlwind", "reflect_wall", "fizzy_bell", "elasticity", "guiding_star", "prism_lens", "centrifuge", "mixing_palette"]);
 const weak = (c: Card): boolean => c.kind === "heal" || c.kind === "gold" || ("id" in c && c.kind !== "evolve" && c.kind !== "boon" && c.kind !== "burst" && WEAK.has(c.id));
 
 const arg = (k: string, d: string): string => {

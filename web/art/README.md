@@ -12,11 +12,11 @@
 | chest / chest-boss.webp | 상자 | 260×210 | 투명 배경 |
 | post.webp | 울타리 모서리 기둥 | 128×128 | |
 | shadow.webp | 물건 그림자 | 128×64 | 번진 타원 |
-| hero-*.webp | 판 안 주인공 (shepherd 뽀글, cue 통통, olly 몽글, pale 알록, frost 꽁꽁, boomer 펑펑, breeze 살랑, spark 파직, sprout 새록, yoyo 빙글, twinkle 총총, prank 까불) | 176×176 | 몸 가운데 (88, 103), 몸 반지름 56 = 충돌 반지름. 오른쪽을 보는 모습. **얼굴은 비워 둔다** (render.ts의 drawHero가 바라보는 쪽으로 눈·입·볼을 그린다) |
+| hero-*.webp | 판 안 주인공 (fizzy 뽀글, cue 통통, olly 몽글, pale 알록, frost 꽁꽁, boomer 펑펑, breeze 살랑, spark 파직, sprout 새록, yoyo 빙글, twinkle 총총, prank 까불) | 176×176 | 몸 가운데 (88, 103), 몸 반지름 56 = 충돌 반지름. 오른쪽을 보는 모습. **얼굴은 비워 둔다** (render.ts의 drawHero가 바라보는 쪽으로 눈·입·볼을 그린다) |
 | portrait-*.avif | 캐릭터 선택 화면 초상 | 400×300 | 배경까지 꽉 찬 그림. 잠긴 캐릭터는 CSS로 어둡게 |
 | keg.webp | 펑펑의 폭죽 통 | 144×144 | 통 가운데 (폭의 0.5, 0.56). 심지 불꽃은 게임이 덧그린다 |
 | ice.webp | 언 방울의 얼음 껍질 | 128×128 | 방울 위에 얹는다. 가운데를 비워 방울 색과 표식이 보이게 한다 |
-| boss-*.webp | 보스 장식과 얼굴 (wool_giant 솜사탕 거인, moon_bubble 보름달 방울, rainbow_shepherd 무지개 대왕) | 288×288 | 몸 반지름 80, 몸 가운데 (폭의 0.5, 폭의 0.56). 아래 참고 |
+| boss-*.webp | 보스 장식과 얼굴 (wool_giant 솜사탕 거인, moon_bubble 보름달 방울, rainbow_king 무지개 대왕) | 288×288 | 몸 반지름 80, 몸 가운데 (폭의 0.5, 폭의 0.56). 아래 참고 |
 | elite-*.webp | 엘리트 장식과 얼굴 (chief_jelly 대장, chameleon 변덕, armored 갑옷) | 180×180 | 몸 반지름 50, 몸 가운데는 보스와 같은 비율 |
 | floor4.webp | 끝없는 밤 바닥 (16스테이지부터) | 1440×810 | 다른 바닥처럼 경기장 전체에 늘려 쓴다 |
 | charm-*.webp | 색 방울에 얹는 장식 (stone 돌, twin 쌍둥이, baby 아기, umbrella 우산, umbrella-broken 접힌 우산) | 160×160 | 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART). 눈과 입 표식 자리는 비운다 |

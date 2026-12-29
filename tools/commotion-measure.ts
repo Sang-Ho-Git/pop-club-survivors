@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { botSpend, newSave, profileOf } from "../src/progression/save.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
 
-const CHARS = ["olly", "shepherd", "cue", "pale", "breeze", "yoyo"];
+const CHARS = ["olly", "fizzy", "cue", "pale", "breeze", "yoyo"];
 const arg = (k: string, d: string): string => {
   const i = process.argv.indexOf(`--${k}`);
   return i >= 0 ? (process.argv[i + 1] ?? d) : d;

@@ -7,7 +7,7 @@ import { put, run } from "./helpers.ts";
 
 /** 길잡이 별 ±80°를 단 판에서 오른쪽(0°)으로 던진 공의 각도 (도) */
 function throwRight(place: (g: Game, at: (deg: number, dist: number, color: Color) => void) => void): number {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, ballMode: true });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, ballMode: true });
   initBall(g);
   g.player.stats.aim_assist = 80;
   place(g, (deg, dist, color) => void put(g, color, g.player.x + Math.cos((deg * Math.PI) / 180) * dist, g.player.y + Math.sin((deg * Math.PI) / 180) * dist));

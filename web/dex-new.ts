@@ -2,6 +2,7 @@
  * 도감에서 지난번에 본 뒤로 새로 모은 칸을 가려낸다.
  * 무엇을 봤는지는 화면 표시일 뿐이라 세이브가 아니라 이 기기의 저장소에 따로 적는다 (없어져도 표시만 안 뜬다).
  */
+import { renameOldIdText } from "../src/progression/old-ids.ts";
 import { earned } from "../src/progression/achievements.ts";
 import { knownDex } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
@@ -32,7 +33,8 @@ export function freshCards(save: SaveData, seen: readonly string[] | null): Set<
 function read(): string[] | null {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : null;
+    // 옛 이름의 id로 적힌 기록도 본 것으로 친다
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map(renameOldIdText) : null;
   } catch {
     return null;
   }

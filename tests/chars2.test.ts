@@ -12,7 +12,7 @@ import { makeWeapon, weaponLevel } from "../src/weapons/weapons.ts";
 import { emptyGame, put, run } from "./helpers.ts";
 
 const NEW = { spark: "spark_wire", sprout: "seed_pot", yoyo: "yoyo" } as const;
-const PARTNER = { spark: "chain_amp", sprout: "shepherd_bell", yoyo: "centrifuge" } as const;
+const PARTNER = { spark: "chain_amp", sprout: "fizzy_bell", yoyo: "centrifuge" } as const;
 
 function game(charId: string, lv: number | "evo" = 1, branch: string | null = null) {
   const w = makeWeapon(weapon(CHARACTERS[charId]!.startWeapon), lv, branch);
@@ -238,7 +238,7 @@ describe("해금", () => {
     const before = s;
     s = recordRun(s, r("olly", { longChains: 1 }));
     expect(newlyUnlocked(before, s)).toContain("spark");
-    for (const ch of ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze"]) s = recordRun(s, r(ch));
+    for (const ch of ["olly", "fizzy", "cue", "pale", "frost", "boomer", "breeze"]) s = recordRun(s, r(ch));
     expect(statValue(s, "total", "winChars")).toBe(7);
     expect(s.unlocked).not.toContain("sprout");
     s = recordRun(s, r("spark"));

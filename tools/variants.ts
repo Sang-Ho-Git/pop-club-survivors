@@ -267,15 +267,15 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 양치기 이동 속도 1.0 → 1.1 */
   shepSpd11: () => {
-    CHARACTERS.shepherd!.stats.move_speed = 1.1;
+    CHARACTERS.fizzy!.stats.move_speed = 1.1;
   },
   /** 양치기 이동 속도 1.15 */
   shepSpd115: () => {
-    CHARACTERS.shepherd!.stats.move_speed = 1.15;
+    CHARACTERS.fizzy!.stats.move_speed = 1.15;
   },
   /** 양치기 체력 120 → 140 */
   shepHp140: () => {
-    CHARACTERS.shepherd!.stats.max_hp = 140;
+    CHARACTERS.fizzy!.stats.max_hp = 140;
   },
   /** 큐 체력 80 → 100 */
   cueHp100b: () => {
@@ -338,7 +338,7 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 무지개 양치기 체력 12000 → 9000 */
   boss15Hp9k: () => {
-    ENEMIES.rainbow_shepherd!.hp = 9000;
+    ENEMIES.rainbow_king!.hp = 9000;
   },
   /** 스테이지 15 적 상한 188 → 150 */
   st15cap150: () => {
@@ -386,7 +386,7 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 무지개 양치기 체력 12000 → 10000 */
   boss15Hp10k: () => {
-    ENEMIES.rainbow_shepherd!.hp = 10000;
+    ENEMIES.rainbow_king!.hp = 10000;
   },
   /** 스테이지 15 접촉 피해 배율 3.1 → 2.9 */
   st15Contact29: () => {
@@ -394,7 +394,7 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 무지개 양치기 소환 4 → 3마리 */
   boss15Summon3: () => {
-    (ENEMIES.rainbow_shepherd!.params as { summonCount: number }).summonCount = 3;
+    (ENEMIES.rainbow_king!.params as { summonCount: number }).summonCount = 3;
   },
   /** 보스가 살아 있는 동안 일반 소환 3분의 1 (지금 절반) */
   bossSlow3: () => {
@@ -504,7 +504,7 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 양치기 체력 100 → 120 */
   shepHp120: () => {
-    CHARACTERS.shepherd!.stats.max_hp = 120;
+    CHARACTERS.fizzy!.stats.max_hp = 120;
   },
   /** 큐 체력 80 → 90, 방어 0 → 1 */
   cueHp90Armor1: () => {
@@ -513,7 +513,7 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 양치기 방어 0 → 1 */
   shepArmor1: () => {
-    CHARACTERS.shepherd!.stats.armor = 1;
+    CHARACTERS.fizzy!.stats.armor = 1;
   },
   /** 쓰리쿠션 경험치 +50% → +75% */
   cushionXp75: () => {
@@ -521,24 +521,24 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 양치기 쿨다운 0 → 0.05 (색 공·무기 모두) */
   shepCd05: () => {
-    CHARACTERS.shepherd!.stats.cooldown = 0.05;
+    CHARACTERS.fizzy!.stats.cooldown = 0.05;
   },
   /** 양치기 쿨다운 0 → 0.1 */
   shepCd10: () => {
-    CHARACTERS.shepherd!.stats.cooldown = 0.1;
+    CHARACTERS.fizzy!.stats.cooldown = 0.1;
   },
   /** 양치기 체력 120 + 쿨다운 0.05 */
   shepHp120Cd05: () => {
-    CHARACTERS.shepherd!.stats.max_hp = 120;
-    CHARACTERS.shepherd!.stats.cooldown = 0.05;
+    CHARACTERS.fizzy!.stats.max_hp = 120;
+    CHARACTERS.fizzy!.stats.cooldown = 0.05;
   },
   /** 진단: 양치기를 올가미로 시작 */
   shepLasso: () => {
-    CHARACTERS.shepherd!.startWeapon = "lasso";
+    CHARACTERS.fizzy!.startWeapon = "lasso";
   },
   /** 진단: 양치기를 페인트 총으로 시작 */
   shepPaint: () => {
-    CHARACTERS.shepherd!.startWeapon = "paint_gun";
+    CHARACTERS.fizzy!.startWeapon = "paint_gun";
   },
   /** 큐를 페인트 총으로 시작 */
   cuePaint: () => {
@@ -573,21 +573,21 @@ export const VARIANTS: Record<string, () => void> = {
   cueMagnet: () => {
     CHARACTERS.cue!.startWeapon = "magnet_totem";
   },
-  /** shepherd를 반사벽으로 시작 */
+  /** fizzy를 반사벽으로 시작 */
   shepReflect: () => {
-    CHARACTERS.shepherd!.startWeapon = "reflect_wall";
+    CHARACTERS.fizzy!.startWeapon = "reflect_wall";
   },
-  /** shepherd를 충격파으로 시작 */
+  /** fizzy를 충격파으로 시작 */
   shepShock: () => {
-    CHARACTERS.shepherd!.startWeapon = "shockwave";
+    CHARACTERS.fizzy!.startWeapon = "shockwave";
   },
-  /** shepherd를 회오리으로 시작 */
+  /** fizzy를 회오리으로 시작 */
   shepWhirl: () => {
-    CHARACTERS.shepherd!.startWeapon = "whirlwind";
+    CHARACTERS.fizzy!.startWeapon = "whirlwind";
   },
-  /** shepherd를 자석 토템으로 시작 */
+  /** fizzy를 자석 토템으로 시작 */
   shepMagnet: () => {
-    CHARACTERS.shepherd!.startWeapon = "magnet_totem";
+    CHARACTERS.fizzy!.startWeapon = "magnet_totem";
   },
   /** 킥 모든 레벨 쿨다운 −30% */
   kickCd70: () => {
@@ -623,11 +623,11 @@ export const VARIANTS: Record<string, () => void> = {
   },
   /** 양치기 체력 100 → 130 */
   shepHp130: () => {
-    CHARACTERS.shepherd!.stats.max_hp = 130;
+    CHARACTERS.fizzy!.stats.max_hp = 130;
   },
   /** 양치기 체력 120 + 방어 1 */
   shepHp120Armor1: () => {
-    CHARACTERS.shepherd!.stats.max_hp = 120;
-    CHARACTERS.shepherd!.stats.armor = 1;
+    CHARACTERS.fizzy!.stats.max_hp = 120;
+    CHARACTERS.fizzy!.stats.armor = 1;
   },
 };

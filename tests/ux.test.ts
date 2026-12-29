@@ -12,7 +12,7 @@ import { emptyGame, put, run } from "./helpers.ts";
 /** 11/26 실플레이 피드백: 갈래 자동 선택, 무기가 날린 적이 저절로 터짐, 클리어 때 전부 수거 */
 describe("Lv4 갈래 선택 (상자·상점)", () => {
   it("화면 모드: 상자에서 Lv3 무기 강화가 뽑히면 갈래를 자동으로 정하지 않고 선택 창을 남긴다", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 3)] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 3)] });
     // 후보가 킥 하나뿐이어도 Lv4는 갈래 선택 뒤에 된다
     g.player.passives = {};
     openChest(g, { kind: "elite", x: 0, y: 0, t: 0 } as never);
@@ -42,7 +42,7 @@ describe("무기가 날린 적은 저절로 터지지 않는다", () => {
 describe("클리어 때 수거 범위 (줍는 거리 ×1.1)", () => {
   function cleared() {
     const st: StageDef = { ...stage("stage01"), duration: 1, spawn: [{ from: 0, to: 1, interval: 9999 }] };
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st, weapons: [] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st, weapons: [] });
     g.spawnTimer = 9999;
     return g;
   }
@@ -113,7 +113,7 @@ describe("테스트용 세이브 조작 (11/26)", () => {
 
 describe("갈래 선택이 건너뛰어지지 않는다 (11/26 재현)", () => {
   it("보스 상자(3픽)가 Lv3 무기만 있어도 갈래는 사람이 고른다 (자동 선택이 불리면 실패)", () => {
-    const g = createGame({ seed: 3, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 3)] });
+    const g = createGame({ seed: 3, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 3)] });
     g.player.passives = {};
     g.chooseBranch = () => {
       throw new Error("갈래가 자동으로 정해짐");
@@ -133,7 +133,7 @@ describe("갈래 선택이 건너뛰어지지 않는다 (11/26 재현)", () => {
   });
 
   it("두 번째 무기도 Lv3 → Lv4에서 갈래를 묻는다 (첫 무기는 이미 갈래를 골랐어도)", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 4, "B"), makeWeapon(weapon("lasso"), 3)] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("kick"), 4, "B"), makeWeapon(weapon("lasso"), 3)] });
     expect(needsBranch(g, { kind: "weaponUp", id: "lasso" })).toBe(true);
     expect(needsBranch(g, { kind: "weaponUp", id: "kick" })).toBe(false);
   });
@@ -188,7 +188,7 @@ describe("상점 품목 갱신 (11/26: 상자로 만렙이 된 뒤 상점이 옛
 
 describe("레벨업 창 지연 (화면 전용 choiceWait)", () => {
   it("선택지가 떠 있어도 choiceWait이면 시뮬이 계속 돌고, 아니면 멈춘다", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [] });
     g.choices.push({ kind: "levelup", cards: [{ kind: "heal" }], level: 2 });
     run(g, 5);
     expect(g.tick).toBe(0);

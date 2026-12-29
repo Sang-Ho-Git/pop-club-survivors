@@ -12,7 +12,7 @@ function shortStage(duration: number): StageDef {
 }
 
 function gameOn(st: StageDef) {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
   g.spawnTimer = 9999;
   return g;
 }
@@ -21,7 +21,7 @@ describe("스테이지 클리어 (생존형, 11/24부터 마무리 시간 없음
   it("시간이 끝나면 바로 클리어한다 (마무리 시간 없음, 마무리 배너도 없음)", () => {
     expect(RULES.stage.wrapUpSeconds).toBe(0);
     const st = { ...stage("stage01"), duration: 2 };
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     const events = run(g, 2 * RULES.tickHz + 1);
     expect(g.phase).toBe("cleared");
     expect(events.some((e) => e.type === "wrapup-start")).toBe(false);
@@ -73,7 +73,7 @@ describe("스테이지 클리어 (생존형, 11/24부터 마무리 시간 없음
   });
 
   it("처치형인데 목표(보스·엘리트)가 없는 스테이지는 만들 수 없다", () => {
-    expect(() => createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "boss" } })).toThrow(/보스가 없음/);
-    expect(() => createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "elites" } })).toThrow(/엘리트가 없음/);
+    expect(() => createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "boss" } })).toThrow(/보스가 없음/);
+    expect(() => createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: { ...stage("stage01"), clear: "elites" } })).toThrow(/엘리트가 없음/);
   });
 });

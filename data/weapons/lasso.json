@@ -1,5 +1,5 @@
 {
-  "id": "lasso", "name": "풍선껌 채찍", "behavior": "pull", "tags": ["pull", "precise"], "evolvesWith": "shepherd_bell", "implemented": true,
+  "id": "lasso", "name": "풍선껌 채찍", "behavior": "pull", "tags": ["pull", "precise"], "evolvesWith": "fizzy_bell", "implemented": true,
   "levels": [
     { "lv": 1, "branch": null, "knock": 0, "support": 1200, "targets": 1, "aim": 1, "cooldown": 2.5, "damage": 2, "params": { "range": 280 }, "note": "기본: 멀리 있는 방울 하나를 끌어온다" },
     { "lv": 2, "branch": null, "knock": 0, "support": 1200, "targets": 1, "aim": 1, "cooldown": 2, "damage": 2, "params": { "range": 320 }, "note": "사거리 ↑, 쿨다운 ↓" },

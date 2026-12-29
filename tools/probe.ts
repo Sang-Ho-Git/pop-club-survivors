@@ -1,6 +1,6 @@
 /**
  * 실험용 비교 시뮬: 같은 시드로 조건(variant)만 바꿔 런 완주와 스테이지 도달을 비교한다.
- *   node tools/probe.ts --variant base,noPaint --ball --chars shepherd,olly,cue --seeds 6
+ *   node tools/probe.ts --variant base,noPaint --ball --chars fizzy,olly,cue --seeds 6
  * variant는 tools/variants.ts에 정의한다 (데이터를 메모리에서만 바꾼다).
  */
 import { runCampaign } from "../src/sim/campaign.ts";
@@ -13,7 +13,7 @@ function arg(name: string, fallback: string): string {
   return i >= 0 && process.argv[i + 1] ? (process.argv[i + 1] as string) : fallback;
 }
 const variant = arg("variant", "base");
-const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
+const chars = arg("chars", "fizzy,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
 const seeds = Number(arg("seeds", "6"));
 const seedStart = Number(arg("seed-start", "11"));
 const ballMode = process.argv.includes("--ball");

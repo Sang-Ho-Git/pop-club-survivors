@@ -25,7 +25,7 @@ describe("패시브 탄성·무지개 잉크", () => {
 
   it("무지개 잉크: 짝 옆에 무지개 젤리가 함께 나온다", { timeout: 60_000 }, () => {
     const count = (lv: number) => {
-      const g = createGame({ seed: 3, character: character("shepherd"), enemyDefs: ENEMIES, stage: stage("stage03") });
+      const g = createGame({ seed: 3, character: character("fizzy"), enemyDefs: ENEMIES, stage: stage("stage03") });
       for (let i = 0; i < lv; i++) addPassive(g, "rainbow_ink");
       g.player.hp = g.player.maxHp = 1e9;
       // 무지개는 곧잘 터지므로 매 틱 본 무지개 id를 모은다

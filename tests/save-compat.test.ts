@@ -2,13 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { earned } from "../src/progression/achievements.ts";
 import { collection, percent } from "../src/progression/dex.ts";
+import { renameOldIds } from "../src/progression/old-ids.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 
 const text = (p: string): string => readFileSync(new URL(p, import.meta.url), "utf8");
 
 /** 12/24 형식(업적·도감·언어·끝없는 밤·장난·오늘의 도전이 생기기 전)의 세이브를 지금 빌드가 읽는다 */
 describe("옛 세이브", () => {
-  const raw = JSON.parse(text("fixtures/save-1224.json"));
+  // 픽스처는 옛 id 그대로다. 불러오면 새 id로 바뀌니, 견줄 쪽도 새 id로 옮긴 것을 쓴다
+  const old = text("fixtures/save-1224.json");
+  const raw = renameOldIds(JSON.parse(old));
   const load = (t: string) => {
     const r = parseSave(t);
     if (!r.ok) throw new Error(r.error);
@@ -16,7 +19,7 @@ describe("옛 세이브", () => {
   };
 
   it("코인·트리·기록·열린 캐릭터가 그대로다", () => {
-    const { save, dropped } = load(JSON.stringify(raw));
+    const { save, dropped } = load(old);
     expect(dropped).toEqual([]);
     for (const k of ["coins", "runs", "wins", "bestStage", "hardWins", "hardBest", "meta"] as const) expect(save[k], k).toEqual(raw[k]);
     for (const [id, c] of Object.entries(raw.characters)) expect(save.characters[id], id).toMatchObject(c as object);

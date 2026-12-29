@@ -3,7 +3,7 @@ import { RULES } from "../src/core/rules.ts";
 import { canReroll, cardLabel, drawCards, rerollChoice } from "../src/progression/levelup.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 
-const game = (seed = 1) => startStage(seed, "shepherd", "stage01", null, null, true, true, { news: false });
+const game = (seed = 1) => startStage(seed, "fizzy", "stage01", null, null, true, true, { news: false });
 function ask(g: ReturnType<typeof game>) {
   g.choices.push({ kind: "levelup", level: 2, cards: drawCards(g) });
 }
@@ -47,8 +47,8 @@ describe("레벨업 카드 다시 뽑기", () => {
     rerollChoice(g);
     const carry = carryOf(g);
     expect(carry.cardRerolls).toBe(RULES.cards.rerolls - 1);
-    expect(startStage(2, "shepherd", "stage02", carry).player.cardRerolls).toBe(RULES.cards.rerolls - 1);
+    expect(startStage(2, "fizzy", "stage02", carry).player.cardRerolls).toBe(RULES.cards.rerolls - 1);
     const { cardRerolls: _, ...old } = carry;
-    expect(startStage(2, "shepherd", "stage02", old).player.cardRerolls).toBe(RULES.cards.rerolls);
+    expect(startStage(2, "fizzy", "stage02", old).player.cardRerolls).toBe(RULES.cards.rerolls);
   });
 });

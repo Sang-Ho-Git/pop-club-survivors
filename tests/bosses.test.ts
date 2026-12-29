@@ -62,7 +62,7 @@ describe("엘리트·보스: 팝 피해", () => {
   });
 
   it("쓰러뜨리면 보물 상자를 떨어뜨리고, 주우면 모아 두었다가 열 때 진화할 무기를 진화시킨다", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("shockwave"), 7, "A")], leveling: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("shockwave"), 7, "A")], leveling: true });
     addPassive(g, "chain_amp");
     const e = special(g, "chief_jelly", "blue", 900, 400);
     e.hp = 1;
@@ -82,7 +82,7 @@ describe("엘리트·보스: 팝 피해", () => {
   });
 
   it("진화할 게 없으면 엘리트 상자는 가진 것 강화 1개", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 1)], leveling: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 1)], leveling: true });
     g.chests.push({ x: g.player.x, y: g.player.y, kind: "elite" });
     run(g, 1);
     expect(g.weapons[0]!.level.lv).toBe(1);
@@ -123,7 +123,7 @@ describe("엘리트·보스: 행동", () => {
 /** 바위 넷이 있는 스테이지 5 지형, 일반 소환 없음 (보스는 직접 놓는다) */
 function rockGame() {
   const st: StageDef = { ...stage("stage05"), spawn: [{ from: 0, to: 9999, interval: 9999 }], boss: { at: 9999, kind: "wool_giant" } };
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
   g.spawnTimer = 9999;
   return g;
 }
@@ -218,12 +218,12 @@ describe("보스 파훼: 약점 색 공과 보호막", () => {
     const g = emptyGame();
     g.ballMode = true;
     g.player.hp = g.player.maxHp = 1e9;
-    const e = special(g, "rainbow_shepherd", "red", 1800, 400);
+    const e = special(g, "rainbow_king", "red", 1800, 400);
     e.hp = e.maxHp * 0.6;
     const ev = run(g, 1);
     expect(ev.some((x) => x.type === "shield-up")).toBe(true);
     const need = e.boss!.shield;
-    expect(need).toBe(ENEMIES.rainbow_shepherd!.params!.shieldNeed);
+    expect(need).toBe(ENEMIES.rainbow_king!.params!.shieldNeed);
     // 쿠션 없는 공은 보호막을 깎지 못한다
     throwAt(g, "red", e.x, e.y, 0);
     run(g, 12);
@@ -246,7 +246,7 @@ describe("그로기의 우선", () => {
   it("그로기가 되면 깔아 둔 예고가 취소되고, 그로기 동안에는 보호막을 치지 않는다 (끝나면 친다)", () => {
     const g = emptyGame();
     g.player.hp = g.player.maxHp = 1e9;
-    const e = special(g, "rainbow_shepherd", "red", g.player.x + 400, g.player.y);
+    const e = special(g, "rainbow_king", "red", g.player.x + 400, g.player.y);
     e.boss!.atkCd = 0;
     run(g, 1);
     expect(g.hazards.length).toBeGreaterThan(0);
@@ -256,7 +256,7 @@ describe("그로기의 우선", () => {
     expect(g.hazards).toHaveLength(0);
     expect(e.boss!.shield).toBe(0);
     run(g, 2 * RULES.tickHz);
-    expect(e.boss!.shield).toBe(ENEMIES.rainbow_shepherd!.params!.shieldNeed);
+    expect(e.boss!.shield).toBe(ENEMIES.rainbow_king!.params!.shieldNeed);
   });
 });
 
@@ -266,7 +266,7 @@ describe("처치형 스테이지", () => {
   }
 
   it("보스는 정해진 시각에 나오고, 쓰러뜨려야 클리어한다 (시간이 지나도 계속)", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: bossStage() });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: bossStage() });
     g.spawnTimer = 9999;
     // 규칙만 본다: 졸개에게 맞아 죽지 않게
     g.player.hp = g.player.maxHp = 1e9;
@@ -298,7 +298,7 @@ describe("처치형 스테이지", () => {
 
   it("엘리트형은 나온 엘리트를 다 쓰러뜨리면 클리어", () => {
     const st: StageDef = { ...stage("stage10"), clear: "elites", boss: undefined, spawn: [{ from: 0, to: 270, interval: 9999 }], elites: [{ at: 0, kind: "chief_jelly" }, { at: 0, kind: "chameleon" }] };
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     g.spawnTimer = 9999;
     run(g, 2);
     const elites = g.enemies.filter((e) => e.rank === "elite");
@@ -334,11 +334,11 @@ describe("엘리트·보스는 즉시 팝 효과에도 끼지 않는다", () => 
 
 describe("엘리트·보스 속도", () => {
   it("보스는 출현 구간 속도 배율을 받지 않고, 엘리트는 1.3배까지만", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: stage("stage15") });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: stage("stage15") });
     g.time = 150;
-    const boss = spawnEnemy(g, "rainbow_shepherd", "red", 100, 100);
+    const boss = spawnEnemy(g, "rainbow_king", "red", 100, 100);
     const elite = spawnEnemy(g, "chief_jelly", "red", 200, 100);
-    expect(boss.speed).toBe(ENEMIES.rainbow_shepherd!.speed);
+    expect(boss.speed).toBe(ENEMIES.rainbow_king!.speed);
     expect(elite.speed).toBeCloseTo(ENEMIES.chief_jelly!.speed * RULES.boss.eliteSpeedCap);
   });
 });
