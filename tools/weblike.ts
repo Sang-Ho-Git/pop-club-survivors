@@ -11,7 +11,7 @@ import { botInput } from "../src/sim/bot.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
 
-const ch = process.argv[2] ?? "shepherd";
+const ch = process.argv[2] ?? "fizzy";
 const manual = (process.argv[3] ?? "1") === "1";
 let cleared = 0, lv = 0;
 const n = 12;

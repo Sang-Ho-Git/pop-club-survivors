@@ -9,7 +9,7 @@
   ],
   "own": {
     "olly": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10,000마리 터뜨리기" },
-    "shepherd": { "stat": "cushionPops", "n": 70, "text": "한 판에 쿠션 팝 70번" },
+    "fizzy": { "stat": "cushionPops", "n": 70, "text": "한 판에 쿠션 팝 70번" },
     "cue": { "stat": "threeCushions", "n": 40, "text": "한 판에 3쿠션 팝 40번" },
     "pale": { "stat": "maxChain", "n": 15, "text": "한 판에서 15연쇄" },
     "frost": { "stat": "maxChain", "n": 14, "text": "한 판에서 14연쇄" },

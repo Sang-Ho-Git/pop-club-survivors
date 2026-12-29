@@ -24,7 +24,7 @@ for (const spec of arg("weapons", "kick:3").split(",")) {
   let dead = 0;
   let secs = 0;
   for (let s = 1; s <= seeds; s++) {
-    const r = runSim({ seed: s, stageId: "m1_proving", characterId: "shepherd", ballMode, weapons: [{ id: id!, lv, branch }, { id: "shockwave", lv: 3 }, { id: "magnet_totem", lv: 3 }] });
+    const r = runSim({ seed: s, stageId: "m1_proving", characterId: "fizzy", ballMode, weapons: [{ id: id!, lv, branch }, { id: "shockwave", lv: 3 }, { id: "magnet_totem", lv: 3 }] });
     const by = r.popsBy;
     total += Object.values(by).reduce((a, b) => a + b, 0);
     mine += by[id!] ?? 0;

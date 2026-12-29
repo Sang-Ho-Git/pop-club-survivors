@@ -126,6 +126,23 @@ function inRock(g: Game, x: number, y: number): boolean {
   return (g.stage?.rocks ?? []).some((r) => Math.hypot(x - r.x, y - r.y) < r.r + 50);
 }
 
+/**
+ * 고른 자리를 보이는 네모에서 물결이 퍼지는 폭만큼 떨어지게 바깥으로 조금 민다 (많아야 51px).
+ * 중심만 밖이면 짝의 절반이 화면 안에 불쑥 생긴다. 다시 뽑지 않고 밀기만 해서 난수 차례와 오는 방향은 그대로다.
+ */
+export function clearOfView(g: Game, x: number, y: number, spread: number = RULES.spawn.spread, edgeMargin: number = RULES.spawn.edgeMargin): { x: number; y: number } {
+  const at = { x, y };
+  for (const v of judgeViews(g)) {
+    const gx = Math.abs(at.x - v.x) - v.hw;
+    const gy = Math.abs(at.y - v.y) - v.hh;
+    if (Math.max(gx, gy) >= spread) continue;
+    if (gx >= gy) at.x = v.x + Math.sign(at.x - v.x) * (v.hw + spread);
+    else at.y = v.y + Math.sign(at.y - v.y) * (v.hh + spread);
+  }
+  // 아레나 끝이 가까우면(4:3의 위아래) 갈 수 있는 데까지만
+  return { x: Math.min(g.arena.w - edgeMargin, Math.max(edgeMargin, at.x)), y: Math.min(g.arena.h - edgeMargin, Math.max(edgeMargin, at.y)) };
+}
+
 export function spawnPoint(g: Game): { x: number; y: number } {
   const { ringMin, ringMax, edgeMargin, waveRadius } = RULES.spawn;
   const lo = edgeMargin;
@@ -139,12 +156,12 @@ export function spawnPoint(g: Game): { x: number; y: number } {
     const d = g.rng.range(ringMin, ringMax);
     const x = g.player.x + Math.cos(a) * d;
     const y = g.player.y + Math.sin(a) * d;
-    if (x >= lo && x <= hiX && y >= lo && y <= hiY && offScreen(g, x, y, margin, side)) return { x, y };
+    if (x >= lo && x <= hiX && y >= lo && y <= hiY && offScreen(g, x, y, margin, side)) return clearOfView(g, x, y);
   }
   for (let i = 0; i < 32; i++) {
     const x = g.rng.range(lo, hiX);
     const y = g.rng.range(lo, hiY);
-    if (offScreen(g, x, y, margin, side) && !inRock(g, x, y)) return { x, y };
+    if (offScreen(g, x, y, margin, side) && !inRock(g, x, y)) return clearOfView(g, x, y);
   }
   // 아레나가 화면보다 작은 경우뿐이다: 플레이어에게서 가장 먼 모서리.
   return { x: g.player.x < g.arena.w / 2 ? hiX : lo, y: g.player.y < g.arena.h / 2 ? hiY : lo };
@@ -220,7 +237,10 @@ export function spawnGroup(g: Game, stage: StageDef): void {
     }
     // 무지개 잉크: 짝 옆에 어떤 색과도 이어지는 무지개 젤리 (짝과 닿지 않게 바깥쪽)
     if (g.player.stats.rainbow > 0 && alive < stage.maxAlive && g.rng.chance(g.player.stats.rainbow)) {
-      spawnEnemy(g, "jelly", "rainbow", px + Math.cos(ang) * 40, py + Math.sin(ang) * 40);
+      // 그 바깥쪽이 화면 안이면(4:3에서 벽에 붙었을 때) 물결 한가운데로
+      const seen = judgeViews(g).some((v) => !outside(v, px + Math.cos(ang) * 40, py + Math.sin(ang) * 40, 0, 0));
+      const out = seen ? -40 : 40;
+      spawnEnemy(g, "jelly", "rainbow", px + Math.cos(ang) * out, py + Math.sin(ang) * out);
       alive++;
     }
   }

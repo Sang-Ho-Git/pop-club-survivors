@@ -7,7 +7,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | `WIN_RUN` | 밤을 지켰다 | Night Guardian | 15스테이지를 완주한다 | Clear all 15 stages | 아니오 | `WIN_RUN.png` | `WIN_RUN_locked.png` |
 | 2 | `WIN_HARD` | 매운 밤도 거뜬 | Spicy Night | 하드 모드로 완주한다 | Win in Hard Mode | 아니오 | `WIN_HARD.png` | `WIN_HARD_locked.png` |
-| 3 | `UNLOCK_SHEPHERD` | 뽀글 합류 | Fizzy joins | 뽀글을 연다 | Unlock Fizzy | 아니오 | `UNLOCK_SHEPHERD.png` | `UNLOCK_SHEPHERD_locked.png` |
+| 3 | `UNLOCK_FIZZY` | 뽀글 합류 | Fizzy joins | 뽀글을 연다 | Unlock Fizzy | 아니오 | `UNLOCK_FIZZY.png` | `UNLOCK_FIZZY_locked.png` |
 | 4 | `UNLOCK_CUE` | 통통 합류 | Bouncy joins | 통통을 연다 | Unlock Bouncy | 아니오 | `UNLOCK_CUE.png` | `UNLOCK_CUE_locked.png` |
 | 5 | `UNLOCK_PALE` | 알록 합류 | Dotty joins | 알록을 연다 | Unlock Dotty | 아니오 | `UNLOCK_PALE.png` | `UNLOCK_PALE_locked.png` |
 | 6 | `UNLOCK_FROST` | 꽁꽁 합류 | Chilly joins | 꽁꽁을 연다 | Unlock Chilly | 아니오 | `UNLOCK_FROST.png` | `UNLOCK_FROST_locked.png` |

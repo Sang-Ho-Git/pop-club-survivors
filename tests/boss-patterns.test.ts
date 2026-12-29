@@ -28,7 +28,7 @@ describe("보스 고유 공격", () => {
   });
 
   it("무지개 고리: 틈이 하나 있고, 틈에는 탄이 가지 않는다", () => {
-    const { g, e } = boss("rainbow_shepherd", 4);
+    const { g, e } = boss("rainbow_king", 4);
     const h = g.hazards[0]!;
     expect(h.act).toBe("ring");
     const open = h.ang - Math.PI;
@@ -72,7 +72,7 @@ describe("보름달 방울 (10스테이지)", () => {
   });
 
   it("끝없는 밤의 보스는 셋이 돌아가며 온다", () => {
-    expect([20, 25, 30].map((n) => endlessStage(n, 1).boss!.kind)).toEqual(["wool_giant", "moon_bubble", "rainbow_shepherd"]);
+    expect([20, 25, 30].map((n) => endlessStage(n, 1).boss!.kind)).toEqual(["wool_giant", "moon_bubble", "rainbow_king"]);
   });
 });
 

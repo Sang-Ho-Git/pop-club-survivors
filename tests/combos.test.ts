@@ -20,12 +20,12 @@ describe("무기 짝 효과", () => {
   });
 
   it("카드로 짝을 맞추면 능력치가 바로 오르고, 다음 스테이지에도 남는다", () => {
-    const g = startStage(1, "shepherd", "stage02", { level: 3, xp: 0, hp: 100, passives: {}, weapons: [{ id: "kick", lv: 1, branch: null }], gold: 0, purchases: 0, revives: 0 }, null, true, true, { news: false });
+    const g = startStage(1, "fizzy", "stage02", { level: 3, xp: 0, hp: 100, passives: {}, weapons: [{ id: "kick", lv: 1, branch: null }], gold: 0, purchases: 0, revives: 0 }, null, true, true, { news: false });
     const before = g.player.stats.knock_power;
     g.choices.push({ kind: "levelup", level: 4, cards: [{ kind: "newWeapon", id: "reflect_wall" }] });
     resolveChoice(g, 0);
     expect(g.player.stats.knock_power).toBeCloseTo(before + 0.08);
-    const next = startStage(2, "shepherd", "stage03", { level: 4, xp: 0, hp: 100, passives: {}, weapons: [{ id: "kick", lv: 1, branch: null }, { id: "reflect_wall", lv: 1, branch: null }], gold: 0, purchases: 0, revives: 0 }, null, true, true, { news: false });
+    const next = startStage(2, "fizzy", "stage03", { level: 4, xp: 0, hp: 100, passives: {}, weapons: [{ id: "kick", lv: 1, branch: null }, { id: "reflect_wall", lv: 1, branch: null }], gold: 0, purchases: 0, revives: 0 }, null, true, true, { news: false });
     expect(next.player.stats.knock_power).toBeCloseTo(before + 0.08);
   });
 });

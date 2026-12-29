@@ -12,8 +12,8 @@ describe("전용 첫 칸의 접촉 피해 감소", () => {
   }
 
   it("감소가 없는 캐릭터는 강화 없는 런에도 없다", () => {
-    expect(applyMeta(character("shepherd"), { sh_dog: 2 }).specials.contactCut).toBe(0);
-    expect(startStage(1, "shepherd", "stage01", null, null, false, true).player.contactCut).toBe(0);
+    expect(applyMeta(character("fizzy"), { sh_dog: 2 }).specials.contactCut).toBe(0);
+    expect(startStage(1, "fizzy", "stage01", null, null, false, true).player.contactCut).toBe(0);
   });
 });
 

@@ -63,7 +63,7 @@ writeFileSync(new URL("./saves/done.json", import.meta.url), serializeSave(full)
 
 // 열 판: 몽글로 넷, 뽀글로 셋, 통통으로 셋. 번 코인은 추천 강화에 쓴다
 let mid = newSave();
-const runs: [string, number][] = [["olly", 2], ["olly", 4], ["olly", 5], ["shepherd", 5], ["shepherd", 7], ["olly", 9], ["cue", 6], ["cue", 10], ["shepherd", 11], ["cue", 13]];
+const runs: [string, number][] = [["olly", 2], ["olly", 4], ["olly", 5], ["fizzy", 5], ["fizzy", 7], ["olly", 9], ["cue", 6], ["cue", 10], ["fizzy", 11], ["cue", 13]];
 for (const [character, reached] of runs) {
   const r = reached;
   mid = recordRun(mid, {

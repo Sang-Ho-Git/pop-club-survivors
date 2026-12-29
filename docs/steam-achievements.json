@@ -28,7 +28,7 @@
     "iconUnachieved": "assets/store/achievements/WIN_HARD_locked.png"
   },
   {
-    "apiName": "UNLOCK_SHEPHERD",
+    "apiName": "UNLOCK_FIZZY",
     "displayName": {
       "koreana": "뽀글 합류",
       "english": "Fizzy joins"
@@ -38,8 +38,8 @@
       "english": "Unlock Fizzy"
     },
     "hidden": false,
-    "iconAchieved": "assets/store/achievements/UNLOCK_SHEPHERD.png",
-    "iconUnachieved": "assets/store/achievements/UNLOCK_SHEPHERD_locked.png"
+    "iconAchieved": "assets/store/achievements/UNLOCK_FIZZY.png",
+    "iconUnachieved": "assets/store/achievements/UNLOCK_FIZZY_locked.png"
   },
   {
     "apiName": "UNLOCK_CUE",
