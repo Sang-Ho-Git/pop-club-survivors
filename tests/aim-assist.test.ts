@@ -14,7 +14,7 @@ import { makeWeapon, tickWalls } from "../src/weapons/weapons.ts";
 import { put, run } from "./helpers.ts";
 
 const empty = (): Game => {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, ballMode: true });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, ballMode: true });
   g.player.hp = g.player.maxHp = 1e9;
   run(g, 1);
   return g;

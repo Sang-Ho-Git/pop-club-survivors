@@ -44,7 +44,7 @@ describe("기믹 적과 바위 (트리 3.2, 3.3)", () => {
 
   it("바위: 날아간 적이 튕겨 쿠션으로 세고, 바위 안에는 소환되지 않는다", () => {
     const st = stage("stage07");
-    const g = createGame({ seed: 2, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 2, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     g.spawnTimer = 9999;
     const rock = st.rocks![0]!;
     const e = put(g, "red", rock.x - rock.r - 40, rock.y);
@@ -63,7 +63,7 @@ describe("맵 기믹: 개울", () => {
   it("개울 안에서는 플레이어와 적이 느려진다", () => {
     const st = stage("stage02");
     const s = st.streams![0]!;
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     g.spawnTimer = 9999;
     g.player.y = s.y + s.h / 2;
     const x0 = g.player.x;
@@ -79,7 +79,7 @@ describe("맵 기믹: 개울", () => {
 describe("맵 기믹: 돌풍", () => {
   it("정해진 간격으로 불고, 부는 동안 날아가는 적이 바람 쪽으로 휜다", () => {
     const st = { ...stage("stage08"), wind: { every: 1, duration: 2 } };
-    const g = createGame({ seed: 4, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 4, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     g.spawnTimer = 9999;
     g.player.hp = g.player.maxHp = 1e9;
     const events = run(g, 70);
@@ -97,7 +97,7 @@ describe("맵 기믹: 꽃 범퍼", () => {
   it("걸어서 닿은 적은 바깥으로 튕겨 나가고, 날아온 적은 더 빨라진다", () => {
     const st = stage("stage06");
     const bp = st.rocks!.find((r) => r.bumper)!;
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
     g.spawnTimer = 9999;
     g.player.hp = g.player.maxHp = 1e9;
     const walker = put(g, "red", bp.x + bp.r + 13, bp.y);
@@ -114,7 +114,7 @@ describe("맵 기믹: 꽃 범퍼", () => {
   it("색 공은 바위에 맞으면 튕긴다 (쿠션 횟수를 쓴다)", () => {
     const st = stage("stage07");
     const rk = st.rocks![0]!;
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: st, ballMode: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st, ballMode: true });
     g.spawnTimer = 9999;
     g.player.hp = g.player.maxHp = 1e9;
     g.player.x = rk.x - rk.r - 120;

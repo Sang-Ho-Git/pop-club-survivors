@@ -29,7 +29,7 @@ const mastered = (ids: string[], n: number): SaveData => ({
 const CASES: Record<string, [SaveData, SaveData]> = {
   WIN_RUN: [{ ...base, wins: 1 }, base],
   WIN_HARD: [{ ...base, hardWins: 1 }, { ...base, wins: 1 }],
-  UNLOCK_SHEPHERD: [unlocked("shepherd"), base],
+  UNLOCK_FIZZY: [unlocked("fizzy"), base],
   UNLOCK_CUE: [unlocked("cue"), base],
   UNLOCK_PALE: [unlocked("pale"), base],
   UNLOCK_FROST: [unlocked("frost"), base],

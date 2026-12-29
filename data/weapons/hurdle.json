@@ -4,7 +4,7 @@
   "behavior": "wall",
   "tags": ["place", "cushion", "guard"],
   "evolvesWith": "thick_fleece",
-  "chars": ["shepherd"],
+  "chars": ["fizzy"],
   "implemented": true,
   "levels": [
     {"lv": 1, "branch": null, "knock": 500, "support": 600, "targets": 1.7, "aim": 0.8, "cooldown": 3.0, "damage": 0, "params": {"attach": 1, "length": 144, "guard": 0.2}, "note": "기본: 이동 방향 앞에 범퍼 방패를 들고 다닌다. 걸어오는 방울을 막아 밀어내고 닿는 피해 -20%, 멀리 갔다 돌아온 색 공은 쿠션으로 튕긴다"},

@@ -15,7 +15,7 @@ function shortStage(duration: number): StageDef {
 }
 
 function game(manual: boolean) {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: shortStage(1), leveling: true, manualChoices: manual, weapons: [makeWeapon(weapon("kick"), 1)] });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: shortStage(1), leveling: true, manualChoices: manual, weapons: [makeWeapon(weapon("kick"), 1)] });
   g.spawnTimer = 9999;
   return g;
 }

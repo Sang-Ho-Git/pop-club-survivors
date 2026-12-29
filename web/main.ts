@@ -232,12 +232,12 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "shepherd", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
-const CHAR_NAME: Record<string, string> = { shepherd: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
+const CHAR_ORDER = ["olly", "fizzy", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+const CHAR_NAME: Record<string, string> = { fizzy: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
   olly: "모으기 달인. 느리지만 단단하다. 짝꿍 방울이 같은 색을 한 무리로 모아 주어, 한 방에 크게 터뜨린다. 처음이라면 몽글.",
-  shepherd: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
+  fizzy: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
@@ -260,7 +260,7 @@ const CHAR_BLURB: Record<string, string> = {
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
 const CHAR_LINE: Record<string, string> = {
   olly: "같은 색을 한 무리로 모은다",
-  shepherd: "방패로 막고 밀어낸다",
+  fizzy: "방패로 막고 밀어낸다",
   cue: "쿠션 길로 보조 공을 쏜다",
   pale: "웅덩이로 한 색을 만든다",
   frost: "얼려 멈추고 멀리 날린다",
@@ -283,7 +283,7 @@ const CHAR_LINE: Record<string, string> = {
 /** 캐릭터를 처음 하는 판에 한 번 알려 주는 쓰는 법 */
 const CHAR_GUIDE: Record<string, string> = {
   olly: "몽글: 짝꿍 방울이 같은 색을 모아 준다. 모인 무리에 공을 던지자",
-  shepherd: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
+  fizzy: "뽀글: 범퍼 방패는 걷는 쪽 앞에 선다. 방울을 막아 주고, 공은 방패에서 튕긴다",
   cue: "통통: 벽이나 블록에 한 번 튕겨 맞히면 더 세다. 조준선이 길을 보여 준다",
   pale: "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자",
   frost: "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자",
@@ -1774,7 +1774,7 @@ function row(children: HTMLElement[], cls = "row"): HTMLElement {
   return r;
 }
 
-/** 게임 제목 (제목 화면·탭 이름). 12/4 "팝 셰퍼드" → "팡클럽". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
+/** 게임 제목 (제목 화면·탭 이름). 한국어 "팡클럽", 영어 "Pop Club Survivors". 바꿀 때는 여기와 web/index.html의 <title>·aria-label을 함께 바꾼다 */
 const GAME_TITLE = "팡클럽";
 
 /** 제목 글자: 글자마다 사탕색을 돌려 칠하고 조금씩 기울인다 (방울 아케이드 간판) */
@@ -2549,7 +2549,7 @@ function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
   if (characterId && open.includes(characterId)) metaChar = characterId;
-  if (!open.includes(metaChar)) metaChar = open[0] ?? "shepherd";
+  if (!open.includes(metaChar)) metaChar = open[0] ?? "fizzy";
   const ch = metaChar;
   const profile = profileOf(save, ch);
   const chName = CHAR_NAME[ch] ?? ch;
@@ -5603,7 +5603,7 @@ function autoTick(dt: number): void {
 }
 
 /** 시험 판에서 고를 캐릭터 (스테이지 시험 화면) */
-let devChar = "shepherd";
+let devChar = "fizzy";
 
 /**
  * 스테이지 시험: 캐릭터와 스테이지를 골라 바로 시작한다. 기록·코인에는 넣지 않는다.

@@ -25,7 +25,7 @@ npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또
 - 세이브: 브라우저 저장소와 함께 `userData/save.json`에도 쓴다. 시작할 때 이 파일이 있으면 그것이 기준이다. 스팀 자동 클라우드에 이 파일을 등록하면 된다. 임시 파일에 쓰고 바꿔치기하며, 실패하면 바로 덮어쓰고 남은 임시 파일은 다음에 켤 때 더 새것이면 쓴다. 깨진 세이브는 원본을 따로 남기고 새로 시작한다.
 - 세이브 위치 (Electron `userData`): 영문 폴더 `PopClubSurvivors`. 제품 이름·창 제목은 "팡클럽" 그대로다.
   - 윈도우 `%APPDATA%\PopClubSurvivors\save.json`, 리눅스 `~/.config/PopClubSurvivors/save.json` (`XDG_CONFIG_HOME`이 있으면 그 아래).
-  - 예전 빌드의 폴더(`PopClub`, 그보다 전의 `팡클럽`)에 세이브가 있고 새 폴더에 없으면 켤 때 복사해 온다 (`save.json.bak`, `window.json`, 설정이 든 `Local Storage`도). 옛 폴더는 지우지 않는다. 브라우저 저장소의 옛 열쇠(`pop-shepherd-*`)는 화면이 한 번 새 열쇠로 옮긴다 (`web/old-keys.ts`).
+  - 예전 빌드의 폴더(`PopClub`, 그보다 전의 `팡클럽`)에 세이브가 있고 새 폴더에 없으면 켤 때 복사해 온다 (`save.json.bak`, `window.json`, 설정이 든 `Local Storage`도). 옛 폴더는 지우지 않는다. 브라우저 저장소의 옛 열쇠(`pop-fizzy-*`)는 화면이 한 번 새 열쇠로 옮긴다 (`web/old-keys.ts`).
   - `appId`는 `games.popclubsurvivors.app`이다. 그런 도메인을 가진 것은 아니고 겹치지 않게 지은 역도메인 꼴이다. 이 값이 바뀌면 윈도우는 다른 프로그램으로 보아, 예전 시험 설치본은 따로 지워야 한다.
   - 스팀 자동 클라우드를 켤 때 스팀웍스에 넣을 값(안): 루트 `WinAppDataRoaming`, 하위 폴더 `PopClubSurvivors`, 패턴 `save.json`. 리눅스는 루트 `LinuxXdgConfigHome`에 같은 하위 폴더.
   - `save.broken.json`(읽지 못한 원본)은 클라우드 패턴에 넣지 않는다.

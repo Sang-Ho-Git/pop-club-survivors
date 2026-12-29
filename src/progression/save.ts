@@ -1,3 +1,4 @@
+import { renameOldIds } from "./old-ids.ts";
 import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
 import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor, suggestNode } from "./meta.ts";
 import type { MetaBook, MetaProfile } from "./meta.ts";
@@ -336,7 +337,7 @@ export function parseSave(text: string): ParseResult {
   let raw: unknown;
   try {
     // 메모장 같은 곳을 거치면 앞에 보이지 않는 표시(BOM)가 붙는다
-    raw = JSON.parse(text.replace(/^\uFEFF/, ""));
+    raw = renameOldIds(JSON.parse(text.replace(/^\uFEFF/, "")));
   } catch {
     return { ok: false, error: "JSON이 아님" };
   }

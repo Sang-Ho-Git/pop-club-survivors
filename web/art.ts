@@ -3,7 +3,7 @@
 import block from "./art/block.webp";
 import bomb from "./art/bomb.webp";
 import bossMoon from "./art/boss-moon_bubble.webp";
-import bossRainbow from "./art/boss-rainbow_shepherd.webp";
+import bossRainbow from "./art/boss-rainbow_king.webp";
 import bossWoolGiant from "./art/boss-wool_giant.webp";
 import bumper from "./art/bumper.webp";
 import cherry from "./art/cherry.webp";
@@ -16,7 +16,7 @@ import eliteChief from "./art/elite-chief_jelly.webp";
 import floor1 from "./art/floor1.webp";
 import floor2 from "./art/floor2.webp";
 import floor3 from "./art/floor3.webp";
-import heroShepherd from "./art/hero-shepherd.webp";
+import heroFizzy from "./art/hero-fizzy.webp";
 import heroCue from "./art/hero-cue.webp";
 import heroOlly from "./art/hero-olly.webp";
 import heroPale from "./art/hero-pale.webp";
@@ -31,7 +31,7 @@ import heroYoyo from "./art/hero-yoyo.webp";
 import ice from "./art/ice.webp";
 import keg from "./art/keg.webp";
 import menu from "./art/menu.webp";
-import portraitShepherd from "./art/portrait-shepherd.avif";
+import portraitFizzy from "./art/portrait-fizzy.avif";
 import portraitCue from "./art/portrait-cue.avif";
 import portraitOlly from "./art/portrait-olly.avif";
 import portraitPale from "./art/portrait-pale.avif";
@@ -95,7 +95,7 @@ export const ART = {
   chestBoss: load(chestBoss),
   post: load(post),
   /** 판 안 주인공 (얼굴은 비어 있다: render.ts가 바라보는 쪽으로 그린다) */
-  heroes: { shepherd: load(heroShepherd), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho), stack: load(heroStack), thump: load(heroThump), string: load(heroString), wave: load(heroWave), clap: load(heroClap), sand: load(heroSand) } as Record<string, HTMLImageElement | null>,
+  heroes: { fizzy: load(heroFizzy), cue: load(heroCue), olly: load(heroOlly), pale: load(heroPale), frost: load(heroFrost), boomer: load(heroBoomer), breeze: load(heroBreeze), spark: load(heroSpark), sprout: load(heroSprout), yoyo: load(heroYoyo), twinkle: load(heroTwinkle), prank: load(heroPrank), gulp: load(heroGulp), echo: load(heroEcho), stack: load(heroStack), thump: load(heroThump), string: load(heroString), wave: load(heroWave), clap: load(heroClap), sand: load(heroSand) } as Record<string, HTMLImageElement | null>,
   shadow: load(shadow),
   /** 무기 효과: 폭죽 통, 언 방울의 얼음 껍질 */
   keg: load(keg),
@@ -110,11 +110,11 @@ export const ART = {
   /** 바꿔치기의 마술 장갑 */
   glove: load(glove),
   /** 보스·엘리트의 장식과 얼굴 (몸 색은 없다: render.ts가 PALETTE로 칠한 몸 위에 얹는다) */
-  foes: { wool_giant: load(bossWoolGiant), moon_bubble: load(bossMoon), rainbow_shepherd: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
+  foes: { wool_giant: load(bossWoolGiant), moon_bubble: load(bossMoon), rainbow_king: load(bossRainbow), chief_jelly: load(eliteChief), chameleon: load(eliteChameleon), armored: load(eliteArmored) } as Record<string, HTMLImageElement | null>,
 };
 
 /** 캐릭터 선택 화면 초상 (주소: <img>에 바로 쓴다) */
-export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho, stack: portraitStack, thump: portraitThump, string: portraitString, wave: portraitWave, clap: portraitClap, sand: portraitSand };
+export const PORTRAITS: Record<string, string> = { fizzy: portraitFizzy, cue: portraitCue, olly: portraitOlly, pale: portraitPale, frost: portraitFrost, boomer: portraitBoomer, breeze: portraitBreeze, spark: portraitSpark, sprout: portraitSprout, yoyo: portraitYoyo, twinkle: portraitTwinkle, prank: portraitPrank, gulp: portraitGulp, echo: portraitEcho, stack: portraitStack, thump: portraitThump, string: portraitString, wave: portraitWave, clap: portraitClap, sand: portraitSand };
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
@@ -122,10 +122,10 @@ export const PORTRAITS: Record<string, string> = { shepherd: portraitShepherd, c
  */
 export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   frost: { base: "cue", filter: "hue-rotate(170deg) saturate(0.8) brightness(1.15)" },
-  boomer: { base: "shepherd", filter: "hue-rotate(150deg) saturate(1.3)" },
+  boomer: { base: "fizzy", filter: "hue-rotate(150deg) saturate(1.3)" },
   breeze: { base: "olly", filter: "hue-rotate(100deg)" },
   spark: { base: "cue", filter: "hue-rotate(60deg) saturate(1.6) brightness(1.2)" },
-  sprout: { base: "shepherd", filter: "hue-rotate(270deg) saturate(1.1)" },
+  sprout: { base: "fizzy", filter: "hue-rotate(270deg) saturate(1.1)" },
   yoyo: { base: "pale", filter: "hue-rotate(200deg) saturate(1.4)" },
   twinkle: { base: "frost", filter: "hue-rotate(70deg) saturate(1.5) brightness(0.95)" },
   prank: { base: "boomer", filter: "hue-rotate(280deg) saturate(1.2) brightness(1.1)" },
@@ -136,7 +136,7 @@ export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
  * 통째로 돌리면 크림색 얼굴까지 푸르뎅뎅해지므로, 색이 진한 곳(옷·모자·소품)만 돌리는 SVG 필터를 쓴다:
  * 채널 차이(R-B, B-R, G-R, R-G)가 큰 곳을 가림막으로 삼아 돌린 그림을 원래 그림 위에 얹는다.
  */
-const SKIN_TURN: Record<string, number> = { olly: 135, shepherd: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 100, echo: 290, stack: 280, thump: 240, clap: 200, sand: 160, string: 85, wave: 200 };
+const SKIN_TURN: Record<string, number> = { olly: 135, fizzy: 135, cue: 135, pale: 220, frost: 135, boomer: 220, breeze: 230, spark: 290, sprout: 200, yoyo: 135, twinkle: 75, prank: 250, gulp: 100, echo: 290, stack: 280, thump: 240, clap: 200, sand: 160, string: 85, wave: 200 };
 export const skinFilter = (id: string): string => `url(#skin-${SKIN_TURN[id] ?? 135})`;
 if (typeof document !== "undefined") {
   // 채널 차이 → 불투명도: 크림색 몸(차이 0.37 이하)은 0, 진한 색은 1
@@ -170,7 +170,7 @@ export function portrait(id: string): { src: string; filter: string } | null {
  */
 const ICONS = [
   "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
-  "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "shepherd_bell", "centrifuge", "mirror_shard",
+  "reflect_wall", "shockwave", "whirlwind", "chain_amp", "prism_lens", "fizzy_bell", "centrifuge", "mirror_shard",
   "thick_fleece", "elasticity", "rainbow_ink", "guiding_star", "swift_hooves", "mixing_palette", "tough", "spicy",
   "heal", "gold", "vigor", "surge", "boon", "own", "power", "aim",
   "fleece", "lick", "second_chance", "strength", "focus", "shock", "reach", "first_move",
