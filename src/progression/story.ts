@@ -45,7 +45,7 @@ export function storyLines(s: RunStory, firsts: string[] = []): string[] {
   if (s.lowTime >= LOW_FROM) lines.push(`체력 10% 아래에서 ${Math.round(s.lowTime)}초 동안 살아남았다`);
   if (s.chain >= CHAIN_FROM) lines.push(`STAGE ${s.chainStage}에서 ×${s.chain} 연쇄가 터졌다`);
   const top = contributions(s)[0];
-  if (top && top.hits >= HITS_FROM) lines.push(`가장 많이 맞힌 무기는 ${top.name} (${top.hits}번 맞힘)`);
+  if (top && top.hits >= HITS_FROM) lines.push(`가장 많이 맞힌 무기는 ${top.name} (${top.hits.toLocaleString("ko-KR")}번 맞힘)`);
   return lines.slice(0, 2);
 }
 
