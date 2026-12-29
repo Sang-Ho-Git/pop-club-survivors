@@ -23,7 +23,7 @@ const star = { runs: 5, wins: 2, bestStage: 15, endlessBest: 22, bests: best };
 const ids = Object.keys(read("../data/characters.json"));
 const all = { ...four, unlocked: ids, characters: { ...four.characters, ...Object.fromEntries(ids.map((id) => [id, star])) }, feats: { hardWinners: ids, evolved: ["herd_dog"], evoBranches: ["herd_dog:A", "herd_dog:B"] } };
 // 첫 완주 직후: 거의 다 잠겼는데 장난 줄이 있다 (가장 키가 크다)
-const early = { version: four.version, coins: 0, meta: {}, runs: 3, wins: 1, bestStage: 15, characters: { olly: { runs: 3, wins: 1, bestStage: 15 } }, unlocked: ["olly", "shepherd"] };
+const early = { version: four.version, coins: 0, meta: {}, runs: 3, wins: 1, bestStage: 15, characters: { olly: { runs: 3, wins: 1, bestStage: 15 } }, unlocked: ["olly", "fizzy"] };
 const SAVES = [["empty", null], ["early", early], ["four", four], ["all", all]];
 
 const browser = await chromium.launch();

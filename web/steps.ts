@@ -20,7 +20,7 @@ const SHAPES: Record<string, StepShape> = {
   // 발바닥
   olly: { d: `M0 -1C5 -1 8 4 7 7C6 10 3 8 0 8S-6 10 -7 7C-8 4 -5 -1 0 -1Z${dot(-7.5, -2, 2.3)}${dot(-3, -6.5, 2.5)}${dot(3, -6.5, 2.5)}${dot(7.5, -2, 2.3)}`, turn: true },
   // 방패의 별
-  shepherd: { d: star(5, 10, 4.6) },
+  fizzy: { d: star(5, 10, 4.6) },
   // 당구공 고리와 점
   cue: { d: `${dot(0, 0, 9)}${dot(0, 0, 5.5)}${dot(0, 0, 2.6)}` },
   // 물감 얼룩

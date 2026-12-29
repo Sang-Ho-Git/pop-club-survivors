@@ -6,7 +6,7 @@ import { makeWeapon } from "../src/weapons/weapons.ts";
 
 describe("화면 모드 선택지 (11/23 밤 점검에서 찾은 버그)", () => {
   it("보스 상자 선택이 쌓여 같은 무기를 두 번 올려도 Lv7을 넘지 않는다 (뒤 선택지를 다시 뽑는다)", () => {
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("magnet_totem"), 6, "B")] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, manualChoices: true, weapons: [makeWeapon(weapon("magnet_totem"), 6, "B")] });
     g.choices.push({ kind: "chest", cards: [{ kind: "weaponUp", id: "magnet_totem" }] }, { kind: "chest", cards: [{ kind: "weaponUp", id: "magnet_totem" }] });
     validateFrontChoice(g);
     resolveChoice(g, 0);

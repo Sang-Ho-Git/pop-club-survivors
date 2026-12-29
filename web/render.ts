@@ -334,7 +334,7 @@ function drawChainHints(ctx: CanvasRenderingContext2D, g: Game, v: View, time: n
  */
 const FOE_ART = { r: 80 / 288, cx: 0.5, cy: 0.56 };
 /** 색 표식(동그라미·네모·세모·마름모)을 놓는 높이와 크기 (몸 반지름에 대한 비율). 콧수염 있는 대왕은 더 아래 작게 */
-const FOE_MARK: Record<string, [number, number]> = { rainbow_shepherd: [0.62, 0.55] };
+const FOE_MARK: Record<string, [number, number]> = { rainbow_king: [0.62, 0.55] };
 
 function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: number): void {
   const [x, y] = toScreen(v, e.x, e.y);
@@ -587,7 +587,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
 }
 
 /** 도감에서 보여 줄 색 (종류가 섞여 보이게 고른다) */
-const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_shepherd: "yellow", moon_bubble: "blue" };
+const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_king: "yellow", moon_bubble: "blue" };
 /** 도감용 방울 한 마리: 판 안과 같은 그리기 함수로 그린다 (그림이 덜 읽혔으면 읽힌 뒤 다시 그린다) */
 export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["trait"], size: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -1411,7 +1411,7 @@ function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanva
 const placeholderCache = new Map<string, HTMLCanvasElement>();
 function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | null {
   const ph = PLACEHOLDER[id];
-  const base = ART.heroes[ph?.base ?? "shepherd"] ?? null;
+  const base = ART.heroes[ph?.base ?? "fizzy"] ?? null;
   if (!ready(base)) return null;
   if (!ph) return base;
   let c = placeholderCache.get(id);

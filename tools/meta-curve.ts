@@ -7,7 +7,7 @@
  *    all = 그 캐릭터 트리 전체 비용 (캐릭터마다 다를 수 있음)
  * 2) 연속 런: 새 세이브에서 런을 이어 하며(런마다 방금 한 캐릭터의 트리를 봇이 가장 싼 노드부터 산다)
  *    첫 완주가 몇 번째 런인지, 트리를 다 채우는 데 몇 런인지 여러 시퀀스로 잰다.
- *    node tools/meta-curve.ts seq --chars shepherd --seqs 12 --max-runs 40 --ball   한 캐릭터만 계속
+ *    node tools/meta-curve.ts seq --chars fizzy --seqs 12 --max-runs 40 --ball   한 캐릭터만 계속
  *    node tools/meta-curve.ts seq --seqs 12 --max-runs 120 --ball                   4캐릭터 번갈아 (네 트리가 다 찰 때까지)
  *
  * --dump 파일 (coins 모드): 런별 결과를 JSON으로 저장
@@ -26,7 +26,7 @@ function arg(name: string, fallback: string): string {
 const mode = process.argv[2] ?? "coins";
 const variant = arg("variant", "base");
 const ballMode = process.argv.includes("--ball");
-const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
+const chars = arg("chars", "fizzy,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
 const workers = Number(arg("workers", String(availableParallelism())));
 const seedStart = Number(arg("seed-start", "11"));
 

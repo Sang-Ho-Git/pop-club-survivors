@@ -20,7 +20,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `WIN_RUN` | 밤을 지켰다 | 15스테이지를 완주한다 | `wins > 0` (save.ts `recordRun`) | `WIN_RUN.png`, `WIN_RUN_locked.png` | (있음) 우승컵에 방울 |
 | `WIN_HARD` | 매운 밤도 거뜬 | 하드 모드로 완주한다 | `hardWins > 0` (save.ts `recordRun`) | `WIN_HARD.png`, `WIN_HARD_locked.png` | (있음) 뿔 달린 방울과 불꽃 |
-| `UNLOCK_SHEPHERD` | 뽀글 합류 | 뽀글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SHEPHERD.png`, `UNLOCK_SHEPHERD_locked.png` | (있음) 뽀글 얼굴 |
+| `UNLOCK_FIZZY` | 뽀글 합류 | 뽀글을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_FIZZY.png`, `UNLOCK_FIZZY_locked.png` | (있음) 뽀글 얼굴 |
 | `UNLOCK_CUE` | 통통 합류 | 통통을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CUE.png`, `UNLOCK_CUE_locked.png` | (있음) 통통 얼굴 |
 | `UNLOCK_PALE` | 알록 합류 | 알록을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_PALE.png`, `UNLOCK_PALE_locked.png` | (있음) 알록 얼굴 |
 | `UNLOCK_FROST` | 꽁꽁 합류 | 꽁꽁을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_FROST.png`, `UNLOCK_FROST_locked.png` | (있음) 꽁꽁 얼굴 |

@@ -181,7 +181,7 @@ describe("페인트 총 갈래", () => {
 
 describe("갈래·진화 카드", () => {
   function game() {
-    return createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [w("shockwave", 3)], leveling: true });
+    return createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [w("shockwave", 3)], leveling: true });
   }
 
   it("Lv3 무기의 강화 카드는 한 장이고, 고르면 갈래 선택 창(chooseBranch)에서 고른 갈래로 Lv4가 된다", () => {
@@ -212,7 +212,7 @@ describe("갈래·진화 카드", () => {
     const count = (lv: 4 | 5) => {
       let n = 0;
       for (let s = 1; s <= 300; s++) {
-        const g = createGame({ seed: s, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [w("shockwave", lv, "A")], leveling: true });
+        const g = createGame({ seed: s, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [w("shockwave", lv, "A")], leveling: true });
         if (drawCards(g).some((c) => c.kind === "newPassive" && c.id === "chain_amp")) n++;
       }
       return n;

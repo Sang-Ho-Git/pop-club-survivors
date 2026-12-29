@@ -32,11 +32,11 @@ describe("캐릭터 해금", () => {
     expect(s.unlocked).toEqual(["olly"]);
     const before = s;
     s = recordRun(s, run("olly", 5));
-    expect(newlyUnlocked(before, s)).toEqual(["shepherd"]);
+    expect(newlyUnlocked(before, s)).toEqual(["fizzy"]);
     const need = UNLOCKS.characters.pale!.any.find((c) => c.stat === "bombPops")!.n;
-    s = recordRun(s, run("shepherd", 15, { bombPops: need - 1 }));
+    s = recordRun(s, run("fizzy", 15, { bombPops: need - 1 }));
     expect(s.unlocked).not.toContain("pale");
-    s = recordRun(s, run("shepherd", 1, { bombPops: 1 }));
+    s = recordRun(s, run("fizzy", 1, { bombPops: 1 }));
     expect(s.unlocked).toContain("pale");
   });
 
@@ -76,10 +76,10 @@ describe("캐릭터 해금", () => {
     const r = parseSave(JSON.stringify(old));
     if (!r.ok) throw new Error(r.error);
     // 양치기: 스테이지 5 클리어 기록, 큐: 해본 적 있음, 팔레: 스테이지 10 기록이 없어 잠김
-    expect(r.save.unlocked).toEqual(["olly", "shepherd", "cue"]);
+    expect(r.save.unlocked).toEqual(["olly", "fizzy", "cue"]);
     expect(r.save.totals.cushionPops).toBe(0);
     // 다시 저장하면 새 필드가 붙는다
-    expect(JSON.parse(serializeSave(r.save)).unlocked).toEqual(["olly", "shepherd", "cue"]);
+    expect(JSON.parse(serializeSave(r.save)).unlocked).toEqual(["olly", "fizzy", "cue"]);
   });
 
   it("세이브 고치기: 없는 캐릭터와 이상한 값은 버리고, 처음 캐릭터는 늘 열려 있다", () => {
@@ -100,7 +100,7 @@ describe("다음에 열리는 캐릭터 (결과 화면)", () => {
   it("잠긴 캐릭터 중 가장 가까이 온 조건을 고르고, 다 열리면 없다", () => {
     const save = newSave();
     const near = nextUnlock({ ...save, bestStage: 4 });
-    expect(near).toMatchObject({ id: "shepherd", cond: { stat: "reached", n: 5 } });
+    expect(near).toMatchObject({ id: "fizzy", cond: { stat: "reached", n: 5 } });
     expect(nextUnlock({ ...save, unlocked: Object.keys(CHARACTERS) })).toBeNull();
   });
 });

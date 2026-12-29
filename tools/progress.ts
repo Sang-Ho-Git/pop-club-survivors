@@ -28,7 +28,7 @@ function arg(name: string, fallback: string): string {
 const runs = Number(arg("runs", "20"));
 const useUnlocks = process.argv.includes("--unlocks");
 const newest = process.argv.includes("--newest");
-const chars = arg("character", useUnlocks ? "" : "shepherd").split(",").filter(Boolean);
+const chars = arg("character", useUnlocks ? "" : "fizzy").split(",").filter(Boolean);
 const seed0 = Number(arg("seed", "1000"));
 const contactK = Number(arg("contact-mul", "1"));
 if (contactK !== 1) for (const id of CAMPAIGN) STAGES[id]!.contactMul = (STAGES[id]!.contactMul ?? 1) * contactK;

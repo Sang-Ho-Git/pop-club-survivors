@@ -9,7 +9,7 @@ import { rollBallColor } from "../src/combat/ball.ts";
 import { step } from "../src/core/game.ts";
 
 function ballGame() {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, ballMode: true });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, ballMode: true });
   g.player.hp = g.player.maxHp = 1e9;
   run(g, 1);
   return g;
@@ -111,7 +111,7 @@ describe("색 공 던지기 (실험 규칙)", () => {
 
   it("색 공 전용 패시브는 기존 규칙에서는 카드로 나오지 않는다", async () => {
     const { candidates } = await import("../src/progression/levelup.ts");
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null });
     expect(candidates(g).newPassive.some((c) => c.kind === "newPassive" && c.id === "guiding_star")).toBe(false);
     expect(candidates(ballGame()).newPassive.some((c) => c.kind === "newPassive" && c.id === "guiding_star")).toBe(true);
   });

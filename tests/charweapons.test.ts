@@ -8,7 +8,7 @@ import { bankShots } from "../src/combat/ball.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
 import { emptyGame, pops, put, run } from "./helpers.ts";
 
-const EXCLUSIVE: Record<string, string> = { shepherd: "hurdle", olly: "herd_dog", cue: "break_shot", pale: "color_puddle" };
+const EXCLUSIVE: Record<string, string> = { fizzy: "hurdle", olly: "herd_dog", cue: "break_shot", pale: "color_puddle" };
 
 function game(charId: string, weapons: ReturnType<typeof makeWeapon>[], ballMode: boolean, seed = 1) {
   const g = createGame({ seed, character: character(charId), enemyDefs: ENEMIES, stage: null, weapons, ballMode });
@@ -55,7 +55,7 @@ describe("캐릭터 전용 무기 + 무기 풀 (11/30)", () => {
 
   it("혼색 팔레트는 팔레만 카드로 얻는다", () => {
     expect(passiveAllowed("pale", PASSIVES.mixing_palette!)).toBe(true);
-    for (const id of ["shepherd", "olly", "cue"]) {
+    for (const id of ["fizzy", "olly", "cue"]) {
       expect(passiveAllowed(id, PASSIVES.mixing_palette!)).toBe(false);
       const g = game(id, [], true);
       expect(candidates(g).newPassive.some((c) => "id" in c && c.id === "mixing_palette")).toBe(false);
@@ -106,7 +106,7 @@ describe("양몰이 개", () => {
 describe("이동 울타리", () => {
   it("플레이어 앞에서 걸어오는 적을 막고, 예전 규칙에서는 닿은 적을 앞으로 날린다", () => {
     const w = makeWeapon(weapon("hurdle"), 1);
-    const g = game("shepherd", [w], false);
+    const g = game("fizzy", [w], false);
     const { x, y } = g.player;
     const e = put(g, "red", x + 60, y);
     run(g, 5);
@@ -118,7 +118,7 @@ describe("이동 울타리", () => {
   it("접촉 피해를 줄인다", () => {
     const hurt = (lv: number): number => {
       const w = makeWeapon(weapon("hurdle"), lv, lv >= 4 ? "A" : null);
-      const g = game("shepherd", [w], true);
+      const g = game("fizzy", [w], true);
       const e = put(g, "red", g.player.x + 5, g.player.y, { moving: true });
       e.speed = 0;
       e.contactDamage = 40;
@@ -132,7 +132,7 @@ describe("이동 울타리", () => {
 
   it("막 던진 공은 지나가고 돌아오는 공은 쿠션이 된다 (조준선 예측은 지나간다)", () => {
     const w = makeWeapon(weapon("hurdle"), 1);
-    const g = game("shepherd", [w], true);
+    const g = game("fizzy", [w], true);
     run(g, 2);
     const wall = g.walls[0]!;
     expect(wall.carried).toBe(true);

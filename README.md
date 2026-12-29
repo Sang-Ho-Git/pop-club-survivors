@@ -72,7 +72,7 @@ npm install
 npm run check        # 타입 검사(코어 + 웹) + 전체 테스트
 npm run build:web    # 브라우저판을 한 파일로: dist/pop-club-survivors.html
 npm run campaign -- --seeds 8 --character olly --ball   # 스테이지 1→15 시뮬 (--ball: 색 공 규칙, --meta-coins N: 영구 강화)
-npm run progress -- --runs 20 --character shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo --ball   # 세이브를 이어 쓰는 연속 런 (트리가 차는 속도)
+npm run progress -- --runs 20 --character fizzy,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo --ball   # 세이브를 이어 쓰는 연속 런 (트리가 차는 속도)
 npm run sim -- --stage m1_proving --weapons kick:4B,shockwave:3,magnet_totem:evo   # 고정 구성 한 판
 npm run calib -- paint_gun   # 무기 레벨별 실측 타격 수와 발사력(LP)
 node tools/share.ts --weapons paint_gun:3,kick:3 --ball   # 팝을 누가 일으켰는지 (무기별 몫)

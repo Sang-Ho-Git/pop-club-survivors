@@ -1,6 +1,6 @@
 /**
  * 런 시뮬: 스테이지 1부터 10까지 성장을 이어 가며 봇으로 돌린다.
- *   npm run campaign -- --seeds 10 --character shepherd [--detail] [--meta-coins 1000] [--no-shop]
+ *   npm run campaign -- --seeds 10 --character fizzy [--detail] [--meta-coins 1000] [--no-shop]
  *   --meta-coins N  영구 강화 코인 N개를 그 캐릭터 트리에 싼 노드부터 쓴 프로필로 시작 (기본 0)
  *   --variant 이름  tools/variants.ts의 조건을 메모리에서 적용 (기본 base)
  */
@@ -30,7 +30,7 @@ for (const kv of (process.env.OVR ?? "").split(",").filter(Boolean)) {
 }
 const seeds = Number(arg("seeds", "10"));
 const seedStart = Number(arg("seed-start", "1"));
-const chars = arg("character", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
+const chars = arg("character", "fizzy,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
 const detail = process.argv.includes("--detail");
 const metaCoins = Number(arg("meta-coins", "0"));
 const metaFor = (ch: string) => (metaCoins > 0 ? profileForCoins(metaCoins, ch) : undefined);

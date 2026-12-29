@@ -19,7 +19,7 @@ function arg(name: string, fallback: string): string {
   return i >= 0 && process.argv[i + 1] ? (process.argv[i + 1] as string) : fallback;
 }
 
-const chars = arg("chars", "shepherd,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
+const chars = arg("chars", "fizzy,cue,olly,pale,frost,boomer,breeze,spark,sprout,yoyo,twinkle,prank,gulp,echo,stack,thump,string,wave,clap,sand").split(",");
 const seeds = Number(arg("seeds", "24"));
 const seedStart = Number(arg("seed-start", "11"));
 const coins = Number(arg("coins", "2500"));

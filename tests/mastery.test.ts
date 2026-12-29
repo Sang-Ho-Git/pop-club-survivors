@@ -55,7 +55,7 @@ describe("다음 해금 안내 (열넷)", () => {
     expect(Object.keys(UNLOCKS.characters)).toHaveLength(19);
     for (const rule of Object.values(UNLOCKS.characters)) expect(rule.at).toBeGreaterThan(0);
     const s = newSave();
-    s.unlocked = ["olly", "shepherd", "cue", "frost"];
+    s.unlocked = ["olly", "fizzy", "cue", "frost"];
     s.totals.bombPops = 125;
     s.hardWins = 1;
     // 색 폭탄 절반(남은 약 7판)이 하드 1/2(남은 약 20판)보다 가깝다

@@ -74,7 +74,7 @@ const ENEMY_DESC: Record<string, string> = {
   chameleon: "엘리트. 몸 색을 계속 바꾼다.",
   armored: "엘리트. 앞쪽 갑옷이 팝을 반만 받는다. 등 뒤에서 터뜨리자.",
   wool_giant: "보스. 바닥을 내려찍고 작은 방울을 내보낸다.",
-  rainbow_shepherd: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
+  rainbow_king: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
 };
 function enemyDesc(id: string): string {
   const def = ENEMIES[id] as { desc?: string; rank?: string } | undefined;

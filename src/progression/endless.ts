@@ -35,7 +35,7 @@ export const nightOf = (n: number): number => NIGHTS.filter((x) => n >= x.from).
 
 /** 둘이 함께 올 때 하나의 체력 몫 (합은 1.2) */
 const TWIN_HP = 0.6;
-const BOSS_CYCLE = ["rainbow_shepherd", "wool_giant", "moon_bubble"] as const;
+const BOSS_CYCLE = ["rainbow_king", "wool_giant", "moon_bubble"] as const;
 
 /** 1~15: 캠페인 스테이지를 짧게 */
 function shortStage(st: StageDef): StageDef {
@@ -129,7 +129,7 @@ export function endlessStage(n: number, seed: number): StageDef {
     mix,
     spawn: phases,
     clear: boss ? "boss" : "survive",
-    boss: boss ? { at: 10, kind: kindOfBoss, ...(k >= ENDLESS.bossEvery ? { extra: { rainbow_shepherd: ["rain", "slam"], wool_giant: ["ring", "splash"], moon_bubble: ["rain", "ring"] }[kindOfBoss] } : {}) } : undefined,
+    boss: boss ? { at: 10, kind: kindOfBoss, ...(k >= ENDLESS.bossEvery ? { extra: { rainbow_king: ["rain", "slam"], wool_giant: ["ring", "splash"], moon_bubble: ["rain", "ring"] }[kindOfBoss] } : {}) } : undefined,
     elites,
     fog: has("fog") || undefined,
     streams: has("stream") ? [{ y: rng.int(0, 1) === 0 ? 270 : 660, h: 150 }] : undefined,

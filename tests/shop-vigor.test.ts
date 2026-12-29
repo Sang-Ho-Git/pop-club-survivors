@@ -10,7 +10,7 @@ describe("방울막 덧대기", () => {
     const first = startStage(1, "olly", "stage01", null, null, true, true);
     const carry = carryOf(first);
     carry.weapons = ["herd_dog", "shockwave", "kick", "lasso"].map((id) => ({ id, lv: "evo" as const, branch: "A" }));
-    carry.passives = { thick_fleece: 5, chain_amp: 5, elasticity: 5, shepherd_bell: 5, swift_hooves: 5, prism_lens: 5 };
+    carry.passives = { thick_fleece: 5, chain_amp: 5, elasticity: 5, fizzy_bell: 5, swift_hooves: 5, prism_lens: 5 };
     return startStage(2, "olly", "stage12", carry, null, true, true);
   };
 
