@@ -129,7 +129,7 @@ const SCENES = [
     },
     during: [1, (p) => p.locator(".char").nth(16).hover()],
   },
-  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 7, sec: 4, save: shotWeak, prep: exact(3, 39.5) },
+  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 7, sec: 4, save: shotWeak, prep: exact(3, 38.5) },
   { name: "end", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 2500) },
 ];
 
