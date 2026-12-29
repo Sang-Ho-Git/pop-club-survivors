@@ -100,7 +100,7 @@ const SCENES = [
   // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 7, run: exact(3, 41) },
-  { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 12스테이지)", hash: "auto-olly-s12-god-hard-ccherry", save: weak, seed: 9, run: exact(3, 58) },
+  { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 8, run: exact(1, 138) },
   { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
