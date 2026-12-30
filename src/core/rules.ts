@@ -200,7 +200,7 @@ export const RULES = {
     range: 750,
     cooldown: 0.55,
     /** 영구 강화·패시브로 줄여도 이보다 빨리는 못 던진다 (s) */
-    minCooldown: 0.3,
+    minCooldown: 0.25,
     /** 던지는 간격을 늘린 대신 (12/30): 공으로 터뜨린 팝의 골드·경험치 배율, 팝 충격파 반경 배율 */
     popReward: 1.5,
     popShock: 1.3,
@@ -342,7 +342,7 @@ export const RULES = {
   fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.8, contactMul: 1.15, goldMul: 1.3 }, pact: { hpMul: 0.9, gold: 120 } },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: {
-    enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.85, earlyContactMul: 1.3, speedMul: 1.07, earlyStages: 5, coinMul: 2,
+    enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.75, earlyContactMul: 1.25, speedMul: 1.07, earlyStages: 5, coinMul: 2,
     /** 하드에서 유독 쉽거나 어려운 캐릭터의 방울 체력·접촉 피해에 더 곱한다 (6스테이지부터, 일반 모드에는 없다) */
     charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93, thump: 1.07, boomer: 1.07, olly: 0.93 } as Record<string, number>,
   },
