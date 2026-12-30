@@ -401,6 +401,8 @@ function euro(word: string): boolean {
   return c >= 0 && c <= 11171 && c % 28 !== 0 && c % 28 !== 8;
 }
 function weaponName(id: string): string {
+  // 도우러 온 친구가 던진 공 (combat/visits.ts)
+  if (id === "friend") return "친구의 공";
   return WEAPONS[id]?.name ?? id;
 }
 
@@ -4517,6 +4519,33 @@ function handleEvents(game: Game): void {
         if (e.what === "altar-open") sfx.altar();
         else if (e.what === "parade") sfx.parade();
         else if (e.what === "altar-taken") sfx.warn();
+        break;
+      }
+      case "friend-come": {
+        const name = CHARACTERS[e.who]?.name ?? e.who;
+        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4 };
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 60 });
+        sfx.parade();
+        break;
+      }
+      case "friend-bye":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#7ee8ff", radius: 40 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.1, color: "#7ee8ff", text: "또 봐!" });
+        break;
+      case "gift-come":
+        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4 };
+        sfx.starfall();
+        break;
+      case "gift-gone":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd23f", radius: 34 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffd23f", text: "놓쳤다" });
+        break;
+      case "gift-open": {
+        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 우유 한 병" : "선물: 색 폭탄 셋";
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd23f", radius: 90 });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: 50 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.6, color: "#ffd23f", text });
+        sfx.chest();
         break;
       }
       case "burst":
