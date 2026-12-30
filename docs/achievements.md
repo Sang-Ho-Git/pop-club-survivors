@@ -66,3 +66,7 @@
 | `WEEKLY_STAMPS_10` | 도장 수집가 | 주간 도전 도장을 모두 합쳐 10개 모은다 | `weekly.stamps` 합 ≥ 10 | `WEEKLY_STAMPS_10.png`, `WEEKLY_STAMPS_10_locked.png` | (있음) 도장 열 개가 찍힌 도장첩 |
 | `ENDLESS_30` | 보라색 한밤 | 끝없는 밤에서 30스테이지를 넘긴다 | `endlessBest ≥ 30` | `ENDLESS_30.png`, `ENDLESS_30_locked.png` | (있음) 보라색 하늘의 큰 초승달과 달무리 |
 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | 꾸미기 장식 10가지를 모두 산다 | `decor.owned` 10가지 (decor.ts `buyDecor`) | `DECOR_ALL.png`, `DECOR_ALL_locked.png` | (있음) 리본과 등불로 꾸민 방울과 왕관 |
+| `WIN_10` | 열 친구의 밤 | 서로 다른 캐릭터 10명으로 완주한다 | `완주한 캐릭터 ≥ 10` | `WIN_10.png`, `WIN_10_locked.png` | (임시: `ALL_WIN` 복사) 그릴 것: 친구 열 명이 밤 언덕에 둘러앉음 |
+| `QUESTS_10` | 손발이 척척 | 짝 과제를 모두 합쳐 10개 끝낸다 | `끝낸 짝 과제 ≥ 10` | `QUESTS_10.png`, `QUESTS_10_locked.png` | (임시: `STAR_FIVE` 복사) 그릴 것: 두 손바닥이 마주치는 순간과 반짝임 |
+| `QUESTS_30` | 이심전심 | 짝 과제를 모두 합쳐 30개 끝낸다 | `끝낸 짝 과제 ≥ 30` | `QUESTS_30.png`, `QUESTS_30_locked.png` | (임시: `STAR_ALL` 복사) 그릴 것: 서로 눈을 맞추는 두 친구와 발바닥 무늬 |
+| `PRANK_CREW` | 장난 원정대 | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | `prankBest ≥ 2인 캐릭터 ≥ 5` | `PRANK_CREW.png`, `PRANK_CREW_locked.png` | (임시: `PRANK_3` 복사) 그릴 것: 광대 모자를 쓴 친구 다섯이 줄지어 감 |

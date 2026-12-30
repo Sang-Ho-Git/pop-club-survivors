@@ -1,4 +1,4 @@
-/** 내보내기 → 새 프로필에서 가져오기: 스무 명·업적 48·짝 과제·이어 할 판까지 그대로 */
+/** 내보내기 → 새 프로필에서 가져오기: 스무 명·업적 52·짝 과제·이어 할 판까지 그대로 */
 import { expect, it } from "vitest";
 import { step } from "../src/core/game.ts";
 import { CAMPAIGN, CHARACTERS } from "../src/data/index.ts";
@@ -44,7 +44,7 @@ function full(): SaveData {
 it("내보낸 글을 새 프로필에서 읽으면 빠지는 것이 없다", () => {
   const save = full();
   expect(save.unlocked.length).toBe(20);
-  expect(save.achieved.length).toBe(48);
+  expect(save.achieved.length).toBe(52);
   const back = parseSave(serializeSave(save));
   if (!back.ok) throw new Error(back.error);
   // 열린 캐릭터는 순서만 정돈된다. 나머지는 글자 그대로

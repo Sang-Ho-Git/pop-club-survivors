@@ -1,3 +1,4 @@
+import { questsDone } from "./quests.ts";
 import { CHARACTERS, WEAPONS } from "../data/index.ts";
 import { DECOR } from "./decor.ts";
 import { PRANK_IDS } from "./pranks.ts";
@@ -29,6 +30,11 @@ export const THRESHOLD = {
   /** 금 도장을 받은 주의 수 */
   goldWeeks: 4,
   stamps: 10,
+  /** 스무 명 체제의 중간 목표 */
+  winChars: 10,
+  quests: 10,
+  questsMany: 30,
+  prankCrew: 5,
 } as const;
 
 /** 판 안에서만 알 수 있어 세이브에 따로 남기는 기록 (옛 세이브에는 없어 0·빈 값) */
@@ -176,8 +182,22 @@ ACHIEVEMENTS.push(
   { id: "DECOR_ALL", name: "방울 나라 꾸미기 왕", desc: `꾸미기 장식 ${DECOR.length}가지를 모두 산다`, met: (s) => DECOR.every((d) => s.decor.owned.includes(d.id)) },
 );
 
+/** 장난을 n개 이상 켜고 완주해 본 캐릭터 수 */
+export const prankCrew = (s: SaveData, n: number): number => Object.values(s.characters).filter((c) => (c.prankBest ?? 0) >= n).length;
+/** 모든 캐릭터의 끝낸 짝 과제 수 */
+export const questTotal = (s: SaveData): number => Object.keys(s.characters).reduce((a, c) => a + questsDone(s, c), 0);
+export const winChars = (s: SaveData): number => Object.values(s.characters).filter((c) => c.wins > 0).length;
+
+// 스무 명 체제의 중간 목표: 첫 번과 '모두' 사이가 비어 있었다
+ACHIEVEMENTS.push(
+  { id: "WIN_10", name: "열 친구의 밤", desc: `서로 다른 캐릭터 ${THRESHOLD.winChars}명으로 완주한다`, met: (s) => winChars(s) >= THRESHOLD.winChars },
+  { id: "QUESTS_10", name: "손발이 척척", desc: `짝 과제를 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
+  { id: "QUESTS_30", name: "이심전심", desc: `짝 과제를 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
+  { id: "PRANK_CREW", name: "장난 원정대", desc: `서로 다른 캐릭터 ${THRESHOLD.prankCrew}명으로 장난 2개 이상을 켜고 완주한다`, met: (s) => prankCrew(s, 2) >= THRESHOLD.prankCrew },
+);
+
 /** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
-export const BADGE_STAND_IN: Record<string, string> = {};
+export const BADGE_STAND_IN: Record<string, string> = { WIN_10: "ALL_WIN", QUESTS_10: "STAR_FIVE", QUESTS_30: "STAR_ALL", PRANK_CREW: "PRANK_3" };
 
 /** 이 세이브의 기록이 채우는 업적 id */
 export function earned(save: SaveData): string[] {
