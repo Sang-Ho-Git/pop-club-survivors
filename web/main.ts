@@ -278,9 +278,9 @@ const CHAR_LINE: Record<string, string> = {
   twinkle: "별로 무지개 방울을 만든다",
   prank: "자리를 바꿔 셋을 만든다",
   gulp: "삼켜서 무리에 쏟아 낸다",
-  echo: "던진 공이 한 번 더 나간다",
+  echo: "던진 공이 때때로 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
-  thump: "갑옷이 대신 맞아 준다",
+  thump: "갑옷이 대신 맞고, 두근 밀어낸다",
   string: "묶어 모아 내려놓는다",
   wave: "터진 자리에 물결이 남는다",
   clap: "박수로 한 걸음씩 모은다",
@@ -4250,7 +4250,7 @@ function mergeTexts(): void {
     const f = fx[i]!;
     // 이번 프레임에 뜬 것만 (늦게 나올 효과는 t가 음수라 지나친다)
     if (f.t > 0) break;
-    if (f.kind !== "text" || !f.text || f.base || /^CHAIN|^LEVEL|^[\d/]+$/.test(f.text)) continue;
+    if (f.kind !== "text" || !f.text || f.base || /^CHAIN|^LEVEL|^[\d/]+$|×\d+$/.test(f.text)) continue;
     const near = fx.find((o, j) => j < i && o.kind === "text" && o.t >= 0 && o.t < o.life * 0.75 && (o.base ?? o.text) === f.text && Math.hypot(o.x - f.x, o.y - f.y) < 130);
     if (!near) continue;
     near.base ??= near.text!;
@@ -4526,7 +4526,9 @@ function handleEvents(game: Game): void {
           fx.push({ kind: "slurp", x: e.boss.x, y: e.boss.y, x2: p.x, y2: p.y, t: 0, life: 0.4, color: "#ffd43b", radius: 9 });
           fx.push({ kind: "ring", x: e.boss.x, y: e.boss.y, t: 0, life: 0.3, color: "#ffd43b", radius: 40 });
         }
-        if ((weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: 1, color: "#ffb08a", text: "후룩!" });
+        // 삼킨 수는 매번 보여 준다 (처음 몇 번은 이름과 함께)
+        const first = (weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5;
+        if (first || e.from.length > 1) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: first ? 1 : 0.6, color: "#ffb08a", text: first ? `후룩! ×${e.from.length}` : `×${e.from.length}`, size: first ? 1 : 1.1 });
         break;
       }
       case "echo": {
@@ -4569,7 +4571,7 @@ function handleEvents(game: Game): void {
         sfx.thread();
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.45, color: "#ff9ecb", radius: 60 });
         fx.push({ kind: "line", x: game.player.x, y: game.player.y, x2: e.x, y2: e.y, t: 0, life: 0.35, color: "#ff9ecb", radius: 4 });
-        if ((weaponNameShown["thread"] = (weaponNameShown["thread"] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1, color: "#ff9ecb", text: "묶음!" });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1, color: "#ff9ecb", text: `묶음 ×${e.n}` });
         break;
       }
       case "clap": {
