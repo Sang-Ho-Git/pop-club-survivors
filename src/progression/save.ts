@@ -131,6 +131,8 @@ export interface SaveData {
   weaponsKept: string[];
   /** 이어 할 판 (src/sim/resume.ts가 만들고 읽을 때 검사한다). 없으면 필드도 없다 */
   resume?: unknown;
+  /** 스테이지 도중의 하던 자리 (resume.ts의 Live). 없으면 필드도 없다 */
+  live?: unknown;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
   /** 캐릭터별 팡 반짝이 (sparkle.ts. 없던 세이브는 칸이 없다) */

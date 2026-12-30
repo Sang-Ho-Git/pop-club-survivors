@@ -63,6 +63,7 @@ export function stageKinds(stageId: string): string[] {
   if (!st) return [];
   const found = new Set<string>(["jelly"]);
   if (st.grayRatio > 0) found.add("gray");
+  if (st.drum) found.add("drum");
   const walk = (v: unknown): void => {
     if (typeof v === "string") {
       if (ENEMIES[v]) found.add(v);

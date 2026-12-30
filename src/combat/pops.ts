@@ -5,7 +5,7 @@ import { launch, MAX_ENEMY_RADIUS } from "../world/physics.ts";
 import { SHOP } from "../data/index.ts";
 import { eclipseCap, specialDamageMul } from "./bosses.ts";
 import { milkDropMul } from "../core/stageNo.ts";
-import { breakGuard, guarded, splitOnDeath } from "./traits.ts";
+import { breakGuard, guarded, traitOnDeath } from "./traits.ts";
 import { addRipple, chargeOnPop, rippleAt } from "./charge.ts";
 
 /** 연쇄 단계 depth의 경험치 배율 */
@@ -124,7 +124,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   }
   popWired(g, indices, depth, by);
   // 쌍둥이는 충격파 뒤에 갈라진다 (같은 충격파에 바로 다시 날아가지 않게)
-  for (const idx of indices) splitOnDeath(g, g.enemies[idx] as Enemy);
+  for (const idx of indices) traitOnDeath(g, g.enemies[idx] as Enemy);
   if (!g.noMilk && depth >= RULES.heal.minChainDepth && g.rng.chance(RULES.heal.dropChance * milkDropMul(g) * (1 + g.player.stats.heal_find))) {
     g.milks.push({ x: cx, y: cy, t: RULES.heal.lifetime });
     g.stats.milkDrops++;
@@ -178,7 +178,7 @@ function popWired(g: Game, popped: number[], depth: number, trigger: string): vo
       hitSpecials(g, e.x, e.y, radius, 1, color, d);
       shockwave(g, e.x, e.y, radius, link.knock, { chainDepth: d + 1, chainT: RULES.chain.window, by: trigger });
     }
-    for (const e of rest) splitOnDeath(g, e);
+    for (const e of rest) traitOnDeath(g, e);
   }
 }
 
@@ -311,9 +311,9 @@ export function detonateBomb(g: Game, color: MatchColor): number {
     cy += e.y;
     ids.push(e.id);
     count++;
-    if (e.trait === "split") split.push(e);
+    if (e.trait === "split" || e.trait === "drum") split.push(e);
   }
-  for (const e of split) splitOnDeath(g, e);
+  for (const e of split) traitOnDeath(g, e);
   g.events.push({ type: "bomb-pickup", color, count });
   if (count === 0) return 0;
   xp *= phaseXpMul(g) * stageXpMul(g);
@@ -342,5 +342,5 @@ export function damage(g: Game, e: Enemy, amount: number): void {
   g.stats.xp += xp;
   g.stats.killedEnemies++;
   g.events.push({ type: "kill", id: e.id, xp });
-  splitOnDeath(g, e);
+  traitOnDeath(g, e);
 }

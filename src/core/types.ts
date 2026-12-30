@@ -315,6 +315,8 @@ export interface Player {
   stageBuff?: Partial<CharacterStats>;
   /** 이번 스테이지에 고른 반짝 카드 (같은 것이 다시 나오지 않게) */
   boons?: string[];
+  /** 고른 무지개 카드 (판 끝까지 남는다) */
+  prisms?: PrismId[];
   /** 고른 '바로 팡' 카드: 다음 틱에 일어난다 */
   burst?: BurstId;
   /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
@@ -422,6 +424,8 @@ export interface StageDef {
   boss?: { at: number; kind: string; /** 끝없는 밤: 다른 보스에게서 빌려 와 섞는 공격 */ extra?: string[] };
   /** 정해진 시각의 짧은 사건: 화면 밖 사방에서 같은 종류의 방울이 pairs쌍 몰려온다 (시각 순) */
   events?: { at: number; enemy: string; pairs: number; name: string; sub: string }[];
+  /** 둥둥 방울: first초에 처음, 그 뒤 every초마다 하나 (살아 있는 것이 있으면 기다린다) */
+  drum?: { first: number; every: number };
   /** 끝없는 밤의 깊은 밤 (1: 30부터, 2: 40부터, 3: 50부터). 바닥 색이 달라진다 */
   night?: number;
   /** 함께 오는 두 번째 보스. 둘 다 터뜨려야 클리어 */
@@ -437,7 +441,11 @@ export type StagePhase = "play" | "wrapup" | "cleared" | "failed";
 export type BurstId = "paint" | "bombs" | "push";
 
 /** 레벨업 카드 */
+/** 무지개 카드 (RULES.cards.prism) */
+export type PrismId = "rain" | "shield" | "boom";
+
 export type Card =
+  | { kind: "prism"; id: PrismId }
   | { kind: "weaponUp"; id: string; /** Lv3 → Lv4에서 고르는 갈래 */ branch?: string }
   | { kind: "evolve"; id: string }
   | { kind: "gold" }
@@ -662,6 +670,10 @@ export type GameEvent =
   | { type: "incident"; what: "altar-open" | "altar-taken" | "altar-gone" | "parade" }
   /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
   | { type: "guard-break"; id: number; x: number; y: number }
+  /** 둥둥 방울이 왔다 / 사라져 곁의 방울이 멈췄다 */
+  | { type: "drum-come"; x: number; y: number }
+  | { type: "drum-stop"; x: number; y: number; radius: number }
+  | { type: "prism"; id: PrismId; x: number; y: number; radius: number }
   | { type: "split"; x: number; y: number; color: Color }
   | { type: "squirt"; x: number; y: number };
 
@@ -816,6 +828,14 @@ export interface Game {
   grid: SpatialHash;
   /** 우산이 멀쩡한 우산 방울들 (rebuildGrid가 채운다) */
   guards: Enemy[];
+  /** 살아 있는 둥둥 방울 (곁의 방울이 빨라진다) */
+  drums: Enemy[];
+  /** 다음 둥둥 방울이 나올 시각 */
+  drumAt?: number;
+  /** 무지개 카드의 다음 발동: 소나기 시각, 방패가 다시 차는 시각, 폭죽을 줄 팝 수 */
+  prismRain?: number;
+  prismShield?: number;
+  prismBoom?: number;
   /** 이 스테이지의 작은 사건 (없으면 없음). x·y·left·hold는 제단이 선 뒤에 쓴다 */
   /** 스테이지 중간의 소동 */
   commotion?: import("../combat/commotion.ts").Commotion;
