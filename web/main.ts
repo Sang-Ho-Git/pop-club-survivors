@@ -4759,8 +4759,16 @@ function renderHud(game: Game): void {
     lv.root.classList.add("xp");
     bottom.append(lv.root);
     const ws = el("div", "weapons");
+    // 이름과 단계(Lv·★)를 따로 담아 단계만 눈에 띄는 색으로 보인다
+    const setChip = (chip: Element, text: string): void => {
+      const m = /^(.*?)\s?(Lv\d+|★|진화|evolution|Evolved)$/.exec(currentLang() === "en" ? translate(text) : text);
+      chip.querySelector(".wname")!.textContent = m ? m[1]! : text;
+      chip.querySelector("b")!.textContent = m ? m[2]! : "";
+    };
     game.weapons.forEach((w, k) => {
-      const chip = el("span", "w", weaponTexts[k]);
+      const chip = el("span", "w");
+      chip.append(el("span", "wname"), el("b"));
+      setChip(chip, weaponTexts[k]!);
       const ic = icon(w.def.id, w.level.lv === "evo");
       if (ic) chip.prepend(ic);
       ws.append(chip);
@@ -4784,7 +4792,7 @@ function renderHud(game: Game): void {
     // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
     if (!narrow) {
       const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
-      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => (c.lastChild!.nodeValue = say(f(game.weapons[k]!, k))));
+      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => setChip(c, f(game.weapons[k]!, k)));
       // 입바람 글이 "준비"에서 "12초"로 바뀌며 조금 늘어도 꺾이지 않게 여유를 둔다
       const fits = (): boolean => {
         const last = ws.lastElementChild!.getBoundingClientRect();
@@ -5215,7 +5223,7 @@ function frame(now: number): void {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.globalAlpha = Math.min(1, chainSummary.t / 0.4);
-        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px "Bagel Fat One", Jua, sans-serif`;
+        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, sans-serif`;
         ctx.lineJoin = "round";
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";
