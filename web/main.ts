@@ -1000,6 +1000,7 @@ const HINTS_BALL: Tip[] = [
   { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
     keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
   { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3개가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
+  { at: 16, text: () => "색 공은 던진 뒤 잠깐 있어야 다시 나간다. 마구 던지기보다 무리를 겨눈다" },
   { at: 22, hurt: true, again: true, text: () => (COARSE ? "둘러싸이면 입바람 버튼으로 주변 방울을 밀어낸다" : "둘러싸이면 입바람으로 주변 방울을 밀어낸다"), keys: chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]]) },
   { at: 34, again: true, text: () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), keys: chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]]) },
   { at: 46, text: () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다" },
@@ -2493,7 +2494,7 @@ function renderShop(): void {
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
-    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
+    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 창을 닫아도 첫 화면의 이어 하기로 하던 자리부터 한다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
     row([rr, next, ...(run.dev || botOnly() ? [] : [later])]),
