@@ -721,95 +721,50 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
   }
 }
 
-/** 둥둥 방울의 박자 (초마다). 북채 그림과 북소리(main.ts)가 같이 쓴다 */
-export const DRUM_BEAT_HZ = 1.6;
-
-/** 둥둥 방울: 몸을 두른 금빛 테, 머리의 북(코드로 그린 도형)과 음표, 북소리가 닿는 범위로 퍼지는 물결 */
+/** 둥둥 방울: 머리에 작은 북(코드로 그린 도형)과, 북소리가 닿는 범위로 퍼지는 물결 */
 function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
-  const phase = time * DRUM_BEAT_HZ + e.id * 0.37;
-  const beat = phase % 1;
-  const hit = !e.broken && beat < 0.15;
+  const beat = (time * 1.6 + e.id * 0.37) % 1;
   if (!e.broken) {
     const reach = RULES.traits.drum.radius * v.scale;
-    ctx.strokeStyle = `rgba(255,225,77,${0.75 * (1 - beat)})`;
-    ctx.lineWidth = Math.max(2, 5 * v.scale);
+    ctx.strokeStyle = `rgba(255,225,77,${0.55 * (1 - beat)})`;
+    ctx.lineWidth = Math.max(1.5, 3 * v.scale);
     ctx.beginPath();
     ctx.arc(x, y, r + (reach - r) * beat, 0, Math.PI * 2);
     ctx.stroke();
     ctx.strokeStyle = "rgba(255,225,77,0.35)";
-    ctx.lineWidth = Math.max(1.5, 3 * v.scale);
     ctx.setLineDash([4 * v.scale, 9 * v.scale]);
     ctx.beginPath();
     ctx.arc(x, y, reach, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // 몸의 금빛 테 (어두운 바깥선을 겹쳐 노란 방울에서도 보이게). 북을 칠 때 부푼다
-  const rim = r * (hit ? 1.3 : 1.18);
-  for (const [color, width] of [[INK, 8], ["#ffd23f", 4.5]] as const) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = Math.max(2, width * v.scale);
-    ctx.beginPath();
-    ctx.arc(x, y, rim, 0, Math.PI * 2);
-    ctx.stroke();
-  }
   // 북: 박자에 맞춰 살짝 눌린다
-  const w = r * 1.65;
-  const h = r * 0.85 * (hit ? 0.82 : 1);
-  const top = y - r * 1.55;
+  const w = r * 1.25;
+  const h = r * 0.62 * (beat < 0.15 ? 0.85 : 1);
+  const top = y - r * 1.28;
   ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
   ctx.strokeStyle = INK;
   ctx.fillStyle = "#e8566a";
   ctx.beginPath();
-  ctx.ellipse(x, top + h, w / 2, r * 0.25, 0, 0, Math.PI);
+  ctx.ellipse(x, top + h, w / 2, r * 0.2, 0, 0, Math.PI);
   ctx.lineTo(x - w / 2, top);
   ctx.lineTo(x + w / 2, top);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // 북통의 금빛 줄 (지그재그)
-  ctx.strokeStyle = "#ffd23f";
-  ctx.beginPath();
-  for (let i = 0; i <= 6; i++) ctx.lineTo(x - w * 0.45 + (w * 0.9 * i) / 6, top + r * 0.3 + (i % 2) * (h - r * 0.3));
-  ctx.stroke();
-  ctx.strokeStyle = INK;
   ctx.fillStyle = "#fff3d6";
   ctx.beginPath();
-  ctx.ellipse(x, top, w / 2, r * 0.25, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, top, w / 2, r * 0.2, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
   // 북채 둘이 번갈아 친다
-  const left = Math.floor(phase) % 2 === 0;
+  const left = Math.floor(time * 1.6 + e.id * 0.37) % 2 === 0;
   for (const s of [-1, 1]) {
-    const lift = (s < 0) === left ? (beat < 0.15 ? 0 : 0.5) : 0.5;
-    const tx = x + s * w * 0.18;
-    const ty = top - r * lift * 0.6;
+    const lift = (s < 0) === left ? (beat < 0.15 ? 0 : 0.45) : 0.45;
     ctx.beginPath();
-    ctx.moveTo(x + s * w * 0.72, top - r * (0.25 + lift));
-    ctx.lineTo(tx, ty);
+    ctx.moveTo(x + s * w * 0.78, top - r * (0.2 + lift));
+    ctx.lineTo(x + s * w * 0.18, top - r * lift * 0.6);
     ctx.stroke();
-    ctx.fillStyle = "#fff3d6";
-    ctx.beginPath();
-    ctx.arc(tx, ty, r * 0.12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  // 떠오르는 음표
-  if (!e.broken) {
-    const nx = x + (Math.floor(phase) % 2 === 0 ? 1 : -1) * r * 1.5;
-    const ny = y - r * (0.6 + beat * 0.9);
-    ctx.globalAlpha = 1 - beat * beat;
-    ctx.fillStyle = "#ffd23f";
-    ctx.beginPath();
-    ctx.ellipse(nx, ny, r * 0.22, r * 0.17, -0.4, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(nx + r * 0.2, ny);
-    ctx.lineTo(nx + r * 0.2, ny - r * 0.65);
-    ctx.lineTo(nx + r * 0.48, ny - r * 0.45);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
   }
 }
 
