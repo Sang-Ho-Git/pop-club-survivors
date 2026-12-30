@@ -71,6 +71,7 @@ import charmBaby from "./art/charm-baby.webp";
 import charmUmbrella from "./art/charm-umbrella.webp";
 import charmBroken from "./art/charm-umbrella-broken.webp";
 import charmSquirt from "./art/charm-squirt.webp";
+import charmDrum from "./art/charm-drum.webp";
 import altar from "./art/altar.webp";
 import blade from "./art/blade.webp";
 import cotton from "./art/cotton.webp";
@@ -101,7 +102,7 @@ export const ART = {
   keg: load(keg),
   ice: load(ice),
   /** 색 방울에 얹는 장식 (적 종류별). 우산은 접힌 모습이 따로 있다 */
-  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt) } as Record<string, HTMLImageElement | null>,
+  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt), drum: load(charmDrum) } as Record<string, HTMLImageElement | null>,
   /** 위험 제단, 회오리 칼날, 보스의 솜사탕 뭉치, 물총알 */
   altar: load(altar),
   blade: load(blade),
@@ -164,9 +165,9 @@ export function portrait(id: string): { src: string; filter: string } | null {
 }
 
 /**
- * 아이콘 시트(8×17칸, 끝의 두 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
+ * 아이콘 시트(8×18칸, 끝의 일곱 칸은 비어 있다)의 차례. tools/build-art.mjs의 ICON_ORDER와 맞물린다.
  * 앞의 11칸은 무기, 다음 11칸은 패시브(data의 id 그대로), 그다음은 도전 카드 둘, 그다음은 회복·골드·한계 돌파 같은 그 밖의 것,
- * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 여덟의 무기와 강화, 바로 팡 카드 셋.
+ * 그다음은 영구 강화 항목(data/meta_tree.json의 id), 끝은 나중에 더한 캐릭터 여덟의 무기와 강화, 바로 팡 카드 셋, 맨 끝은 무지개 카드 셋.
  */
 const ICONS = [
   "break_shot", "color_puddle", "herd_dog", "hurdle", "kick", "lasso", "magnet_totem", "paint_gun",
@@ -191,10 +192,11 @@ const ICONS = [
   "bubble_armor", "thump_padding", "thump_heart", "thump_courage", "fork_crowd", "fork_pact", "fork_pass",
   "thread_spool", "string_scarf", "string_needle", "string_basket", "ripple_drop", "wave_tube", "wave_shell", "wave_tide",
   "hand_clap", "clap_horn", "clap_glove", "clap_parade", "hour_glass", "sand_blanket", "sand_bag", "sand_noon",
+  "prism_rain", "prism_shield", "prism_boom",
 ];
 /** 오늘의 장난 카드에 붙는 아이콘 (이름 앞에 CSS로 넣는다) */
 const PRANK_ICON: Record<string, string> = { swift: "swift_hooves", prickly: "prank_prickly", bare: "thick_fleece", dry: "prank_dry", pockets: "olly_saddle", bigshot: "tough" };
-const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 16) * 100}%`;
+const cell = (k: number): string => `${((k % 8) / 7) * 100}% ${(Math.floor(k / 8) / 17) * 100}%`;
 watchSheet(icons, "no-icons");
 /** 시트 주소는 한 번만 넣는다 (아이콘마다 넣으면 긴 데이터 주소가 되풀이된다) */
 if (typeof document !== "undefined") {
