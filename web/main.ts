@@ -294,19 +294,19 @@ const CHAR_GUIDE: Record<string, string> = {
   pale: "알록: 색 웅덩이가 방울을 한 색으로 물들인다. 그 색 공을 던지자",
   frost: "꽁꽁: 언 방울은 터지는 충격을 받으면 더 멀리 난다. 언 방울 옆을 터뜨리자",
   boomer: "펑펑: 폭죽 통은 발밑에 놓인다. 놓고 빠지면 방울이 날아가 부딪힌다",
-  breeze: "살랑: 부채 바람은 겨눈 쪽으로 분다. 방울을 모아 놓고 공을 던지자",
+  breeze: "살랑: 부채 바람이 겨눈 쪽 방울을 가운데 줄로 모은다. 그 줄에 같은 색 공을 던지자",
   spark: "파직: 줄로 이어진 방울은 하나만 터뜨려도 다 따라 터진다",
   sprout: "새록: 꽃밭 안에 서면 체력이 차고, 들어온 방울은 붙잡힌다",
   yoyo: "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자",
   twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
-  gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 쏟은 곳에 같은 색 공을 던지자",
+  gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 삼킨 수(×N)를 보고 쏟은 곳에 그 색 공을 던지자",
   echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
-  string: "주렁: 같은 색 방울이 실에 줄줄이 묶인다. 앞에 내려놓이면 같은 색 공을 던지자",
+  string: "주렁: 같은 색 방울이 실에 묶인다. 실 끝 숫자가 차면 앞에 내려놓으니 그 색 공을 던지자",
   wave: "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자",
   clap: "신나: 박수가 울리면 같은 색끼리 가까워진다. 울린 뒤에 던지자",
   sand: "느긋: 모래 자리 안에서는 방울이 느려 겹친다. 모인 곳에 같은 색 공을 던지자",
-  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 내면 두근, 둘레를 밀어내고 갑옷이 돌아온다",
+  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 내면 분홍 호가 차고, 다 차면 두근 밀어낸다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
@@ -1247,6 +1247,10 @@ function liveRun(): RunResult {
 /** 이 판의 기록까지 넣은 친구 미션 (일시정지 화면, 판 안 알림) */
 const liveQuests = (): ReturnType<typeof questsOf> => questsOf(counts() && g ? applyQuests(save, liveRun()) : save, run!.character);
 
+/** 일시정지 화면의 진행 글. '한 판에' 미션은 지난 최고가 아니라 이번 판에 센 수를 보여 준다 */
+const questProgress = (q: ReturnType<typeof questsOf>[number]): string =>
+  q.mode === "best" && g ? `이번 판 ${num(liveRun()[q.stat] ?? 0)}/${num(q.n)}` : `${num(q.value)}/${num(q.n)}`;
+
 /** 친구 미션을 깬 순간 한 번 알린다 */
 let questChecked = 0;
 function checkQuests(): void {
@@ -1997,6 +2001,8 @@ const dexUi: DexUi = {
     return [rule.text, ...sorted.map(conditionText)].join(" · ");
   },
   order: CHAR_ORDER,
+  // 요령은 첫 판 길잡이와 같은 글. 카드에는 이름이 있으니 앞의 "이름: "은 뗀다
+  tip: (id) => (currentLang() === "en" ? translate(CHAR_GUIDE[id] ?? "") : (CHAR_GUIDE[id] ?? "")).replace(/^[^:]+: /, ""),
   back: () => renderTitle(),
 };
 function openDex(): void {
@@ -3323,7 +3329,7 @@ function renderPause(): void {
       group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", w.level.lv === "evo" ? evoName(w.def.id) : lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
-      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "친구 미션", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
+      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "친구 미션", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : questProgress(q), q.done ? "evo" : "")), "quests-now")] : []),
     ];
     build.push(
       ...left,
