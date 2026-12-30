@@ -36,6 +36,8 @@ export interface DexUi {
   /** 이름 줄 (별 다섯이면 왕관) */
   charTitle: (text: string, crowned: boolean) => HTMLElement;
   back: () => void;
+  /** 캐릭터 카드 차례 (선택 화면과 같게) */
+  order: string[];
 }
 
 const num = (n: number): string => n.toLocaleString("ko-KR");
@@ -135,7 +137,7 @@ function tagFresh(ui: DexUi, group: Tab, id: string, c: HTMLElement): HTMLElemen
 }
 
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
-  return Object.keys(CHARACTERS).map((id) => {
+  return ui.order.filter((id) => CHARACTERS[id]).map((id) => {
     const open = save.unlocked.includes(id);
     const r = save.characters[id];
     const face = portrait(id);
