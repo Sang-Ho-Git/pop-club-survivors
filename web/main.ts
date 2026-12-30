@@ -81,7 +81,7 @@ import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -4218,6 +4218,8 @@ function autoLog(game: Game): void {
 
 /** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
 const missAt = new Map<number, number>();
+/** "2/3"은 방울 머리 위에 (전에는 방울 얼굴을 덮었다) */
+const MISS_UP = 24;
 /** 연쇄 글자의 색: 단계가 오를수록 크림 → 노랑 → 주황 (여섯부터는 무지개) */
 const CHAIN_COLOR = ["#fff3c4", "#fff3c4", "#ffee9a", "#ffd84a", "#ff7e3a"];
 /** 판을 시작할 때 주인공이 위에서 내려앉는 연출이 흐른 시간. 끝났으면 null (그림만: 판에서는 처음부터 제자리다) */
@@ -4251,6 +4253,24 @@ const EDGE_LIFE = 0.55;
  * 방금 뜬 글이 가까이 떠 있는 같은 글과 겹치면 하나로 합쳐 "약점! ×3"처럼 센다.
  * 연쇄 글과 숫자(공이 튕긴 수, 2/3)는 저마다 뜻이 있어 그대로 둔다.
  */
+/** 곁가지 글: 튕긴 수, 2/3, 무기 이름. 화면 밖의 일이면 띄우지 않고, 몰리면 먼저 뜬 것부터 거둔다 */
+const MINOR = /^\d+$|^\d+\/\d+$/;
+const MINOR_MAX = 6;
+function tidyTexts(): void {
+  if (!g || !fx.some((f) => f.kind === "text" && f.t === 0)) return;
+  const v = computeView(g, canvas.width, canvas.height);
+  const edge = 14 * v.scale;
+  const minor = (f: Fx): boolean => f.kind === "text" && f.t >= 0 && (f.life <= 0.5 || MINOR.test(f.text ?? ""));
+  // 화면 밖에서 뜬 글은 가장자리로 끌려와 무엇에 대한 글인지 알 수 없이 쌓였다
+  fx = fx.filter((f) => {
+    if (f.t !== 0 || !minor(f)) return true;
+    const x = v.ox + (f.x - v.camX) * v.scale;
+    const y = v.oy + (f.y - v.camY) * v.scale;
+    return x > -edge && y > -edge && x < canvas.width + edge && y < canvas.height + edge;
+  });
+  const small = fx.filter((f) => minor(f) && f.t < f.life - 0.15);
+  for (const f of small.slice(0, Math.max(0, small.length - MINOR_MAX))) f.life = f.t + 0.12;
+}
 function mergeTexts(): void {
   for (let i = fx.length - 1; i > 0; i--) {
     const f = fx[i]!;
@@ -4366,6 +4386,8 @@ function handleEvents(game: Game): void {
           {
             const chains = fx.filter((f) => f.kind === "text" && f.text?.startsWith("CHAIN"));
             for (const old of chains.slice(0, Math.max(0, chains.length - 1))) fx.splice(fx.indexOf(old), 1);
+            // 남은 앞 단계도 새 글이 뜨면 금방 스러진다 (×2, ×3, ×4가 함께 떠 판을 가렸다)
+            for (const old of chains.slice(-1)) old.life = Math.min(old.life, old.t + 0.25);
           }
           // 여섯 단계부터는 다른 급: 빛살 위에 무지개 글자가 더 크게 뜬다
           const big = e.chainDepth + 1 >= BIG_CHAIN;
@@ -4404,8 +4426,8 @@ function handleEvents(game: Game): void {
         missAt.set(e.id, game.time);
         if (missAt.size > 300) for (const [k, t] of missAt) if (game.time - t > 1.2) missAt.delete(k);
         const label = `${e.size}/${e.need}`;
-        if (fx.some((f) => f.kind === "text" && f.text === label && f.t < 0.8 && Math.hypot(f.x - e.x, f.y - (e.y - 8)) < 36)) break;
-        fx.push({ kind: "text", x: e.x, y: e.y - 8, t: 0, life: 1.1, color: col, text: label, size: 0.85 });
+        if (fx.some((f) => f.kind === "text" && f.text === label && f.t < 0.8 && Math.hypot(f.x - e.x, f.y - (e.y - MISS_UP)) < 60)) break;
+        fx.push({ kind: "text", x: e.x, y: e.y - MISS_UP, t: 0, life: 0.9, color: col, text: label, size: 0.85 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: col, radius: 30 });
         break;
       }
@@ -4861,8 +4883,15 @@ function handleEvents(game: Game): void {
         // 쿠션: 튕긴 자리에 번쩍·불꽃, 쿠션 수가 늘수록 크고 음이 올라간다 (전에는 작은 고리와 숫자뿐이었다)
         sfx.cushion(e.n);
         const hot = e.n >= 3 ? "#ffcf5a" : "#9fe3ff";
-        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: hot, radius: 34 + e.n * 10 });
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: hot, radius: 26 + e.n * 12 });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: hot, radius: 34 + Math.min(4, e.n) * 10 });
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: hot, radius: 26 + Math.min(4, e.n) * 12 });
+        // 좁은 벽 사이에서 연달아 튕기면 1, 2, 3 … 17이 다 쌓이고 번쩍임이 겹쳐 주인공을 덮었다: 바로 앞 숫자는 지우고, 번쩍임은 한 자리에 하나만
+        {
+          const mine = fx.filter((f) => f.kind === "text" && f.text === String(e.n - 1)).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
+          if (mine) fx.splice(fx.indexOf(mine), 1);
+          const lit = fx.filter((f) => f.kind === "flash" && f.life === 0.18 && Math.hypot(f.x - e.x, f.y - e.y) < 90);
+          for (const f of lit.slice(0, -1)) fx.splice(fx.indexOf(f), 1);
+        }
         for (let k = 0; k < 3 + Math.min(4, e.n) * 2; k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 90 + Math.random() * 160;
@@ -5456,6 +5485,7 @@ function frame(now: number): void {
   if (lowEffects(quality, fxMode)) fx = fx.filter((f) => !SHOWY.has(f.kind));
   else if (REDUCED_MOTION?.matches) fx = fx.filter((f) => f.kind !== "shard");
   mergeTexts();
+  tidyTexts();
   for (const f of fx) {
     f.t += dt;
     if (!f.over) continue;
@@ -5847,10 +5877,12 @@ interface PopDebug {
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
+  /** 점검용: 지금 떠 있는 글의 수, 서로 겹친 넓이(글 넓이에 대한 비율), 글에 가려진 방울 수와 그 글들 */
+  texts: () => { n: number; overlap: number; hidden: number; words: string[] };
   /** 점검용(촬영): 무지개 카드를 쥐여 준다. fire면 그 자리에서 한 번 일으킨다 (방패는 깨뜨린다) */
   prism: (id: PrismId, fire?: boolean) => void;
   /** 점검용(촬영): 손님을 지금 부른다 (gift를 다시 부르면 와 있는 선물 방울을 주인공 곁으로 옮긴다). gold·milk·bomb는 그 선물이 막 나온 장면 */
-  guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb" | "drum" | "wind", who?: string, rule?: boolean) => void;
+  guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb" | "drum" | "wind" | "cushion", who?: string, rule?: boolean) => void;
   /** 점검용: 정비 상점을 연다 */
   shop: () => void;
   /** 점검용: 캐릭터로 새 판을 시작한다 */
@@ -5890,6 +5922,17 @@ const dbg: PopDebug = {
   hold: (kind) => {
     if (g) g.held.push(kind);
   },
+  texts: () => {
+    if (!g) return { n: 0, overlap: 0, hidden: 0, words: [] };
+    const { boxes, hidden } = textLoad(g, computeView(g, canvas.width, canvas.height));
+    let area = 0;
+    let both = 0;
+    boxes.forEach(([l, a, r, b], i) => {
+      area += (r! - l!) * (b! - a!);
+      for (const [L, A, R, B] of boxes.slice(0, i)) both += Math.max(0, Math.min(r!, R!) - Math.max(l!, L!)) * Math.max(0, Math.min(b!, B!) - Math.max(a!, A!));
+    });
+    return { n: boxes.length, overlap: area > 0 ? both / area : 0, hidden, words: fx.flatMap((f) => (f.kind === "text" && f.t >= 0 && f.text ? [f.text] : [])) };
+  },
   passive: (id) => {
     if (g) addPassive(g, id);
   },
@@ -5906,7 +5949,8 @@ const dbg: PopDebug = {
       if (kind === "bomb") for (const [i, color] of (["red", "blue", "yellow"] as const).entries()) g.bombs.push({ x: g.player.x + Math.cos(i * 2.1 - 1.57) * 90, y: g.player.y + Math.sin(i * 2.1 - 1.57) * 90, color });
       // 다음 틱이 이벤트를 비우므로 바로 처리한다
       const rest = g.events;
-      g.events = [kind === "drum" ? { type: "drum-come", x, y } : kind === "wind" ? { type: "wind-start", dx: -1, dy: 0 } : { type: "gift-open", reward: kind, x, y }];
+      // cushion: 공 하나가 좁은 틈에서 열일곱 번 튕긴 장면
+      g.events = kind === "cushion" ? Array.from({ length: 17 }, (_, i) => ({ type: "ball-cushion" as const, x: x + (i % 2) * 34, y: y + i * 5, n: i + 1 })) : [kind === "drum" ? { type: "drum-come", x, y } : kind === "wind" ? { type: "wind-start", dx: -1, dy: 0 } : { type: "gift-open", reward: kind, x, y }];
       handleEvents(g);
       g.events = rest;
     }
