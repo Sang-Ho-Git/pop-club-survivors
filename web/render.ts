@@ -3009,6 +3009,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const m = (e.radius * 2.2 + 40 + Math.hypot(e.vx, e.vy) * 0.06) * v.scale;
     return x > -m && y > -m && x < cw + m && y < ch + m;
   };
+  // 팡 반짝이(꾸미기)는 방울 아래에 깐다: 살아 있는 방울과 공을 덮지 않게
+  if (!lowFx) for (const f of fx) if (f.kind === "shape" && f.t >= 0) drawSparkle(ctx, f, ...toScreen(v, f.x, f.y), v.scale);
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
@@ -3383,9 +3385,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
-    if (f.t < 0 || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
+    if (f.t < 0 || f.kind === "shape" || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
-    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin" || f.kind === "shape")) continue;
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
     if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
     else if (f.kind === "flash") {
@@ -3660,8 +3662,6 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.stroke();
         ctx.restore();
       }
-    } else if (f.kind === "shape") {
-      drawSparkle(ctx, f, x, y, v.scale);
     } else if (f.kind === "bubble") {
       // 빈 방울: 테와 윤기만 있는 작은 방울이 커지며 옅어진다
       const sx = x + (f.vx ?? 0) * f.t * v.scale;

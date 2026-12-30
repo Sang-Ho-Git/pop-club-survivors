@@ -43,7 +43,7 @@ import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
-import { drawSparkle, sparkleBurst, SPARKLE_MAX } from "./sparkle-fx.ts";
+import { drawSparkle, sparkleBurst, sparkleCount } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
@@ -2572,11 +2572,12 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   }
 }
 
-/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
+/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였으면 건너뛰고, 연쇄는 묶어서 적게 띄운다 */
 function popSparkle(x: number, y: number, size: number): void {
   const s = run ? sparkleOf(save, run.character) : null;
-  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= SPARKLE_MAX) return;
-  fx.push(...sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, x, y, size));
+  if (!s || lowEffects(quality, fxMode)) return;
+  const n = sparkleCount(fx.filter((f) => f.kind === "shape"), x, y, size);
+  if (n > 0) fx.push(...sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, x, y, size, n));
 }
 
 /**
