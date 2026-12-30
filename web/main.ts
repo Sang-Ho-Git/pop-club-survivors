@@ -4327,7 +4327,7 @@ function handleEvents(game: Game): void {
         if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}마리가 둥실 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
+        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날아갔다!` : "", t: CLEAR_HOLD + 0.2 };
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };

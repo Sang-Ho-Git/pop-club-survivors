@@ -277,7 +277,7 @@ export const EN: Record<string, string> = {
   "마무리 {0}초 · 경험치 +{1}%": "{0}s wrap-up · XP +{1}%",
   마무리: "Wrap-up",
   "{0}초 동안 경험치 +{1}%": "XP +{1}% for {0}s",
-  "남은 방울 {0}마리가 둥실 흩어진다": "{0} remaining bubbles float away",
+  "남은 방울 {0}개도 둥실 날아갔다!": "The last {0} bubbles floated away!",
   "마무리 {0}초": "Wrap-up {0}s",
   "BOSS 등장까지 {0}초": "BOSS in {0}s",
   "입바람 {0}초": "Puff {0}s",
