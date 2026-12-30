@@ -1401,7 +1401,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
 
 /** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 8: ["wind"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
+  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 14: ["petal", "cloud"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
@@ -1481,6 +1481,146 @@ function paintBlocks(c: CanvasRenderingContext2D, w: number, h: number, u: numbe
   }
 }
 
+/** 1스테이지 방울 광장: 가운데 문양을 둘러 둥글게 깐 광장 돌과 등불 빛 */
+function paintPlaza(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  const cx = w / 2;
+  const cy = h / 2;
+  // 원래 타일을 가라앉히고 그 위에 돌을 한 장씩 (돌 사이는 바탕이 줄눈으로 비친다)
+  c.fillStyle = "rgba(20,26,78,0.62)";
+  c.fillRect(0, 0, w, h);
+  for (let k = 0; k < 10; k++) {
+    const q = (210 + k * 98) * u;
+    const n = 14 + k * 6;
+    // 밝기 셋으로 나눠 한 번에 칠한다
+    for (let tone = 0; tone < 3; tone++) {
+      c.fillStyle = ["rgba(120,146,240,0.1)", "rgba(132,160,250,0.14)", "rgba(150,140,246,0.13)"][tone]!;
+      c.beginPath();
+      for (let i = 0; i < n; i++) {
+        if ((i * 5 + k * 7 + ((i * i) % 7)) % 3 !== tone) continue;
+        const a = ((i + (k % 2) / 2) / n) * Math.PI * 2;
+        const half = Math.PI / n - (3 * u) / q;
+        c.moveTo(cx + Math.cos(a - half) * (q + 46 * u), cy + Math.sin(a - half) * (q + 46 * u));
+        c.arc(cx, cy, q + 46 * u, a - half, a + half);
+        c.arc(cx, cy, q - 46 * u, a + half, a - half, true);
+        c.closePath();
+      }
+      c.fill();
+    }
+  }
+  // 네 귀퉁이 등불이 바닥에 떨군 노란 빛
+  for (const [fx, fy] of [[0.16, 0.2], [0.84, 0.2], [0.16, 0.8], [0.84, 0.8]] as const) {
+    const g = c.createRadialGradient(w * fx, h * fy, 0, w * fx, h * fy, 300 * u);
+    g.addColorStop(0, "rgba(255,214,130,0.13)");
+    g.addColorStop(1, "rgba(255,214,130,0)");
+    c.fillStyle = g;
+    c.fillRect(w * fx - 300 * u, h * fy - 300 * u, 600 * u, 600 * u);
+  }
+}
+
+/** 8스테이지 돌풍 놀이터: 모래빛 바닥에 분필로 그린 사방치기·바람개비·달팽이 놀이 */
+function paintPlayground(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(112,74,72,0.25)";
+  c.fillRect(0, 0, w, h);
+  const chalk = ["rgba(255,236,206,0.13)", "rgba(255,190,214,0.13)", "rgba(190,226,255,0.12)"] as const;
+  const put = (fx: number, fy: number, turn: number, col: number, draw: () => void): void => {
+    c.save();
+    c.translate(w * fx, h * fy);
+    c.rotate(turn);
+    c.scale(u, u);
+    c.strokeStyle = c.fillStyle = chalk[col]!;
+    c.lineWidth = 6;
+    c.beginPath();
+    draw();
+    c.stroke();
+    c.restore();
+  };
+  // 사방치기: 하나·둘·하나·둘 칸과 둥근 하늘
+  const hop = (): void => {
+    for (const [x, y] of [[-32, 96], [-64, 32], [0, 32], [-32, -32], [-64, -96], [0, -96]] as const) c.rect(x, y, 64, 64);
+    c.moveTo(64, -96);
+    c.arc(0, -96, 64, 0, Math.PI, true);
+  };
+  // 달팽이: 돌돌 말린 길
+  const snail = (): void => {
+    for (let i = 0; i <= 70; i++) {
+      const a = i * 0.27;
+      const q = 12 + i * 1.75;
+      c.lineTo(Math.cos(a) * q, Math.sin(a) * q);
+    }
+  };
+  // 바람개비: 날개 넷을 엇갈려 칠한다
+  const mill = (): void => {
+    for (let k = 0; k < 4; k++) {
+      const a = (k * Math.PI) / 2;
+      const at = (q: number, b: number): [number, number] => [Math.cos(a + b) * q, Math.sin(a + b) * q];
+      c.moveTo(0, 0);
+      c.lineTo(...at(100, 0));
+      c.quadraticCurveTo(...at(104, 0.5), ...at(66, 0.86));
+      c.closePath();
+    }
+    c.globalAlpha = 0.5;
+    c.fill();
+    c.globalAlpha = 1;
+  };
+  put(0.15, 0.3, -0.35, 0, hop);
+  put(0.83, 0.72, 0.4, 2, hop);
+  put(0.34, 0.76, 0, 1, snail);
+  put(0.68, 0.2, 2, 0, snail);
+  put(0.38, 0.22, 0.3, 2, mill);
+  put(0.63, 0.8, 0.8, 1, mill);
+  put(0.9, 0.24, 0.1, 1, mill);
+  put(0.1, 0.8, 1.1, 0, mill);
+}
+
+/** 13스테이지 블록 폭풍: 비스듬히 몰려가는 먹구름 띠와 번개, 빗줄기 */
+function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(48,40,96,0.3)";
+  c.fillRect(0, 0, w, h);
+  c.save();
+  c.translate(w / 2, h / 2);
+  c.rotate(-0.42);
+  c.scale(u, u);
+  // 구름 띠: 아래쪽이 몽글몽글하다. 띠마다 결이 다르게
+  for (let k = -4; k <= 4; k++) {
+    const y = k * 210;
+    c.fillStyle = k % 2 ? "rgba(168,176,232,0.075)" : "rgba(10,8,44,0.2)";
+    c.beginPath();
+    c.rect(-1300, y - 60, 2600, 60);
+    for (let i = 0; i < 20; i++) {
+      const q = 52 + ((i * 0.618 + k * 0.37 + 5) % 1) * 38;
+      const x = -1290 + i * 136 + (k % 2) * 40;
+      c.moveTo(x + q, y);
+      c.arc(x, y, q, 0, Math.PI);
+    }
+    c.fill();
+  }
+  // 빗줄기
+  c.strokeStyle = "rgba(196,214,255,0.08)";
+  c.lineWidth = 4;
+  c.beginPath();
+  for (let i = 0; i < 90; i++) {
+    const x = ((i * 0.6180339) % 1) * 2400 - 1200;
+    const y = ((i * 0.7548776) % 1) * 1800 - 900;
+    c.moveTo(x, y);
+    c.lineTo(x + 8, y + 40);
+  }
+  c.stroke();
+  c.restore();
+  // 번개: 도톰한 만화 번개 (예고로 보이지 않게 옅은 크림색)
+  c.fillStyle = "rgba(255,238,170,0.12)";
+  for (const [fx, fy, q, t] of [[0.2, 0.28, 1.15, 0.15], [0.77, 0.24, 0.95, -0.2], [0.37, 0.78, 0.9, -0.1], [0.86, 0.76, 1.2, 0.2], [0.55, 0.14, 0.7, 0.1]] as const) {
+    c.save();
+    c.translate(w * fx, h * fy);
+    c.rotate(t);
+    c.scale(q * u, q * u);
+    c.beginPath();
+    for (const [x, y] of [[14, -92], [-46, 12], [-8, 12], [-24, 92], [46, -20], [8, -20], [38, -92]] as const) c.lineTo(x, y);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+}
+
 function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
   if (n < 1 || n > 15) return;
   c.save();
@@ -1497,6 +1637,9 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
     c.lineCap = c.lineJoin = "round";
     if (n === 3) paintMeadow(c, w, h, u);
     if (n === 7) paintBlocks(c, w, h, u);
+    if (n === 1) paintPlaza(c, w, h, u);
+    if (n === 8) paintPlayground(c, w, h, u);
+    if (n === 13) paintStorm(c, w, h, u);
     (FLOOR_MOTIF[n] ?? []).forEach((kind, m) => {
       const count = kind === "cloud" ? 13 : kind === "wind" ? 18 : 34;
       for (let i = 0; i < count; i++) {
