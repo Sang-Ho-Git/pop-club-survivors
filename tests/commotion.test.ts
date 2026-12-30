@@ -56,6 +56,8 @@ describe("소동", () => {
   it("같은 시드면 같은 판이다", () => {
     const run = (): string => {
       const g = start(21);
+      // 레벨업 패시브가 능력치를 다시 계산해도 쓰러지지 않게 바탕값도 올린다
+      g.player.baseStats = { ...g.player.baseStats, max_hp: 1e6 };
       g.player.maxHp = g.player.hp = 1e6;
       for (let i = 0; i < 60 * 80; i++) step(g, botInput(g));
       expect(g.commotion!.state).toBe("done");
