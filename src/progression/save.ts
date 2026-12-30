@@ -118,7 +118,7 @@ export interface SaveData {
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
   lang?: Lang;
-  /** 캐릭터별 짝 과제 진행 값 (quests.ts. 없던 세이브는 0) */
+  /** 캐릭터별 친구 미션 진행 값 (quests.ts. 없던 세이브는 0) */
   quests?: Record<string, number[]>;
   /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
   skins?: string[];
@@ -144,7 +144,7 @@ export interface RunResult extends Partial<RunStats>, Pick<Live, "elites" | "lev
   reached: number;
   won: boolean;
   coins: number;
-  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  /** 시작 무기가 맞힌 수·움직인 횟수 (친구 미션) */
   weaponHits?: number;
   weaponFires?: number;
   /** 갈림길에서 대가를 치르는 길을 골랐던 판 */

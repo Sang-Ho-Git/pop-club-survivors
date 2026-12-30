@@ -27,7 +27,7 @@ const mastered = (ids: string[], n: number): SaveData => ({
   feats: { ...base.feats, hardWinners: n >= 2 ? ids : [], evoBranches: n >= 4 ? ids.flatMap((c) => ["A", "B"].map((b) => `${CHARACTERS[c]!.startWeapon}:${b}`)) : [] },
 });
 /** 업적마다 [채운 세이브, 한 끗 모자란 세이브] */
-/** 짝 과제를 n개 끝낸 세이브 (캐릭터마다 셋씩 채운다) */
+/** 친구 미션을 n개 끝낸 세이브 (캐릭터마다 셋씩 채운다) */
 const quests = (n: number): SaveData => {
   const q: Record<string, number[]> = {};
   const rec: SaveData["characters"] = {};

@@ -41,7 +41,7 @@ describe("스팀 업적 등록 표", () => {
 describe("라이선스 고지", () => {
   it("쓰는 글꼴과 라이브러리가 적혀 있고, 게임 안과 설치본에 들어간다", () => {
     const n = read("assets/THIRD-PARTY-NOTICES.txt");
-    for (const word of ["Jua", "Gowun Dodum", "SIL OPEN FONT LICENSE Version 1.1", "Electron contributors", "steamworks.js", "LICENSES.chromium.html"]) expect(n).toContain(word);
+    for (const word of ["Jua", "Bagel Fat One", "SIL OPEN FONT LICENSE Version 1.1", "Electron contributors", "steamworks.js", "LICENSES.chromium.html"]) expect(n).toContain(word);
     for (const font of [...read("web/fonts.css").matchAll(/font-family: "([^"]+)"/g)].map((m) => m[1]!)) expect(n).toContain(font);
     // 게임이 실행 때 쓰는 npm 패키지가 생기면 여기도 고지를 더해야 한다
     expect(JSON.parse(read("package.json")).dependencies).toBeUndefined();

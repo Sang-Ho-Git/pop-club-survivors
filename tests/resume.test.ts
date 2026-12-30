@@ -111,7 +111,7 @@ describe("판 이어 하기", () => {
     expect(r.save.weekly.history[0]!.date).toBe("2027-01-04");
   }, 30_000);
 
-  it("짝 과제 셈은 끊기지도 두 번 세지도 않는다: 실린 누적에 다음 스테이지 몫만 더해진다", () => {
+  it("친구 미션 셈은 끊기지도 두 번 세지도 않는다: 실린 누적에 다음 스테이지 몫만 더해진다", () => {
     const g = clearStage();
     const first = startWeaponUse(g, "herd_dog");
     expect(first.weaponFires).toBeGreaterThan(0);

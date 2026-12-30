@@ -149,7 +149,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "FIRST_EVOLVE", name: "반짝 진화", desc: "무기를 진화시킨다", met: (s) => s.feats.evolved.length > 0 },
   { id: "FIRST_BOSS", name: "첫 보스 처치", desc: `${THRESHOLD.bossStage}스테이지 보스를 쓰러뜨린다`, met: (s) => s.feats.boss > 0 || s.bestStage >= THRESHOLD.bossStage },
   { id: "MISSION_3", name: "도전왕", desc: `한 판에서 도전에 ${THRESHOLD.missions}번 성공한다`, met: (s) => s.feats.missions >= THRESHOLD.missions },
-  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}마리 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
+  { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}개 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
   { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
   { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
   { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
@@ -184,15 +184,15 @@ ACHIEVEMENTS.push(
 
 /** 장난을 n개 이상 켜고 완주해 본 캐릭터 수 */
 export const prankCrew = (s: SaveData, n: number): number => Object.values(s.characters).filter((c) => (c.prankBest ?? 0) >= n).length;
-/** 모든 캐릭터의 끝낸 짝 과제 수 */
+/** 모든 캐릭터의 끝낸 친구 미션 수 */
 export const questTotal = (s: SaveData): number => Object.keys(s.characters).reduce((a, c) => a + questsDone(s, c), 0);
 export const winChars = (s: SaveData): number => Object.values(s.characters).filter((c) => c.wins > 0).length;
 
 // 스무 명 체제의 중간 목표: 첫 번과 '모두' 사이가 비어 있었다
 ACHIEVEMENTS.push(
   { id: "WIN_10", name: "열 친구의 밤", desc: `서로 다른 캐릭터 ${THRESHOLD.winChars}명으로 완주한다`, met: (s) => winChars(s) >= THRESHOLD.winChars },
-  { id: "QUESTS_10", name: "손발이 척척", desc: `짝 과제를 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
-  { id: "QUESTS_30", name: "이심전심", desc: `짝 과제를 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
+  { id: "QUESTS_10", name: "손발이 척척", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
+  { id: "QUESTS_30", name: "이심전심", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
   { id: "PRANK_CREW", name: "장난 원정대", desc: `서로 다른 캐릭터 ${THRESHOLD.prankCrew}명으로 장난 2개 이상을 켜고 완주한다`, met: (s) => prankCrew(s, 2) >= THRESHOLD.prankCrew },
 );
 

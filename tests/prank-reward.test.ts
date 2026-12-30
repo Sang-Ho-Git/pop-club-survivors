@@ -4,7 +4,7 @@ import { newSave, parseSave, prankReward, recordRun, serializeSave } from "../sr
 import type { RunResult, SaveData } from "../src/progression/save.ts";
 
 const run = (pranks: number, over: Partial<RunResult> = {}): RunResult => ({ character: "olly", reached: 15, won: true, coins: 0, pranks, ...over });
-/** 짝 과제·첫 판 보상 없이 장난 보상만 보려고, 같은 판의 장난 0개와 견준다 */
+/** 친구 미션·첫 판 보상 없이 장난 보상만 보려고, 같은 판의 장난 0개와 견준다 */
 const got = (s: SaveData, r: RunResult): number => recordRun(s, r).coins - recordRun(s, { ...r, pranks: 0 }).coins;
 
 describe("장난 겹침 보상", () => {

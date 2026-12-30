@@ -398,7 +398,7 @@
       "english": "50,000 Pops"
     },
     "description": {
-      "koreana": "방울을 모두 합쳐 50,000마리 터뜨린다",
+      "koreana": "방울을 모두 합쳐 50,000개 터뜨린다",
       "english": "Pop 50,000 bubbles in total"
     },
     "hidden": false,
@@ -692,7 +692,7 @@
       "english": "In Step"
     },
     "description": {
-      "koreana": "짝 과제를 모두 합쳐 10개 끝낸다",
+      "koreana": "친구 미션을 모두 합쳐 10개 끝낸다",
       "english": "Finish 10 partner tasks in total"
     },
     "hidden": false,
@@ -706,7 +706,7 @@
       "english": "Without a Word"
     },
     "description": {
-      "koreana": "짝 과제를 모두 합쳐 30개 끝낸다",
+      "koreana": "친구 미션을 모두 합쳐 30개 끝낸다",
       "english": "Finish 30 partner tasks in total"
     },
     "hidden": false,
