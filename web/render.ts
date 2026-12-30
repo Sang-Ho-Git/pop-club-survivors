@@ -767,6 +767,35 @@ function drawGift(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y
     ctx.globalAlpha = 1;
   }
 }
+/** 선물 방울 표시: 머리 위에서 콩콩 뛰는 금빛 화살표와, 1.4초마다 퍼지는 금빛 고리. 큰 무리 속에서도 자리를 알린다 */
+function drawGiftMark(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, u: number, time: number): void {
+  if (!lowFx) {
+    const k = (time / 1.4) % 1;
+    if (k < 0.6) {
+      const q = k / 0.6;
+      ctx.globalAlpha = 0.8 * (1 - q);
+      ctx.strokeStyle = "#ffd23f";
+      ctx.lineWidth = (6 - 4 * q) * u;
+      ctx.beginPath();
+      ctx.arc(x, y, r * (1.6 + 3 * q), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+  const tip = y - r * 2.35 - (lowFx ? 0 : Math.abs(Math.sin(time * 5)) * r * 0.55);
+  const w = r * 0.95;
+  ctx.beginPath();
+  for (const [dx, dy] of [[0, 0], [w, -w * 0.95], [w * 0.4, -w * 0.95], [w * 0.4, -w * 1.75], [-w * 0.4, -w * 1.75], [-w * 0.4, -w * 0.95], [-w, -w * 0.95]] as const) ctx.lineTo(x + dx, tip + dy);
+  ctx.closePath();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = Math.max(3, 7 * u);
+  ctx.stroke();
+  ctx.fillStyle = "#ffd23f";
+  ctx.fill();
+  ctx.lineJoin = "miter";
+}
+
 /** 선물 방울이 주인공을 보고 달아나는 중인가 (그리기 전에 한 번 정한다. core/game.ts의 away와 같은 거리) */
 let giftScared = false;
 /** 선물 방울의 금빛 후광과 반짝이: 다른 방울 밑에 깔린다 */
@@ -3564,6 +3593,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     giftScared = Math.hypot(gift.x - g.player.x, gift.y - g.player.y) < RULES.visits.gift.flee;
     drawGiftGlow(ctx, ...toScreen(v, gift.x, gift.y), gift.radius * v.scale, time);
     drawEnemy(ctx, v, gift, time);
+    drawGiftMark(ctx, ...toScreen(v, gift.x, gift.y), gift.radius * v.scale, v.scale, time);
   }
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
