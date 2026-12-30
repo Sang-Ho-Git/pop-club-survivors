@@ -1260,6 +1260,8 @@ export const EN: Record<string, string> = {
   "7판 하기": "Play 7 runs",
   "12판 하기": "Play 12 runs",
   "이어 하기": "Continue",
+  "하던 자리부터": "right where you left off",
+  "스테이지 처음부터": "from the stage start",
   "나중에 이어 하기": "Save for later",
   "이어 할 판이 있다": "You have a run in progress",
   "새 판을 시작하면 이 판은 버려진다.": "Starting a new run will discard it.",

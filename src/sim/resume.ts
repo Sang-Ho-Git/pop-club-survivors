@@ -4,8 +4,11 @@
  * 다음 스테이지는 판 시드·스테이지 번호·carry만으로 만들어지므로(startStage), 저장할 것은
  * 판 기록(run), carry, 상점의 물건과 난수 상태, 걸어 둔 도전 카드면 된다.
  * 난수 상태까지 적으므로 닫았다가 다시 열어 새로고침해도 같은 물건이 나온다.
- * 판 도중에 닫으면 그 스테이지를 처음(정비 화면)부터 다시 한다.
+ *
+ * 스테이지 도중에는 따로 '하던 자리'(Live)를 적는다: 판 기록과 게임 상태 전체(snapshot.ts).
+ * 되살릴 수 없으면(빌드가 바뀌어 모양이 다르다) 같은 무기·레벨·체력·골드로 그 스테이지를 처음부터 다시 한다.
  */
+import { step } from "../core/game.ts";
 import { RULES } from "../core/rules.ts";
 import type { CharacterDef, Game } from "../core/types.ts";
 import { CAMPAIGN, CHARACTERS, PASSIVES, WEAPONS } from "../data/index.ts";
@@ -24,6 +27,8 @@ import type { RunResult } from "../progression/save.ts";
 import type { RunStory } from "../progression/story.ts";
 import { emptyExtras } from "../progression/unlocks.ts";
 import type { RunExtras } from "../progression/unlocks.ts";
+import { applySnapshot, takeSnapshot } from "./snapshot.ts";
+import type { Snapshot } from "./snapshot.ts";
 import { startStage } from "./campaign.ts";
 import type { Carry } from "./campaign.ts";
 
@@ -188,6 +193,20 @@ function repairRun(run: Record<string, unknown>): Record<string, unknown> {
   return out;
 }
 
+/** 판 기록이 지금 데이터로 이어 갈 수 있는 모양인지 (stageIndex는 끝낸 스테이지 또는 하던 스테이지) */
+function goodRun(run: Record<string, unknown>): boolean {
+  if (typeof run.character !== "string" || !Object.hasOwn(CHARACTERS, run.character)) return false;
+  if (!isNum(run.seed) || !isNum(run.stageIndex) || !Number.isInteger(run.stageIndex) || run.stageIndex < 0) return false;
+  return run.pranks === undefined || (Array.isArray(run.pranks) && run.pranks.every((p) => PRANK_IDS.includes(p as PrankId)));
+}
+
+function goodCarry(carry: Record<string, unknown>): boolean {
+  if (![carry.level, carry.xp, carry.hp, carry.gold, carry.purchases, carry.revives].every(isNum)) return false;
+  if (!Array.isArray(carry.weapons) || !isObj(carry.passives)) return false;
+  if (!Object.keys(carry.passives).every((id) => Object.hasOwn(PASSIVES, id))) return false;
+  return carry.weapons.every((w) => isObj(w) && typeof w.id === "string" && Object.hasOwn(WEAPONS, w.id));
+}
+
 /**
  * 세이브에서 읽은 것을 검사한다. 모양이 다르거나, 캐릭터·무기·패시브·강화가 지금 데이터에 없으면 null
  * (옛 판의 이어 하기를 새 버전이 읽을 때).
@@ -196,17 +215,12 @@ export function readResume<R extends ResumeRun = ResumeRun>(v: unknown): Resume<
   if (!isObj(v) || v.v !== RESUME_VERSION) return null;
   const { run, carry, shop, profile, rng, sold, dare } = v;
   if (!isObj(run) || !isObj(carry) || !isObj(shop) || !isObj(profile) || !Array.isArray(rng) || !Array.isArray(sold)) return null;
-  if (typeof run.character !== "string" || !Object.hasOwn(CHARACTERS, run.character)) return null;
-  if (!isNum(run.seed) || !isNum(run.stageIndex) || !Number.isInteger(run.stageIndex) || run.stageIndex < 0) return null;
+  if (!goodRun(run) || !goodCarry(carry)) return null;
   // 마지막 스테이지 뒤에는 상점이 없다
-  if (!run.endless && run.stageIndex >= CAMPAIGN.length - 1) return null;
-  if (run.pranks !== undefined && !(Array.isArray(run.pranks) && run.pranks.every((p) => PRANK_IDS.includes(p as PrankId)))) return null;
+  if (!run.endless && (run.stageIndex as number) >= CAMPAIGN.length - 1) return null;
   if (rng.length !== 4 || !rng.every(isNum)) return null;
   if (dare !== null && dare !== "tough" && dare !== "spicy") return null;
-  if (![carry.level, carry.xp, carry.hp, carry.gold, carry.purchases, carry.revives].every(isNum)) return null;
-  if (!Array.isArray(carry.weapons) || !isObj(carry.passives) || !Array.isArray(shop.items) || !isNum(shop.freeRerolls)) return null;
-  if (!Object.keys(carry.passives).every((id) => Object.hasOwn(PASSIVES, id))) return null;
-  if (!carry.weapons.every((w) => isObj(w) && typeof w.id === "string" && Object.hasOwn(WEAPONS, w.id))) return null;
+  if (!Array.isArray(shop.items) || !isNum(shop.freeRerolls)) return null;
   for (const it of shop.items) {
     if (!isObj(it) || !isObj(it.card) || !isNum(it.price)) return null;
     const { kind, id } = it.card;
@@ -223,4 +237,80 @@ export function readResume<R extends ResumeRun = ResumeRun>(v: unknown): Resume<
     return null;
   }
   return out;
+}
+
+/* ───────── 스테이지 도중: 하던 자리 ───────── */
+
+export const LIVE_VERSION = 1;
+
+/** 스테이지 도중의 판 기록. stageIndex는 하고 있는 스테이지, carry는 그 스테이지를 시작할 때의 것 */
+export interface LiveRun extends ResumeRun {
+  carry: Carry | null;
+  commotion?: boolean;
+}
+
+export interface Live<R extends LiveRun = LiveRun> {
+  v: number;
+  run: R;
+  profile: MetaProfile;
+  dare: "tough" | "spicy" | null;
+  /** 스테이지의 도전 진행 (화면의 것을 그대로 실어 나른다) */
+  mission: unknown;
+  snap: Snapshot;
+}
+
+/** 스테이지를 시작할 때의 게임. 화면(web/main.ts)의 첫 시작과 하던 자리 되살리기가 같은 것을 쓴다 */
+export function stageGame(run: LiveRun, meta: ReturnType<typeof resumeMeta>, dare: "tough" | "spicy" | null, manual = true, ballMode = true, news = true): Game {
+  const id = run.endless ? stageName(run.stageIndex + 1) : CAMPAIGN[run.stageIndex]!;
+  return startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, meta, manual, ballMode, {
+    lockedWeapons: run.locked,
+    hard: run.hard,
+    news,
+    endless: run.endless ? { seed: run.seed } : undefined,
+    pranks: run.pranks,
+    prankScale: run.daily ? RULES.pranks.dailyPower : 1,
+    dare: dare ? RULES.dare[dare] : undefined,
+    fork: run.fork,
+    commotion: run.commotion,
+  });
+}
+
+export const takeLive = <R extends LiveRun>(run: R, profile: MetaProfile, dare: Live["dare"], mission: unknown, g: Game): Live<R> =>
+  // 화면의 객체가 뒤에 바뀌어도 적은 것은 그대로이게 복사해 둔다
+  ({ ...(JSON.parse(JSON.stringify({ v: LIVE_VERSION, run, profile, dare, mission })) as Omit<Live<R>, "snap">), snap: takeSnapshot(g) });
+
+/** 세이브에서 읽은 하던 자리를 검사한다. 판 기록이 맞지 않으면 null (게임 상태는 liveGame에서 본다) */
+export function readLive<R extends LiveRun = LiveRun>(v: unknown): Live<R> | null {
+  if (!isObj(v) || v.v !== LIVE_VERSION) return null;
+  const { run, profile, dare, snap } = v;
+  if (!isObj(run) || !isObj(profile) || !isObj(snap) || !goodRun(run)) return null;
+  if (!run.endless && (run.stageIndex as number) >= CAMPAIGN.length) return null;
+  if (run.carry !== null && !(isObj(run.carry) && goodCarry(run.carry))) return null;
+  if (dare !== null && dare !== "tough" && dare !== "spicy") return null;
+  return { ...v, run: repairRun(run) } as unknown as Live<R>;
+}
+
+/** 되살린 게임이 멀쩡히 굴러가는지 잠깐 돌려 본다 */
+function runsFine(g: Game): boolean {
+  for (let i = 0; i < 30 && g.phase === "play" && g.choices.length === 0; i++) step(g, { moveX: 0, moveY: 0, whistle: false });
+  const p = g.player;
+  return [p.x, p.y, p.hp, p.maxHp, p.gold, g.time, g.stats.xp].every(isNum) && g.enemies.every((e) => isNum(e.x) && isNum(e.y) && isNum(e.hp));
+}
+
+/**
+ * 하던 자리의 게임. 게임 상태를 되살릴 수 없으면 그 스테이지를 처음부터 (restored=false).
+ * 그것도 만들 수 없으면 null.
+ */
+export function liveGame(l: Live, manual = true, ballMode = true): { g: Game; restored: boolean } | null {
+  const make = (): Game => stageGame(l.run, resumeMeta(l.run, l.profile), l.dare, manual, ballMode);
+  try {
+    if (runsFine(applySnapshot(make(), l.snap))) return { g: applySnapshot(make(), l.snap), restored: true };
+  } catch {
+    // 아래의 처음부터로
+  }
+  try {
+    return { g: make(), restored: false };
+  } catch {
+    return null;
+  }
 }
