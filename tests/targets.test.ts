@@ -13,7 +13,7 @@ const played = (over: Partial<SaveData["totals"]> = {}): SaveData => {
 };
 
 describe("다음에 노릴 것", () => {
-  it("짝 과제·새 친구·별이나 업적을 하나씩, 누적형은 남은 판 수를 어림한다", () => {
+  it("친구 미션·새 친구·별이나 업적을 하나씩, 누적형은 남은 판 수를 어림한다", () => {
     const before = played({ cushionPops: 10 });
     const after = { ...before, runs: 9, totals: { ...before.totals, cushionPops: 45, poppedEnemies: 900 }, quests: { olly: [45000, 0, 7] } };
     const list = nextTargets(before, after, "olly");
@@ -76,7 +76,7 @@ describe("다 채운 세이브", () => {
     expect(list.find((t) => t.kind === "record")!.goal).toBe(40);
     expect(list.length).toBeGreaterThanOrEqual(2);
   });
-  it("다른 친구의 남은 짝 과제를 보여 준다", () => {
+  it("다른 친구의 남은 친구 미션을 보여 준다", () => {
     const s = full();
     s.quests!.cue = [0, 0, 0];
     const q = nextTargets(s, s, "olly", {}, "2027-01-04").find((t) => t.kind === "quest");

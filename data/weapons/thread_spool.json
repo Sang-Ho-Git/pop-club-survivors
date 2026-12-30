@@ -7,17 +7,17 @@
   "chars": ["string"],
   "implemented": true,
   "levels": [
-    {"lv": 1, "branch": null, "knock": 0, "support": 700, "targets": 1.07, "aim": 0.8, "cooldown": 1.2, "damage": 2, "params": {"thread": 1, "knots": 3, "reach": 200, "snap": 0, "hold": 1.0}, "note": "기본: 가까운 같은 색 방울을 실에 묶어 끌고 다닌다. 셋이 차면 앞에 한 무더기로 내려놓는다"},
+    {"lv": 1, "branch": null, "knock": 0, "support": 700, "targets": 1.07, "aim": 0.8, "cooldown": 1.2, "damage": 2, "params": {"thread": 1, "knots": 3, "reach": 200, "snap": 0, "hold": 1.0}, "note": "가까운 같은 색 방울을 실에 묶어 끌고 다닌다. 셋이 차면 앞에 한 무더기로 내려놓는다"},
     {"lv": 2, "branch": null, "knock": 0, "support": 720, "targets": 1.13, "aim": 0.8, "cooldown": 1.0, "damage": 2, "params": {"thread": 1, "knots": 3, "reach": 230, "snap": 0, "hold": 1.0}, "note": "더 빨리 묶는다"},
     {"lv": 3, "branch": null, "knock": 0, "support": 750, "targets": 1.33, "aim": 0.8, "cooldown": 1.0, "damage": 2, "params": {"thread": 1, "knots": 4, "reach": 230, "snap": 0, "hold": 1.0}, "note": "네 개까지"},
-    {"lv": 4, "branch": "A", "knock": 0, "support": 800, "targets": 1.41, "aim": 0.8, "cooldown": 0.9, "damage": 2, "params": {"thread": 1, "knots": 6, "reach": 260, "snap": 0, "hold": 1.0}, "note": "긴 실: 여섯 마리까지"},
+    {"lv": 4, "branch": "A", "knock": 0, "support": 800, "targets": 1.41, "aim": 0.8, "cooldown": 0.9, "damage": 2, "params": {"thread": 1, "knots": 6, "reach": 260, "snap": 0, "hold": 1.0}, "note": "긴 실: 여섯 개까지"},
     {"lv": 4, "branch": "B", "knock": 0, "support": 800, "targets": 1.56, "aim": 0.8, "cooldown": 1.0, "damage": 2, "params": {"thread": 1, "knots": 4, "reach": 240, "snap": 1, "hold": 1.0}, "note": "묶음 터뜨림: 내려놓는 순간 셋 이상이면 스스로 터진다"},
     {"lv": 5, "branch": "A", "knock": 0, "support": 820, "targets": 1.46, "aim": 0.8, "cooldown": 0.8, "damage": 2, "params": {"thread": 1, "knots": 6, "reach": 280, "snap": 0, "hold": 1.0}, "note": "더 빨리 묶는다"},
     {"lv": 5, "branch": "B", "knock": 0, "support": 820, "targets": 1.55, "aim": 0.8, "cooldown": 0.85, "damage": 2, "params": {"thread": 1, "knots": 4, "reach": 260, "snap": 1, "hold": 1.2}, "note": "더 빨리 묶는다"},
-    {"lv": 6, "branch": "A", "knock": 0, "support": 850, "targets": 1.71, "aim": 0.8, "cooldown": 0.8, "damage": 2, "params": {"thread": 1, "knots": 8, "reach": 300, "snap": 0, "hold": 1.0}, "note": "여덟 마리까지"},
-    {"lv": 6, "branch": "B", "knock": 0, "support": 850, "targets": 1.81, "aim": 0.8, "cooldown": 0.85, "damage": 2, "params": {"thread": 1, "knots": 5, "reach": 280, "snap": 1, "hold": 1.4}, "note": "다섯 마리까지"},
-    {"lv": 7, "branch": "A", "knock": 0, "support": 880, "targets": 1.57, "aim": 0.8, "cooldown": 0.65, "damage": 2, "params": {"thread": 1, "knots": 10, "reach": 330, "snap": 0, "hold": 1.6}, "note": "완성: 열 마리를 끌고 다닌다"},
-    {"lv": 7, "branch": "B", "knock": 0, "support": 880, "targets": 1.69, "aim": 0.8, "cooldown": 0.7, "damage": 2, "params": {"thread": 1, "knots": 5, "reach": 320, "snap": 1, "hold": 1.8}, "note": "완성: 순식간에 묶어 터뜨린다"},
-    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 1.81, "aim": 0.8, "cooldown": 0.55, "damage": 2, "params": {"thread": 1, "knots": 10, "reach": 380, "snap": 1, "hold": 2.0}, "note": "끝없는 실타래 (Lv7 + 날쌘 운동화): 열 마리를 묶어 내려놓으며 터뜨린다"}
+    {"lv": 6, "branch": "A", "knock": 0, "support": 850, "targets": 1.71, "aim": 0.8, "cooldown": 0.8, "damage": 2, "params": {"thread": 1, "knots": 8, "reach": 300, "snap": 0, "hold": 1.0}, "note": "여덟 개까지"},
+    {"lv": 6, "branch": "B", "knock": 0, "support": 850, "targets": 1.81, "aim": 0.8, "cooldown": 0.85, "damage": 2, "params": {"thread": 1, "knots": 5, "reach": 280, "snap": 1, "hold": 1.4}, "note": "다섯 개까지"},
+    {"lv": 7, "branch": "A", "knock": 0, "support": 880, "targets": 1.57, "aim": 0.8, "cooldown": 0.65, "damage": 2, "params": {"thread": 1, "knots": 10, "reach": 330, "snap": 0, "hold": 1.6}, "note": "열 개를 끌고 다닌다"},
+    {"lv": 7, "branch": "B", "knock": 0, "support": 880, "targets": 1.69, "aim": 0.8, "cooldown": 0.7, "damage": 2, "params": {"thread": 1, "knots": 5, "reach": 320, "snap": 1, "hold": 1.8}, "note": "순식간에 묶어 터뜨린다"},
+    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 1.81, "aim": 0.8, "cooldown": 0.55, "damage": 2, "params": {"thread": 1, "knots": 10, "reach": 380, "snap": 1, "hold": 2.0}, "note": "끝없는 실타래 (날쌘 운동화로 진화): 열 개를 묶어 내려놓으며 터뜨린다"}
   ]
 }

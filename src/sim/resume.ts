@@ -65,7 +65,7 @@ export interface RunTally {
   evolved: string[];
   /** 도감: 이번 판에 본 것 */
   dex: Dex;
-  /** 시작 무기가 맞힌 수·움직인 횟수 (짝 과제) */
+  /** 시작 무기가 맞힌 수·움직인 횟수 (친구 미션) */
   weaponHits?: number;
   weaponFires?: number;
   /** 이 판에서 던진 색 공 (첫 판들의 도움말) */

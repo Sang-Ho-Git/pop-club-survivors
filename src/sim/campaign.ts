@@ -123,7 +123,7 @@ export interface CampaignReport {
   cherries: number;
   cleanStages: number;
   commotions: number;
-  /** 시작 무기가 맞힌 수와 움직인 횟수 (짝 과제) */
+  /** 시작 무기가 맞힌 수와 움직인 횟수 (친구 미션) */
   weaponHits: number;
   weaponFires: number;
 }

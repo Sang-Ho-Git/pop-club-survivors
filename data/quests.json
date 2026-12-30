@@ -1,5 +1,5 @@
 {
- "_note": "캐릭터별 짝 과제 (src/progression/quests.ts). 캐릭터마다 셋: total은 그 캐릭터로 한 판마다 더하고, best는 한 판 최고. weaponHits·weaponFires는 시작 무기가 맞힌 수와 움직인 횟수. 순서대로 깨지 않아도 되고, 깬 수에 따라 꾸미기(이름표 색, 발자국, 빛무리)가 붙는다.",
+ "_note": "캐릭터별 친구 미션 (src/progression/quests.ts). 캐릭터마다 셋: total은 그 캐릭터로 한 판마다 더하고, best는 한 판 최고. weaponHits·weaponFires는 시작 무기가 맞힌 수와 움직인 횟수. 순서대로 깨지 않아도 되고, 깬 수에 따라 꾸미기(이름표 색, 발자국, 빛무리)가 붙는다.",
  "rewards": [
   60,
   90,
@@ -19,7 +19,7 @@
      "stat": "bigPops",
      "n": 260,
      "mode": "best",
-     "text": "한 판에 큰 팝 260번"
+     "text": "한 판에 큰 팡 260번"
     },
     {
      "stat": "longChains",
@@ -42,7 +42,7 @@
      "stat": "poppedEnemies",
      "n": 9000,
      "mode": "best",
-     "text": "한 판에 방울 9,000마리 터뜨리기"
+     "text": "한 판에 방울 9,000개 터뜨리기"
     },
     {
      "stat": "cleanStages",
@@ -65,13 +65,13 @@
      "stat": "cushionPops",
      "n": 800,
      "mode": "best",
-     "text": "한 판에 쿠션 팝 800번"
+     "text": "한 판에 쿠션 팡 800번"
     },
     {
      "stat": "bigPops",
      "n": 10000,
      "mode": "total",
-     "text": "큰 팝 모두 10,000번"
+     "text": "큰 팡 모두 10,000번"
     }
    ]
   },
@@ -140,7 +140,7 @@
      "stat": "bigPops",
      "n": 2700,
      "mode": "total",
-     "text": "큰 팝 모두 2,700번"
+     "text": "큰 팡 모두 2,700번"
     }
    ]
   },
@@ -278,7 +278,7 @@
      "stat": "bigPops",
      "n": 4100,
      "mode": "total",
-     "text": "큰 팝 모두 4,100번"
+     "text": "큰 팡 모두 4,100번"
     }
    ]
   },
@@ -289,13 +289,13 @@
      "stat": "weaponHits",
      "n": 5000,
      "mode": "total",
-     "text": "방울 5,000마리 삼키기"
+     "text": "방울 5,000개 삼키기"
     },
     {
      "stat": "weaponHits",
      "n": 3400,
      "mode": "best",
-     "text": "한 판에 3,400마리 삼키기"
+     "text": "한 판에 3,400개 삼키기"
     },
     {
      "stat": "cherries",
@@ -381,19 +381,19 @@
      "stat": "weaponHits",
      "n": 9000,
      "mode": "total",
-     "text": "방울 9,000마리 묶기"
+     "text": "방울 9,000개 묶기"
     },
     {
      "stat": "weaponHits",
      "n": 4200,
      "mode": "best",
-     "text": "한 판에 4,200마리 묶기"
+     "text": "한 판에 4,200개 묶기"
     },
     {
      "stat": "bigPops",
      "n": 6000,
      "mode": "total",
-     "text": "큰 팝 모두 6,000번"
+     "text": "큰 팡 모두 6,000번"
     }
    ]
   },
@@ -410,7 +410,7 @@
      "stat": "weaponHits",
      "n": 2000,
      "mode": "best",
-     "text": "한 판에 물결 팝 2,000번"
+     "text": "한 판에 물결 팡 2,000번"
     },
     {
      "stat": "longChains",
@@ -427,19 +427,19 @@
      "stat": "weaponHits",
      "n": 6000,
      "mode": "total",
-     "text": "방울 6,000마리 모으기"
+     "text": "방울 6,000개 모으기"
     },
     {
      "stat": "weaponHits",
      "n": 2700,
      "mode": "best",
-     "text": "한 판에 2,700마리 모으기"
+     "text": "한 판에 2,700개 모으기"
     },
     {
      "stat": "bigPops",
      "n": 5000,
      "mode": "total",
-     "text": "큰 팝 모두 5,000번"
+     "text": "큰 팡 모두 5,000번"
     }
    ]
   },
@@ -450,19 +450,19 @@
      "stat": "weaponHits",
      "n": 18000,
      "mode": "total",
-     "text": "모래에 18,000마리 담기"
+     "text": "모래에 18,000개 담기"
     },
     {
      "stat": "weaponHits",
      "n": 11000,
      "mode": "best",
-     "text": "한 판에 11,000마리 담기"
+     "text": "한 판에 11,000개 담기"
     },
     {
      "stat": "bigPops",
      "n": 3000,
      "mode": "total",
-     "text": "큰 팝 모두 3,000번"
+     "text": "큰 팡 모두 3,000번"
     }
    ]
   }

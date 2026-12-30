@@ -20,7 +20,7 @@ describe("이번 판 한마디", () => {
 
   it("첫 판들의 도움말은 가장 앞에서 막힌 것 하나", () => {
     expect(rookieTip(0, 0)).toContain("던져 보자");
-    expect(rookieTip(10, 5)).toContain("3마리");
+    expect(rookieTip(10, 5)).toContain("3개");
     expect(rookieTip(40, 200)).toContain("움직이자");
   });
 });

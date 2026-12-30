@@ -167,7 +167,7 @@ export function tickBallThrow(g: Game, input: Input): void {
   b.lastThrow = { t: g.time, ang, color: b.current };
   b.current = b.next;
   b.next = rollBallColor(g);
-  b.cd = RULES.ball.cooldown * (1 - p.stats.cooldown) * (1 - (p.ballCooldownCut ?? 0));
+  b.cd = Math.max(RULES.ball.minCooldown, RULES.ball.cooldown * (1 - p.stats.cooldown) * (1 - (p.ballCooldownCut ?? 0)));
   g.stats.ballsThrown++;
   g.events.push({ type: "ball-throw", color: g.balls[g.balls.length - 1]!.color });
 }
@@ -416,7 +416,7 @@ function resolveBallHit(g: Game, ball: Game["balls"][number], hitIdx: number): b
     g.stats.ballPops++;
     const herded = e.herdT !== undefined && e.herdT > g.time ? (g.weapons.find((w) => w.level.params.weakMul)?.level.params.weakMul ?? 1) : 1;
     const bank = ball.xpMul && ball.bounces >= 3 ? ball.xpMul : 1;
-    popCluster(g, group, e, ball.color, { by: ball.by ?? "ball", cushion: ball.bounces > 0, cushions: ball.bounces, mul: herded * bank });
+    popCluster(g, group, e, ball.color, { by: ball.by ?? "ball", cushion: ball.bounces > 0, cushions: ball.bounces, mul: herded * bank * RULES.ball.popReward, shockMul: RULES.ball.popShock });
     return false;
   }
   // 모자람: 공이 그 자리에서 같은 색 젤리가 되어 붙는다 (맞은 적 쪽으로 반지름만큼 붙여 놓는다)

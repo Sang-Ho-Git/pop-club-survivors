@@ -33,7 +33,7 @@
 | 26 | `FIRST_EVOLVE` | 반짝 진화 | Shiny Evolution | 무기를 진화시킨다 | Evolve a weapon | 아니오 | `FIRST_EVOLVE.png` | `FIRST_EVOLVE_locked.png` |
 | 27 | `FIRST_BOSS` | 첫 보스 처치 | First Boss Down | 5스테이지 보스를 쓰러뜨린다 | Defeat the stage 5 boss | 아니오 | `FIRST_BOSS.png` | `FIRST_BOSS_locked.png` |
 | 28 | `MISSION_3` | 도전왕 | Goal Getter | 한 판에서 도전에 3번 성공한다 | Complete 3 goals in one run | 아니오 | `MISSION_3.png` | `MISSION_3_locked.png` |
-| 29 | `POP_50000` | 방울 5만 팡 | 50,000 Pops | 방울을 모두 합쳐 50,000마리 터뜨린다 | Pop 50,000 bubbles in total | 아니오 | `POP_50000.png` | `POP_50000_locked.png` |
+| 29 | `POP_50000` | 방울 5만 팡 | 50,000 Pops | 방울을 모두 합쳐 50,000개 터뜨린다 | Pop 50,000 bubbles in total | 아니오 | `POP_50000.png` | `POP_50000_locked.png` |
 | 30 | `ELITE_100` | 엘리트 해결사 | Elite Buster | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | Defeat 100 elites in total | 아니오 | `ELITE_100.png` | `ELITE_100_locked.png` |
 | 31 | `ALL_EVOLVE` | 진화 도감 | Evolution Album | 무기 27종을 모두 한 번씩 진화시킨다 | Evolve all 27 weapons | 아니오 | `ALL_EVOLVE.png` | `ALL_EVOLVE_locked.png` |
 | 32 | `META_FULL` | 끝까지 키웠다 | Fully Grown | 한 캐릭터의 영구 강화를 100% 채운다 | Max one character's upgrades | 아니오 | `META_FULL.png` | `META_FULL_locked.png` |
@@ -54,6 +54,6 @@
 | 47 | `ENDLESS_30` | 보라색 한밤 | Violet Midnight | 끝없는 밤에서 30스테이지를 넘긴다 | Pass stage 30 in Endless Night | 아니오 | `ENDLESS_30.png` | `ENDLESS_30_locked.png` |
 | 48 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | Decorator of Bubble Land | 꾸미기 장식 10가지를 모두 산다 | Buy all 10 menu decorations | 아니오 | `DECOR_ALL.png` | `DECOR_ALL_locked.png` |
 | 49 | `WIN_10` | 열 친구의 밤 | Ten Friends | 서로 다른 캐릭터 10명으로 완주한다 | Win with 10 different characters | 아니오 | `WIN_10.png` | `WIN_10_locked.png` |
-| 50 | `QUESTS_10` | 손발이 척척 | In Step | 짝 과제를 모두 합쳐 10개 끝낸다 | Finish 10 partner tasks in total | 아니오 | `QUESTS_10.png` | `QUESTS_10_locked.png` |
-| 51 | `QUESTS_30` | 이심전심 | Without a Word | 짝 과제를 모두 합쳐 30개 끝낸다 | Finish 30 partner tasks in total | 아니오 | `QUESTS_30.png` | `QUESTS_30_locked.png` |
+| 50 | `QUESTS_10` | 손발이 척척 | In Step | 친구 미션을 모두 합쳐 10개 끝낸다 | Finish 10 partner tasks in total | 아니오 | `QUESTS_10.png` | `QUESTS_10_locked.png` |
+| 51 | `QUESTS_30` | 이심전심 | Without a Word | 친구 미션을 모두 합쳐 30개 끝낸다 | Finish 30 partner tasks in total | 아니오 | `QUESTS_30.png` | `QUESTS_30_locked.png` |
 | 52 | `PRANK_CREW` | 장난 원정대 | Prank Crew | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | Win with 2+ pranks as 5 different characters | 아니오 | `PRANK_CREW.png` | `PRANK_CREW_locked.png` |
