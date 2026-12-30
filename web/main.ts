@@ -3,7 +3,7 @@ import { rebuildGrid, step } from "../src/core/game.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
 import { RULES } from "../src/core/rules.ts";
-import type { Card, CharacterStats, Game, Input, MatchColor } from "../src/core/types.ts";
+import type { Card, CharacterStats, Game, Input, MatchColor, PrismId } from "../src/core/types.ts";
 import { NO_INPUT } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
@@ -24,6 +24,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { prismBlock } from "../src/combat/prism.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
@@ -45,6 +46,7 @@ import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
 import { drawSparkle, sparkleBurst, sparkleCount, sparkleMark, SPARKLE_PLAIN } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
+import { FIRST_STEPS, stepsLeft } from "../src/progression/first-steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
@@ -234,7 +236,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "fizzy", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+/** 화면에 늘어놓는 차례: 해금이 쉬운 순서 (data/unlocks.json의 order, 잰 값은 measured) */
+const CHAR_ORDER = UNLOCKS.order;
 const CHAR_NAME: Record<string, string> = { fizzy: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
@@ -410,7 +413,7 @@ function weaponName(id: string): string {
 function cardIcon(c: Card): HTMLElement | null {
   if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
   if (c.kind === "burst") return icon(`burst_${c.id}`);
-  if (c.kind === "prism") return icon(c.id === "rain" ? "burst_paint" : c.id === "boom" ? "burst_bombs" : "vigor");
+  if (c.kind === "prism") return icon(`prism_${c.id}`);
   return icon(c.id, c.kind === "evolve");
 }
 /** 카드 윗줄: 아이콘 + 종류 글 */
@@ -1002,6 +1005,7 @@ const HINTS_BALL: Tip[] = [
   { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
     keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
   { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3개가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
+  { at: 16, text: () => "색 공은 던진 뒤 잠깐 있어야 다시 나간다. 마구 던지기보다 무리를 겨눈다" },
   { at: 22, hurt: true, again: true, text: () => (COARSE ? "둘러싸이면 입바람 버튼으로 주변 방울을 밀어낸다" : "둘러싸이면 입바람으로 주변 방울을 밀어낸다"), keys: chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]]) },
   { at: 34, again: true, text: () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), keys: chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]]) },
   { at: 46, text: () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다" },
@@ -1831,6 +1835,7 @@ function finishRun(won: boolean): RunNews | null {
       ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? ["주간 도전"] : []),
     ]),
     ...questNews(beforeRun, save, run.character),
+    ...stepNews(beforeRun, save),
     ...(desktop ? achievementNews(achievedNow) : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(run.thrown ?? 0, run.popped, "touch"))] : byInput(rookieTip(run.thrown ?? 0, run.popped, "key"), rookieTip(run.thrown ?? 0, run.popped, "pad"))))] : storyNodes(run.story ?? emptyStory(), firsts)),
@@ -1855,7 +1860,7 @@ function finishRun(won: boolean): RunNews | null {
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
     row([
-      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
+      ...(run.dev ? [] : stepsLeft(save).length > 0 ? [...nextStepLine(), ...nextUnlockLine()] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
       resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks, !run.dev && beforeRun.runs < 3),
     ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
@@ -2495,7 +2500,7 @@ function renderShop(): void {
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
-    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
+    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 창을 닫아도 첫 화면의 이어 하기로 하던 자리부터 한다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
     row([rr, next, ...(run.dev || botOnly() ? [] : [later])]),
@@ -2608,6 +2613,21 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
     box.append(line);
   }
   return [box];
+}
+
+/** 이번 판에 채운 첫걸음 */
+function stepNews(before: SaveData, after: SaveData): HTMLElement[] {
+  const got = FIRST_STEPS.filter((s) => after.firstSteps?.includes(s.id) && !before.firstSteps?.includes(s.id));
+  return got.map((s) => newsLine(uiIcon("coin"), `첫걸음 완료: ${s.text} · +${s.coins} 코인`));
+}
+
+/** 결과 화면에 크게 보이는 다음 첫걸음 하나 */
+function nextStepLine(): HTMLElement[] {
+  const next = stepsLeft(save)[0];
+  if (!next) return [];
+  const line = el("p", "next-step");
+  line.append(el("b", "", "다음 첫걸음"), el("span", "", next.text), el("em", "", `+${next.coins} 코인`));
+  return [line];
 }
 
 function nextUnlockLine(): HTMLElement[] {
@@ -4595,10 +4615,32 @@ function handleEvents(game: Game): void {
       case "prism": {
         const c = e.id === "rain" ? "#9fe3ff" : e.id === "shield" ? "#c9b6ff" : "#ff9ad6";
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: c, radius: e.radius });
+        const candy = ["#ff9ac0", "#ffe08a", "#a8f5c0", "#8fe0ff", "#c9b2ff"];
         if (e.id === "shield") {
+          // 비눗방울이 터진 조각과 물방울이 둘레로 튄다
+          for (let k = 0; k < 10; k++) {
+            const a = (k / 10) * Math.PI * 2 + 0.2;
+            const sp = 150 + (k % 3) * 45;
+            fx.push({ kind: k % 2 ? "bubble" : "shard", x: e.x + Math.cos(a) * 26, y: e.y + Math.sin(a) * 26, t: 0, life: 0.5 + (k % 3) * 0.08, color: candy[k % 5]!, radius: k % 2 ? 7 : 11, ang: a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40 });
+          }
           fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 0.9, color: c, text: "방패!" });
           sfx.armorBreak();
-        } else if (e.id === "rain") sfx.whistle();
+        } else if (e.id === "rain") {
+          sfx.whistle();
+          // 물든 방울마다 머리 위에 구름. 색을 칠한 바로 뒤라 가까운 차례로 count개가 그 방울들이다 (combat/prism.ts paintNear)
+          const wet = game.enemies
+            .filter((q) => !q.dead && q.rank === "normal" && q.color !== "rainbow" && Math.hypot(q.x - e.x, q.y - e.y) <= e.radius)
+            .sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y) || a.id - b.id)
+            .slice(0, RULES.cards.prism.rain.count);
+          for (const [k, q] of wet.entries()) fx.push({ kind: "rain", x: q.x, y: q.y, t: -k * 0.04, life: 1, color: PALETTE[q.color], over: q });
+        } else {
+          // 폭죽 주머니: 놓인 폭탄 둘레로 색종이가 튄다
+          for (let k = 0; k < 10; k++) {
+            const a = -Math.PI / 2 + (k - 4.5) * 0.3;
+            const sp = 170 + (k % 3) * 50;
+            fx.push({ kind: k % 3 ? "shard" : "star", x: e.x, y: e.y, t: 0, life: 0.6 + (k % 3) * 0.1, color: candy[k % 5]!, radius: k % 3 ? 8 : 9, ang: a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60 });
+          }
+        }
         break;
       }
       case "wind-start": {
@@ -5209,7 +5251,16 @@ function frame(now: number): void {
   if (lowEffects(quality, fxMode)) fx = fx.filter((f) => !SHOWY.has(f.kind));
   else if (REDUCED_MOTION?.matches) fx = fx.filter((f) => f.kind !== "shard");
   mergeTexts();
-  for (const f of fx) f.t += dt;
+  for (const f of fx) {
+    f.t += dt;
+    if (!f.over) continue;
+    // 비구름은 방울을 따라다니고, 방울이 터지면 바로 걷힌다
+    if (f.over.dead) f.t = Math.max(f.t, f.life * 0.8);
+    else {
+      f.x = f.over.x;
+      f.y = f.over.y;
+    }
+  }
   // 상자·갈림길·정비 창이 뜨면 판의 글은 지운다 ("LEVEL 21!"이 창 뒤로 비쳤다)
   if (screen === "shop") fx = fx.filter((f) => f.kind !== "text");
   fx = fx.filter((f) => f.t < f.life);
@@ -5587,6 +5638,8 @@ interface PopDebug {
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
+  /** 점검용(촬영): 무지개 카드를 쥐여 준다. fire면 그 자리에서 한 번 일으킨다 (방패는 깨뜨린다) */
+  prism: (id: PrismId, fire?: boolean) => void;
   /** 점검용: 정비 상점을 연다 */
   shop: () => void;
   /** 점검용: 캐릭터로 새 판을 시작한다 */
@@ -5628,6 +5681,15 @@ const dbg: PopDebug = {
   },
   passive: (id) => {
     if (g) addPassive(g, id);
+  },
+  prism: (id, fire = false) => {
+    if (!g) return;
+    const has = (g.player.prisms ??= []);
+    if (!has.includes(id)) has.push(id);
+    if (!fire) return;
+    if (id === "rain") g.prismRain = g.time;
+    else if (id === "boom") g.prismBoom = g.stats.poppedEnemies;
+    else prismBlock(g);
   },
   win: (keepHp) => {
     if (!g?.stage) return;

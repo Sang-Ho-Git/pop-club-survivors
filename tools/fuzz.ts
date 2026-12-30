@@ -5,6 +5,8 @@
  * 강제 조합 (봇이 안 고르는 갈래·보상까지): node tools/fuzz.ts --force weapons|items|commotion [--seeds 1] [--weapons hand_clap,hour_glass] [--jobs 4] [--json 파일]
  *   weapons = 무기 × 갈래 × (Lv7·진화)를 그 무기를 쓰는 캐릭터로 초·중·후반·보스 스테이지에서 (죽은 무기도 보고)
  *   items = 패시브 최대·소식·도전 카드·상자·상점을 강제로 걸고, 봇 캠페인에서 한 번도 안 나온 것의 커버리지 표
+ * 도중 저장: --midsave를 붙이면 판 중간중간(카드를 고르는 때도) 적었다가 새로 만든 게임에 되살려 이어 돌리고,
+ *   끊지 않고 돌린 것과 결과가 같은지 모든 판에서 본다. --prisms는 무지개 카드 셋을 처음부터 들려 준다.
  * 끝없는 밤: node tools/fuzz.ts --endless [--stages 30] (일반 규칙. 죽거나 stages까지, 힙 사용량 최댓값도 peaks에 남긴다)
  * 판 수 = 시드 × 캐릭터 × 일반·하드 × 강화 없음·있음 (30시드면 840판, 4코어에서 약 2시간).
  * 모드: bot = 봇이 runCampaign과 같은 순서로 진행, chaos = 화면처럼 선택을 맡겨 카드·갈래·상점·입력을 무작위로,
@@ -35,6 +37,8 @@ import { dailyChallenge, dailyKey, dailyMeta } from "../src/progression/daily.ts
 import type { DailyChallenge } from "../src/progression/daily.ts";
 import { weeklyChallenge, weekKey } from "../src/progression/weekly.ts";
 import { carryOf, startStage } from "../src/sim/campaign.ts";
+import { applySnapshot, takeSnapshot } from "../src/sim/snapshot.ts";
+import { PRISM_IDS } from "../src/combat/prism.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import type { Carry } from "../src/sim/campaign.ts";
@@ -59,6 +63,10 @@ export interface FuzzOptions {
   pranks?: PrankId[];
   /** 오늘의·주간 도전 (--challenges): 그 날의 캐릭터·덤·장난으로 */
   daily?: DailyChallenge;
+  /** 판 중간중간 적었다가 되살려 이어 돌린다 */
+  midsave?: boolean;
+  /** 무지개 카드 셋을 처음부터 */
+  prisms?: boolean;
 }
 
 export interface Force {
@@ -259,6 +267,8 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
   const r = new Rng(o.seed * 7919 + 13);
   const meta = o.daily ? dailyMeta(o.daily) : o.meta ? applyMeta(CHARACTERS[o.character]!, o.meta) : null;
   const manual = o.mode !== "bot";
+  // 적는 때를 고르는 난수는 따로 둔다 (판의 입력·선택이 달라지지 않게)
+  const cut = new Rng(o.seed * 104729 + 7);
   let carry: Carry | null = null;
   let ticks = 0;
   let reached = 0;
@@ -295,7 +305,9 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
     };
     try {
       if (f) carry = forcedCarry(o.character, f);
-      g = startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless, fork: forked, ...(o.daily ? { prankScale: RULES.pranks.dailyPower } : {}) });
+      const make = (): Game => startStage(o.seed * 100 + i, o.character, id, carry, meta, manual, true, { hard: o.hard, dare: f?.dare ? RULES.dare[f.dare] : undefined, news: f?.news ? false : undefined, endless: o.endless ? { seed: o.seed } : undefined, pranks: o.pranks, commotion: !o.endless, fork: forked, ...(o.daily ? { prankScale: RULES.pranks.dailyPower } : {}) });
+      g = make();
+      if (o.prisms) g.player.prisms = [...PRISM_IDS];
       if (forked && i < forked.until) note(`갈림길 스테이지:${forked.id}`);
       if (f?.commotion && g.commotion) g.commotion.id = f.commotion;
       if (g.commotion) note(`소동:${g.commotion.id}`);
@@ -311,11 +323,22 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
       if (g.stage?.rocks?.some((x) => x.bumper)) note("기믹:bumper");
       const touched = new Map<string, Set<number>>(g.weapons.map((w) => [w.def.id, new Set<number>()]));
       if (o.seconds && g.stage) g.stage = { ...g.stage, duration: o.seconds };
-      const cur = g;
-      g.chooseCard = (cards, gg) => {
+      let cur = g;
+      const auto: Game["chooseCard"] = (cards, gg) => {
         checkCards(gg, cards, "auto", bad);
         return botChooseCard(cards, gg);
       };
+      g.chooseCard = auto;
+      /** 적었다가 글자로 바꿔 새 게임에 되살린다. 되살린 것이 적은 것과 다르면 위반 */
+      const resave = (): void => {
+        const text = JSON.stringify(takeSnapshot(cur));
+        const b = applySnapshot(make(), JSON.parse(text));
+        b.chooseCard = auto;
+        if (stateHash(b) !== stateHash(cur) || JSON.stringify(takeSnapshot(b)) !== text) bad("도중 저장", "되살린 상태가 다름");
+        note(cur.choices.length > 0 ? "도중 저장:카드 고르는 중" : "도중 저장");
+        cur = g = b;
+      };
+      let nextCut = cut.int(1, 900);
       const choose = (): void => {
         while (cur.choices.length > 0) {
           validateFrontChoice(cur);
@@ -343,6 +366,10 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
       const held = { x: 0, y: 0, t: 0 };
       for (let t = 0; t < max && (g.phase === "play" || g.phase === "wrapup"); t++) {
         if (o.mode === "god" && !g.player.dead) g.player.hp = g.player.maxHp;
+        if (o.midsave && --nextCut <= 0) {
+          resave();
+          nextCut = cut.int(60, 1500);
+        }
         step(g, manual ? chaosInput(g, r, held) : botInput(g));
         ticks++;
         checkState(g, bad, peaks, specialPushed, manual);
@@ -352,7 +379,10 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
         }
         if (t % 60 === 0) for (const e of g.enemies) note(`적:${e.kind}`);
         noteEvents(g);
-        if (manual) choose();
+        if (manual) {
+          if (o.midsave && g.choices.length > 0 && cut.chance(0.5)) resave();
+          choose();
+        }
       }
       if (f?.weapons)
         for (const w of g.weapons)
@@ -458,6 +488,8 @@ interface Job {
   pranks?: PrankId[];
   stages?: number;
   daily?: DailyChallenge;
+  midsave?: boolean;
+  prisms?: boolean;
 }
 
 /** full이면 트리를 끝까지 올린 강화 (저장해 둔 meta2500은 효과가 덜 붙는 꼬리 단계를 밟지 않는다) */
@@ -512,8 +544,10 @@ function forceJobs(kind: string, seeds: number, from: number, chars: string[], o
 }
 
 function runJob(j: Job): FuzzResult & { job: Job; deterministic: boolean | null } {
-  const opts = { daily: j.daily, character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character, (j.seed + (j.hard ? 1 : 0)) % 2 === 0) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks };
+  const opts = { daily: j.daily, character: j.character, seed: j.seed, mode: j.mode, hard: j.hard, meta: j.strong ? strongMeta(j.character, (j.seed + (j.hard ? 1 : 0)) % 2 === 0) : null, force: j.force, endless: j.endless, stages: j.stages, pranks: j.pranks, midsave: j.midsave, prisms: j.prisms };
   const a = fuzzCampaign(opts);
+  // 도중 저장: 끊지 않고 돌린 것과 견준다
+  if (j.midsave) return { ...a, job: j, deterministic: fuzzCampaign({ ...opts, midsave: false }).fingerprint === a.fingerprint };
   // 다섯 시드에 하나는 두 번 돌려 결과가 같은지 본다
   const deterministic = j.seed % 5 === 1 ? fuzzCampaign(opts).fingerprint === a.fingerprint : null;
   return { ...a, job: j, deterministic };
@@ -548,7 +582,8 @@ async function main(): Promise<void> {
         for (const strong of [false, true]) {
           const one = modes[(s + c + (hard ? 1 : 0) + (strong ? 2 : 0)) % modes.length]!;
           if (endless && hard) continue;
-          for (const mode of all ? modes : [one]) jobs.push({ character, seed: s, mode, hard, strong, ...(process.argv.includes("--pranks") ? { pranks: [...PRANK_IDS] } : {}), ...(endless ? { endless, stages: Number(arg("stages", "30")) } : {}) });
+          const extra = { ...(process.argv.includes("--midsave") ? { midsave: true } : {}), ...(process.argv.includes("--prisms") ? { prisms: true } : {}) };
+          for (const mode of all ? modes : [one]) jobs.push({ ...extra, character, seed: s, mode, hard, strong, ...(process.argv.includes("--pranks") ? { pranks: [...PRANK_IDS] } : {}), ...(endless ? { endless, stages: Number(arg("stages", "30")) } : {}) });
         }
   const workers = Number(arg("jobs", "4"));
   const results: ReturnType<typeof runJob>[] = [];

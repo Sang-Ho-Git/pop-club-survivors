@@ -1223,12 +1223,22 @@ function charm(id) {
     // 접힌 우산: 묶인 채 머리 위에 비스듬히 얹혀 있다
     return `${defs}<g transform="translate(4 -112) rotate(-14)">${line("M70 0H112Q126 0 124 -16", 13)}<path d="M-118 0L74 -34Q88 0 74 34Z" fill="url(#cr)" ${ink}/><path d="M-118 0L74 -34Q78 -24 79 -12ZM-118 0L79 12Q78 24 74 34Z" fill="url(#pk)"/><path d="M-118 0L74 -34Q88 0 74 34Z" fill="none" ${ink}/><path d="M18 -26Q26 0 18 26" fill="none" stroke="#ffd43b" stroke-width="13"/><circle cx="-122" cy="1" r="12" fill="#ffd43b" ${ink}/></g>`;
   }
+  if (id === "drum") {
+    // 고적대 모자와 앞에 멘 큰북 (북채와 손은 render.ts가 박자에 맞춰 그린다). 북은 입 표식 아래에서 시작한다
+    const zig = "M-74 104L-50 142L-25 106L0 146L25 106L50 142L74 104";
+    return `${defs}<path d="M-30 -196C-44 -222 -16 -236 2 -222C22 -236 46 -218 32 -194Z" fill="url(#pk)" ${ink}/><path d="M-54 -92L-62 -188Q0 -208 62 -188L54 -92Q0 -110 -54 -92Z" fill="url(#cr)" ${ink}/>
+      <path d="M-60 -168Q0 -188 60 -168" fill="none" stroke="#ffc52b" stroke-width="15"/><path d="M-54 -92L-62 -188Q0 -208 62 -188L54 -92" fill="none" ${ink}/><circle cx="0" cy="-140" r="19" fill="#ffd43b" ${ink}/>
+      <path d="M-82 -78Q0 -120 82 -78Q88 -62 74 -58Q0 -92 -74 -58Q-88 -62 -82 -78Z" fill="#6a4fd0" ${ink}/><path d="M-42 -120L-45 -152" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+      <path d="M-80 92V146Q-78 176 0 178Q78 176 80 146V92Z" fill="url(#pk)" ${ink}/><path d="${zig}" fill="none" stroke="#fff3d6" stroke-width="9" stroke-linejoin="round"/>
+      <path d="M-80 138Q-76 166 0 168Q76 166 80 138" fill="none" stroke="${INK}" stroke-width="22"/><path d="M-80 142Q-76 166 0 168Q76 166 80 142" fill="none" stroke="#ffc52b" stroke-width="11"/>
+      <ellipse cx="0" cy="94" rx="80" ry="19" fill="#ffc52b" ${ink}/><ellipse cx="0" cy="92" rx="66" ry="11.500" fill="#fffdf2"/>`;
+  }
   // 물총 (오른쪽을 겨눈다. 몸 가장자리에 걸쳐 든다)
   return `${defs}<path d="M66 6H104L98 58Q96 66 86 66H74Q64 66 65 56Z" fill="url(#gn)" ${ink}/><path d="M58 -26H150Q158 -26 158 -18V6Q158 14 150 14H58Q50 14 50 6V-18Q50 -26 58 -26Z" fill="url(#gn)" ${ink}/>
     <path d="M154 -18H184V6H154Z" fill="#fff3d6" ${ink}/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="url(#tk)" ${ink}/><path d="M66 -42Q82 -50 100 -42T136 -42V-28H66Z" fill="#42a5ff"/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="none" ${ink}/><path d="M76 -10H120" stroke="#fff" stroke-opacity="0.85" stroke-width="9" stroke-linecap="round"/>`;
 }
 /** 160×160, 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART와 맞물린다). 물총은 몸 가운데가 (-34, 60)이고 반지름 98 */
-const charmSvg = (id) => (id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
+const charmSvg = (id) => (id === "drum" ? svg(160, 208, `<g transform="translate(80 114) scale(0.48)">${charm(id)}</g>`) : id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
 
 /** 위험 제단: 바닥에 놓인 둥근 돌판. 별 문양과 룬, 둘레의 초 다섯 (불꽃은 render.ts가 그린다: 반지름 0.8 자리) */
 function altarSvg() {
@@ -1426,6 +1436,8 @@ const ICON_ORDER = [
   "thread_spool", "string_scarf", "string_needle", "string_basket", "ripple_drop", "wave_tube", "wave_shell", "wave_tide",
   // 신나와 느긋: 무기와 전용 강화 셋씩
   "hand_clap", "clap_horn", "clap_glove", "clap_parade", "hour_glass", "sand_blanket", "sand_bag", "sand_noon",
+  // 무지개 카드 셋 (레벨 12에 한 번)
+  "prism_rain", "prism_shield", "prism_boom",
 ];
 function iconsSvg() {
   const w = 6.5;
@@ -1527,6 +1539,10 @@ function iconsSvg() {
     prank_grin: c(0, 0, 38, "url(#igd)") + line("M-24 -10Q-15 -20 -6 -10M8 -14L26 -8", 6, INK) + p("M-25 6Q2 18 27 -2Q28 28 2 30Q-20 30 -25 6Z", "#fff", `stroke="${INK}" stroke-width="5.5" stroke-linejoin="round"`) + line("M-9 13V28M7 13V29M20 7L21 21", 3.5, INK) + hi(arc(0, 0, 29, 200, 240), 5),
     burst_paint: p("M10 -46L-22 4H-2L-14 26L30 -14H8L26 -46Z", "url(#igd)") + p("M-40 30C-42 18 -28 16 -20 20C-10 10 12 12 18 20C30 16 44 22 40 32C36 44 14 40 6 43C-4 48 -14 42 -22 43C-34 44 -39 40 -40 30Z", "url(#ipk)") + c(-36, 6, 5.5, "#ff86c8") + c(38, 4, 6.5, "#ff86c8") + hi("M-28 28Q-22 24 -14 25", 5),
     burst_bombs: [[-20, 16, "#42a5ff"], [22, 16, "#ffd43b"], [1, -16, "#ff5470"]].map(([x, y, k]) => tube(`M${x + 9} ${y - 16}Q${x + 13} ${y - 25} ${x + 21} ${y - 23}`, 4, "#fff3d6") + c(x, y, 18, "#3a3560") + `<circle cx="${x}" cy="${y}" r="10.500" fill="none" stroke="${k}" stroke-width="5.5"/>` + hi(arc(x, y, 12.5, 200, 250), 4) + `<path d="${spark(x + 22, y - 24, 9)}" fill="#ffe14d"/>`).join(""),
+    // 무지개 카드 셋: 비 내리는 구름, 별을 품은 비눗방울, 폭죽 주머니
+    prism_rain: [[-24, 20, "#ff5470"], [-8, 32, "#ffd43b"], [9, 21, "#3ddc84"], [25, 32, "#42a5ff"]].map(([x, y, k]) => p(`M${x} ${y - 13}C${x + 4} ${y - 5} ${x + 9} ${y - 1} ${x + 9} ${y + 5}A9 9 0 0 1 ${x - 9} ${y + 5}C${x - 9} ${y - 1} ${x - 4} ${y - 5} ${x} ${y - 13}Z`, k, `stroke="${INK}" stroke-width="5" stroke-linejoin="round"`)).join("") + p("M-28 8C-46 8 -48 -16 -31 -19C-30 -38 -6 -44 3 -29C16 -40 36 -30 34 -14C48 -10 44 8 29 8Z", "url(#iwh)") + hi("M-29 -10Q-28 -16 -22 -18M-14 -30Q-10 -34 -5 -33", 5),
+    prism_shield: p("M0 -40C12 -31 25 -29 36 -29C38 2 28 28 0 42C-28 28 -38 2 -36 -29C-25 -29 -12 -31 0 -40Z", "#7ed4ff") + p("M0 -26C8 -20 16 -18 24 -18C25 4 18 20 0 30C-18 20 -25 4 -24 -18C-16 -18 -8 -20 0 -26Z", "#e4f7ff", "") + c(-5, 5, 9, "#ff9ac0", "") + c(8, -6, 7, "#ffd43b", "") + c(8, 13, 5, "#5fd99a", "") + hi("M-7 1Q-9 3 -9 6M6 -9L5 -7", 3.500) + hi("M-29 -20Q-30 0 -23 13", 5),
+    prism_boom: `<path d="${roundPoly(starPts(-20, -27, 15, 0.52), 2)}" fill="#ffe14d" ${ink}/><path d="${roundPoly(starPts(21, -30, 13, 0.52), 2)}" fill="#7ee8ff" ${ink}/>` + tube("M0 -10V-38", 5, "#ff9a4a") + c(0, -39, 6, "#fff") + p("M-15 -6C-40 8 -42 41 -14 41H14C42 41 40 8 15 -6Z", "#ff6fae") + p("M-20 -17L-11 -11L0 -18L11 -11L20 -17L15 -2H-15Z", "#ffb3d4") + line("M-16 -3Q0 3 16 -3", 7, "#ffd43b") + c(-13, 20, 5, "#ffe14d", "") + c(3, 29, 5, "#7ee8ff", "") + c(15, 15, 5, "#fff", "") + hi("M-27 27Q-29 15 -20 8", 5),
     burst_push: [0, 90, 180, 270].map((a) => `<g transform="rotate(${a + 45})">` + line("M-17 -32Q0 -46 17 -32", 9 + w * 1.7, INK) + line("M-17 -32Q0 -46 17 -32", 9, "#ffffff") + line("M-10 -22Q0 -30 10 -22", 6 + w * 1.5, INK) + line("M-10 -22Q0 -30 10 -22", 6, "#bfeaff") + `</g>`).join("") + c(0, 0, 13, "url(#icy)") + hi(arc(0, 0, 7, 200, 250), 4),
     cheek_pouch: c(-24, 12, 20, "url(#iwh)") + c(24, 12, 20, "url(#iwh)") + p("M0 -30C22 -30 34 -14 34 6C34 26 20 36 0 36S-34 26 -34 6C-34 -14 -22 -30 0 -30Z", "#fff0d8") + `<circle cx="-27" cy="14" r="16" fill="#fff0d8"/><circle cx="27" cy="14" r="16" fill="#fff0d8"/><ellipse cx="-29" cy="17" rx="10" ry="7" fill="#ff7a9e" fill-opacity="0.8"/><ellipse cx="29" cy="17" rx="10" ry="7" fill="#ff7a9e" fill-opacity="0.8"/><ellipse cx="-12" cy="-6" rx="4.500" ry="7" fill="${INK}"/><ellipse cx="12" cy="-6" rx="4.500" ry="7" fill="${INK}"/>` + c(0, 15, 7.5, "#a8285a", `stroke="${INK}" stroke-width="4.5"`) + c(-30, -34, 9, "#42a5ff", `stroke="${INK}" stroke-width="5"`) + c(4, -42, 7, "#ff5470", `stroke="${INK}" stroke-width="5"`) + c(33, -30, 10, "#ffd43b", `stroke="${INK}" stroke-width="5"`),
     echo_horn: `<g transform="translate(-6 6) rotate(-28)">` + p("M-36 -8H-6C8 -10 16 -20 24 -31Q30 -36 32 -29V29Q30 36 24 31C16 20 8 10 -6 8H-36Z", "url(#igd)") + `<ellipse cx="30" cy="0" rx="8" ry="30" fill="#b8650c" ${ink}/>` + p("M-42 -10H-33V10H-42Z", "#fff6e0") + line("M-14 -9V9", 6, "#ff8a70") + hi("M-26 -3H-6Q6 -6 14 -16", 4) + `</g>` + line(arc(4, 0, 38, 292, 350), 6 + w * 1.6, INK) + line(arc(4, 0, 38, 292, 350), 6, "#ffffff") + line("M22 34Q40 28 44 12", 5 + w * 1.5, INK) + line("M22 34Q40 28 44 12", 5, "#8fe8ff"),
@@ -1567,20 +1583,21 @@ function iconsSvg() {
   };
   // 뜻이 같은 항목은 무기·패시브 그림을 청록 바탕에 다시 얹는다
   Object.assign(ICON, { fleece: ICON.thick_fleece, shock: ICON.shockwave, boots: ICON.swift_hooves, sh_pen: ICON.hurdle, cue_rail: ICON.reflect_wall, cue_break: ICON.break_shot, olly_rope: ICON.herd_dog, breeze_fan: ICON.fan_wind });
-  const kind = (i) => (i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand", "cheek_pouch", "echo_horn", "piggy_bank", "bubble_armor", "thread_spool", "ripple_drop", "hand_clap", "hour_glass"].includes(ICON_ORDER[i]) ? "weapon" : ICON_ORDER[i].startsWith("burst_") ? "burst" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
+  const kind = (i) => (ICON_ORDER[i].startsWith("prism_") && ICON_ORDER[i] !== "prism_lens" ? "prism" : i < 11 || ["frost_breath", "firework_keg", "fan_wind", "spark_wire", "seed_pot", "yoyo", "star_dust", "swap_hand", "cheek_pouch", "echo_horn", "piggy_bank", "bubble_armor", "thread_spool", "ripple_drop", "hand_clap", "hour_glass"].includes(ICON_ORDER[i]) ? "weapon" : ICON_ORDER[i].startsWith("burst_") ? "burst" : i < 22 ? "passive" : i < 24 ? "dare" : "etc");
   const PLATE = {
     weapon: `<rect x="-44" y="-44" width="88" height="88" rx="22" fill="url(#pw)" stroke="${INK}" stroke-width="5"/><rect x="-39.500" y="-39.500" width="79" height="79" rx="18" fill="none" stroke="#8fd8ff" stroke-width="4"/>`,
     passive: `<circle r="45" fill="url(#pp)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#ffb0dc" stroke-width="4"/>`,
     dare: `<path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 47, 22.5 + k * 45)), 5)}" fill="url(#pd)" stroke="${INK}" stroke-width="5"/><path d="${roundPoly(Array.from({ length: 8 }, (_, k) => polar(0, 0, 42, 22.5 + k * 45)), 5)}" fill="none" stroke="#ffd08a" stroke-width="4"/>`,
     burst: `<path d="${roundPoly(starPts(0, 0, 47, 0.82, 12), 3)}" fill="url(#pb)" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="${roundPoly(starPts(0, 0, 41, 0.82, 12), 3)}" fill="none" stroke="#ffe9a0" stroke-width="3.5" stroke-linejoin="round"/>`,
+    prism: `<circle r="45" fill="#2b2070" stroke="${INK}" stroke-width="5"/>${["#ff6a80", "#ffb03b", "#ffe14d", "#5fe39a", "#5cc4ff", "#b98cff"].map((k, i) => `<path d="${arc(0, 0, 39.5, i * 60 - 90, i * 60 - 29)}" fill="none" stroke="${k}" stroke-width="6"/>`).join("")}`,
     etc: `<circle r="45" fill="url(#pe)" stroke="${INK}" stroke-width="5"/><circle r="40.500" fill="none" stroke="#a8f5e0" stroke-width="4"/>`,
   };
   // 물체는 바탕보다 조금 작게: 바탕 모양(종류)이 20px에서도 보이게
-  const cells = ICON_ORDER.map((id, i) => `<g transform="translate(${(i % 8) * 96 + 48} ${Math.floor(i / 8) * 96 + 48})">${PLATE[kind(i)]}<g transform="scale(${kind(i) === "weapon" ? 0.82 : kind(i) === "burst" ? 0.68 : 0.76})">${ICON[id]}</g></g>`).join("");
+  const cells = ICON_ORDER.map((id, i) => `<g transform="translate(${(i % 8) * 96 + 48} ${Math.floor(i / 8) * 96 + 48})">${PLATE[kind(i)]}<g transform="scale(${kind(i) === "weapon" ? 0.82 : kind(i) === "burst" ? 0.68 : kind(i) === "prism" ? 0.73 : 0.76})">${ICON[id]}</g></g>`).join("");
   const g3 = (id, a, b, z) => lin(id, [[0, a], [0.5, b], [1, z]], 0.2, 0, 0.8, 1);
   return svg(
     768,
-    1632,
+    1728,
     `<defs>${g3("igd", "#fff6b0", "#ffd43b", "#e8940f")}${g3("ird", "#ff9aa8", "#ff4a68", "#c01f48")}${g3("ipk", "#ffd0ea", "#ff86c8", "#e0489c")}${g3("ibl", "#b0dcff", "#42a5ff", "#2068c8")}${g3("icy", "#e0fbff", "#7ee8ff", "#3a9fdc")}${g3("igr", "#b4ffd0", "#3ddc84", "#169a58")}${g3("ior", "#ffd89a", "#ff9d3c", "#d85a1c")}${g3("ipu", "#d0b8ff", "#8f6bff", "#5530c0")}${g3("ist", "#ffffff", "#c0c8e4", "#7f88b0")}${rad("iwh", [[0, "#ffffff"], [0.6, "#f6f2ff"], [1, "#b8b0e0"]], 0.38, 0.32, 0.78)}
       ${lin("pw", [[0, "#4a63d8"], [1, "#2b2f92"]])}${lin("pp", [[0, "#b0449c"], [1, "#6a2478"]])}${lin("pd", [[0, "#e0702c"], [1, "#94301c"]])}${lin("pb", [[0, "#ff8a4a"], [1, "#c8285a"]])}${lin("pe", [[0, "#2a9a94"], [1, "#1a5470"]])}
     </defs>${cells}`,
@@ -1613,12 +1630,13 @@ const ASSETS = [
   ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.78]),
   ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.78]),
   ["charm-squirt", charmSvg("squirt"), 120, 99, 0.78],
+  ["charm-drum", charmSvg("drum"), 128, 166, 0.78],
   ["altar", altarSvg(), 240, 240, 0.77],
   ["blade", bladeSvg(), 128, 128, 0.82],
   ["cotton", cottonSvg(), 96, 96, 0.78],
   ["glove", gloveSvg(), 96, 96, 0.78],
   ["drop", dropSvg(), 108, 72, 0.78],
-  ["icons", iconsSvg(), 640, 1360, 0.55, "web/art", "avif"],
+  ["icons", iconsSvg(), 640, 1440, 0.55, "web/art", "avif"],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];

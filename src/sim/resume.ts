@@ -9,6 +9,7 @@
  * 되살릴 수 없으면(빌드가 바뀌어 모양이 다르다) 같은 무기·레벨·체력·골드로 그 스테이지를 처음부터 다시 한다.
  */
 import { step } from "../core/game.ts";
+import { PRISM_IDS } from "../combat/prism.ts";
 import { RULES } from "../core/rules.ts";
 import type { CharacterDef, Game } from "../core/types.ts";
 import { CAMPAIGN, CHARACTERS, ENEMIES, PASSIVES, WEAPONS } from "../data/index.ts";
@@ -204,6 +205,7 @@ function goodCarry(carry: Record<string, unknown>): boolean {
   if (![carry.level, carry.xp, carry.hp, carry.gold, carry.purchases, carry.revives].every(isNum)) return false;
   if (!Array.isArray(carry.weapons) || !isObj(carry.passives)) return false;
   if (!Object.keys(carry.passives).every((id) => Object.hasOwn(PASSIVES, id))) return false;
+  if (carry.prisms !== undefined && !(Array.isArray(carry.prisms) && carry.prisms.every((id) => (PRISM_IDS as readonly unknown[]).includes(id)))) return false;
   return carry.weapons.every((w) => isObj(w) && typeof w.id === "string" && Object.hasOwn(WEAPONS, w.id));
 }
 
