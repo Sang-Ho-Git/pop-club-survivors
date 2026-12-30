@@ -8,9 +8,9 @@ import { decorOpen } from "./decor.ts";
 import type { SaveData } from "./save.ts";
 
 export const SPARKLES = [
-  { id: "star", name: "별 반짝이", shape: "fizzy", color: "#ffe14d", price: 200 },
-  { id: "heart", name: "하트 반짝이", shape: "thump", color: "#ff9ecb", price: 300 },
-  { id: "flower", name: "꽃 반짝이", shape: "sprout", color: "#fff8e7", price: 400 },
+  { id: "star", name: "별 반짝이", shape: "star", color: "#ffd93b", price: 200 },
+  { id: "heart", name: "하트 반짝이", shape: "heart", color: "#ff7fb8", price: 300 },
+  { id: "flower", name: "꽃 반짝이", shape: "flower", color: "#fff8e7", price: 400 },
 ] as const;
 
 export type SparkleId = (typeof SPARKLES)[number]["id"];
