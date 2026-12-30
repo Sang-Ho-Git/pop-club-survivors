@@ -5881,7 +5881,7 @@ Object.assign(dbg, {
   sight: () => {
     if (!g) return null;
     const v = computeView(g, canvas.width, canvas.height);
-    return { x: v.camX, y: v.camY, hw: canvas.width / v.scale / 2, hh: canvas.height / v.scale / 2, px: g.player.x, py: g.player.y, time: g.time };
+    return { x: v.camX, y: v.camY, hw: canvas.width / v.scale / 2, hh: canvas.height / v.scale / 2, px: g.player.x, py: g.player.y, time: g.time, friend: g.visit?.state === "here", gift: g.gift?.state === "here" };
   },
 });
 let fpsAcc = 0;
