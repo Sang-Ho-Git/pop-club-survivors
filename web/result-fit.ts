@@ -18,7 +18,7 @@ export function fitResult(overlay: HTMLElement, moreLabel: (n: number) => string
     if (!over()) return;
     panel.classList.add(step);
     if (step !== "fit-news") continue;
-    const lines = panel.querySelectorAll(":scope > .unlock-new.line");
+    const lines = panel.querySelectorAll(".unlock-new.line");
     if (lines.length < 2) continue;
     const more = document.createElement("button");
     more.className = "btn ghost news-fold";

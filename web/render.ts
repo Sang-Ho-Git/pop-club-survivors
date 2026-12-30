@@ -2510,7 +2510,7 @@ function drawRipples(ctx: CanvasRenderingContext2D, g: Game, v: View, time: numb
       const [x, y] = toScreen(v, r.x, r.y);
       return { x, y, age: life - r.t, left: r.t };
     });
-    drawPools(ctx, pools.filter((p) => p.x > -R && p.y > -R && p.x < ctx.canvas.width + R && p.y < ctx.canvas.height + R), R, v.scale, time, lowFx);
+    drawPools(ctx, pools.filter((p) => p.x > -R && p.y > -R && p.x < ctx.canvas.width + R && p.y < ctx.canvas.height + R), R, v.scale, time, lowFx, ...toScreen(v, 0, 0));
   }
 }
 
