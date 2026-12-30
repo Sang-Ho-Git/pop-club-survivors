@@ -1742,7 +1742,8 @@ function finishRun(won: boolean): RunNews | null {
   // 죽거나 완주하거나 그만두면 이어 할 판도 없다
   liveOn = false;
   if (!run.dev && !botOnly()) dropResume();
-  if (run.daily) return finishDaily(won);
+  // 점검 함수를 쓴 판(?dev)은 도전 기록에도 남기지 않는다
+  if (run.daily && !run.dev) return finishDaily(won);
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
   if (!stageClosed) {
     run.popped += g.stats.poppedEnemies;
@@ -5994,6 +5995,29 @@ const dbg: PopDebug = {
   },
 };
 (globalThis as { __pop?: PopDebug }).__pop = dbg;
+/*
+ * 판을 바꾸는 함수는 점검 표시가 있을 때만 남긴다 (보통 화면의 콘솔에서는 부를 수 없다). 읽기용(peek·sight·perf)은 늘 둔다.
+ * - 점검 도구: 자동화 브라우저(Playwright의 navigator.webdriver)거나 주소에 ?popcheck(데스크톱 스모크). 사람 판처럼 기록한다
+ * - ?dev(데스크톱 --dev): 부른 판은 시험 판이 되어 기록·업적·코인·이어 하기에 남지 않는다
+ */
+const checkRun = typeof navigator !== "undefined" && (navigator.webdriver === true || new URLSearchParams(location.search).has("popcheck"));
+const MUTATORS = ["give", "keep", "setArea", "xp", "fall", "chest", "hold", "passive", "guest", "prism", "heal", "win", "seek", "shop", "chainScene", "tick", "freeze", "thaw", "pin"] as const;
+function gateMutators(): void {
+  if (checkRun) return;
+  const hooks = dbg as unknown as Record<string, ((...args: unknown[]) => void) | undefined>;
+  for (const name of [...MUTATORS, "start" as const]) {
+    const fn = hooks[name];
+    if (!devByUrl) delete hooks[name];
+    else if (fn && name !== "start")
+      hooks[name] = (...args) => {
+        if (run && g) {
+          run.dev = true;
+          liveOn = false;
+        }
+        fn(...args);
+      };
+  }
+}
 // 점검용: 조작이 시뮬에 닿았는지 본다 (게임패드·키보드 점검)
 Object.assign(dbg, {
   peek: () => ({ screen, paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
@@ -6010,6 +6034,7 @@ Object.assign(dbg, {
     return { x: v.camX, y: v.camY, hw: canvas.width / v.scale / 2, hh: canvas.height / v.scale / 2, px: g.player.x, py: g.player.y, time: g.time, friend: g.visit?.state === "here", gift: g.gift?.state === "here" };
   },
 });
+gateMutators();
 let fpsAcc = 0;
 let fpsN = 0;
 
