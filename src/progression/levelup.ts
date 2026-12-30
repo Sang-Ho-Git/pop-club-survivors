@@ -4,6 +4,7 @@ import type { Card, Game, SurgeStat, WeaponInstance } from "../core/types.ts";
 import { CHARACTERS, lp, passiveAllowed, PASSIVES, SHOP, weaponAllowed, WEAPONS } from "../data/index.ts";
 import { BRANCH_LEVEL, MAX_LEVEL, makeWeapon, weaponLevel } from "../weapons/weapons.ts";
 import { addPassive, recomputeStats } from "./passives.ts";
+import { PRISM_IDS } from "../combat/prism.ts";
 
 /** 레벨 L에서 L+1로 가는 데 필요한 경험치 */
 export function xpToNext(level: number): number {
@@ -88,7 +89,7 @@ export function cardWeight(g: Game, c: Card): number {
 }
 
 /** 카드 3장 뽑기: 종류를 가중치로 고르고 그 안에서 하나, 중복 없이. 후보가 모자라면 채움 카드(회복, 골드)로 채운다. */
-export function drawCards(g: Game, avoid?: ReadonlySet<string>): Card[] {
+export function drawCards(g: Game, avoid?: ReadonlySet<string>, level?: number): Card[] {
   const pool = candidates(g);
   const kinds = Object.keys(pool) as (keyof typeof pool)[];
   // 다시 뽑기: 다른 후보로 세 장을 채울 수 있으면 방금 본 카드는 뺀다
@@ -121,11 +122,22 @@ export function drawCards(g: Game, avoid?: ReadonlySet<string>): Card[] {
     out.push(list[i] as Card);
     list.splice(i, 1);
   }
+  // 무지개 카드: 정해진 레벨의 레벨업에만 셋째 자리에 하나 (다시 뽑으면 다른 것부터)
+  const P = RULES.cards.prism;
+  if (level !== undefined && (P.levels as readonly number[]).includes(level)) {
+    const owned = g.player.prisms ?? [];
+    const free = PRISM_IDS.filter((id) => !owned.includes(id));
+    const fresh = free.filter((id) => !avoid?.has(`prism:${id}`));
+    if (free.length > 0) out[out.length - 1] = { kind: "prism", id: g.rng.pick(fresh.length > 0 ? fresh : free) };
+  }
   return out;
 }
 
 export function applyCard(g: Game, c: Card): void {
   switch (c.kind) {
+    case "prism":
+      g.player.prisms = [...(g.player.prisms ?? []), c.id];
+      break;
     case "weaponUp": {
       const w = g.weapons.find((x) => x.def.id === c.id);
       if (!w || typeof w.level.lv !== "number") throw new Error(`${c.id}: 보유하지 않은 무기`);
@@ -206,6 +218,9 @@ export function botCardScore(c: Card, g: Game): number {
 
 function baseCardScore(c: Card, g: Game): number {
     switch (c.kind) {
+      // 무지개 카드는 드물게 오니 집는다
+      case "prism":
+        return 105;
       case "weaponUp": {
         const w = g.weapons.find((x) => x.def.id === c.id);
         const lv = typeof w?.level.lv === "number" ? w.level.lv : 0;
@@ -253,6 +268,7 @@ export function cardLabel(c: Card): string {
   if (c.kind === "surge") return `surge:${c.stat}`;
   if (c.kind === "boon") return `boon:${c.id}`;
   if (c.kind === "burst") return `burst:${c.id}`;
+  if (c.kind === "prism") return `prism:${c.id}`;
   return c.kind === "weaponUp" && c.branch ? `${c.kind}:${c.id}:${c.branch}` : `${c.kind}:${c.id}`;
 }
 
@@ -285,7 +301,7 @@ export function rerollChoice(g: Game): boolean {
   const before = new Set(ch.cards.map(cardLabel));
   const same = (cards: Card[]): boolean => cards.every((c) => before.has(cardLabel(c)));
   for (let tries = 0; tries < 10; tries++) {
-    const cards = drawCards(g, before);
+    const cards = drawCards(g, before, ch.level);
     if (same(cards)) continue;
     ch.cards = cards;
     g.player.cardRerolls--;
@@ -307,6 +323,7 @@ export function validateFrontChoice(g: Game): void {
     const pool = candidates(g);
     const valid = (c: Card): boolean => {
       if (c.kind === "heal" || c.kind === "gold" || c.kind === "vigor" || c.kind === "surge" || c.kind === "boon" || c.kind === "burst") return true;
+      if (c.kind === "prism") return !g.player.prisms?.includes(c.id);
       if (c.kind === "evolve") return true;
       return pool[c.kind].some((x) => "id" in x && x.id === c.id);
     };
@@ -325,7 +342,7 @@ export function validateFrontChoice(g: Game): void {
         continue;
       }
       ch.cards = cards;
-    } else ch.cards = drawCards(g);
+    } else ch.cards = drawCards(g, undefined, ch.level);
     return;
   }
 }
@@ -345,13 +362,13 @@ export function checkLevelUp(g: Game): void {
     if (g.manualChoices) {
       if (g.choices.length > 0) return;
       p.level++;
-      g.choices.push({ kind: "levelup", cards: drawCards(g), level: p.level });
+      g.choices.push({ kind: "levelup", cards: drawCards(g, undefined, p.level), level: p.level });
       return;
     }
     p.level++;
-    let cards = drawCards(g);
+    let cards = drawCards(g, undefined, p.level);
     while (p.cardRerolls > 0 && g.botReroll?.(cards, g)) {
-      cards = drawCards(g, new Set(cards.map(cardLabel)));
+      cards = drawCards(g, new Set(cards.map(cardLabel)), p.level);
       p.cardRerolls--;
     }
     const pick = (g.chooseCard ?? botChooseCard)(cards, g);

@@ -39,6 +39,7 @@ const tally: Required<RunTally> = {
 };
 
 const carry: Required<Carry> = {
+  prisms: ["rain"],
   level: 9,
   xp: 321,
   hp: 44,
