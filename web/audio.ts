@@ -183,10 +183,14 @@ function blip(freq: number, dur: number, vol: number, delay = 0, rise = 1.9): vo
   tone(freq, dur, "sine", vol, freq * rise, delay);
 }
 
+/** 음이 오르는 마지막 단계 (3옥타브, 약 4.2kHz). 그보다 긴 연쇄는 끝없는 밤에서 들리지 않는 높이(25kHz)까지 올라가 브라우저가 잘랐다 */
+const COMBO_TOP = 15;
+
 /** 연쇄 단계 step의 음 (Hz). 단계가 오를수록 5음계로 한 칸씩 */
 export function comboPitch(step: number): number {
-  const octave = Math.floor(step / PENTA.length);
-  const semis = (PENTA[step % PENTA.length] as number) + 12 * octave;
+  const at = Math.min(step, COMBO_TOP);
+  const octave = Math.floor(at / PENTA.length);
+  const semis = (PENTA[at % PENTA.length] as number) + 12 * octave;
   return 523.25 * Math.pow(2, semis / 12);
 }
 
