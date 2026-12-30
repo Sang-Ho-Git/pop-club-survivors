@@ -1834,6 +1834,7 @@ const dexUi: DexUi = {
     // 괄호로 감싸지 않는다: 영어로 옮길 때 " · "로 나눠 조각마다 옮긴다
     return [rule.text, ...sorted.map(conditionText)].join(" · ");
   },
+  order: CHAR_ORDER,
   back: () => renderTitle(),
 };
 function openDex(): void {
@@ -2157,7 +2158,10 @@ function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[]
   const had = questsOf(before, id);
   const texts = questsOf(after, id).flatMap((q, i) => (q.done && !had[i]!.done ? [q.text] : []));
   if (texts.length === 0) return [];
-  const line = texts.length === 1 ? `짝 과제 완료: ${texts[0]}` : `짝 과제 ${texts.length}개 완료: ${texts.join(" / ")}`;
+  // 받은 코인도 보인다 (코인 숫자에는 안 들어 있어, 가진 코인이 설명 없이 늘어난 것처럼 보였다)
+  const done = had.filter((q) => q.done).length;
+  const coins = QUESTS.rewards.slice(done, done + texts.length).reduce((a, b) => a + b, 0);
+  const line = `${texts.length === 1 ? `짝 과제 완료: ${texts[0]}` : `짝 과제 ${texts.length}개 완료: ${texts.join(" / ")}`} · +${coins} 코인`;
   return [newsLine(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"), line, "quest-new")];
 }
 
@@ -2668,8 +2672,12 @@ function renderMeta(characterId?: string): void {
   // 처음 세 판: 잠긴 탭과 셈 설명은 빼고, 지금 살 수 있는 칸만 또렷하게
   const rookie = save.runs <= 3 && save.wins === 0;
   // 캐릭터 탭: 열린 캐릭터만 고를 수 있고, 탭마다 트리 진행률
+  // 잠긴 친구 열여덟 칸이 첫 완주 뒤부터 늘어서면 어수선하다: 열린 친구와 다음에 열릴 한 명만, 나머지는 수로
+  const nextFriend = rookie ? undefined : nextUnlock(save)?.id;
+  const shown = CHAR_ORDER.filter((id) => CHARACTERS[id] && (open.includes(id) || id === nextFriend));
+  const hidden = rookie ? 0 : CHAR_ORDER.filter((id) => CHARACTERS[id]).length - shown.length;
   const tabs = row(
-    CHAR_ORDER.filter((id) => CHARACTERS[id] && (!rookie || open.includes(id))).map((id) => {
+    shown.map((id) => {
       const isOpen = open.includes(id);
       const b = button("", () => renderMeta(id), id === ch ? "ctab on" : "ctab");
       b.setAttribute("aria-pressed", String(id === ch));
@@ -2684,6 +2692,7 @@ function renderMeta(characterId?: string): void {
     }),
     "ctabs",
   );
+  if (hidden > 0) tabs.append(el("span", "ctab-rest", `잠긴 친구 ${hidden}명`));
   const branches: [string, string][] = [["own", `${chName} 전용`], ["survival", "생존"], ["power", "화력"], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
   const canBuy = (id: string): boolean => {
