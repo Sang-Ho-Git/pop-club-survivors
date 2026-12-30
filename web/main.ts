@@ -2975,6 +2975,8 @@ const COUNTDOWN_FROM = 5;
 let lastCount = 0;
 /** 배너 부제의 줄 수 (그릴 때 정해진다) */
 let bannerLines = 1;
+/** 작은 알림의 설명이 한 줄 늘 때 커지는 높이 */
+const NOTE_LINE = 25;
 /**
  * 화면 위쪽에 함께 뜨는 글의 자리를 위에서 아래로 나눈다: HUD(스테이지·시계·보스 체력) → 연쇄 총합 → 배너.
  * 세로 화면처럼 HUD와 배너 사이가 좁으면 연쇄 총합은 배너 아래로 간다. 판 위의 글(CHAIN 등)은 이 띠들을 비켜 뜬다.
@@ -2982,9 +2984,10 @@ let bannerLines = 1;
 function topZones(scale: number): { bannerY: number; summaryY: number; all: [number, number][] } {
   const hudEnd = hudTop * (canvas.width / innerWidth) + 6 * scale;
   const tall = canvas.height > canvas.width;
-  // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로
-  const bannerY = banner?.small ? hudEnd + 74 * scale : Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
-  const band: [number, number] | null = banner && screen === "play" ? [bannerY - (banner.small ? 44 : 50) * scale, bannerY + (banner.small ? 44 : 16 + bannerLines * 30) * scale] : null;
+  // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로 (작은 알림은 가운데의 주인공도 비켜 더 아래로)
+  const noteHalf = 44 + (bannerLines - 1) * (NOTE_LINE / 2);
+  const bannerY = banner?.small ? (lastCount > 0 ? canvas.height * 0.7 : hudEnd + (30 + noteHalf) * scale) : Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
+  const band: [number, number] | null = banner && screen === "play" ? [bannerY - (banner.small ? noteHalf : 50) * scale, bannerY + (banner.small ? noteHalf : 16 + bannerLines * 30) * scale] : null;
   const half = (chainSummary?.big ? 26 : 21) * scale;
   let summaryY = Math.max(hudEnd + half, canvas.height * 0.14);
   if (band && summaryY + half > band[0]) summaryY = band[1] + half + 4 * scale;
@@ -2994,29 +2997,59 @@ function topZones(scale: number): { bannerY: number; summaryY: number; all: [num
   return { bannerY, summaryY, all: all.sort((a, b) => a[0] - b[0]) };
 }
 
-/** 작은 알림: 얼굴과 두 줄 글을 알약 하나에 담아 시계 아래에 띄운다 (가운데 띠는 판을 가로로 다 가렸다) */
+/** 글을 낱말에서 끊어 폭 안에 드는 줄로 나눈다 */
+function wrapWords(text: string, width: number): string[] {
+  const lines: string[] = [];
+  for (const word of text.split(" ")) {
+    const last = lines.at(-1);
+    const joined = last === undefined ? word : `${last} ${word}`;
+    if (last !== undefined && ctx.measureText(joined).width <= width) lines[lines.length - 1] = joined;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+/** 작은 알림: 얼굴과 제목·설명을 알약 하나에 담아 시계 아래에 띄운다 (가운데 띠는 판을 가로로 다 가렸다). 설명이 길면 두 줄, 그래도 길면 글자를 줄인다 */
+const NOTE_W = 430;
 function drawNote(b: NonNullable<typeof banner>, y: number, u: number, calm: boolean): void {
   const en = currentLang() === "en";
   const title = en ? translate(b.text) : b.text;
   const sub = en ? translate(b.sub) : b.sub;
-  const big = `${Math.round(32 * u)}px "Bagel Fat One", Jua, sans-serif`;
-  const small = `${Math.round(21 * u)}px Jua, sans-serif`;
+  const face = b.pic ? 84 * u : 0;
+  const room = Math.min(NOTE_W * u, canvas.width - face - 64 * u);
+  let px = 21 * u;
+  let lines: string[] = [];
   ctx.save();
-  ctx.font = small;
-  let tw = ctx.measureText(sub).width;
+  // 두 줄 안에 들 때까지 글자를 조금씩 줄인다
+  for (let q = 0; q < 8; q++, px *= 0.94) {
+    ctx.font = `${Math.round(px)}px Jua, sans-serif`;
+    lines = wrapWords(sub, room);
+    if (lines.length <= 2 && lines.every((l) => ctx.measureText(l).width <= room)) break;
+  }
+  // 둘째 줄에 낱말 하나만 남지 않게 폭을 고르게 나눈다
+  if (lines.length === 2)
+    for (let w = room * 0.55; w < room; w += room * 0.05) {
+      const even = wrapWords(sub, w);
+      if (even.length === 2) {
+        lines = even;
+        break;
+      }
+    }
+  bannerLines = lines.length;
+  const small = ctx.font;
+  const big = `${Math.round(32 * u)}px "Bagel Fat One", Jua, sans-serif`;
+  let tw = Math.max(...lines.map((l) => ctx.measureText(l).width));
   ctx.font = big;
   tw = Math.max(tw, ctx.measureText(title).width);
-  const h = 76 * u;
-  const face = b.pic ? 84 * u : 0;
-  const w = Math.min(canvas.width - 12 * u, tw + face + 52 * u);
-  const fit = Math.min(1, (w - face - 40 * u) / tw);
+  const h = (76 + (lines.length - 1) * NOTE_LINE) * u;
+  const w = tw + face + 52 * u;
   const age = calm ? 9 : (b.age ?? 9);
   const s = Math.min(1, age / 0.3) - 1;
   const drop = 1 + 2.7 * s ** 3 + 1.7 * s ** 2;
   ctx.globalAlpha = Math.min(1, b.t * 2.5) * Math.min(1, age / 0.12);
   ctx.translate(canvas.width / 2 - w / 2, y - h / 2 - (1 - drop) * 40 * u);
   ctx.beginPath();
-  ctx.roundRect(0, 0, w, h, h / 2);
+  ctx.roundRect(0, 0, w, h, 38 * u);
   ctx.strokeStyle = "#170f3a";
   ctx.lineWidth = 9 * u;
   ctx.stroke();
@@ -3027,7 +3060,6 @@ function drawNote(b: NonNullable<typeof banner>, y: number, u: number, calm: boo
   ctx.stroke();
   if (b.pic) ctx.drawImage(b.pic, 4 * u, h / 2 - 48 * u, 92 * u, 92 * u);
   ctx.translate(face + 20 * u, 0);
-  ctx.scale(fit, 1);
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
@@ -3039,8 +3071,38 @@ function drawNote(b: NonNullable<typeof banner>, y: number, u: number, calm: boo
   ctx.fillText(title, 0, 36 * u);
   ctx.font = small;
   ctx.fillStyle = "#fff8e7";
-  ctx.fillText(sub, 0, 62 * u);
+  lines.forEach((l, i) => ctx.fillText(l, 0, (62 + i * NOTE_LINE) * u));
   ctx.restore();
+}
+
+/** 돌풍 알림의 그림: 부는 쪽을 가리키는 도톰한 화살표와 바람결 둘 */
+function windPic(ang: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = 180;
+  const x = c.getContext("2d");
+  if (!x) return c;
+  x.translate(90, 90);
+  x.rotate(ang);
+  x.lineCap = x.lineJoin = "round";
+  for (const [col, w] of [["#170f3a", 24], ["#bfeaff", 11]] as const) {
+    x.strokeStyle = col;
+    x.lineWidth = w;
+    x.beginPath();
+    x.moveTo(-62, -36);
+    x.lineTo(-14, -36);
+    x.moveTo(-62, 36);
+    x.lineTo(-14, 36);
+    x.stroke();
+  }
+  x.beginPath();
+  for (const [dx, dy] of [[-66, -14], [6, -14], [6, -46], [66, 0], [6, 46], [6, 14], [-66, 14]] as const) x.lineTo(dx, dy);
+  x.closePath();
+  x.strokeStyle = "#170f3a";
+  x.lineWidth = 16;
+  x.stroke();
+  x.fillStyle = "#7ee8ff";
+  x.fill();
+  return c;
 }
 
 function drawCountdown(game: Game, scale: number): void {
@@ -4177,6 +4239,8 @@ function drumSounds(game: Game): void {
   }
 }
 
+/** 점검용(촬영): 친구 알림에 합류 조건을 늘 보인다 (__pop.guest의 rule) */
+let guestRule = false;
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
@@ -4597,7 +4661,7 @@ function handleEvents(game: Game): void {
         // 이름 뒤의 갈래("(당구)")는 뺀다
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
         // 아직 안 연 친구면 어떻게 합류하는지 알려 준다
-        const rule = run && !run.dev && !isCharacterUnlocked(save, e.who) ? UNLOCKS.characters[e.who] : undefined;
+        const rule = guestRule || (run && !run.dev && !isCharacterUnlocked(save, e.who)) ? UNLOCKS.characters[e.who] : undefined;
         banner = { text: `${name} 등장!`, sub: rule ? `합류 조건 · ${rule.text}` : "잠깐 곁에서 색 공을 던져 준다", t: rule ? 3.4 : 2.4, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
         // 타고 온 비눗방울이 톡 터진다
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.4, life: 0.5, color: "#7ee8ff", radius: 60 });
@@ -4687,7 +4751,7 @@ function handleEvents(game: Game): void {
       case "squirt":
         break;
       case "drum-come":
-        banner ??= { text: "둥둥 방울이 왔다", sub: "둥둥 소리에 곁의 방울이 빨라진다. 먼저 터뜨리자", t: 1.8, pic: enemyPortrait("drum", "normal", "drum", 180) };
+        banner ??= { text: "둥둥 방울이 왔다", sub: "둥둥 소리에 곁의 방울이 빨라진다. 먼저 터뜨리자", t: 1.8, small: "#ffd76a", pic: enemyPortrait("drum", "normal", "drum", 180) };
         sfx.drumCome();
         break;
       case "drum-stop":
@@ -4727,7 +4791,7 @@ function handleEvents(game: Game): void {
       }
       case "wind-start": {
         const dir = Math.abs(e.dx) > Math.abs(e.dy) ? (e.dx > 0 ? "→" : "←") : e.dy > 0 ? "↓" : "↑";
-        banner = { text: `돌풍 ${dir}`, sub: "날아가는 공과 방울이 바람에 휜다", t: 1.6 };
+        banner = { text: `돌풍 ${dir}`, sub: "날아가는 공과 방울이 바람에 휜다", t: 1.6, small: "#bfeaff", pic: windPic(Math.abs(e.dx) > Math.abs(e.dy) ? (e.dx > 0 ? 0 : Math.PI) : e.dy > 0 ? Math.PI / 2 : -Math.PI / 2) };
         break;
       }
       case "ball-swap":
@@ -5724,7 +5788,7 @@ interface PopDebug {
   /** 점검용(촬영): 무지개 카드를 쥐여 준다. fire면 그 자리에서 한 번 일으킨다 (방패는 깨뜨린다) */
   prism: (id: PrismId, fire?: boolean) => void;
   /** 점검용(촬영): 손님을 지금 부른다 (gift를 다시 부르면 와 있는 선물 방울을 주인공 곁으로 옮긴다). gold·milk·bomb는 그 선물이 막 나온 장면 */
-  guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb", who?: string) => void;
+  guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb" | "drum" | "wind", who?: string, rule?: boolean) => void;
   /** 점검용: 정비 상점을 연다 */
   shop: () => void;
   /** 점검용: 캐릭터로 새 판을 시작한다 */
@@ -5767,8 +5831,9 @@ const dbg: PopDebug = {
   passive: (id) => {
     if (g) addPassive(g, id);
   },
-  guest: (kind, who = "echo") => {
+  guest: (kind, who = "echo", rule = false) => {
     if (!g) return;
+    guestRule = rule;
     if (kind === "friend") g.visit = { who, at: 0, left: 0, cd: 0, x: 0, y: 0, state: "wait" };
     else if (kind === "gift" && g.gift?.state === "here") {
       const e = g.enemies.find((q) => q.id === g!.gift!.id);
@@ -5779,7 +5844,7 @@ const dbg: PopDebug = {
       if (kind === "bomb") for (const [i, color] of (["red", "blue", "yellow"] as const).entries()) g.bombs.push({ x: g.player.x + Math.cos(i * 2.1 - 1.57) * 90, y: g.player.y + Math.sin(i * 2.1 - 1.57) * 90, color });
       // 다음 틱이 이벤트를 비우므로 바로 처리한다
       const rest = g.events;
-      g.events = [{ type: "gift-open", reward: kind, x, y }];
+      g.events = [kind === "drum" ? { type: "drum-come", x, y } : kind === "wind" ? { type: "wind-start", dx: -1, dy: 0 } : { type: "gift-open", reward: kind, x, y }];
       handleEvents(g);
       g.events = rest;
     }
