@@ -3457,8 +3457,8 @@ function renderSettings(back: () => void): void {
     ], "set-grid"),
     keyTable(),
     row([button("뒤로", back, "btn", "back"), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about")]),
-    // 개발용 (세이브를 바꾸는 화면이 있다): 웹판에서만, 맨 아래 작게
-    ...(desktop ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
+    // 개발용 (세이브를 바꾸는 화면이 있다): 주소에 ?dev를 붙였거나 이미 켠 사람에게만 보인다 (보통 화면에는 없다)
+    ...(desktop || !(devByUrl || devTools) ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
       setDevTools(!devTools);
       again();
     }, "btn ghost mini dev-toggle")])]),
