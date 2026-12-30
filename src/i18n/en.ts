@@ -1803,7 +1803,7 @@ export const EN: Record<string, string> = {
   "친구의 공": "Friend's ball",
   "{0} 등장!": "{0} is here!",
   "잠깐 곁에서 색 공을 던져 준다": "Throws color balls by your side for a while",
-  "또 봐!": "See you!",
+  "다음에 또!": "See you!",
   "선물 방울이 나타났다": "A Gift Bubble appeared",
   "도망가기 전에 터뜨리면 선물이 나온다": "Pop it before it leaves to get a present",
   "놓쳤다": "It got away",

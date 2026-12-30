@@ -725,6 +725,16 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
 
 /** 선물 방울: 몸을 두른 리본과 머리의 매듭, 둘레에 도는 반짝이 */
 function drawRibbon(ctx: CanvasRenderingContext2D, v: View, x: number, y: number, r: number, time: number): void {
+  // 무리 속에서도 찾게: 천천히 도는 금빛 점선 고리
+  ctx.strokeStyle = "#ffd23f";
+  ctx.lineWidth = Math.max(1.5, 3 * v.scale);
+  ctx.setLineDash([7 * v.scale, 7 * v.scale]);
+  ctx.lineDashOffset = -time * 30 * v.scale;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.6, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
   ctx.lineCap = "round";
   for (const [color, width] of [[INK, 0.42], ["#ffd23f", 0.24]] as const) {
     ctx.strokeStyle = color;
