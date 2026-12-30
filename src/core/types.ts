@@ -317,6 +317,8 @@ export interface Player {
   boons?: string[];
   /** 고른 무지개 카드 (판 끝까지 남는다) */
   prisms?: PrismId[];
+  /** 중반의 손님 (끝없는 밤에는 없다) */
+  visits?: Visits;
   /** 고른 '바로 팡' 카드: 다음 틱에 일어난다 */
   burst?: BurstId;
   /** 한계 돌파 카드를 고른 횟수 (능력치별, 스테이지를 넘어 이어진다) */
@@ -442,6 +444,13 @@ export type BurstId = "paint" | "bombs" | "push";
 
 /** 레벨업 카드 */
 /** 무지개 카드 (RULES.cards.prism) */
+/** 중반의 손님이 오는 스테이지 번호와 올 친구 */
+export interface Visits {
+  friend: number;
+  gift: number;
+  who: string;
+}
+
 export type PrismId = "rain" | "shield" | "boom";
 
 export type Card =
@@ -668,6 +677,9 @@ export type GameEvent =
   | { type: "stage-event"; name: string; sub: string }
   | { type: "commotion"; what: "warn" | "start" | "end"; id: import("../combat/commotion.ts").CommotionId; color: MatchColor; gold?: number }
   | { type: "incident"; what: "altar-open" | "altar-taken" | "altar-gone" | "parade" }
+  | { type: "friend-come" | "friend-bye"; who: string; x: number; y: number }
+  | { type: "gift-come" | "gift-gone"; x: number; y: number }
+  | { type: "gift-open"; reward: "gold" | "milk" | "bomb"; x: number; y: number }
   /** 우산 방울의 우산이 접힘 / 쌍둥이가 갈라짐 / 물총 발사 */
   | { type: "guard-break"; id: number; x: number; y: number }
   /** 둥둥 방울이 왔다 / 사라져 곁의 방울이 멈췄다 */
@@ -840,6 +852,10 @@ export interface Game {
   /** 스테이지 중간의 소동 */
   commotion?: import("../combat/commotion.ts").Commotion;
   incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
+  /** 중반의 손님 (combat/visits.ts): 곁에 온 친구 */
+  visit?: { who: string; at: number; left: number; cd: number; x: number; y: number; state: "wait" | "here" | "done" };
+  /** 중반의 손님: 선물 방울 */
+  gift?: { at: number; left: number; id: number; state: "wait" | "here" | "done" };
   /** 지난 스테이지 사건 수 */
   eventsDone: number;
   /** 레벨업 카드 고르기 (없으면 기본 봇 규칙) */

@@ -698,6 +698,8 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
     charm(e.broken ? "umbrella-broken" : "umbrella");
   } else if (e.trait === "drum") {
     drawDrum(ctx, v, e, x, y, r, time);
+  } else if (e.trait === "gift") {
+    drawRibbon(ctx, v, x, y, r, time);
   } else if (e.trait === "sniper") {
     const aiming = (e.aimT ?? 0) > 0;
     const a = aiming ? e.aimAng! : Math.atan2(e.vy, e.vx);
@@ -721,6 +723,82 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
     sprite(ctx, ART.charms.squirt ?? null, aiming ? r * 0.18 : 0, r * 0.05, r / GUN_ART.r, GUN_ART.cx, GUN_ART.cy);
     ctx.restore();
   }
+}
+
+/** 선물 방울: 몸을 두른 리본과 머리의 매듭, 둘레에 도는 반짝이 */
+function drawRibbon(ctx: CanvasRenderingContext2D, v: View, x: number, y: number, r: number, time: number): void {
+  // 무리 속에서도 찾게: 천천히 도는 금빛 점선 고리
+  ctx.strokeStyle = "#ffd23f";
+  ctx.lineWidth = Math.max(1.5, 3 * v.scale);
+  ctx.setLineDash([7 * v.scale, 7 * v.scale]);
+  ctx.lineDashOffset = -time * 30 * v.scale;
+  ctx.beginPath();
+  ctx.arc(x, y, r * 1.6, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
+  ctx.lineCap = "round";
+  for (const [color, width] of [[INK, 0.42], ["#ffd23f", 0.24]] as const) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.5, r * width);
+    ctx.beginPath();
+    ctx.moveTo(x - r, y + r * 0.45);
+    ctx.quadraticCurveTo(x, y + r * 0.8, x + r, y + r * 0.45);
+    ctx.stroke();
+  }
+  // 머리의 매듭: 고리 둘과 가운데
+  ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#ffd23f";
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x + s * r * 0.45, y - r * 1.08, r * 0.46, r * 0.28, s * -0.45, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.98, r * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // 반짝이 셋
+  ctx.fillStyle = "#fff6b0";
+  for (let i = 0; i < 3; i++) {
+    const a = time * 2.2 + (i * Math.PI * 2) / 3;
+    const sx = x + Math.cos(a) * r * 1.75;
+    const sy = y + Math.sin(a) * r * 1.75;
+    const s = r * (0.2 + 0.08 * Math.sin(time * 9 + i * 2));
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - s);
+    ctx.quadraticCurveTo(sx, sy, sx + s, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy + s);
+    ctx.quadraticCurveTo(sx, sy, sx - s, sy);
+    ctx.quadraticCurveTo(sx, sy, sx, sy - s);
+    ctx.fill();
+  }
+  ctx.lineCap = "butt";
+}
+
+/** 도우러 온 친구: 주인공 곁에 조금 작게. 발밑의 점선 고리로 주인공과 가른다 */
+function drawFriend(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const c = g.visit;
+  if (!c || c.state !== "here") return;
+  const [x, y] = toScreen(v, c.x, c.y);
+  const r = g.player.radius * v.scale * 0.95;
+  groundShadow(ctx, x, y + r * 0.98, r * 0.95, r * 0.3);
+  ctx.strokeStyle = "#7ee8ff";
+  ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
+  ctx.setLineDash([6 * v.scale, 6 * v.scale]);
+  ctx.beginPath();
+  ctx.ellipse(x, y + r, r * 1.5, r * 0.6, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // 주인공의 바라보는 쪽·색 바꾼 옷은 친구에게 옮지 않게 잠시 끈다
+  const side = heroSide;
+  const skin = heroSkin;
+  heroSkin = false;
+  drawHero(ctx, c.who, x, y, r, c.x < g.player.x ? 1 : -1, 0, time + 1.3);
+  heroSide = side;
+  heroSkin = skin;
 }
 
 /** 둥둥 방울의 박자 (초마다). 북채 그림과 북소리(main.ts)가 같이 쓴다 */
@@ -3648,6 +3726,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     if (p.prisms?.includes("shield") && g.time >= (g.prismShield ?? 0)) {
       drawSoapShield(ctx, px, py, pr * 1.95, time, g.time - (g.prismShield ?? -9));
     }
+    drawFriend(ctx, g, v, time);
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
     drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);
