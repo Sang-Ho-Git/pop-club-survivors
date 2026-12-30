@@ -4,7 +4,7 @@ import { collection, percent } from "../src/progression/dex.ts";
 import { newSave, parseSave, serializeSave } from "../src/progression/save.ts";
 
 /** 영구 강화를 충분히 찍어 장식이 열린 세이브 */
-const grown = () => ({ ...newSave(), meta: { shepherd: { sturdy: 4, strength: 4, thrift: DECOR_UNLOCK - 8 } } });
+const grown = () => ({ ...newSave(), meta: { fizzy: { sturdy: 4, strength: 4, thrift: DECOR_UNLOCK - 8 } } });
 
 describe("방울 나라 꾸미기", () => {
   it("영구 강화를 일정 수 찍기 전에는 살 수 없다", () => {

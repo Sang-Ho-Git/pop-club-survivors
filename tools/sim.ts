@@ -1,6 +1,6 @@
 /**
  * 헤드리스 시뮬레이터 (구조 트리 6.3).
- *   npm run sim -- --seeds 5 --stage m1_proving --character shepherd --weapons shockwave:3,kick:4B,magnet_totem:evo
+ *   npm run sim -- --seeds 5 --stage m1_proving --character fizzy --weapons shockwave:3,kick:4B,magnet_totem:evo
  *   --seconds 120  판 길이 (기본: 스테이지 길이)
  *   --json         보고서를 JSON으로 출력
  */
@@ -15,7 +15,7 @@ function arg(name: string, fallback: string): string {
 const seeds = Number(arg("seeds", "5"));
 const seedStart = Number(arg("seed-start", "1"));
 const stageId = arg("stage", "m1_proving");
-const characterId = arg("character", "shepherd");
+const characterId = arg("character", "fizzy");
 const secondsArg = arg("seconds", "");
 const weapons = arg("weapons", "shockwave:3,kick:3,magnet_totem:3")
   .split(",")

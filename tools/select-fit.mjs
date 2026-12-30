@@ -19,11 +19,12 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const four = read("./saves/meta2500.json");
 // 모두 열림: 별 셋 이상인 캐릭터를 두어 '새 옷' 단추와 왕관도 함께 잰다
 const best = { poppedEnemies: 20000, cushionPops: 200, threeCushions: 60, maxChain: 20 };
-const star = { runs: 5, wins: 2, bestStage: 15, endlessBest: 22, bests: best };
+// prankBest·prankPaid: 장난 딱지와 겹침 보상 줄(받은 것 하나, 남은 것 하나)까지 잰다
+const star = { runs: 5, wins: 2, bestStage: 15, endlessBest: 22, bests: best, prankBest: 2, prankPaid: 2 };
 const ids = Object.keys(read("../data/characters.json"));
 const all = { ...four, unlocked: ids, characters: { ...four.characters, ...Object.fromEntries(ids.map((id) => [id, star])) }, feats: { hardWinners: ids, evolved: ["herd_dog"], evoBranches: ["herd_dog:A", "herd_dog:B"] } };
 // 첫 완주 직후: 거의 다 잠겼는데 장난 줄이 있다 (가장 키가 크다)
-const early = { version: four.version, coins: 0, meta: {}, runs: 3, wins: 1, bestStage: 15, characters: { olly: { runs: 3, wins: 1, bestStage: 15 } }, unlocked: ["olly", "shepherd"] };
+const early = { version: four.version, coins: 0, meta: {}, runs: 3, wins: 1, bestStage: 15, characters: { olly: { runs: 3, wins: 1, bestStage: 15 } }, unlocked: ["olly", "fizzy"] };
 const SAVES = [["empty", null], ["early", early], ["four", four], ["all", all]];
 
 const browser = await chromium.launch();

@@ -48,7 +48,9 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape";
+  /** kind "shape"의 모양 (steps.ts의 이름) */
+  shape?: string;
   x: number;
   y: number;
   t: number;
@@ -334,7 +336,7 @@ function drawChainHints(ctx: CanvasRenderingContext2D, g: Game, v: View, time: n
  */
 const FOE_ART = { r: 80 / 288, cx: 0.5, cy: 0.56 };
 /** 색 표식(동그라미·네모·세모·마름모)을 놓는 높이와 크기 (몸 반지름에 대한 비율). 콧수염 있는 대왕은 더 아래 작게 */
-const FOE_MARK: Record<string, [number, number]> = { rainbow_shepherd: [0.62, 0.55] };
+const FOE_MARK: Record<string, [number, number]> = { rainbow_king: [0.62, 0.55] };
 
 function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: number): void {
   const [x, y] = toScreen(v, e.x, e.y);
@@ -587,7 +589,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
 }
 
 /** 도감에서 보여 줄 색 (종류가 섞여 보이게 고른다) */
-const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_shepherd: "yellow", moon_bubble: "blue" };
+const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_king: "yellow", moon_bubble: "blue" };
 /** 도감용 방울 한 마리: 판 안과 같은 그리기 함수로 그린다 (그림이 덜 읽혔으면 읽힌 뒤 다시 그린다) */
 export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["trait"], size: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -1411,7 +1413,7 @@ function sprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement | HTMLCanva
 const placeholderCache = new Map<string, HTMLCanvasElement>();
 function placeholderHero(id: string): HTMLImageElement | HTMLCanvasElement | null {
   const ph = PLACEHOLDER[id];
-  const base = ART.heroes[ph?.base ?? "shepherd"] ?? null;
+  const base = ART.heroes[ph?.base ?? "fizzy"] ?? null;
   if (!ready(base)) return null;
   if (!ph) return base;
   let c = placeholderCache.get(id);
@@ -3407,7 +3409,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
     if (f.t < 0 || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
-    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin" || f.kind === "shape")) continue;
     const k = f.t / f.life;
     if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
     else if (f.kind === "flash") {
@@ -3682,6 +3684,23 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.stroke();
         ctx.restore();
       }
+    } else if (f.kind === "shape") {
+      // 팡 반짝이: 고른 모양이 살짝 솟았다 떨어지며 옅어진다
+      const sx = x + (f.vx ?? 0) * f.t * v.scale;
+      const sy = y + ((f.vy ?? 0) * f.t + 160 * f.t * f.t) * v.scale;
+      const size = ((f.radius ?? 9) / 10) * v.scale * (1 - k * 0.4);
+      const shape = new Path2D(stepShape(f.shape ?? "").d);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(((f.ang ?? 0) % 1) - 0.5);
+      ctx.scale(size, size);
+      ctx.globalAlpha = 1 - k * k;
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke(shape);
+      ctx.fillStyle = f.color;
+      ctx.fill(shape, "evenodd");
+      ctx.restore();
     } else if (f.kind === "bubble") {
       // 빈 방울: 테와 윤기만 있는 작은 방울이 커지며 옅어진다
       const sx = x + (f.vx ?? 0) * f.t * v.scale;

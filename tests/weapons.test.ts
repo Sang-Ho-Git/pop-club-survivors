@@ -163,7 +163,7 @@ describe("무기 동작 모듈 (M1 3종)", () => {
   it("페인트 총, 색 공 규칙: 지금 든 공 색으로 칠한다", async () => {
     const { createGame } = await import("../src/core/game.ts");
     const { character, ENEMIES } = await import("../src/data/index.ts");
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("paint_gun"), 1)], ballMode: true });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("paint_gun"), 1)], ballMode: true });
     run(g, 1);
     g.ball!.current = "blue";
     const { x, y } = g.player;

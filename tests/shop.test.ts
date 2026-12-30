@@ -10,7 +10,7 @@ import { pops, put, run } from "./helpers.ts";
 import { launch } from "../src/world/physics.ts";
 
 function game(gold = 0) {
-  const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 1)], leveling: true });
+  const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [makeWeapon(weapon("kick"), 1)], leveling: true });
   g.player.gold = gold;
   return g;
 }
@@ -91,7 +91,7 @@ describe("2.3 영구 강화 트리", () => {
   });
 
   it("능력치 노드는 캐릭터 사본에 더해지고, 원본은 그대로다", () => {
-    const base = character("shepherd");
+    const base = character("fizzy");
     const s0 = { ...base.stats };
     const { character: ch, specials } = applyMeta(base, { sturdy: 4, fleece: 2, second_chance: 2, strength: 3, thrift: 2, boots: 2, crook: 1, purse: 2, chalk: 2, quick_rack: 1, lick: 1 });
     expect(ch.stats.max_hp).toBe(Math.round(s0.max_hp * 1.32)); // 튼튼한 몸 4단계 = +32%
@@ -105,14 +105,14 @@ describe("2.3 영구 강화 트리", () => {
     expect(specials.ballCooldownCut).toBeCloseTo(0.08);
     expect(base.stats.max_hp).toBe(s0.max_hp);
     // 시작 골드와 당구 효과는 첫 스테이지에 들어간다
-    const g = startStage(1, "shepherd", "stage01", null, applyMeta(base, { thrift: 1, purse: 2, chalk: 1, quick_rack: 2 }), false, true);
+    const g = startStage(1, "fizzy", "stage01", null, applyMeta(base, { thrift: 1, purse: 2, chalk: 1, quick_rack: 2 }), false, true);
     expect(g.player.gold).toBe(100);
     expect(g.player.cushionBonusUp).toBeCloseTo(0.4);
     expect(g.player.ballCooldownCut).toBeCloseTo(0.16);
   });
 
   it("트리를 전부 채우는 비용과, 코인이 충분하면 트리가 전부 찬다", () => {
-    for (const ch of ["shepherd", "cue", "olly", "pale"]) {
+    for (const ch of ["fizzy", "cue", "olly", "pale"]) {
       const total = totalTreeCost(ch);
       expect(total).toBeGreaterThan(4000);
       const full = profileForCoins(total, ch);
@@ -144,8 +144,8 @@ describe("2.3 영구 강화 트리", () => {
   });
 
   it("첫 수: 시작 무기 Lv2, 두 번째 기회: 한 번 쓰러져도 일어난다", () => {
-    const meta = applyMeta(character("shepherd"), profileForCoins(totalTreeCost("shepherd"), "shepherd"));
-    const g = startStage(1, "shepherd", "stage01", null, meta);
+    const meta = applyMeta(character("fizzy"), profileForCoins(totalTreeCost("fizzy"), "fizzy"));
+    const g = startStage(1, "fizzy", "stage01", null, meta);
     expect(g.weapons[0]!.level.lv).toBe(2);
     const revives = META.nodes.find((n) => n.id === "second_chance")!.maxLevel;
     expect(g.player.revives).toBe(revives);
@@ -163,14 +163,14 @@ describe("2.3 영구 강화 트리", () => {
   });
 
   it("런이 끝나면 코인을 받고, 남은 골드도 코인이 된다 (실패한 런은 간 깊이만큼)", { timeout: 120_000 }, () => {
-    const r = runCampaign(3, "shepherd", ["stage01"]);
+    const r = runCampaign(3, "fizzy", ["stage01"]);
     expect(r.won).toBe(true);
     expect(r.goldLeft).toBe(r.stages[0]!.gold);
     expect(r.coinsFromGold).toBe(runCoins(r.reached, r.stages[0]!.popped, r.goldLeft, 1).fromGold);
     expect(r.coins).toBe(runCoins(r.reached, r.stages[0]!.popped, r.goldLeft, 1).total);
     expect(r.coinsFromGold).toBeGreaterThan(0);
     // 실패한 런 (Lv1로 마지막 스테이지): 쓰러진 순간의 골드가 코인이 된다
-    const f = runCampaign(3, "shepherd", ["stage15"], { meta: { purse: 3, thrift: 1 } });
+    const f = runCampaign(3, "fizzy", ["stage15"], { meta: { purse: 3, thrift: 1 } });
     expect(f.won).toBe(false);
     expect(f.goldLeft).toBe(f.stages[0]!.gold);
     expect(f.goldLeft).toBeGreaterThanOrEqual(150);
@@ -183,7 +183,7 @@ describe("덧댄 뒤쪽 단계의 효과", () => {
   it("tail이 있는 노드는 after단계를 넘으면 ratio배만 붙는다", () => {
     const n = META.nodes.find((x) => x.id === "sturdy")!;
     const t = n.tail!;
-    const base = character("shepherd");
+    const base = character("fizzy");
     const full = applyMeta(base, { sturdy: n.maxLevel }).character.stats.max_hp;
     const counted = t.after + t.ratio * (n.maxLevel - t.after);
     expect(full).toBe(Math.round(base.stats.max_hp * (1 + n.effect.max_hp_pct! * counted)));

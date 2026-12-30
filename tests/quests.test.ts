@@ -42,10 +42,10 @@ describe("캐릭터별 짝 과제", () => {
 
 describe("뽀글 셋째 과제", () => {
   it("안 맞고 넘긴 스테이지 85개면 끝난다", () => {
-    let s = recordRun(newSave(), run("shepherd", { cleanStages: 84 }));
-    expect(questsOf(s, "shepherd")[2]!.done).toBe(false);
-    s = recordRun(s, run("shepherd", { cleanStages: 1 }));
-    expect(questsOf(s, "shepherd")[2]!.done).toBe(true);
+    let s = recordRun(newSave(), run("fizzy", { cleanStages: 84 }));
+    expect(questsOf(s, "fizzy")[2]!.done).toBe(false);
+    s = recordRun(s, run("fizzy", { cleanStages: 1 }));
+    expect(questsOf(s, "fizzy")[2]!.done).toBe(true);
   });
 });
 

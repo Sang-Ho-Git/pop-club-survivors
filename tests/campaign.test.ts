@@ -28,19 +28,19 @@ describe("캠페인 (스테이지 1~15)", () => {
 
   it("캐릭터마다 자기 시작 무기로 시작한다", () => {
     // 11/30: 모든 캐릭터가 자기 전용 무기로 시작한다
-    expect(startWeapon("shepherd")).toBe("hurdle");
+    expect(startWeapon("fizzy")).toBe("hurdle");
     expect(startWeapon("olly")).toBe("herd_dog");
     expect(startWeapon("cue")).toBe("break_shot");
     expect(startWeapon("pale")).toBe("color_puddle");
   });
 
   it("다음 스테이지는 레벨·경험치·패시브·무기·체력을 이어 받는다", () => {
-    const g = startStage(1, "shepherd", "stage01", null);
+    const g = startStage(1, "fizzy", "stage01", null);
     for (let t = 0; t < 150 * RULES.tickHz; t++) step(g, botInput(g));
     expect(g.player.level).toBeGreaterThan(1);
     const c = carryOf(g);
     c.hp = 10;
-    const h = startStage(2, "shepherd", "stage02", c);
+    const h = startStage(2, "fizzy", "stage02", c);
     expect(h.player.level).toBe(c.level);
     expect(h.stats.xp).toBe(c.xp);
     expect(h.player.passives).toEqual(c.passives);
@@ -51,7 +51,7 @@ describe("캠페인 (스테이지 1~15)", () => {
   });
 
   it("짧은 2스테이지 런: 클리어하면 다음으로 넘어가고, 레벨은 줄지 않는다", { timeout: 120_000 }, () => {
-    const r = runCampaign(3, "shepherd", ["stage01", "stage02"]);
+    const r = runCampaign(3, "fizzy", ["stage01", "stage02"]);
     expect(r.stages[0]?.cleared).toBe(true);
     expect(r.stages).toHaveLength(2);
     expect(r.stages[1]!.levelStart).toBe(r.stages[0]!.levelEnd);

@@ -28,6 +28,8 @@ const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), "utf8")
 const ids = Object.keys(read("../data/characters.json"));
 // guides를 비워 처음 만나는 화면의 한 줄(강화 카드·상자·정비 상점)까지 붙은, 가장 긴 모습으로 잰다
 const base = { ...read("./saves/meta2500.json"), runs: 20, wins: 9, unlocked: ids, guides: [] };
+// 장난 딱지가 뜬 카드로 선택 화면을 잰다
+base.characters = Object.fromEntries(ids.map((id) => [id, { runs: 3, wins: 1, bestStage: 15, ...base.characters?.[id], prankBest: 2 }]));
 /** 길게 스크롤하는 것이 정상인 화면 */
 const LONG = /^(meta|dex|decor|about)/;
 
@@ -235,13 +237,13 @@ async function run([lang, [w, h]]) {
   await p.context().close();
 
   // 소식이 많은 완주 판: 새 친구 둘·새 모드·짝 과제·업적 여럿·신기록이 한꺼번에
-  const winners = ids.filter((c) => !["shepherd", "sprout", "thump"].includes(c)).slice(0, 7);
-  const news = { ...read("./saves/meta2500.json"), runs: 20, wins: 0, bestStage: 4, achieved: [], unlocked: ["olly", "shepherd"], quests: { shepherd: [0, 0, 109] } };
-  news.characters = Object.fromEntries([...winners.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }]), ["shepherd", { runs: 1, wins: 0, bestStage: 4 }]]);
+  const winners = ids.filter((c) => !["fizzy", "sprout", "thump"].includes(c)).slice(0, 7);
+  const news = { ...read("./saves/meta2500.json"), runs: 20, wins: 0, bestStage: 4, achieved: [], unlocked: ["olly", "fizzy"], quests: { fizzy: [0, 0, 109] } };
+  news.characters = Object.fromEntries([...winners.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }]), ["fizzy", { runs: 1, wins: 0, bestStage: 4 }]]);
   news.totals = { ...news.totals, reached: 440 };
   p = await open(news, "", true);
   await p.locator(".btn.start").click();
-  await p.locator('.char[data-char="shepherd"]').first().click();
+  await p.locator('.char[data-char="fizzy"]').first().click();
   if (await until(".later")) {
     const s = JSON.parse(await p.evaluate(() => localStorage.getItem("pop-club-survivors-save-v1")));
     s.resume.run.stageIndex = 13;

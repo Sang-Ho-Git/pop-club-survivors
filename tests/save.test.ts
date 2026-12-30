@@ -44,15 +44,15 @@ describe("5.5 세이브", () => {
     s = spendOnMeta(s, "cue", "sturdy");
     s = spendOnMeta(s, "cue", "cue_rail");
     expect(s.meta.cue).toEqual({ sturdy: 1, cue_rail: 1 });
-    expect(s.meta.shepherd).toBeUndefined();
+    expect(s.meta.fizzy).toBeUndefined();
     // 다른 캐릭터의 전용 노드는 살 수 없다
-    expect(() => spendOnMeta(s, "shepherd", "cue_rail")).toThrow(/전용/);
+    expect(() => spendOnMeta(s, "fizzy", "cue_rail")).toThrow(/전용/);
     // 런 시작 때는 그 캐릭터 트리만 적용된다
     const hpCue = applyMeta(character("cue"), s.meta.cue!).character.stats.max_hp;
     expect(hpCue).toBeGreaterThan(character("cue").stats.max_hp);
-    expect(() => applyMeta(character("shepherd"), s.meta.cue!)).toThrow(/전용/);
+    expect(() => applyMeta(character("fizzy"), s.meta.cue!)).toThrow(/전용/);
     // 전용 노드는 캐릭터마다 1~3개, 다른 캐릭터 트리에는 없다
-    for (const id of ["shepherd", "cue", "olly", "pale"]) {
+    for (const id of ["fizzy", "cue", "olly", "pale"]) {
       const own = nodesFor(id).filter((n) => n.chars);
       expect(own.length).toBeGreaterThanOrEqual(1);
       expect(own.length).toBeLessThanOrEqual(3);
@@ -64,7 +64,7 @@ describe("5.5 세이브", () => {
     const full = META.nodes.find((n) => n.id === "sturdy")!.costs[0]!;
     let s = { ...newSave(), coins: 5000 };
     expect(costFor(s.meta, "pale", "sturdy")).toEqual({ cost: full, shared: false });
-    s = spendOnMeta(s, "shepherd", "sturdy");
+    s = spendOnMeta(s, "fizzy", "sturdy");
     const c = costFor(s.meta, "pale", "sturdy")!;
     expect(c.shared).toBe(true);
     expect(c.cost).toBe(Math.round(full * (1 - META.shareDiscount!)));
@@ -78,7 +78,7 @@ describe("5.5 세이브", () => {
   it("코인이 충분하면 봇 구매로 그 캐릭터 트리가 다 찬다 (다른 캐릭터는 그대로)", () => {
     const s = botSpend({ ...newSave(), coins: totalTreeCost("olly") }, "olly");
     expect(treeProgress(s, "olly")).toBe(1);
-    expect(treeProgress(s, "shepherd")).toBe(0);
+    expect(treeProgress(s, "fizzy")).toBe(0);
     expect(s.coins).toBe(0);
     expect(allTreesProgress(s)).toBeCloseTo(1 / 20);
     expect(s.meta.olly).toEqual(profileForCoins(totalTreeCost("olly"), "olly"));
@@ -114,7 +114,7 @@ describe("5.5 세이브", () => {
 
   it("버전 1 (공용 트리) 세이브: 쓴 코인을 전부 지갑으로 돌려주고, 트리는 비우고, 안내를 한 번 남긴다", () => {
     // 11/24 공용 트리 (8845 코인)에서 산 노드들: 튼튼한 몸 2 (80+110), 두꺼운 털 1 (160), 알뜰 1 (65), 첫 수 1 (540)
-    const old = { version: 1, coins: 37, meta: { sturdy: 2, fleece: 1, thrift: 1, first_move: 1, gone_node: 3 }, runs: 12, wins: 3, bestStage: 15, characters: { shepherd: { runs: 12, wins: 3, bestStage: 15 } } };
+    const old = { version: 1, coins: 37, meta: { sturdy: 2, fleece: 1, thrift: 1, first_move: 1, gone_node: 3 }, runs: 12, wins: 3, bestStage: 15, characters: { fizzy: { runs: 12, wins: 3, bestStage: 15 } } };
     const refund = 80 + 110 + 160 + 65 + 540;
     expect(legacyRefund(old.meta)).toBe(refund);
     const r = parseSave(JSON.stringify(old));
@@ -122,7 +122,7 @@ describe("5.5 세이브", () => {
     expect(r.save.meta).toEqual({});
     expect(r.save.coins).toBe(37 + refund);
     expect(r.save.metaRefund).toBe(refund);
-    expect([r.save.runs, r.save.wins, r.save.characters.shepherd?.wins]).toEqual([12, 3, 3]);
+    expect([r.save.runs, r.save.wins, r.save.characters.fizzy?.wins]).toEqual([12, 3, 3]);
     // 안내를 보여 주면 지워지고, 다시 읽어도 또 돌려주지 않는다 (버전 2로 저장됨)
     const seen = acknowledgeRefund(r.save);
     expect(seen.metaRefund).toBe(0);
@@ -134,7 +134,7 @@ describe("5.5 세이브", () => {
     const pending = parseSave(serializeSave(r.save));
     expect(pending.ok && pending.save.metaRefund).toBe(refund);
     // 돌려받은 코인으로 바로 캐릭터 트리를 살 수 있다
-    expect(() => botSpend(r.save, "shepherd")).not.toThrow();
+    expect(() => botSpend(r.save, "fizzy")).not.toThrow();
   });
 
   it("11/24 이전 트리(가지 3개)의 버전 1 세이브: 넘친 레벨은 그 무렵 트리 길이까지만 돌려준다", () => {

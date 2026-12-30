@@ -28,7 +28,7 @@ describe("다음에 노릴 것", () => {
       played({ cushionPops: 25, threeCushions: 25, cherries: 210, bombPops: 100 }),
       played({ threeCushions: 120, cherries: 50 }),
       { ...played({ cushionPops: 149 }), endlessBest: 22 },
-      { ...played({ cherries: 590, poppedEnemies: 3000 }), unlocked: ["olly", "shepherd", "cue", "frost"] },
+      { ...played({ cherries: 590, poppedEnemies: 3000 }), unlocked: ["olly", "fizzy", "cue", "frost"] },
       { ...played(), unlocked: Object.keys(CHARACTERS).filter((c) => c !== "yoyo") },
     ];
     for (const s of saves) {

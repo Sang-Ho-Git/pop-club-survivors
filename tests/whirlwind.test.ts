@@ -8,7 +8,7 @@ import { put, run } from "./helpers.ts";
 
 /** 색 공 규칙 게임 (회오리는 둔화로 동작한다) */
 function ballGame(weapons: WeaponInstance[]) {
-  return createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, ballMode: true, weapons });
+  return createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, ballMode: true, weapons });
 }
 
 describe("회오리: 튕기지 않고 둔화만 (11/24, 11/30 삭제 제거)", () => {
@@ -80,7 +80,7 @@ describe("회오리: 튕기지 않고 둔화만 (11/24, 11/30 삭제 제거)", (
 
   it("기존 규칙(색 공 끔)에서도 튕기지 않고 둔화한다 (11/26: 두 규칙 공통)", () => {
     const w = makeWeapon(weapon("whirlwind"), 1);
-    const g = createGame({ seed: 1, character: character("shepherd"), enemyDefs: ENEMIES, stage: null, weapons: [w] });
+    const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: null, weapons: [w] });
     const e = put(g, "red", g.player.x + 80, g.player.y + 10);
     run(g, 3);
     expect(e.state).toBe("walk");

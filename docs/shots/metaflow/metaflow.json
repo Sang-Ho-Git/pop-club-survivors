@@ -12,7 +12,7 @@
       "goldNote": "",
       "unlocked": [
         "olly",
-        "shepherd"
+        "fizzy"
       ],
       "bought": [
         "초크(50)"
@@ -23,7 +23,7 @@
     },
     {
       "run": 2,
-      "character": "shepherd",
+      "character": "fizzy",
       "reached": 15,
       "won": true,
       "coinsShown": 283,
@@ -31,7 +31,7 @@
       "goldNote": "남은 골드 4009 → 코인 100",
       "unlocked": [
         "olly",
-        "shepherd"
+        "fizzy"
       ],
       "bought": [
         "초크(30)",
@@ -47,7 +47,7 @@
     },
     {
       "run": 3,
-      "character": "shepherd",
+      "character": "fizzy",
       "reached": 9,
       "won": false,
       "coinsShown": 98,
@@ -55,7 +55,7 @@
       "goldNote": "남은 골드 204 → 코인 5",
       "unlocked": [
         "olly",
-        "shepherd"
+        "fizzy"
       ],
       "bought": [
         "튼튼한 몸(60)",

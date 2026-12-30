@@ -17,7 +17,7 @@ const ctx = await browser.newContext({ locale: "ko-KR", viewport: { width: 1280,
 
 const CASES = [
   { ch: "olly", weapon: "herd_dog", file: "charw-herd_dog.png", ready: (s) => s.dogs > 0 },
-  { ch: "shepherd", weapon: "hurdle", file: "charw-hurdle.png", ready: (s) => s.carried > 0 },
+  { ch: "fizzy", weapon: "hurdle", file: "charw-hurdle.png", ready: (s) => s.carried > 0 },
   { ch: "cue", weapon: "break_shot", file: "charw-break_shot.png", ready: (s) => s.aux > 0 },
   { ch: "pale", weapon: "color_puddle", file: "charw-color_puddle.png", ready: (s) => s.puddle > 0 },
 ];
