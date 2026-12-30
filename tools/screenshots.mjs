@@ -108,8 +108,8 @@ const SCENES = [
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   { name: "newhero", file: "05-newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
   {
-    // 새 무기나 갈래가 섞인 카드가 나올 때까지 고른다
-    name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나", hash: "stage3-olly", seed: 5,
+    // 레벨 12의 무지개 카드가 든 세 장이 나올 때까지 고른다
+    name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나 (레벨 12의 무지개 카드)", hash: "stage3-olly", seed: 5,
     run: async (p, shot) => {
       await skip(p, 25000);
       await p.evaluate(() => window.__pop.xp(600));
@@ -119,22 +119,15 @@ const SCENES = [
           if (i % 40 === 39) await p.evaluate(() => window.__pop.xp(600));
           continue;
         }
-        if (await p.evaluate(() => /새 무기|New weapon|갈래|path/i.test(document.querySelector("#overlay").innerText))) break;
+        if (await p.locator("#overlay button.card-prism").count()) break;
         await p.locator("#overlay button.card").first().click();
       }
       await skip(p, 1000);
       await still(p, shot);
     },
   },
-  {
-    name: "fork", file: "11-fork", show: "대장을 잡은 뒤의 갈림길", hash: "auto-olly-x4-s5-holdfork-god",
-    run: async (p, shot) => {
-      await p.waitForTimeout(2500);
-      await p.evaluate(() => window.__pop.win(true));
-      await p.waitForSelector("button[data-fork]", { timeout: 60000 });
-      await still(p, shot);
-    },
-  },
+  // 13스테이지의 둥둥 방울(금빛 테·북)이 화면 가운데 쪽에 있고 둘레에 방울이 많을 때
+  { name: "drum", file: "11-drum", show: "13스테이지의 둥둥 방울: 곁의 방울을 빠르게 한다", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: dense({ keep: 2, from: 18, secs: 90, ok: (v) => v.dx > 0.2 && v.dx < 0.8 && v.dy > 0.25 && v.dy < 0.75 && v.texts <= 3, score: (v, pops) => (v.on * (1 + Math.min(pops, 12) / 12)) / (1 + v.near) * (1.6 - Math.abs(v.dx - 0.5) - Math.abs(v.dy - 0.5)) }) },
   {
     name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     run: async (p, shot) => {

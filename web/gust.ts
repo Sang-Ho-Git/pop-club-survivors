@@ -167,7 +167,7 @@ export interface Pool {
   left: number;
 }
 /** 거품 알의 크기 차례 (반지름 120짜리 웅덩이에서). 웅덩이가 크면 알도 조금 커져 개수가 덜 늘어난다 */
-const BEADS = [6.6, 4, 5.4, 3.6, 6, 4.4, 7.4, 4] as const;
+const BEADS = [4.8, 3.2, 4, 2.9, 4.4, 3.4, 5.4, 3.1] as const;
 
 /**
  * 잔물결들. 자리는 화면 좌표, R은 화면에서의 판정 반지름.
@@ -231,7 +231,7 @@ export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[],
       beads.push([x, y, r]);
     }
   }
-  for (const [grow, col] of [[1.8, "rgba(20,28,92,0.7)"], [0, "#7cc4ea"], [-1, "#b4e6fa"]] as const) {
+  for (const [grow, col] of [[1.4, "rgba(20,28,92,0.5)"], [0, "rgba(98,166,214,0.8)"], [-0.8, "rgba(150,212,240,0.75)"]] as const) {
     ctx.fillStyle = col;
     ctx.beginPath();
     for (const [x, y, r] of beads) {

@@ -238,7 +238,10 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
 
 function achievementCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const got = new Set([...save.achieved, ...earned(save)]);
-  return ACHIEVEMENTS.map((a) => {
+  // 캐릭터 합류 업적은 캐릭터를 늘어놓는 차례대로 (다른 업적의 자리는 그대로)
+  const joins = ACHIEVEMENTS.filter((a) => a.id.startsWith("UNLOCK_")).sort((a, b) => ui.order.indexOf(a.id.slice(7).toLowerCase()) - ui.order.indexOf(b.id.slice(7).toLowerCase()));
+  let next = 0;
+  return ACHIEVEMENTS.map((x) => (x.id.startsWith("UNLOCK_") ? joins[next++]! : x)).map((a) => {
     const done = got.has(a.id);
     const [cur, max] = achievementProgress(save, a.id);
     const percentOnly = a.id.startsWith("UNLOCK_") || a.id === "META_FULL";

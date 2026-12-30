@@ -14,6 +14,7 @@ import { drumHaste, tickDrums, tickSnipers } from "../combat/traits.ts";
 import { commonColors, paintNear, tickPrisms } from "../combat/prism.ts";
 import { tickCommotion } from "../combat/commotion.ts";
 import { tickIncident } from "../combat/incidents.ts";
+import { tickVisits } from "../combat/visits.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
 import { checkLevelUp } from "../progression/levelup.ts";
@@ -255,7 +256,7 @@ function chase(g: Game): void {
     const dy = p.y - e.y;
     const d = Math.hypot(dx, dy);
     // 겁쟁이 양: 가까우면 도망간다
-    let away = e.trait === "runner" && d < RULES.traits.runnerFlee ? -1 : 1;
+    let away = (e.trait === "runner" && d < RULES.traits.runnerFlee) || (e.trait === "gift" && d < RULES.visits.gift.flee) ? -1 : 1;
     // 물총 방울: 쏘는 거리에서 멈추고, 너무 가까우면 천천히 물러난다 (무리에 끌리지 않는다)
     const sniper = e.trait === "sniper";
     if (sniper && d < RULES.traits.sniperStay) away = d < RULES.traits.sniperBack ? -0.6 : 0;
@@ -604,6 +605,7 @@ export function step(g: Game, input: Input): void {
   spawnScheduled(g);
   tickIncident(g);
   tickCommotion(g);
+  tickVisits(g);
   chase(g);
   tickBosses(g);
   tickSnipers(g);

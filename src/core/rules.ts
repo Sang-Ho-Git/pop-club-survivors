@@ -361,6 +361,17 @@ export const RULES = {
    */
   incidents: { fromStage: 6, toStage: 14, chance: 0.3, at: 0.35, altar: { life: 15, radius: 56, holdSeconds: 1.5, dist: 230, swarmPairs: 8 }, parade: 10 },
 
+  /**
+   * 중반의 손님 (12/30, src/combat/visits.ts): stages 가운데 서로 다른 두 스테이지를 판 시드로 골라 한 판에 한 번씩.
+   * friend = 다른 친구가 secs초 동안 곁에서 every초마다 색 공을 던져 준다. gift = 도망 다니는 선물 방울 (secs초 뒤 떠난다).
+   * at = 스테이지 길이에서의 시각 비율
+   */
+  visits: {
+    stages: [4, 6, 7, 8, 9],
+    friend: { at: 0.35, secs: 10, every: 1.25, side: 70 },
+    gift: { at: 0.55, secs: 18, slow: 0.7, flee: 170, gold: 80, milk: 0.35, bombs: 3, dist: 90 },
+  },
+
   /** 끝없는 밤 (src/progression/endless.ts) */
   endless: {
     /** 1~15스테이지 길이 배율, 16부터의 스테이지 길이 (s), 경험치·골드 배율 */
