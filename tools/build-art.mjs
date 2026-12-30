@@ -1223,6 +1223,15 @@ function charm(id) {
     // 접힌 우산: 묶인 채 머리 위에 비스듬히 얹혀 있다
     return `${defs}<g transform="translate(4 -112) rotate(-14)">${line("M70 0H112Q126 0 124 -16", 13)}<path d="M-118 0L74 -34Q88 0 74 34Z" fill="url(#cr)" ${ink}/><path d="M-118 0L74 -34Q78 -24 79 -12ZM-118 0L79 12Q78 24 74 34Z" fill="url(#pk)"/><path d="M-118 0L74 -34Q88 0 74 34Z" fill="none" ${ink}/><path d="M18 -26Q26 0 18 26" fill="none" stroke="#ffd43b" stroke-width="13"/><circle cx="-122" cy="1" r="12" fill="#ffd43b" ${ink}/></g>`;
   }
+  if (id === "gift") {
+    // 선물 상자에서 쏙 나온 방울: 아래는 리본 두른 상자, 머리에는 큰 나비매듭 뚜껑 (얼굴과 입 표식은 비운다)
+    const loop = (s) => `<path d="M${s * 6} -128C${s * 14} -178 ${s * 78} -190 ${s * 84} -154C${s * 88} -122 ${s * 40} -112 ${s * 6} -122Z" fill="url(#gd)" ${ink}/><path d="M${s * 26} -134Q${s * 44} -156 ${s * 64} -152" fill="none" stroke="#c9841a" stroke-width="8" stroke-linecap="round"/>`;
+    return `${defs}<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe988"/><stop offset="1" stop-color="#ffb52e"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7bff"/><stop offset="1" stop-color="#6a45e0"/></linearGradient>
+      <g transform="translate(0 -118) scale(1.25) translate(0 118)">${loop(-1)}${loop(1)}</g>
+      <path d="M-94 -78L-88 -114Q0 -134 88 -114L94 -78Q0 -100 -94 -78Z" fill="url(#cr)" ${ink}/><path d="M-19 -91L-17 -123Q0 -125 17 -123L19 -91Q0 -93 -19 -91Z" fill="url(#gv)" ${ink}/><circle cx="0" cy="-130" r="25" fill="url(#gd)" ${ink}/>
+      <path d="M-98 84L-84 162Q0 184 84 162L98 84Q0 112 -98 84Z" fill="url(#cr)" ${ink}/><path d="M-21 97L-19 172Q0 174 19 172L21 97Q0 99 -21 97Z" fill="url(#gv)" ${ink}/>
+      <path d="M-74 110L-66 146" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M50 110L46 136M70 104L65 130" stroke="#ff9ac0" stroke-width="9" stroke-linecap="round"/>`;
+  }
   if (id === "drum") {
     // 고적대 모자와 앞에 멘 큰북 (북채와 손은 render.ts가 박자에 맞춰 그린다). 북은 입 표식 아래에서 시작한다
     const zig = "M-74 104L-50 142L-25 106L0 146L25 106L50 142L74 104";
@@ -1238,7 +1247,7 @@ function charm(id) {
     <path d="M154 -18H184V6H154Z" fill="#fff3d6" ${ink}/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="url(#tk)" ${ink}/><path d="M66 -42Q82 -50 100 -42T136 -42V-28H66Z" fill="#42a5ff"/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="none" ${ink}/><path d="M76 -10H120" stroke="#fff" stroke-opacity="0.85" stroke-width="9" stroke-linecap="round"/>`;
 }
 /** 160×160, 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART와 맞물린다). 물총은 몸 가운데가 (-34, 60)이고 반지름 98 */
-const charmSvg = (id) => (id === "drum" ? svg(160, 208, `<g transform="translate(80 114) scale(0.48)">${charm(id)}</g>`) : id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
+const charmSvg = (id) => (id === "gift" ? svg(160, 208, `<g transform="translate(80 108) scale(0.48)">${charm(id)}</g>`) : id === "drum" ? svg(160, 208, `<g transform="translate(80 114) scale(0.48)">${charm(id)}</g>`) : id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
 
 /** 위험 제단: 바닥에 놓인 둥근 돌판. 별 문양과 룬, 둘레의 초 다섯 (불꽃은 render.ts가 그린다: 반지름 0.8 자리) */
 function altarSvg() {
@@ -1631,6 +1640,7 @@ const ASSETS = [
   ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.78]),
   ["charm-squirt", charmSvg("squirt"), 120, 99, 0.78],
   ["charm-drum", charmSvg("drum"), 128, 166, 0.78],
+  ["charm-gift", charmSvg("gift"), 128, 166, 0.78],
   ["altar", altarSvg(), 240, 240, 0.77],
   ["blade", bladeSvg(), 128, 128, 0.82],
   ["cotton", cottonSvg(), 96, 96, 0.78],

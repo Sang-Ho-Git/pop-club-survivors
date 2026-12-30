@@ -80,7 +80,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -647,7 +647,7 @@ let paused = false;
 /** 점검용(__pop.chainScene): 시뮬을 멈추고 __pop.tick으로만 한 틱씩 진행한다 */
 let freeze = false;
 let fx: Fx[] = [];
-let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
+let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 판을 덜 가리는 작은 알림: 시계 아래의 알약 */ small?: boolean; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
 /** 방금 끝난 소동의 보상 (위쪽 쪽지에 잠깐 띄운다: 판 위의 글로 띄우니 상자·도전 글과 겹쳤다) */
 let uproarGold: { gold: number; until: number } | null = null;
 /** 클리어 뒤 상점으로 넘어가기 전 잠깐 (s): 마무리 시간이 없어져 0:00에서 곧바로 상점이 덮이던 것을 클리어 배너·흩어지는 연출로 받친다 */
@@ -2982,8 +2982,8 @@ function topZones(scale: number): { bannerY: number; summaryY: number; all: [num
   const hudEnd = hudTop * (canvas.width / innerWidth) + 6 * scale;
   const tall = canvas.height > canvas.width;
   // 끝 카운트다운 숫자(위쪽)가 떠 있으면 배너는 그 아래로
-  const bannerY = Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
-  const band: [number, number] | null = banner && screen === "play" ? [bannerY - 50 * scale, bannerY + (16 + bannerLines * 30) * scale] : null;
+  const bannerY = banner?.small ? hudEnd + 74 * scale : Math.max(hudEnd + 54 * scale, canvas.height * (tall ? 0.16 : lastCount > 0 ? 0.42 : 0.3));
+  const band: [number, number] | null = banner && screen === "play" ? [bannerY - (banner.small ? 44 : 50) * scale, bannerY + (banner.small ? 44 : 16 + bannerLines * 30) * scale] : null;
   const half = (chainSummary?.big ? 26 : 21) * scale;
   let summaryY = Math.max(hudEnd + half, canvas.height * 0.14);
   if (band && summaryY + half > band[0]) summaryY = band[1] + half + 4 * scale;
@@ -2991,6 +2991,55 @@ function topZones(scale: number): { bannerY: number; summaryY: number; all: [num
   if (chainSummary) all.push([summaryY - half, summaryY + half]);
   if (band) all.push(band);
   return { bannerY, summaryY, all: all.sort((a, b) => a[0] - b[0]) };
+}
+
+/** 작은 알림: 얼굴과 두 줄 글을 알약 하나에 담아 시계 아래에 띄운다 (가운데 띠는 판을 가로로 다 가렸다) */
+function drawNote(b: NonNullable<typeof banner>, y: number, u: number, calm: boolean): void {
+  const en = currentLang() === "en";
+  const title = en ? translate(b.text) : b.text;
+  const sub = en ? translate(b.sub) : b.sub;
+  const big = `${Math.round(32 * u)}px "Bagel Fat One", Jua, sans-serif`;
+  const small = `${Math.round(21 * u)}px Jua, sans-serif`;
+  ctx.save();
+  ctx.font = small;
+  let tw = ctx.measureText(sub).width;
+  ctx.font = big;
+  tw = Math.max(tw, ctx.measureText(title).width);
+  const h = 76 * u;
+  const face = b.pic ? 84 * u : 0;
+  const w = Math.min(canvas.width - 12 * u, tw + face + 52 * u);
+  const fit = Math.min(1, (w - face - 40 * u) / tw);
+  const age = calm ? 9 : (b.age ?? 9);
+  const s = Math.min(1, age / 0.3) - 1;
+  const drop = 1 + 2.7 * s ** 3 + 1.7 * s ** 2;
+  ctx.globalAlpha = Math.min(1, b.t * 2.5) * Math.min(1, age / 0.12);
+  ctx.translate(canvas.width / 2 - w / 2, y - h / 2 - (1 - drop) * 40 * u);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, h / 2);
+  ctx.strokeStyle = "#170f3a";
+  ctx.lineWidth = 9 * u;
+  ctx.stroke();
+  ctx.fillStyle = "rgba(30,22,84,0.86)";
+  ctx.fill();
+  ctx.strokeStyle = b.text.startsWith("선물") ? "#ffd23f" : "#7ee8ff";
+  ctx.lineWidth = 4 * u;
+  ctx.stroke();
+  if (b.pic) ctx.drawImage(b.pic, 4 * u, h / 2 - 48 * u, 92 * u, 92 * u);
+  ctx.translate(face + 20 * u, 0);
+  ctx.scale(fit, 1);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  ctx.font = big;
+  ctx.strokeStyle = "#170f3a";
+  ctx.lineWidth = 6 * u;
+  ctx.strokeText(title, 0, 36 * u);
+  ctx.fillStyle = "#ffe14d";
+  ctx.fillText(title, 0, 36 * u);
+  ctx.font = small;
+  ctx.fillStyle = "#fff8e7";
+  ctx.fillText(sub, 0, 62 * u);
+  ctx.restore();
 }
 
 function drawCountdown(game: Game, scale: number): void {
@@ -4544,17 +4593,22 @@ function handleEvents(game: Game): void {
       case "friend-come": {
         // 이름 뒤의 갈래("(당구)")는 뺀다
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
-        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4 };
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 60 });
+        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4, small: true, pic: friendPortrait(e.who, 180) };
+        // 타고 온 비눗방울이 톡 터진다
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.4, life: 0.5, color: "#7ee8ff", radius: 60 });
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          fx.push({ kind: k % 2 ? "bubble" : "shard", x: e.x + Math.cos(a) * 24, y: e.y + Math.sin(a) * 24, t: -0.4, life: 0.5, color: "#bff3ff", radius: k % 2 ? 6 : 9, ang: a, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150 - 40 });
+        }
         sfx.parade();
         break;
       }
       case "friend-bye":
-        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#7ee8ff", radius: 40 });
-        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.1, color: "#7ee8ff", text: "다음에 또!" });
+        fx.push({ kind: "bye", x: e.x, y: e.y, t: 0, life: 0.9, color: "#7ee8ff", shape: e.who });
+        fx.push({ kind: "text", x: e.x, y: e.y + 50, t: 0, life: 1.1, color: "#7ee8ff", text: "다음에 또!" });
         break;
       case "gift-come":
-        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4 };
+        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4, small: true, pic: enemyPortrait("jelly", "normal", "gift", 180) };
         sfx.starfall();
         break;
       case "gift-gone":
@@ -4562,10 +4616,33 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffd23f", text: "놓쳤다" });
         break;
       case "gift-open": {
-        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 우유 한 병" : "선물: 색 폭탄 셋";
+        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 체리 한 쌍" : "선물: 색 폭탄 셋";
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd23f", radius: 90 });
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: 50 });
-        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.6, color: "#ffd23f", text });
+        // 상자와 리본 조각이 튀고, 나온 선물이 크게 떠오른다
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * Math.PI * 2 + 0.3;
+          const sp = 170 + (k % 3) * 50;
+          fx.push({ kind: "shard", x: e.x, y: e.y, t: 0, life: 0.6 + (k % 3) * 0.1, color: ["#fff3d6", "#9a7bff", "#ffd23f"][k % 3]!, radius: 9, ang: a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 });
+        }
+        fx.push({ kind: "prize", x: e.x, y: e.y, t: 0, life: 1.6, color: "#ffd23f", shape: e.reward });
+        fx.push({ kind: "text", x: e.x, y: e.y + 34, t: 0, life: 1.6, color: e.reward === "gold" ? "#ffd23f" : e.reward === "milk" ? "#8ff0ae" : "#cbb8ff", text });
+        if (e.reward === "gold") {
+          for (let k = 0; k < 12; k++) {
+            const a = (k - 5.5) / 5.5;
+            fx.push({ kind: "coin", x: e.x + a * 12, y: e.y - 20, t: -(k % 3) * 0.05, life: 0.95, color: "#ffd43b", radius: 9 + (k % 3) * 2, vx: a * 190, vy: -250 - (1 - a * a) * 130 });
+          }
+        } else if (e.reward === "milk") {
+          // 체리 물방울이 주인공에게 빨려 들고 초록 고리가 인다
+          for (let k = 0; k < 3; k++) fx.push({ kind: "slurp", x: e.x, y: e.y - 20, x2: game.player.x, y2: game.player.y, t: -0.25 - k * 0.12, life: 0.5, color: "#ff7a9c", radius: 10 });
+          fx.push({ kind: "ring", x: game.player.x, y: game.player.y, t: -0.7, life: 0.5, color: "#7ff0b0", radius: 56 });
+        } else {
+          // 폭탄 셋이 놓인 자리로 보랏빛이 날아간다
+          for (const b of game.bombs.slice(-RULES.visits.gift.bombs)) {
+            fx.push({ kind: "slurp", x: e.x, y: e.y - 20, x2: b.x, y2: b.y, t: 0, life: 0.45, color: PALETTE[b.color], radius: 11 });
+            fx.push({ kind: "ring", x: b.x, y: b.y, t: -0.35, life: 0.45, color: PALETTE[b.color], radius: 40 });
+          }
+        }
         sfx.chest();
         break;
       }
@@ -5368,7 +5445,8 @@ function frame(now: number): void {
       drawDowned(ctx, g, v, downAge, calm, currentLang() === "en" ? translate("쓰러졌다!") : "쓰러졌다!");
     }
     if (screen === "play") drawCommotionEdge(ctx, g, v.scale, lowEffects(quality, fxMode), clock);
-    if (banner && screen === "play") {
+    if (banner?.small && screen === "play") drawNote(banner, zones.bannerY, v.scale, calm);
+    else if (banner && screen === "play") {
       // 바쁜 화면 위에서도 읽히게: 어두운 띠를 깔고, 부제가 화면보다 넓으면 " · "에서 줄을 나눈다 (휴대폰 세로)
       ctx.textAlign = "center";
       ctx.globalAlpha = Math.min(1, banner.t * 2);
@@ -5640,6 +5718,8 @@ interface PopDebug {
   passive: (id: string) => void;
   /** 점검용(촬영): 무지개 카드를 쥐여 준다. fire면 그 자리에서 한 번 일으킨다 (방패는 깨뜨린다) */
   prism: (id: PrismId, fire?: boolean) => void;
+  /** 점검용(촬영): 손님을 지금 부른다 (gift를 다시 부르면 와 있는 선물 방울을 주인공 곁으로 옮긴다). gold·milk·bomb는 그 선물이 막 나온 장면 */
+  guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb", who?: string) => void;
   /** 점검용: 정비 상점을 연다 */
   shop: () => void;
   /** 점검용: 캐릭터로 새 판을 시작한다 */
@@ -5681,6 +5761,23 @@ const dbg: PopDebug = {
   },
   passive: (id) => {
     if (g) addPassive(g, id);
+  },
+  guest: (kind, who = "echo") => {
+    if (!g) return;
+    if (kind === "friend") g.visit = { who, at: 0, left: 0, cd: 0, x: 0, y: 0, state: "wait" };
+    else if (kind === "gift" && g.gift?.state === "here") {
+      const e = g.enemies.find((q) => q.id === g!.gift!.id);
+      if (e) Object.assign(e, { x: g.player.x + 110, y: g.player.y + 20 });
+    } else if (kind === "gift") g.gift = { at: 0, left: 0, id: 0, state: "wait" };
+    else {
+      const [x, y] = [g.player.x + 150, g.player.y - 60];
+      if (kind === "bomb") for (const [i, color] of (["red", "blue", "yellow"] as const).entries()) g.bombs.push({ x: g.player.x + Math.cos(i * 2.1 - 1.57) * 90, y: g.player.y + Math.sin(i * 2.1 - 1.57) * 90, color });
+      // 다음 틱이 이벤트를 비우므로 바로 처리한다
+      const rest = g.events;
+      g.events = [{ type: "gift-open", reward: kind, x, y }];
+      handleEvents(g);
+      g.events = rest;
+    }
   },
   prism: (id, fire = false) => {
     if (!g) return;
