@@ -868,6 +868,8 @@ export const EN: Record<string, string> = {
   "{0}판 · 최고 {1}스테이지": "Runs {0} · best stage {1}",
   "끝없는 밤 {0}스테이지": "Endless: stage {0}",
   "하드 완주": "Hard win",
+  "하드 완주 횟수": "Hard wins",
+  "아직": "Not yet",
   "아직 들어 본 적 없다": "Not used yet",
   "갈래 {0}": "Path {0}",
   진화: "Evolved",

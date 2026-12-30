@@ -272,7 +272,7 @@
   .btn.sparkle.on { box-shadow: 0 0 0 3px var(--gold); }
   .btn.sparkle.short { opacity: 0.6; }
   .sparkle-preview { width: 300px; height: 130px; border-radius: 16px; background: rgba(11, 13, 42, 0.55); }
-  .ctab-rest { align-self: center; padding: 0 10px; font-size: 14px; opacity: 0.75; white-space: nowrap; }
+  .ctab-rest { align-self: center; padding: 0 2px; font-size: 13px; line-height: 1.25; opacity: 0.75; text-align: center; word-break: keep-all; }
   .pranks { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .prank-list { gap: 8px; }
   /* 카드 위에 걸친 옷 딱지가 장난 칸의 글을 덮지 않게 */
@@ -837,6 +837,9 @@
   .next-friend b { font-family: var(--display); font-weight: 400; color: #ffe27a; white-space: nowrap; }
   .panel.select.rookie > .next-friend { align-self: center; }
   .panel.result-in > .result-foot { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; gap: 14px; background: #211f66; padding-block: 8px; margin-block: -4px; box-shadow: 0 -10px 10px -8px rgba(0,0,0,0.6); }
+  /* 다음에 노릴 것: 친구 이름과 할 일 사이를 끊고, 아래 단추의 초점 테가 마지막 줄에 닿지 않게 */
+  .next-targets .what .who::after { content: " ·"; }
+  .panel.result-in .result-foot .next-targets { margin-bottom: 4px; }
   /* 결과를 한 화면에 (web/result-fit.ts가 넘칠 때 차례로 붙인다) */
   .panel.fit-tight { gap: 6px; padding-block: 10px; }
   .panel.fit-tight .result-face { width: 92px; border-radius: 16px; }

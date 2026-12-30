@@ -2223,7 +2223,7 @@ function renderSelect(endless = false): void {
     if (ch.weaponPool && !firstPick) kit.append(pool);
     if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
     const mine = el("div", "mine");
-    const mark = [...(record ? [record] : []), ...(endless ? [`끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`] : [])].join(" · ");
+    const mark = [...(record ? [record] : []), ...(endless && rec?.endlessBest ? [`끝없는 밤 최고 ${rec.endlessBest}스테이지`] : [])].join(" · ");
     if (mark) mine.append(el("p", "rec", mark));
     // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
     if (!rookieSelect()) mine.append(starLines(id), questLine(id));
