@@ -927,14 +927,16 @@
   .bar .fill::after { content: ""; position: absolute; left: 6px; right: 6px; top: 2px; height: 3px; border-radius: 3px; background: rgba(255,255,255,0.45); }
   #hud .bottom .bar { max-width: none; }
   /* 경험치 줄은 화면 끝에서 끝까지라 얇게 (대장 막대는 읽어야 하니 그대로) */
-  #hud .bottom .bar.xp { height: 14px; border-width: 2px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.22); }
-  #hud .bottom .bar.xp .label { font-size: 12px; line-height: 10px; }
+  #hud .bottom .bar.xp { height: 19px; border-width: 2px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.22); }
+  /* 레벨 글자: 막대 안에서도 한눈에 읽히게 제목 글꼴로 크게 */
+  #hud .bottom .bar.xp .label { font-family: var(--display); font-size: 15px; line-height: 15px; letter-spacing: .03em; color: #fff7d6; }
   #hud .bottom .bar.xp .fill::after { top: 1px; height: 2px; }
   .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
   /* 블록으로: 줄 상자가 부모 글자 크기를 따라 커져 글자가 막대 아래로 밀려 잘리던 것 (폰에서 잘 보였다) */
-  .bar .label { position: relative; display: block; padding-left: 10px; font-size: 12px; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
+  .bar .label { position: relative; display: block; padding-left: 10px; font-family: var(--display); font-size: 14.5px; letter-spacing: .03em; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
   .weapons { display: flex; flex-wrap: wrap; gap: 5px; }
-  .weapons .w { font-size: 12px; line-height: 17px; background: rgba(23,15,58,0.62); border: 1.5px solid rgba(126,232,255,0.28); border-radius: 999px; padding: 1px 9px; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink); }
+  /* 무기 줄: 판 위에 겹쳐도 읽히게 바탕을 짙게, 글자를 키움 */
+  .weapons .w { font-size: 14px; line-height: 20px; color: #fff; background: rgba(16,11,48,0.86); border: 1.5px solid rgba(126,232,255,0.5); border-radius: 999px; padding: 1px 10px; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink); }
   .weapons .w:has(.ico) { display: inline-flex; align-items: center; gap: 5px; }
   .weapons .w .ico { margin: -2px 0 -2px -5px; }
   .weapons .w .ico.evo { margin-right: 3px; }
