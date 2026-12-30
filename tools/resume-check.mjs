@@ -2,6 +2,7 @@
  * 판 이어 하기를 브라우저에서: 첫 스테이지를 깨고 상점에서 산 뒤 닫았다 열어 이어 한다.
  *   npm run build:web && node tools/resume-check.mjs [--shots 폴더]
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
+ * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋도 본다.
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -263,6 +264,105 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   const text = await p.locator("#overlay").innerText();
   await shot("lost");
   check("맞지 않는 저장은 버리고 알린다", /불러올 수 없었다|could not be loaded/.test(text) && (await saved()) === null && (await p.locator("#overlay .btn.resume").count()) === 0, text.slice(0, 200));
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 13~15스테이지(둥둥 방울)에서 무지개 카드 셋을 들고: 다시 읽은 뒤에도 카드·던지는 간격·입력이 같은지
+const builds = JSON.parse(readFileSync(fileURLToPath(new URL("../web/dev-builds.json", import.meta.url)), "utf8"));
+for (const stage of [13, 14, 15]) {
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const reload = async () => {
+    await p.reload();
+    await p.waitForTimeout(600);
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  await p.evaluate(() => window.__pop.win());
+  for (let i = 0; i < 60 && !(await p.locator(".panel.shop .later").count()); i++) {
+    await p.waitForTimeout(500);
+    await p.evaluate(() => !document.querySelector("#overlay").hidden && !document.querySelector(".panel.shop") && [...document.querySelectorAll("#overlay button")].find((x) => !x.disabled)?.click());
+  }
+  await press("later");
+  // 상점 저장의 스테이지와 빌드를 바꿔 그 스테이지로 간다
+  await p.evaluate(([n, carry]) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = n - 2;
+    s.resume.carry = { ...carry, prisms: ["rain", "shield", "boom"] };
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, [stage, builds.olly[String(stage)]]);
+  await reload();
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(800);
+  const time = () => p.evaluate(() => window.__pop.sight().time);
+  const later = async (sec) => {
+    const from = await time();
+    await p.waitForFunction(([t, s]) => window.__pop.sight().time >= t + s, [from, sec], { timeout: 30000 });
+  };
+  const n = (k) => p.evaluate((key) => window.__pop[key] ?? 0, k);
+  /** 선택 창이 뜨면 1번으로 넘긴다 */
+  const clear = async () => {
+    for (let k = 0; k < 40 && (await p.locator("#overlay button.card").count()); k++) {
+      await p.keyboard.press("Digit1");
+      await p.waitForTimeout(150);
+    }
+  };
+  /** 누르고 있기 3.6초의 던진 수, 톡 누른 F·Q 각 다섯 번 중 받아들여진 수 */
+  const inputs = async () => {
+    await clear();
+    await later(1);
+    const held0 = await n("throws");
+    await p.mouse.move(900, 200);
+    await p.mouse.down();
+    await later(3.6);
+    await p.mouse.up();
+    await p.waitForTimeout(300);
+    const held = (await n("throws")) - held0;
+    await later(0.7);
+    const f0 = await n("throws");
+    for (let i = 0; i < 5; i++) {
+      await clear();
+      await p.keyboard.press("KeyF");
+      await later(0.7);
+    }
+    const q0 = await n("ballSwaps");
+    for (let i = 0; i < 5; i++) {
+      await clear();
+      await p.keyboard.press("KeyQ");
+      await later(0.3);
+    }
+    return { held, tap: (await n("throws")) - f0, swap: (await n("ballSwaps")) - q0 };
+  };
+  const good = (r) => r.held >= 5 && r.held <= 15 && r.tap === 5 && r.swap === 5;
+  const before = await inputs();
+  check(`STAGE ${stage} 새로 시작: 던지기·바꾸기`, good(before), JSON.stringify(before));
+  await clear();
+  const t0 = await time();
+  await reload();
+  const label = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check(`STAGE ${stage} 다시 읽으면 하던 자리부터`, label.includes(`STAGE ${stage}`) && label.includes("하던 자리부터"), label);
+  await press("continue");
+  const chips = await p.locator("#overlay").innerText();
+  check(`STAGE ${stage} 무지개 카드 셋이 남는다`, ["소나기 구름", "거품 방패", "폭죽 주머니"].every((x) => chips.includes(x)), chips.replace(/\s+/g, " ").slice(0, 300));
+  check(`STAGE ${stage} 같은 시각`, Math.abs((await time()) - t0) < 0.6, `${t0} → ${await time()}`);
+  await press("resume");
+  const after = await inputs();
+  check(`STAGE ${stage} 이어 한 뒤 던지기·바꾸기가 같다`, good(after) && Math.abs(after.held - before.held) <= 1, `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
+  console.log(`  누르고 있기 3.6초 던진 수 ${before.held} → ${after.held}`);
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }
