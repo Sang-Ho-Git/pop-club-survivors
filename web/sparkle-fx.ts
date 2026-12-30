@@ -16,6 +16,8 @@ export interface SparklePiece {
   vx: number;
   vy: number;
   ang: number;
+  /** 움직임 줄이기: 날리지 않고 제자리에서 떴다 사라진다 */
+  still?: boolean;
 }
 
 /** 한 번에 떠 있는 조각의 상한 */
@@ -139,25 +141,30 @@ export function sparkleCount(live: readonly { x: number; y: number; t: number }[
   return Math.max(0, Math.min(want, SPARKLE_MAX - live.length));
 }
 
-/** size: 터진 방울 수. n을 주면 그만큼만 */
-export function sparkleBurst(shape: string, color: string, x: number, y: number, size: number, n = Math.min(6, 4 + Math.floor(size / 4))): SparklePiece[] {
+/** 움직임 줄이기에서 조각이 떠 있는 시간(초)과 터진 자리에서 벌려 놓는 거리(경기장 단위) */
+const STILL_LIFE = 0.45;
+const STILL_SPREAD = 24;
+
+/** size: 터진 방울 수. n을 주면 그만큼만. still(움직임 줄이기)이면 터진 자리 둘레에 놓고 날리지 않는다 */
+export function sparkleBurst(shape: string, color: string, x: number, y: number, size: number, n = Math.min(6, 4 + Math.floor(size / 4)), still = false): SparklePiece[] {
   const turn = Math.random() * Math.PI * 2;
   return Array.from({ length: n }, (_, k) => {
     // 고르게 퍼지되 조금씩 어긋난다
     const a = turn + (k / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
     const sp = 150 + Math.random() * 130;
+    if (still) return { kind: "shape" as const, shape, color, x: x + Math.cos(a) * STILL_SPREAD, y: y + Math.sin(a) * STILL_SPREAD, t: 0, life: STILL_LIFE, radius: 12 + Math.random() * 4, vx: 0, vy: 0, ang: 0, still };
     return { kind: "shape" as const, shape, color, x, y, t: 0, life: 0.8 + Math.random() * 0.1, radius: 12 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 90, ang: Math.random() * 1.2 - 0.6 };
   });
 }
 
 /** (ox, oy)는 터진 자리의 화면 좌표 */
-export function drawSparkle(ctx: CanvasRenderingContext2D, p: { shape?: string; color: string; t: number; life: number; radius?: number; vx?: number; vy?: number; ang?: number }, ox: number, oy: number, scale: number): void {
+export function drawSparkle(ctx: CanvasRenderingContext2D, p: { shape?: string; color: string; t: number; life: number; radius?: number; vx?: number; vy?: number; ang?: number; still?: boolean }, ox: number, oy: number, scale: number): void {
   const k = Math.min(1, p.t / p.life);
   // 처음 빠르게 퍼지고 점점 느려진다
   const run = p.t * (1 - 0.35 * k);
   const x = ox + (p.vx ?? 0) * run * scale;
-  const y = oy + ((p.vy ?? 0) * run + GRAVITY * p.t * p.t) * scale;
-  const pop = k < 0.12 ? 0.5 + (k / 0.12) * 0.7 : 1.2 - (k - 0.12) * 0.6;
+  const y = oy + (p.still ? 0 : (p.vy ?? 0) * run + GRAVITY * p.t * p.t) * scale;
+  const pop = p.still ? 1 : k < 0.12 ? 0.5 + (k / 0.12) * 0.7 : 1.2 - (k - 0.12) * 0.6;
   const size = ((p.radius ?? 14) / 10) * scale * pop;
   ctx.save();
   ctx.translate(x, y);
