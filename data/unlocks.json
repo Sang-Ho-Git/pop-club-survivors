@@ -70,9 +70,8 @@
           "kind": "total",
           "stat": "cleanStages",
           "n": 30
-        }
-      ],
-      "text": "한 번도 안 맞고 스테이지 30번 넘기기",
+        }, { "kind": "total", "stat": "reached", "n": 170 }],
+      "text": "안 맞고 30스테이지 (또는 스테이지 170개)",
       "at": 21
     },
     "spark": {
@@ -92,9 +91,8 @@
           "kind": "total",
           "stat": "winChars",
           "n": 8
-        }
-      ],
-      "text": "서로 다른 캐릭터 8명으로 완주",
+        }, { "kind": "total", "stat": "reached", "n": 260 }],
+      "text": "8명으로 완주 (또는 스테이지 260개)",
       "at": 35
     },
     "yoyo": {
@@ -103,14 +101,13 @@
           "kind": "total",
           "stat": "hardWins",
           "n": 2
-        }
-      ],
-      "text": "하드 모드로 두 번 완주",
+        }, { "kind": "total", "stat": "reached", "n": 300 }],
+      "text": "하드 2번 완주 (또는 스테이지 300개)",
       "at": 34
     },
     "stack": {
-      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 150}],
-      "text": "무기 진화 모두 90번 (또는 한 판에 색 폭탄 150번)",
+      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 150}, { "kind": "total", "stat": "reached", "n": 360 }],
+      "text": "진화 90번 (또는 한 판 폭탄 150번, 스테이지 360개)",
       "at": 29
     },
     "thump": {
@@ -119,13 +116,13 @@
       "at": 38
     },
     "string": {
-      "any": [{ "kind": "total", "stat": "questsDone", "n": 8 }],
-      "text": "친구 미션 모두 합쳐 8개 끝내기",
+      "any": [{ "kind": "total", "stat": "questsDone", "n": 8 }, { "kind": "total", "stat": "reached", "n": 230 }],
+      "text": "친구 미션 8개 (또는 스테이지 230개)",
       "at": 28
     },
     "wave": {
-      "any": [{ "kind": "total", "stat": "pactWins", "n": 4 }],
-      "text": "대가를 치르는 길로 4번 완주",
+      "any": [{ "kind": "total", "stat": "pactWins", "n": 4 }, { "kind": "total", "stat": "reached", "n": 390 }],
+      "text": "대가의 길 완주 4번 (또는 스테이지 390개)",
       "at": 31
     },
     "clap": {
@@ -134,8 +131,8 @@
       "at": 30
     },
     "sand": {
-      "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 2 }],
-      "text": "주간 도장과 오늘의 도전 합쳐 12번 (또는 하드 완주 2번)",
+      "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 2 }, { "kind": "total", "stat": "reached", "n": 330 }],
+      "text": "도장 12번 (또는 하드 2번, 스테이지 330개)",
       "at": 38
     },
     "gulp": {
@@ -154,9 +151,8 @@
           "kind": "total",
           "stat": "endlessBest",
           "n": 23
-        }
-      ],
-      "text": "끝없는 밤에서 23스테이지 넘기기",
+        }, { "kind": "total", "stat": "reached", "n": 390 }],
+      "text": "끝없는 밤 23스테이지 (또는 스테이지 390개)",
       "at": 32
     },
     "prank": {
@@ -165,9 +161,8 @@
           "kind": "total",
           "stat": "prankKinds",
           "n": 3
-        }
-      ],
-      "text": "서로 다른 장난 3가지로 완주 (오늘의 도전도 하나로 친다)",
+        }, { "kind": "total", "stat": "reached", "n": 390 }],
+      "text": "장난 3가지 완주 (또는 스테이지 390개)",
       "at": 49
     }
   },
