@@ -438,7 +438,7 @@
   .ui.lock { --u: 1.25em; margin-right: 0.3em; vertical-align: -0.28em; }
   .char .ui.lock { --u: 1em; margin-right: 0.1em; vertical-align: -0.15em; }
   .stat-tile .ui { --u: 32px; grid-row: 1 / span 2; }
-  .stat-tile span { font-size: 12.5px; color: var(--mute); }
+  .stat-tile span { font-size: 13px; color: var(--mute); }
   .stat-tile strong { font-family: var(--display); font-weight: 400; font-size: 21px; color: var(--cream); font-variant-numeric: tabular-nums; }
 
   .face-box { display: block; overflow: hidden; }
@@ -541,16 +541,16 @@
   .ico-pair .ico + .ico { margin: 9px 0 -3px -9px; }
   .chip strong { font-family: var(--display); font-weight: 400; font-size: 15px; color: var(--cream); }
   .chip strong:last-child { grid-row: 1 / span 2; }
-  .chip span { font-size: 12.5px; color: var(--sky); }
+  .chip span { font-size: 13px; color: var(--sky); }
   .chip.evo { border-color: var(--gold); background: linear-gradient(180deg, #5b4299, #33246e); }
   .chip.evo span { color: var(--gold); }
   .chip.duo { border-color: #6fdcc0; } .chip.boon { border-color: #ffd43b; } .chip.surge { border-color: #ff9b4a; } .chip.prank-on { border-color: #ff86c8; }
   @media (max-width: 560px) { .pgroup { grid-template-columns: 1fr; gap: 4px; } }
   .keytable { display: flex; align-items: stretch; gap: 4px; padding: 8px 10px; border-radius: 14px; background: rgba(11,13,42,0.4); }
-  .keycol { flex: 1 1 auto; display: grid; grid-template-rows: auto 26px; grid-auto-rows: 26px; justify-items: center; align-items: center; gap: 4px; font-size: 12px; color: var(--mute); text-align: center; white-space: nowrap; }
+  .keycol { flex: 1 1 auto; display: grid; grid-template-rows: auto 26px; grid-auto-rows: 26px; justify-items: center; align-items: center; gap: 4px; font-size: 13px; color: var(--mute); text-align: center; white-space: nowrap; }
   .keycol:first-child { flex: none; padding-right: 4px; }
   .keycol span { min-height: 1.3em; }
-  .keycol kbd { font: 12.5px var(--display); line-height: 1; color: var(--cream); padding: 5px 8px; border: 2px solid var(--ink); border-radius: 8px; background: linear-gradient(180deg, #5a57c4, #413ea6); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.28), 0 2px 0 var(--ink); }
+  .keycol kbd { font: 13px var(--display); line-height: 1; color: var(--cream); padding: 5px 8px; border: 2px solid var(--ink); border-radius: 8px; background: linear-gradient(180deg, #5a57c4, #413ea6); box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.28), 0 2px 0 var(--ink); }
   .keycol kbd.pad { background: linear-gradient(180deg, #a34a9a, #7a3580); border-radius: 999px; }
 
   /* 설정 · 키 설정 · 세이브 */
@@ -602,7 +602,7 @@
   .next-targets .bar { height: 7px; border-radius: 4px; background: rgba(255,255,255,0.16); overflow: hidden; }
   .next-targets .bar i { display: block; height: 100%; background: #7ee8ff; }
   .next-targets .left { display: flex; gap: 7px; white-space: nowrap; }
-  .next-targets .left small { opacity: .55; font-size: 12px; }
+  .next-targets .left small { opacity: .8; font-size: 13px; }
   @media (max-width: 700px) { .next-targets { grid-template-columns: max-content minmax(0, 1fr) max-content; } .next-targets .bar, .next-targets .left small { display: none; } }
   .result-head { display: flex; align-items: center; gap: 20px; }
   .result-head h1 { font-size: clamp(34px, 5vw, 56px); }
@@ -929,17 +929,21 @@
   /* 경험치 줄은 화면 끝에서 끝까지라 얇게 (대장 막대는 읽어야 하니 그대로) */
   #hud .bottom .bar.xp { height: 19px; border-width: 2px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.22); }
   /* 레벨 글자: 막대 안에서도 한눈에 읽히게 제목 글꼴로 크게 */
-  #hud .bottom .bar.xp .label { font-family: var(--display); font-size: 15px; line-height: 15px; letter-spacing: .03em; color: #fff7d6; }
+  /* 채워진 밝은 하늘색 위에서도 읽히게 남색 딱지를 깐다 */
+  #hud .bottom .bar.xp .label { width: fit-content; margin-left: 3px; padding: 0 9px; border-radius: 999px; background: var(--ink); font-family: var(--display); font-size: 15px; line-height: 15px; letter-spacing: .03em; color: #ffe14d; text-shadow: none; }
   #hud .bottom .bar.xp .fill::after { top: 1px; height: 2px; }
   .bar .fill { position: absolute; inset: 0 auto 0 0; border-radius: 999px; }
   /* 블록으로: 줄 상자가 부모 글자 크기를 따라 커져 글자가 막대 아래로 밀려 잘리던 것 (폰에서 잘 보였다) */
-  .bar .label { position: relative; display: block; padding-left: 10px; font-family: var(--display); font-size: 14.5px; letter-spacing: .03em; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink); }
+  .bar .label { position: relative; display: block; padding-left: 10px; font-family: var(--display); font-size: 14.5px; letter-spacing: .03em; line-height: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; color: #fff; text-shadow: 1px 0 0 var(--ink), -1px 0 0 var(--ink), 0 1px 0 var(--ink), 0 -1px 0 var(--ink), 0 0 3px var(--ink); }
   .weapons { display: flex; flex-wrap: wrap; gap: 5px; }
   /* 무기 줄: 판 위에 겹쳐도 읽히게 바탕을 짙게, 글자를 키움 */
   .weapons .w { font-size: 14px; line-height: 20px; color: #fff; background: rgba(16,11,48,0.86); border: 1.5px solid rgba(126,232,255,0.5); border-radius: 999px; padding: 1px 10px; text-shadow: 0 1px 0 var(--ink), 0 0 3px var(--ink); }
   .weapons .w:has(.ico) { display: inline-flex; align-items: center; gap: 5px; }
   .weapons .w .ico { margin: -2px 0 -2px -5px; }
   .weapons .w .ico.evo { margin-right: 3px; }
+  .weapons .w b { font-weight: 400; color: #ffe14d; }
+  .weapons .w:not(:has(.ico)) b { margin-left: .3em; }
+  .weapons .w .wname:empty { display: none; }
   .weapons .whistle-cd { color: var(--sky); }
   .weapons .balls { display: inline-flex; align-items: center; gap: 6px; }
   .weapons .dot { position: relative; width: 17px; height: 17px; box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 32% 28%, rgba(255,255,255,0.85) 0 16%, transparent 34%), var(--c); border: 2px solid #fff; display: inline-block; }
@@ -974,7 +978,7 @@
   .btn.redraw { display: inline-flex; align-items: center; gap: 10px; }
   .btn.redraw kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
   .btn.redraw kbd.by-pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
-  .btn.redraw small { font-size: 0.78em; color: #ffe27a; text-shadow: none; }
+  .btn.redraw small { font-size: max(13px, 0.78em); color: #ffe27a; text-shadow: none; }
   .btn.redraw:disabled { opacity: 0.45; filter: saturate(0.4); cursor: default; }
   .btn.redraw:disabled small { color: inherit; }
   .hint-key kbd { padding: 2px 13px 4px; font: inherit; color: var(--ink); background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
