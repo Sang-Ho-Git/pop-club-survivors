@@ -1830,6 +1830,10 @@ export const EN: Record<string, string> = {
   "도망가기 전에 터뜨리면 선물이 나온다": "Pop it before it leaves to get a present",
   "놓쳤다": "It got away",
   "선물: 골드 +{0}": "Present: Gold +{0}",
+<<<<<<< HEAD
   "선물: 체리": "Present: cherries",
+=======
+  "선물: 체리 한 쌍": "Present: a pair of cherries",
+>>>>>>> b364144a6daf2ed0b36420495c387d20f62474d6
   "선물: 색 폭탄 셋": "Present: three color bombs",
 };
