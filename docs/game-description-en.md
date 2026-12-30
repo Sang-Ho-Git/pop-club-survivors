@@ -1,6 +1,6 @@
 # Pop Club Survivors: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/28 build).
+Store and game text in English. Matches `docs/game-description.md` (12/30 build).
 
 ## Title
 **Pop Club Survivors** (decided by the owner, 12/28). The Korean title stays 팡클럽 ("pang" is the Korean popping sound). Trademarks and existing Steam titles have not been checked yet; the owner checks them before paying the app fee.
@@ -15,9 +15,10 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Three of a color go POP! Bank shots like billiards to build chains
 - Twenty characters who all play differently, 27 weapons that evolve
 - Crossroads after bosses, six kinds of commotion mid-stage
-- Fifteen stages in 30 to 40 minutes; close the window and continue from the shop
+- The Drum Bubble from stage 13, and a rainbow card at level 12
+- Fifteen stages in 30 to 40 minutes; close the window and continue right where you left off
 - Endless Night, Daily Challenge, Weekly Challenge
-- Permanent upgrades, buddy missions and mastery stars for every character, 48 achievements
+- Permanent upgrades, buddy missions and mastery stars for every character, 52 achievements
 - Keyboard and mouse or gamepad, aim assist, colorblind colors, save export and import, English and Korean
 
 ## Long description
@@ -34,9 +35,11 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Level up and pick one of three cards, with two redraws per run. There are 27 weapons and 11 passives. A maxed weapon evolves if you hold its matching passive, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: sticky jelly paths, fog, flower bumpers, blocks, gusts.
+- From stage 13 the **Drum Bubble** joins in: its beat makes the bubbles around it walk faster. Pop it first and they stop for a moment.
+- At level 12 one of your three cards is a **rainbow card**: Rain Cloud, Soap Shield or Firecracker Bag. It stays with you to the end of the run.
 - Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
 - Commotions drop in mid-stage: a one-color shower, parade lines, lights out, a ring around you and more.
-- The run is saved every time the shop opens, so you can close the window and continue later.
+- The run is saved as you play, so you can close or reload the window and continue right where you left off.
 - After your first win, Endless Night opens: how far can you go? From stages 30, 40 and 50 the night changes color, new swarms pass, and bosses can come in pairs.
 
 **Twenty characters**
@@ -69,7 +72,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - If the save file breaks, the previous save is restored; you can also export and import it from Settings.
 - Three buddy missions per character: coins, a name color, footprints and a glow.
 - A collection screen tracks characters, weapons, bubbles and achievements.
-- 48 Steam achievements. After a win: Hard Mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and Dry night) for extra coins.
+- 52 Steam achievements. After a win: Hard Mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and Dry night) for extra coins.
 - Spend coins on ten menu decorations. Each character has five mastery stars: three unlock a new look, five a crown.
 
 **On PC**
