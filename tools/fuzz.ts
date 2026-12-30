@@ -380,6 +380,13 @@ export function fuzzCampaign(o: FuzzOptions): FuzzResult {
         }
         if (t % 60 === 0) for (const e of g.enemies) note(`적:${e.kind}`);
         noteEvents(g);
+        // 손님이 오고 가는 바로 그 틱에도 적었다가 되살린다. 선물 방울이 달아나는 중은 가끔 한 번 더
+        const guest = g.events.some((e) => e.type === "friend-come" || e.type === "friend-bye" || e.type === "gift-come" || e.type === "gift-open" || e.type === "gift-gone");
+        const staying = g.visit?.state === "here" || g.gift?.state === "here";
+        if (o.midsave && (guest || (staying && cut.chance(0.01)))) resave();
+        if (g.player.dead && staying) note("손님:있는 동안 쓰러짐");
+        if ((g as Game).phase === "cleared" && g.visit?.state === "here") note("손님:친구가 있는 채 클리어");
+        if ((g as Game).phase === "cleared" && g.gift?.state === "here") note("손님:선물을 남긴 채 클리어");
         if (manual) {
           if (o.midsave && g.choices.length > 0 && cut.chance(0.5)) resave();
           choose();

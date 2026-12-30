@@ -39,6 +39,8 @@ export interface DexUi {
   back: () => void;
   /** 캐릭터 카드 차례 (선택 화면과 같게) */
   order: string[];
+  /** 그 캐릭터는 이렇게 논다 (한두 줄) */
+  tip: (id: string) => string;
 }
 
 const num = (n: number): string => n.toLocaleString("ko-KR");
@@ -160,7 +162,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.charTitle(ui.charName(id), got >= FULL_STARS),
       ...(open
         ? [
-            // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
+            ui.el("span", "dex-tip", ui.tip(id)),
+            // 읽는 차례: 요령 → 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
             ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
