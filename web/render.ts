@@ -3337,6 +3337,14 @@ export function setTextZones(z: readonly (readonly [number, number])[]): void {
 }
 /** 이번 프레임에 놓은 글 자리 [왼쪽, 위, 오른쪽, 아래] */
 const placedText: [number, number, number, number][] = [];
+/** 점검용: 이번 프레임의 글 상자들과, 글에 가운데가 가려진 방울 수 */
+export function textLoad(g: Game, v: View): { boxes: readonly (readonly number[])[]; hidden: number } {
+  const hidden = g.enemies.filter((e) => {
+    const [x, y] = toScreen(v, e.x, e.y);
+    return !e.dead && placedText.some(([l, a, r, b]) => x > l && x < r && y > a && y < b);
+  }).length;
+  return { boxes: placedText, hidden };
+}
 
 export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: Fx[], time: number, aim: Aim | null = null): void {
   const cw = ctx.canvas.width;
