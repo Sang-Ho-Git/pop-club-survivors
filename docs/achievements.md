@@ -46,7 +46,7 @@
 | `FIRST_EVOLVE` | 반짝 진화 | 무기를 진화시킨다 | `feats.evolved` (web/main.ts `liveFeats`) | `FIRST_EVOLVE.png`, `FIRST_EVOLVE_locked.png` | 빛나며 모양이 바뀌는 무기 방울 |
 | `FIRST_BOSS` | 첫 보스 처치 | 5스테이지 보스를 쓰러뜨린다 | `feats.boss` 또는 `bestStage ≥ 5` | `FIRST_BOSS.png`, `FIRST_BOSS_locked.png` | 왕관을 떨어뜨린 큰 솜뭉치 보스 |
 | `MISSION_3` | 도전왕 | 한 판에서 도전에 3번 성공한다 | `feats.missions` (web/main.ts `missionWin`) | `MISSION_3.png`, `MISSION_3_locked.png` | 과녁에 꽂힌 별 세 개 |
-| `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000마리 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
+| `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000개 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
 | `ALL_EVOLVE` | 진화 도감 | 무기 27종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 27종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
