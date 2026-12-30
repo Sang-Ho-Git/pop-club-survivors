@@ -2593,7 +2593,8 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
   const box = el("div", "next-targets");
   box.append(el("p", "head", "다음에 노릴 것"));
   for (const t of list) {
-    const line = el("p", "target");
+    // 다음에 열릴 친구 줄은 눈에 띄게
+    const line = el("p", t.kind === "unlock" ? "target unlock" : "target");
     line.append(el("b", "", t.kind === "quest" ? `친구 미션 ${t.done}/3` : TARGET_KIND[t.kind]));
     const what = el("span", "what");
     if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
@@ -4593,7 +4594,9 @@ function handleEvents(game: Game): void {
       case "friend-come": {
         // 이름 뒤의 갈래("(당구)")는 뺀다
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
-        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
+        // 아직 안 연 친구면 어떻게 합류하는지 알려 준다
+        const rule = run && !run.dev && !isCharacterUnlocked(save, e.who) ? UNLOCKS.characters[e.who] : undefined;
+        banner = { text: `${name} 등장!`, sub: rule ? `합류 조건 · ${rule.text}` : "잠깐 곁에서 색 공을 던져 준다", t: rule ? 3.4 : 2.4, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
         // 타고 온 비눗방울이 톡 터진다
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.4, life: 0.5, color: "#7ee8ff", radius: 60 });
         for (let k = 0; k < 8; k++) {
