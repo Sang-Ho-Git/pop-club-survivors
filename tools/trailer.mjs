@@ -61,8 +61,8 @@ const exact = (keep, at) => async (p) => {
 
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
-  // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×10 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 8, sec: 3.2, save: shotWeak, prep: exact(2, 119.3) },
+  // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
   { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 4.8, save: shotWeak, prep: exact(3, 61.6) },
   {
@@ -80,8 +80,8 @@ const SCENES = [
       console.log("  방울이 몰린 박수 순간을 못 잡았다");
     },
   },
-  // 무지개 대왕 3초: 앞쪽에 (31.6초부터 ×6·×7)
-  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 14, sec: 3, save: shotWeak, prep: exact(1, 63) },
+  // 무지개 대왕 3초: 07번과 같은 판, 체력이 절반 아래로 가는 연쇄 앞부터
+  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 2, sec: 3, save: shotWeak, prep: exact(1, 66.5) },
   // 3초 내내 터지는 구간 (10-late와 같은 13스테이지 판)
   { name: "late", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3, save: shotWeak, prep: exact(3, 91.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
@@ -130,7 +130,7 @@ const SCENES = [
     },
     during: [1, (p) => p.locator(".char").nth(16).hover()],
   },
-  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 7, sec: 4, save: shotWeak, prep: exact(3, 38.5) },
+  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 4, save: shotWeak, prep: exact(3, 23.5) },
   { name: "end", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 2500) },
 ];
 
