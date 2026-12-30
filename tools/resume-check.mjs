@@ -165,15 +165,27 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await press("start");
   await p.locator(".char:not(.locked)").first().click();
   await p.waitForTimeout(800);
-  // 쓰러진 직후(결과 전)에 닫아도 되감기지 않는다
-  await p.evaluate(() => window.__pop.fall());
-  await p.waitForTimeout(150);
+  // 쓰러진 순간에 적힌 것을 붙잡아 두었다가 (결과 전에 닫힌 것처럼) 되돌려 놓고 연다
+  await p.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "pop-club-survivors-save-v1" && !window.__fallen && JSON.parse(v).live) window.__fallen = v;
+      return set.call(this, k, v);
+    };
+    window.__pop.fall();
+  });
+  await p.waitForFunction(() => window.__fallen, null, { timeout: 5000 }).catch(() => {});
+  const fallen = await p.evaluate(() => window.__fallen ?? null);
+  check("쓰러진 순간을 적는다", fallen !== null);
+  await p.waitForTimeout(3000);
+  check("결과가 나오면 지운다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
+  // 결과 화면에서는 적지 않으므로 그대로 덮고 다시 연다
+  await p.evaluate((v) => localStorage.setItem("pop-club-survivors-save-v1", v), fallen);
   await open();
   const deadLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
-  if (deadLabel) {
-    check("쓰러진 판의 단추는 '결과 보기'", /결과 보기|see the results/.test(deadLabel), deadLabel);
-    await press("continue");
-  }
+  check("쓰러진 판의 단추는 '결과 보기'", /결과 보기|see the results/.test(deadLabel), deadLabel);
+  await press("continue");
+  check("이어 하면 결과 화면", (await p.locator("#overlay .result-head").count()) === 1);
   check("쓰러진 판은 남지 않는다", await p.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
     return s.live === undefined && s.resume === undefined;
