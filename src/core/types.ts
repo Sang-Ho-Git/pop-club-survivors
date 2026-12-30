@@ -406,7 +406,7 @@ export interface StageDef {
   bossHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */
   mix?: Record<string, number>;
-  /** 맵 기믹: 개울 (가로 띠, y부터 h 높이). 안에서는 걷는 속도가 느려진다 */
+  /** 맵 기믹: 젤리 길 (가로 띠, y부터 h 높이). 안에서는 걷는 속도가 느려진다 */
   streams?: { y: number; h: number }[];
   /** 맵 기믹: 돌풍. every초마다 duration초 동안 한 방향으로 분다 */
   wind?: { every: number; duration: number };
