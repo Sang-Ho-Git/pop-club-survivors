@@ -659,7 +659,7 @@ function drawAltar(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   ctx.fillStyle = "#fff8e7";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `${Math.round(30 * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+  ctx.font = `${Math.round(30 * v.scale)}px "Bagel Fat One", Jua, sans-serif`;
   ctx.lineJoin = "round";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 7 * v.scale;
@@ -2342,7 +2342,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
     ctx.globalAlpha = t;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `${Math.round(58 * u * (1 + 0.6 * (1 - t) ** 2))}px Jua, "Gowun Dodum", sans-serif`;
+    ctx.font = `${Math.round(58 * u * (1 + 0.6 * (1 - t) ** 2))}px "Bagel Fat One", Jua, sans-serif`;
     ctx.lineJoin = "round";
     ctx.lineWidth = 11 * u;
     ctx.strokeStyle = INK;
@@ -3683,7 +3683,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       const size = f.size ?? 1;
       const pop = f.t < 0.09 ? 0.55 + 7.2 * f.t : f.t < 0.18 ? 1.2 - 2.2 * (f.t - 0.09) : 1;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.8);
-      ctx.font = `${Math.round(22 * size * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+      ctx.font = `${Math.round(22 * size * v.scale)}px "Bagel Fat One", Jua, sans-serif`;
       ctx.textAlign = "center";
       ctx.lineJoin = "round";
       const lw = Math.max(3, 6 * size * v.scale);
