@@ -723,13 +723,16 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
   }
 }
 
+/** 둥둥 방울의 박자 (초마다). 북채 그림과 북소리(main.ts)가 같이 쓴다 */
+export const DRUM_BEAT_HZ = 1.6;
+
 /**
  * 둥둥 방울: 고적대 모자를 쓰고 앞에 큰북을 멨다. 북채 둘이 번갈아 치고, 칠 때마다 북소리가 범위 끝까지 퍼진다.
  * 범위는 금빛 토막 고리다: 우산(흰 점선)·자석(색 점선)과 갈리고, 북을 칠 때 바깥으로 움찔한다.
  */
 const DRUM_ART = { r: 48 / 160, cx: 80 / 160, cy: 114 / 208 };
 function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
-  const beats = time * 1.6 + e.id * 0.37;
+  const beats = time * DRUM_BEAT_HZ + e.id * 0.37;
   const beat = beats % 1;
   const u = v.scale;
   if (!e.broken) {
@@ -800,6 +803,24 @@ function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y
       ctx.stroke();
     }
   }
+  // 떠오르는 음표 (도감 초상은 broken이라 없다)
+  if (e.broken || lowFx) return;
+  const nx = x + (leftHits ? 1 : -1) * r * 1.55;
+  const ny = y - r * (0.5 + beat * 0.9);
+  ctx.globalAlpha = 1 - beat * beat;
+  for (const [col, lw] of [[INK, 0.3], ["#ffd76a", 0.13]] as const) {
+    ctx.strokeStyle = ctx.fillStyle = col;
+    ctx.lineWidth = r * lw;
+    ctx.beginPath();
+    ctx.ellipse(nx, ny, r * (0.18 + lw * 0.35), r * (0.12 + lw * 0.35), -0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(nx + r * 0.2, ny);
+    ctx.lineTo(nx + r * 0.2, ny - r * 0.65);
+    ctx.lineTo(nx + r * 0.48, ny - r * 0.42);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** 거품 방패: 무지개가 어른거리는 비눗방울. 한 번 구워 옮긴다. age는 다시 찬 뒤 초 (톡 부풀며 나온다) */
@@ -3158,8 +3179,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 팡 반짝이(꾸미기)는 방울 아래에 깐다: 살아 있는 방울과 공을 덮지 않게
   if (!lowFx) for (const f of fx) if (f.kind === "shape" && f.t >= 0) drawSparkle(ctx, f, ...toScreen(v, f.x, f.y), v.scale);
   for (const e of g.enemies) if (e.rank === "normal" && e.trait !== "drum" && onScreen(e)) drawEnemy(ctx, v, e, time);
-  // 둥둥 방울은 무리 속에 묻히지 않게 다른 방울 위에. 범위 고리가 넓어 화면 밖에 있어도 그린다
-  for (const e of g.drums) if (!e.dead) drawEnemy(ctx, v, e, time);
+  // 둥둥 방울은 무리 속에 묻히지 않게 다른 방울 위에. 범위 고리가 넓어 화면 밖에 있어도 그린다.
+  // 북소리(main.ts drumSounds)와 북채가 맞게 판 시계로 그린다
+  for (const e of g.drums) if (!e.dead) drawEnemy(ctx, v, e, g.time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
   // 별가루: 비스듬히 떨어지는 별과 꼬리, 떨어질 자리의 작은 고리

@@ -128,7 +128,7 @@ export const SOUND_GAP: Record<string, number> = {
   clear: 400, levelUp: 200, tick: 200, boss: 800, evolve: 500, bomb: 200, boom: 120, heal: 150,
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
   moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
-  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150, thread: 250, clap: 250, sand: 400,
+  dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150, thread: 250, clap: 250, sand: 400, drum: 450, drumCome: 1000,
   forkOpen: 800, forkPick: 400, coin: 110, bankFull: 600, armorUp: 300, stamp: 800, milestone: 1500, achieve: 800, card: 800,
 };
 const lastPlayed: Record<string, number> = {};
@@ -476,6 +476,19 @@ export const sfx = {
   thread(): void {
     tone(380, 0.12, "triangle", 0.2, 620);
     blip(520, 0.08, 0.12, 0.09, 1.4);
+  },
+  /** 둥둥 방울의 북소리: 낮게 "둥". 곁에 있는 동안 박자마다 나므로 팝보다 작게 */
+  drum(): void {
+    tone(150, 0.2, "sine", 0.2, 62);
+    noise(0.045, 0.07, 420, 180);
+  },
+  /** 둥둥 방울이 왔다: 큰 북 "둥, 둥-둥" */
+  drumCome(): void {
+    [0, 0.26, 0.4].forEach((d, i) => {
+      tone(165, i === 1 ? 0.14 : 0.3, "sine", 0.36, 55, d);
+      tone(98, 0.24, "triangle", 0.14, 49, d);
+      noise(0.06, 0.16, 500, 160, d);
+    });
   },
   /** 부채 바람: 낮은 "휙" */
   gust(): void {

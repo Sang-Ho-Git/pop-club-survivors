@@ -79,7 +79,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -4094,6 +4094,16 @@ function levelUpFx(game: Game, level: number): void {
   fx.push({ kind: "text", x: p.x, y: p.y - 34, t: 0, life: 1.1, color: "#ffe14d", text: `LEVEL ${level}!`, size: 1.7 });
 }
 
+/** 둥둥 방울의 박자(그림의 북채와 같은 박자)마다 북소리. 멀리 있거나 얼어 있으면 내지 않는다 */
+function drumSounds(game: Game): void {
+  const p = game.player;
+  for (const e of game.drums) {
+    if (e.dead || e.broken || (e.frozenT ?? 0) > 0 || Math.hypot(e.x - p.x, e.y - p.y) > 800) continue;
+    const beatAt = (t: number) => Math.floor(t * DRUM_BEAT_HZ + e.id * 0.37);
+    if (beatAt(game.time) !== beatAt(game.time - DT)) sfx.drum();
+  }
+}
+
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
@@ -4547,7 +4557,7 @@ function handleEvents(game: Game): void {
         break;
       case "drum-come":
         banner ??= { text: "둥둥 방울이 왔다", sub: "둥둥 소리에 곁의 방울이 빨라진다. 먼저 터뜨리자", t: 1.8, pic: enemyPortrait("drum", "normal", "drum", 180) };
-        sfx.stick();
+        sfx.drumCome();
         break;
       case "drum-stop":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffe14d", radius: e.radius });
@@ -5141,6 +5151,7 @@ function frame(now: number): void {
         if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
         chargeSounds(g);
+        drumSounds(g);
         acc -= DT;
         n++;
         if (g.choices.length > 0) {
@@ -5193,7 +5204,10 @@ function frame(now: number): void {
   mergeTexts();
   for (const f of fx) {
     f.t += dt;
-    if (f.over && !f.over.dead) {
+    if (!f.over) continue;
+    // 비구름은 방울을 따라다니고, 방울이 터지면 바로 걷힌다
+    if (f.over.dead) f.t = Math.max(f.t, f.life * 0.8);
+    else {
       f.x = f.over.x;
       f.y = f.over.y;
     }
@@ -5556,7 +5570,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number };
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -5819,7 +5833,11 @@ function autoTick(dt: number): void {
         .filter((x) => inside(at(x.s.x, x.s.y)))
         .sort((a, b) => b.in.length - a.in.length)[0];
       const [sx, sy] = pit ? at(pit.s.x, pit.s.y) : [-1, -1];
+      const beat = g.drums.find((e) => !e.dead && !e.broken);
+      const [dx, dy] = beat ? at(beat.x, beat.y) : [-1, -1];
       dbg.shot = {
+        dx,
+        dy,
         glow: edgeLight ? edgeLight.power * (1 - edgeLight.t / EDGE_LIFE) : 0,
         near: g.enemies.filter((e) => !e.dead && Math.hypot(e.x - g!.player.x, e.y - g!.player.y) <= near).length,
         hit: g.player.iframes > 0,
