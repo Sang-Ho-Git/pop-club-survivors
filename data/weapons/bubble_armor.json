@@ -7,7 +7,7 @@
   "chars": ["thump"],
   "implemented": true,
   "levels": [
-    {"lv": 1, "branch": null, "knock": 600, "support": 0, "targets": 62.5, "aim": 0.8, "cooldown": 60.0, "damage": 2, "params": {"armor": 1, "cap": 1, "radius": 130, "bite": 0, "per": 90, "beat": 32, "beatRadius": 128, "beatKnock": 90}, "note": "방울 갑옷 한 겹이 닿는 피해를 대신 맞고 둘레를 밀어낸다. 연쇄를 여러 번 내거나 오래 지나면 다시 생긴다. 연쇄 팝이 쌓이면 두근, 둘레를 밀어낸다"},
+    {"lv": 1, "branch": null, "knock": 600, "support": 0, "targets": 62.5, "aim": 0.8, "cooldown": 60.0, "damage": 2, "params": {"armor": 1, "cap": 1, "radius": 130, "bite": 0, "per": 90, "beat": 32, "beatRadius": 128, "beatKnock": 90}, "note": "방울 갑옷 한 겹이 접촉 피해를 대신 맞고 둘레를 밀어낸다. 연쇄를 여러 번 내거나 오래 지나면 다시 생긴다. 연쇄 팡이 쌓이면 두근, 둘레를 밀어낸다"},
     {"lv": 2, "branch": null, "knock": 640, "support": 0, "targets": 69.82, "aim": 0.8, "cooldown": 55.0, "damage": 2, "params": {"armor": 1, "cap": 1, "radius": 150, "bite": 0, "per": 85, "beat": 30, "beatRadius": 140, "beatKnock": 90}, "note": "더 빨리 다시 생긴다"},
     {"lv": 3, "branch": null, "knock": 680, "support": 0, "targets": 80.88, "aim": 0.8, "cooldown": 55.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 160, "bite": 0, "per": 80, "beat": 28, "beatRadius": 149, "beatKnock": 90}, "note": "두 겹까지"},
     {"lv": 4, "branch": "A", "knock": 700, "support": 0, "targets": 89.29, "aim": 0.8, "cooldown": 50.0, "damage": 2, "params": {"armor": 1, "cap": 3, "radius": 170, "bite": 0, "per": 70, "beat": 24, "beatRadius": 157, "beatKnock": 90}, "note": "겹겹: 세 겹까지"},
