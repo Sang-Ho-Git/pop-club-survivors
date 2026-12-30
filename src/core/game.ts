@@ -10,8 +10,7 @@ import { tickSpawner } from "../combat/spawner.ts";
 import { milkHealMul } from "./stageNo.ts";
 import { fireWeapons, tickEffects, tickFlowers, tickHerds, tickTotems, tickWalls } from "../weapons/weapons.ts";
 import { spawnScheduled, tickBosses, tickHazards } from "../combat/bosses.ts";
-import { drumHaste, tickDrums, tickSnipers } from "../combat/traits.ts";
-import { commonColors, paintNear, tickPrisms } from "../combat/prism.ts";
+import { tickSnipers } from "../combat/traits.ts";
 import { tickCommotion } from "../combat/commotion.ts";
 import { tickIncident } from "../combat/incidents.ts";
 import { collectChest } from "../progression/chest.ts";
@@ -100,7 +99,6 @@ export function createGame(cfg: GameConfig): Game {
     enemyDefs: cfg.enemyDefs,
     grid: new SpatialHash(arena.w, arena.h, 64),
     guards: [],
-    drums: [],
     eventsDone: 0,
     chooseCard: null,
     chooseBranch: null,
@@ -162,13 +160,11 @@ export function createGame(cfg: GameConfig): Game {
 export function rebuildGrid(g: Game): void {
   g.grid.clear();
   g.guards.length = 0;
-  g.drums.length = 0;
   for (let i = 0; i < g.enemies.length; i++) {
     const e = g.enemies[i];
     if (e && !e.dead) {
       g.grid.insert(i, e.x, e.y);
       if (e.trait === "guard" && !e.broken) g.guards.push(e);
-      else if (e.trait === "drum") g.drums.push(e);
     }
   }
 }
@@ -260,7 +256,7 @@ function chase(g: Game): void {
     const sniper = e.trait === "sniper";
     if (sniper && d < RULES.traits.sniperStay) away = d < RULES.traits.sniperBack ? -0.6 : 0;
     const slowK = e.slowT ? 1 - (e.slowMul ?? 0) : 1;
-    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK * drumHaste(g, e);
+    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK;
     // 무리로 걷기: 무리 중심에서 플레이어 쪽 방향을 다 같이 쓴다 (대형이 그대로 옮겨 간다)
     const gc = groups && e.groupId !== undefined ? groups.get(e.groupId) : undefined;
     if (gc && gc.n > 1) {
@@ -415,12 +411,24 @@ function useBurst(g: Game): void {
   const id = p.burst!;
   p.burst = undefined;
   const R = RULES.cards.burst;
+  const near = (radius: number) =>
+    g.enemies
+      .filter((e) => !e.dead && e.rank === "normal" && e.color !== "rainbow" && Math.hypot(e.x - p.x, e.y - p.y) <= radius)
+      .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id);
+  /** 둘레에 많은 색부터 (회색 빼고). 없으면 빨강 */
+  const common = (): MatchColor[] => {
+    const n = new Map<MatchColor, number>();
+    for (const e of near(R.paint.radius * 2)) if (e.color !== "gray") n.set(e.color as MatchColor, (n.get(e.color as MatchColor) ?? 0) + 1);
+    const out = [...n].sort((a, b) => b[1] - a[1]).map((x) => x[0]);
+    return out.length > 0 ? out : ["red"];
+  };
   let radius = R.paint.radius as number;
   if (id === "paint") {
-    paintNear(g, R.paint.radius, R.paint.count, g.ball?.current);
+    const color = g.ball?.current ?? common()[0]!;
+    for (const e of near(R.paint.radius).slice(0, R.paint.count)) e.color = color;
   } else if (id === "bombs") {
     radius = R.bombs.dist;
-    const colors = commonColors(g, R.paint.radius * 2);
+    const colors = common();
     for (let i = 0; i < R.bombs.count; i++) {
       const a = (i / R.bombs.count) * Math.PI * 2 - Math.PI / 2;
       const x = Math.min(g.arena.w - 30, Math.max(30, p.x + Math.cos(a) * R.bombs.dist));
@@ -607,8 +615,6 @@ export function step(g: Game, input: Input): void {
   chase(g);
   tickBosses(g);
   tickSnipers(g);
-  tickDrums(g);
-  tickPrisms(g);
   tickWind(g);
   tickTotems(g);
   tickHerds(g);

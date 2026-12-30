@@ -1,7 +1,6 @@
 import { RULES } from "../core/rules.ts";
 import type { Game } from "../core/types.ts";
 import { damage, shockwave } from "./pops.ts";
-import { prismBlock } from "./prism.ts";
 
 /**
  * 플레이어가 피해를 입는다 (접촉·보스 공격 공통). 무적 시간을 주고, 쓰러지면 두 번째 기회를 쓰거나 실패.
@@ -9,7 +8,7 @@ import { prismBlock } from "./prism.ts";
  */
 export function hurtPlayer(g: Game, dmg: number): void {
   const p = g.player;
-  if (prismBlock(g) || breakArmor(g)) return;
+  if (breakArmor(g)) return;
   p.hp -= dmg;
   g.stats.damageTaken += dmg;
   p.iframes = RULES.player.iframes * (g.iframeMul ?? 1);

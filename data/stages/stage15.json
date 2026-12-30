@@ -73,7 +73,6 @@
       ]
     }
   ],
-  "drum": { "first": 18, "every": 24 },
   "clear": "boss",
   "elites": [
     {
