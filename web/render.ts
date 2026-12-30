@@ -2260,6 +2260,21 @@ function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
       ctx.fill();
       ctx.stroke();
     }
+    // 실 끝에 '몇 알/몇 알이면 내려놓는지' 숫자
+    const knots = w.level.params.knots ?? 0;
+    const [tx, ty] = pts[pts.length - 1]!;
+    if (knots > 0 && pts.length > 1) {
+      ctx.font = `${Math.round(15 * u)}px "Jua", sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const label = `${w.strand.length}/${knots}`;
+      const ly = ty - 17 * u;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 4 * u;
+      ctx.strokeText(label, tx, ly);
+      ctx.fillStyle = "#ffd6f6";
+      ctx.fillText(label, tx, ly);
+    }
   }
 }
 
@@ -2541,8 +2556,25 @@ function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
     ctx.arc(x, y, (base + (n - 1) * 6 - 4) * u, Math.PI * 1.12, Math.PI * 1.32);
     ctx.stroke();
   }
+  // 두근까지 남은 만큼: 막 바깥의 분홍 호가 연쇄 팡마다 차오른다 (다 차면 '두근' 하고 비워진다)
+  const beat = w.level.params.beat ?? 0;
+  const k01 = beat > 0 ? Math.min(1, (w.beatN ?? 0) / beat) : 0;
+  if (k01 > 0) {
+    const br = (base + Math.max(0, n - 1) * 6 + 7) * u;
+    // 거의 찼으면 두근거리듯 굵어진다
+    const throb = k01 >= 0.75 && !lowFx ? 1 + 0.35 * Math.max(0, Math.sin(time * 12)) : 1;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.arc(x, y, br, -Math.PI / 2, -Math.PI / 2 + k01 * Math.PI * 2);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 6 * throb * u;
+    ctx.stroke();
+    ctx.strokeStyle = "#ff9ecb";
+    ctx.lineWidth = 3.2 * throb * u;
+    ctx.stroke();
+  }
   const s = 5.4 * u;
-  const hy = y + (base + (cap - 1) * 6 + 9) * u;
+  const hy = y + (base + (cap - 1) * 6 + 12) * u;
   for (let k = 0; k < cap; k++) {
     const hx = x + (k - (cap - 1) / 2) * s * 2.3;
     ctx.beginPath();
