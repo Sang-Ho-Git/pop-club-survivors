@@ -43,6 +43,7 @@ import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
+import { drawSparkle, sparkleBurst, SPARKLE_MAX } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
@@ -2567,24 +2568,69 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   }
 }
 
-/** 켠 팡 반짝이를 터진 자리에 몇 개 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
+/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
 function popSparkle(x: number, y: number, size: number): void {
   const s = run ? sparkleOf(save, run.character) : null;
-  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= 30) return;
-  const color = colorAssist ? "#fff8e7" : s.color;
-  for (let k = 0; k < Math.min(5, 2 + Math.floor(size / 2)); k++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 90 + Math.random() * 130;
-    fx.push({ kind: "shape", shape: s.shape, x, y, t: 0, life: 0.6 + Math.random() * 0.3, color, radius: 8 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70, ang: a });
-  }
+  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= SPARKLE_MAX) return;
+  fx.push(...sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, x, y, size));
+}
+
+/**
+ * 사기 전에 보는 작은 시연: 고른 반짝이가 방울 터지듯 되풀이해 흩날린다.
+ * 움직임을 줄였으면 멈춘 한 장면만. 화면에서 사라지면 스스로 멈춘다.
+ */
+function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasElement; show: (s: (typeof SPARKLES)[number]) => void } {
+  const node = document.createElement("canvas");
+  node.className = "sparkle-preview";
+  node.width = 600;
+  node.height = 260;
+  node.setAttribute("aria-hidden", "true");
+  let shown = first;
+  let pieces = sparkleBurst(first.shape, first.color, 0, 0, 6);
+  let last = 0;
+  const still = REDUCED_MOTION?.matches ?? false;
+  const draw = (): void => {
+    const ctx = node.getContext("2d");
+    if (!ctx) return;
+    ctx.clearRect(0, 0, node.width, node.height);
+    for (const p of pieces) drawSparkle(ctx, p, node.width / 2, node.height / 2 - 14, 1.6);
+  };
+  const tick = (now: number): void => {
+    if (!node.isConnected && last > 0) return;
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0);
+    last = now;
+    for (const p of pieces) p.t += dt;
+    pieces = pieces.filter((p) => p.t < p.life);
+    if (pieces.length === 0) pieces = sparkleBurst(shown.shape, colorAssist ? "#fff8e7" : shown.color, 0, 0, 6);
+    draw();
+    requestAnimationFrame(tick);
+  };
+  if (still) {
+    for (const p of pieces) p.t = p.life * 0.3;
+    requestAnimationFrame(draw);
+  } else requestAnimationFrame(tick);
+  return {
+    node,
+    show: (s) => {
+      if (s.id === shown.id) return;
+      shown = s;
+      pieces = sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, 0, 0, 6);
+      if (still) {
+        for (const p of pieces) p.t = p.life * 0.3;
+        draw();
+      }
+    },
+  };
 }
 
 /** 영구 강화 화면 아래: 이 캐릭터의 팡 반짝이 (보이는 것뿐). 안 가진 것은 사고, 가진 것은 켜고 끈다 */
 function sparkleRow(ch: string, chName: string): HTMLElement {
   const on = sparkleOf(save, ch);
+  const preview = sparklePreview(on ?? SPARKLES[0]);
   const items = SPARKLES.map((s) => {
     const owned = save.sparkles?.[ch]?.owned.includes(s.id) === true;
     const b = button("", () => {
+      if (!owned && save.coins < s.price) return preview.show(s);
       save = owned ? toggleSparkle(save, ch, s.id) : buySparkle(save, ch, s.id);
       if (owned) sfx.toggle(on?.id === s.id ? 0 : 1);
       else sfx.buy();
@@ -2593,13 +2639,20 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
       overlay.querySelector<HTMLElement>(`[data-sparkle="${s.id}"]`)?.focus({ preventScroll: true });
     }, on?.id === s.id ? "btn ghost sparkle on" : "btn ghost sparkle");
     b.dataset.sparkle = s.id;
-    b.disabled = !owned && save.coins < s.price;
+    // 모자라도 눌러 보고 미리 볼 수 있어야 하므로 단추를 끄지 않고 흐리게만 한다
+    if (!owned && save.coins < s.price) {
+      b.classList.add("short");
+      b.setAttribute("aria-disabled", "true");
+    }
+    b.addEventListener("focus", () => preview.show(s));
+    b.addEventListener("mouseenter", () => preview.show(s));
     b.setAttribute("aria-pressed", String(on?.id === s.id));
     b.append(stepMark(s.shape, s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
     return b;
   });
   const box = el("div", "sparkles");
-  box.append(el("p", "small", `${chName}의 팡 반짝이 · 방울이 터질 때 흩날린다 (보이는 것만 바뀐다)`), row(items));
+  const low = lowEffects(quality, fxMode);
+  box.append(el("p", "small", `${chName}의 팡 반짝이 · 방울이 터질 때 흩날린다 (보이는 것만 바뀐다)`), row(items), preview.node, ...(low ? [el("p", "small", "효과를 줄인 동안에는 판에서 보이지 않는다")] : []));
   return box;
 }
 

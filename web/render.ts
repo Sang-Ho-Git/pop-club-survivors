@@ -6,6 +6,7 @@ import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
+import { drawSparkle } from "./sparkle-fx.ts";
 import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
@@ -3685,22 +3686,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.restore();
       }
     } else if (f.kind === "shape") {
-      // 팡 반짝이: 고른 모양이 살짝 솟았다 떨어지며 옅어진다
-      const sx = x + (f.vx ?? 0) * f.t * v.scale;
-      const sy = y + ((f.vy ?? 0) * f.t + 160 * f.t * f.t) * v.scale;
-      const size = ((f.radius ?? 9) / 10) * v.scale * (1 - k * 0.4);
-      const shape = new Path2D(stepShape(f.shape ?? "").d);
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.rotate(((f.ang ?? 0) % 1) - 0.5);
-      ctx.scale(size, size);
-      ctx.globalAlpha = 1 - k * k;
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = INK;
-      ctx.stroke(shape);
-      ctx.fillStyle = f.color;
-      ctx.fill(shape, "evenodd");
-      ctx.restore();
+      drawSparkle(ctx, f, x, y, v.scale);
     } else if (f.kind === "bubble") {
       // 빈 방울: 테와 윤기만 있는 작은 방울이 커지며 옅어진다
       const sx = x + (f.vx ?? 0) * f.t * v.scale;

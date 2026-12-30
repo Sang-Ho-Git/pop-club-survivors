@@ -795,6 +795,7 @@ export const EN: Record<string, string> = {
   "{0}의 팡 반짝이": "{0}'s pop sparkle",
   "방울이 터질 때 흩날린다 (보이는 것만 바뀐다)": "Flutters when bubbles pop (looks only)",
   "✔ 켜짐": "✔ On",
+  "효과를 줄인 동안에는 판에서 보이지 않는다": "Hidden in game while effects are reduced",
   "켜기": "Turn on",
   "{0}개 완주하면 +{1}": "win with {0}: +{1}",
   "{0}개 보상 받음": "{0}-prank bonus claimed",
