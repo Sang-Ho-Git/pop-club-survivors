@@ -6,7 +6,7 @@
 import { createRequire } from "node:module";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
-import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, LINEUP_ALL, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
+import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
 
 import { HANGUL as GLYPH, LATIN } from "./logo-glyphs.mjs";
 
@@ -318,12 +318,6 @@ const iconAt = (id, x, y, s) => {
 const foeAt = (id, color, x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})"><defs>${rad(`fo${id}`, [[0, mix(color, "#ffffff", 0.65)], [0.45, color], [1, mix(color, INK, 0.38)]], 0.36, 0.31, 0.76)}</defs><circle r="100" fill="url(#fo${id})" stroke="${INK}" stroke-width="11"/>${foe(id, 10)}</g>`;
 const bub = (c, x, y, q, key, look = [0, 0]) => `<g transform="translate(${x} ${y}) scale(${q / 100})">${bubbleFig(c, key, look, 13)}</g>`;
 const KIT = castKit([128, 128]);
-/** 20명을 n명씩 여러 줄에 (두 줄로는 얼굴이 겹쳐 안 보였다). y0 첫 줄, dy 줄 간격, k 배율 */
-const friends = (y0, dy, k, n) => {
-  const rows = Array.from({ length: Math.ceil(LINEUP_ALL.length / n) }, (_, j) => LINEUP_ALL.slice(j * n, (j + 1) * n));
-  return rows.map((r, j) => r.map(([id, rot, flip], i) => `<g transform="translate(${n1(128 + (i - (r.length - 1) / 2) * k * 228)} ${y0 + j * dy}) rotate(${rot}) scale(${k * flip} ${k})">${hero(id, { w: 13, face: HERO_MOOD[id], key: "fr" })}</g>`).join("")).join("");
-};
-
 /** 고리 둘 달린 벽걸이 달력. inside는 종이 위에 그릴 것 (종이는 y 108~212) */
 const calendar = (inside) => `<defs>${lin("cp", [[0, "#ffffff"], [1, "#ffe9c4"]])}${lin("ch", [[0, "#ff8aa0"], [1, "#d82a55"]])}</defs><rect x="36" y="58" width="184" height="162" rx="24" fill="url(#cp)" stroke="${INK}" stroke-width="10"/><path d="M36 104V82A24 24 0 0 1 60 58H196A24 24 0 0 1 220 82V104Z" fill="url(#ch)" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><path d="M56 78Q58 72 66 71H100" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="8" stroke-linecap="round"/>${[84, 172].map((x) => `<path d="M${x} 42V76" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M${x} 42V76" stroke="#dfe6ff" stroke-width="10" stroke-linecap="round"/>`).join("")}${inside}`;
 
@@ -344,6 +338,8 @@ const days = (list) => list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" f
 const palm = (f, cuff, dark) => `<g transform="translate(${128 + f * 42} 150) scale(${f} 1) rotate(-24)"><path d="M-27 40H27V92Q0 102 -27 92Z" fill="${cuff}" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M-26 78Q0 88 26 78" fill="none" stroke="${dark}" stroke-width="7"/><path d="M-30 44C-38 6 -36 -40 -30 -58C-25 -74 -4 -80 10 -72C28 -62 32 -36 32 -14C40 -30 58 -30 60 -16C62 0 46 22 30 44Q0 56 -30 44Z" fill="url(#gl)" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M-9 -70V-26M11 -68V-26" stroke="${INK}" stroke-opacity="0.28" stroke-width="5" stroke-linecap="round"/><path d="M-22 -40Q-23 -58 -14 -63" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g>`;
 /** 광대 모자 (PRANK_ALL과 같은 모양. 가운데 128, 챙 y 약 134) */
 const jester = (w) => `<path d="M72 136C64 86 50 78 36 104C28 60 76 34 112 88V134ZM184 136C192 86 206 78 220 104C228 60 180 34 144 88V134Z" fill="#ff4a68" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/><path d="M92 134C96 84 112 48 128 38C144 48 160 84 164 134Z" fill="#3ddc84" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/><path d="M66 78Q76 68 86 76M116 74Q108 92 106 112" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="7" stroke-linecap="round"/><path d="M62 124Q128 104 194 124Q202 140 192 148Q128 126 64 148Q54 140 62 124Z" fill="#ffd43b" stroke="${INK}" stroke-width="${w}" stroke-linejoin="round"/>${[[36, 108], [128, 36], [220, 108]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="#ffd43b" stroke="${INK}" stroke-width="${w - 1}"/>`).join("")}`;
+/** 크게 모인 친구들 (뒤에서 앞으로): [캐릭터, x, y, 크기, 기울기] */
+const gang = (list, key) => list.map(([id, x, y, k, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${hero(id, { w: 12, face: "joy", key })}</g>`).join("");
 const FEATS = {
   // 셋이 사슬로 이어져 차례로 터진다: 둘은 이미 팡, 마지막 하나는 깜짝
   CHAIN_6: () => badge("#ff7a9c", "#5a1f8c", "#ffd0e4", `${KIT.pop(66, 186, 34, "y")}${KIT.pop(130, 127, 37, "b")}${bub("red", 196, 68, 36, "c6", [-0.7, 0.7])}${link(98, 157, -43, 0.82)}${link(163, 98, -43, 0.82)}`),
@@ -358,8 +354,9 @@ const FEATS = {
   ELITE_100: () => badge("#6a80f0", "#3a1f6c", "#ffe27a", `<path d="M150 104V30" stroke="${INK}" stroke-width="19" stroke-linecap="round"/><path d="M150 104V30" stroke="#fff3d6" stroke-width="7" stroke-linecap="round"/><path d="M154 30C174 18 192 42 216 30V74C192 86 174 62 154 74Z" fill="#8ff5dc" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>${[[174, 49, 11.5], [199, 60, 8.5], [198, 42, 5]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#ff86c8" stroke="${INK}" stroke-width="3.5"/><circle cx="${n1(x - q * 0.32)}" cy="${n1(y - q * 0.36)}" r="${n1(q * 0.27)}" fill="#fff"/>`).join("")}${foeAt("chief_jelly", "#42a5ff", 118, 164, 0.66)}${sparks([[52, 66, 17]])}`),
   ALL_EVOLVE: () => badge("#ff8a6a", "#5a1a6c", "#ffe88a", `<path d="M128 78Q80 48 28 66V200Q80 184 128 212Q176 184 228 200V66Q176 48 128 78Z" fill="#8a4a28" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><path d="M128 76Q84 52 38 66V188Q84 174 128 200Q172 174 218 188V66Q172 52 128 76Z" fill="#fff6e0"/><path d="M128 78V200" stroke="#c9a77a" stroke-width="6"/>${["lasso", "herd_dog", "whirlwind", "firework_keg"].map((id, i) => iconAt(id, i < 2 ? 54 : 144, 68 + (i % 2) * 56, 56)).join("")}${goldStar(128, 48, 27)}${sparks([[38, 44, 14], [218, 42, 14]])}`),
   META_FULL: () => badge("#7ad080", "#1f4a7c", "#f0ffa8", `<path d="M112 222L118 150H138L144 222Z" fill="#a8683c" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/><path d="M128 52C152 52 164 68 162 84C188 82 208 100 202 124C222 140 210 172 180 170C166 188 142 184 128 172C114 184 90 188 76 170C46 172 34 140 54 124C48 100 68 82 94 84C92 68 104 52 128 52Z" fill="url(#up)" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/>${[[94, 112], [162, 112], [128, 104], [72, 146], [184, 146], [109, 148], [147, 148]].map(([x, y]) => goldStar(x, y, 17, 5)).join("")}${goldStar(128, 50, 31)}${sparks([[46, 76, 15], [212, 70, 15]])}`),
-  ALL_WIN: () => badge("#5a7cf8", "#4a1f8c", "#ffd43b", `${friends(64, 47, 0.162, 5)}`),
-  ALL_HARD_WIN: () => badge("#e0453a", "#3c0f4c", "#ffb04a", `${flame(98, 58, 0.74)}${flame(158, 58, 0.74, -1)}${flame(128, 50, 0.8)}<g transform="translate(128 66) scale(0.78)">${crown}</g>${friends(118, 46, 0.13, 7)}`),
+  // 스무 명을 깨알처럼 넣으면 64px에서 뭉개진다: 일곱을 크게, 화면 밖까지 이어지게
+  ALL_WIN: () => badge("#5a7cf8", "#4a1f8c", "#ffd43b", `${gang([["pale", 66, 116, 0.36, -5], ["frost", 190, 116, 0.36, 5], ["spark", 128, 104, 0.38, 0], ["prank", 24, 188, 0.4, -8], ["wave", 232, 188, 0.4, 8], ["fizzy", 172, 198, 0.42, 3], ["olly", 88, 198, 0.42, -3]], "aw")}${goldStar(128, 36, 24, 7)}${sparks([[46, 44, 14], [212, 44, 14]])}`),
+  ALL_HARD_WIN: () => badge("#e0453a", "#3c0f4c", "#ffb04a", `${flame(58, 92, 1.25)}${flame(198, 92, 1.25, -1)}${flame(128, 74, 1.5)}<g transform="translate(128 62) scale(0.95)">${crown}</g>${gang([["cue", 48, 184, 0.44, -7], ["thump", 208, 184, 0.44, 7], ["boomer", 128, 186, 0.48, 0]], "ah")}`),
   // 끝없는 밤: 20스테이지는 잠들지 않는 초승달, 25스테이지는 언덕 위로 뜨는 해
   ENDLESS_20: () => badge("#4a3fb8", "#140f46", "#c8b8ff", `<circle cx="120" cy="134" r="84" fill="#ffe27a" fill-opacity="0.35" filter="url(#b20)"/><path d="M150 46C96 46 52 88 52 140C52 192 96 226 146 222C178 220 202 204 214 182C164 196 112 170 112 122C112 88 126 62 150 46Z" fill="#ffe27a" stroke="${INK}" stroke-width="10" stroke-linejoin="round"/><circle cx="84" cy="138" r="14" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="87" cy="140" r="6" fill="${INK}"/><path d="M84 176Q96 186 110 182" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>${goldStar(180, 76, 27)}${goldStar(196, 132, 17)}${sparks([[52, 56, 15], [214, 46, 12], [160, 128, 9]])}`),
   ENDLESS_25: () => badge("#ff9a6a", "#5a2a8c", "#fff0a0", `<circle cx="128" cy="150" r="90" fill="#fff3b0" fill-opacity="0.55" filter="url(#b20)"/>${[-72, -36, 0, 36, 72].map((a) => `<path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="${INK}" stroke-width="17" stroke-linecap="round"/><path d="M128 82V44" transform="rotate(${a} 128 152)" stroke="#ffe27a" stroke-width="7" stroke-linecap="round"/>`).join("")}<circle cx="128" cy="158" r="62" fill="#ffd43b" stroke="${INK}" stroke-width="10"/><path d="M100 148Q108 138 116 148M140 148Q148 138 156 148M112 166Q128 182 144 166" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M20 214Q70 160 128 196Q186 160 236 214V236H20Z" fill="#4ac0a0" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>${sparks([[44, 56, 16], [212, 70, 13]])}`),
@@ -389,7 +386,7 @@ const FEATS = {
   DECOR_ALL: () => badge("#ff8fc8", "#4a2a9c", "#ffe8a0", `<path d="M6 40Q128 96 250 40" fill="none" stroke="${INK}" stroke-width="9"/>${[[34, 53, "#ff5470", 14], [72, 64, "#ffd43b", 9], [184, 64, "#3ddc84", -9], [222, 53, "#42a5ff", -14]].map(([x, y, c, r]) => `<path d="M-17 0H17L0 34Z" transform="translate(${x} ${y - 4}) rotate(${r})" fill="${c}" stroke="${INK}" stroke-width="6.5" stroke-linejoin="round"/>`).join("")}${[[44, 142], [212, 142]].map(([x, y]) => `<path d="M${x} ${y - 46}V${y - 18}" stroke="${INK}" stroke-width="6"/><circle cx="${x}" cy="${y}" r="34" fill="#ffe27a" fill-opacity="0.6" filter="url(#b8)"/>${goldStar(x, y, 25)}`).join("")}${bub("blue", 128, 162, 55, "da", [0, -0.2])}<g transform="translate(128 98) scale(0.86)">${crown}</g><path d="M128 212L92 194Q84 212 92 232ZM128 212L164 194Q172 212 164 232Z" fill="#ff5a9e" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><circle cx="128" cy="213" r="10" fill="#ffb0cc" stroke="${INK}" stroke-width="6"/>${sparks([[36, 210, 14], [220, 206, 13]])}`),
   STAR_FIVE: () => badge("#ffb04a", "#6a2a7c", "#fff0a0", `<ellipse cx="128" cy="222" rx="70" ry="10" fill="#0b0830" fill-opacity="0.5" filter="url(#b6)"/><g transform="translate(128 166) scale(0.5)">${hero("olly", { w: 11, face: "joy", fine: true, key: "s5" })}</g>${[-70, -36, 0, 36, 70].map((a, i) => goldStar(...polar(128, 146, 94, a - 90).map(n1), i === 2 ? 26 : 22, 6)).join("")}`),
   // 세 친구가 저마다 별을 하나씩 이고 있다
-  STAR_ALL: () => badge("#3fb8c8", "#2a2a8c", "#c8fff4", `${friends(126, 43, 0.13, 7)}${goldStar(62, 72, 26)}${goldStar(194, 72, 26)}${goldStar(128, 56, 36)}`),
+  STAR_ALL: () => badge("#3fb8c8", "#2a2a8c", "#c8fff4", `${gang([["clap", 50, 182, 0.42, -6], ["sprout", 206, 182, 0.42, 6], ["olly", 128, 188, 0.46, 0]], "sa")}${goldStar(54, 78, 32)}${goldStar(202, 78, 32)}${goldStar(128, 60, 42)}`),
   // 열 친구의 밤: 큰 비눗방울 달 아래 언덕에 열 명이 두 줄로 모여 앉는다 (ALL_WIN은 스무 명이 빽빽하다)
   WIN_10: () => badge("#3a3fa8", "#160f4e", "#ffe27a", `<circle cx="128" cy="86" r="86" fill="#ffe9a0" fill-opacity="0.45" filter="url(#b20)"/><circle cx="128" cy="82" r="56" fill="#ffeeb0" stroke="${INK}" stroke-width="9"/>${[[108, 66, 11], [150, 58, 7], [152, 92, 9]].map(([x, y, q]) => `<circle cx="${x}" cy="${y}" r="${q}" fill="#f0c860" fill-opacity="0.75"/>`).join("")}<path d="${arc(128, 82, 42, 196, 240)}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
     <path d="M0 176Q60 118 128 122Q196 118 256 176V256H0Z" fill="#6a3fb8" stroke="${INK}" stroke-width="9"/><path d="M34 158Q62 138 92 131" fill="none" stroke="#b48af0" stroke-width="7" stroke-linecap="round"/>
@@ -403,7 +400,7 @@ const FEATS = {
     <g fill="#fff6e0"><path d="M128 66C140 66 148 78 145 87C142 95 135 90 128 90S114 95 111 87C108 78 116 66 128 66Z"/><circle cx="109" cy="65" r="6.500"/><circle cx="120" cy="54" r="7"/><circle cx="136" cy="54" r="7"/><circle cx="147" cy="65" r="6.500"/></g>${sparks([[40, 62, 15], [216, 58, 13]])}`),
   // 장난 원정대: 광대 모자를 쓴 다섯이 깃발을 따라 줄지어 간다
   PRANK_CREW: () => badge("#a86af8", "#2a1262", "#ffb0dc", `<path d="M0 142Q128 104 256 142V256H0Z" fill="#6a3cbc" stroke="${INK}" stroke-width="8"/><path d="M0 212Q128 184 256 212V256H0Z" fill="#54289c"/>
-    ${[["pale", 86, 112, 0.215, -5], ["fizzy", 170, 112, 0.215, 5], ["cue", 58, 194, 0.24, -6], ["thump", 198, 194, 0.24, 6], ["olly", 128, 190, 0.27, 0]].map(([id, x, y, k, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${hero(id, { w: 12, face: HERO_MOOD[id], key: "pc" })}<g transform="translate(0 -42) scale(1.42) translate(-128 -134)">${jester(8)}</g></g>`).join("")}${sparks([[36, 48, 13], [220, 48, 15], [128, 62, 9]])}`),
+    ${[["pale", 80, 108, 0.29, -5], ["fizzy", 176, 108, 0.29, 5], ["cue", 50, 196, 0.32, -6], ["thump", 206, 196, 0.32, 6], ["olly", 128, 194, 0.36, 0]].map(([id, x, y, k, r]) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${hero(id, { w: 12, face: HERO_MOOD[id], key: "pc" })}<g transform="translate(0 -42) scale(1.42) translate(-128 -134)">${jester(8)}</g></g>`).join("")}${sparks([[30, 40, 11], [226, 40, 12], [128, 50, 11]])}`),
 };
 const ACHIEVEMENTS = { WIN_RUN: winRun(), WIN_HARD: winHard(), UNLOCK_FIZZY: unlock("fizzy"), UNLOCK_CUE: unlock("cue"), UNLOCK_PALE: unlock("pale"), UNLOCK_FROST: unlock("frost"), UNLOCK_BOOMER: unlock("boomer"), UNLOCK_BREEZE: unlock("breeze"), UNLOCK_SPARK: unlock("spark"), UNLOCK_SPROUT: unlock("sprout"), UNLOCK_YOYO: unlock("yoyo"), UNLOCK_TWINKLE: unlock("twinkle"), UNLOCK_PRANK: unlock("prank"), UNLOCK_GULP: unlock("gulp"), UNLOCK_ECHO: unlock("echo"), UNLOCK_STACK: unlock("stack"), UNLOCK_THUMP: unlock("thump"), UNLOCK_STRING: unlock("string"), UNLOCK_WAVE: unlock("wave"), UNLOCK_CLAP: unlock("clap"), UNLOCK_SAND: unlock("sand"), ...Object.fromEntries(Object.entries(FEATS).map(([id, draw]) => [id, draw()])) };
 
@@ -418,7 +415,7 @@ const jobs = [
   ["../../desktop/build/icon.png", appIconSvg(), 512, 512],
   ...Object.entries(ACHIEVEMENTS).flatMap(([id, src]) => [
     [`achievements/${id}.png`, src, 256, 256],
-    [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.5) contrast(0.85)"],
+    [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.66) contrast(0.95)"],
   ]),
 ];
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
@@ -430,7 +427,8 @@ for (const [name, src, w, h, filter] of jobs) {
   if ((EN || DUO) && !TEXTED.test(name)) continue;
   if (only.length && !only.some((o) => name.startsWith(o))) continue;
   const png = name.endsWith(".png");
-  const buf = await bake(page, src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);
+  // 히어로는 반올림 때문에 맨 윗줄이 살짝 비쳤다: 밤하늘 색을 깐다
+  const buf = await bake(page, name.startsWith("library_hero") ? src.replace("<svg ", '<svg style="background:#120d38" ') : src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);
   mkdirSync(dirname(`${OUT}/${name}`), { recursive: true });
   writeFileSync(`${OUT}/${name}`, buf);
   console.log(`${name} ${w}×${h} ${(buf.length / 1024).toFixed(0)}KB`);
