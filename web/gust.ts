@@ -231,6 +231,8 @@ export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[],
       beads.push([x, y, r]);
     }
   }
+  // 알 480개를 한 경로로 칠하면 느리다 (소프트웨어 그리기에서 4ms). 불투명한 두 겹은 알마다 칠해도 같아 보인다.
+  // 먹선은 반투명이라 겹친 데가 짙어지지 않게 한 경로로 둔다
   for (const [grow, col] of [[1.8, "rgba(20,28,92,0.7)"], [0, "#7cc4ea"], [-1, "#b4e6fa"]] as const) {
     ctx.fillStyle = col;
     ctx.beginPath();
@@ -239,10 +241,12 @@ export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[],
       const q = r + grow * scale - (grow < 0 ? r * 0.16 : 0);
       if (q <= 0) continue;
       const d = grow < 0 ? r * 0.16 : 0;
-      ctx.moveTo(x - d + q, y - d);
+      if (grow <= 0) ctx.beginPath();
+      else ctx.moveTo(x - d + q, y - d);
       ctx.arc(x - d, y - d, q, 0, Math.PI * 2);
+      if (grow <= 0) ctx.fill();
     }
-    ctx.fill();
+    if (grow > 0) ctx.fill();
   }
   ctx.restore();
 }
