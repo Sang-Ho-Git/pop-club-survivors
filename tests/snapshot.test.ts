@@ -4,6 +4,7 @@ import { stateHash, step } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
 import type { Game } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS } from "../src/data/index.ts";
+import { PRISM_IDS } from "../src/combat/prism.ts";
 import { botInput } from "../src/sim/bot.ts";
 import { startStage } from "../src/sim/campaign.ts";
 import type { Carry } from "../src/sim/campaign.ts";
@@ -18,13 +19,14 @@ const play = (g: Game, ticks: number): void => {
 };
 
 /** 봇으로 at틱까지 돌리고 적었다가 되살려, 끊지 않은 게임과 after틱 뒤를 견준다 */
-function roundTrip(character: string, n: number, seed: number, at: number, after: number, endless = false): void {
+function roundTrip(character: string, n: number, seed: number, at: number, after: number, endless = false, prisms = false): void {
   const carry = builds[character]?.[String(Math.min(n, CAMPAIGN.length))] ?? null;
   const id = endless ? `stage${n}` : CAMPAIGN[n - 1]!;
   const make = (): Game => startStage(seed, character, id, carry, null, false, true, { endless: endless ? { seed } : undefined, commotion: true });
   const a = make();
   // 버티기만 하지 않고 무기·효과가 쌓인 상태를 보도록 체력을 넉넉히
   a.player.hp = a.player.maxHp = 1e9;
+  if (prisms) a.player.prisms = [...PRISM_IDS];
   play(a, at);
   const b = applySnapshot(make(), JSON.parse(JSON.stringify(takeSnapshot(a))));
   expect(stateHash(b)).toBe(stateHash(a));
@@ -44,6 +46,10 @@ describe("스테이지 도중 저장", () => {
   it.each([1, 2, 5, 9, 11, 13, 15])("스테이지 %i (보스·엘리트·소동·기믹)", (n) => {
     roundTrip("olly", n, 7, 55 * HZ, 20 * HZ);
   }, 60_000);
+
+  it.each([13, 14, 15])("스테이지 %i: 무지개 카드 셋과 둥둥 방울도 그대로 되살아난다", (n) => {
+    for (const at of [20, 45, 70]) roundTrip("cue", n, 5, at * HZ, 25 * HZ, false, true);
+  }, 90_000);
 
   it("끝없는 밤 25", () => roundTrip("cue", 25, 3, 45 * HZ, 15 * HZ, true), 60_000);
 
