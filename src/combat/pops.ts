@@ -68,6 +68,8 @@ export interface PopOptions {
   cushions?: number;
   /** 보상(경험치·골드) 배율: 양몰이 개가 몰아세운 무리, 브레이크 샷의 3쿠션 */
   mul?: number;
+  /** 팝 충격파 반경 배율 (색 공) */
+  shockMul?: number;
 }
 
 export function popCluster(g: Game, indices: number[], trigger: Enemy, color: MatchColor, opts: PopOptions = {}): void {
@@ -113,7 +115,7 @@ export function popCluster(g: Game, indices: number[], trigger: Enemy, color: Ma
   g.stats.popsBy[by] = (g.stats.popsBy[by] ?? 0) + n;
   g.events.push({ type: "pop", ids, size: n, color, chainDepth: depth, xp, cushion, cushions, x: cx, y: cy, by });
 
-  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1) * ripple.shock;
+  const radius = popShockRadius(n) * g.player.stats.chain_radius * (master ? 1 + RULES.threeCushion.shockBonus : 1) * popShockMul(g) * (heavy ? RULES.traits.heavyShock : 1) * ripple.shock * (opts.shockMul ?? 1);
   addRipple(g, cx, cy);
   // 엘리트·보스는 곁의 팝에 피해를 입는다 (충격파가 없는 압축 팝도 같은 반경으로 친다)
   hitSpecials(g, cx, cy, radius, n, color, depth);

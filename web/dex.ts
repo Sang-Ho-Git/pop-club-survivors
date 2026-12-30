@@ -5,6 +5,7 @@ import { COMMOTION_ICON, COMMOTION_TEXT } from "./commotion.ts";
 import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
+import { BRANCH_LEVEL, weaponLevel } from "../src/weapons/weapons.ts";
 import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned, BADGE_STAND_IN } from "../src/progression/achievements.ts";
@@ -53,8 +54,8 @@ type Tab = (typeof TABS)[number][0];
 const TAB_ICON: Record<Tab, UiIcon> = { characters: "level", weapons: "burst", enemies: "bubble", achievements: "trophy", records: "clock" };
 /** 탭의 분모가 무엇을 세는지 */
 const COUNTS: Record<Tab, string> = {
-  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션를 하나 끝낼 때마다 코인과 꾸미기",
-  weapons: "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기",
+  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션을 하나 끝낼 때마다 코인과 꾸미기",
+  weapons: "무기마다: 써 보기 · 진화 · 두 가지 스타일 모두 끝까지 키우기",
   enemies: "만난 방울의 종류",
   achievements: "달성한 업적",
   records: "지금까지의 기록 (수집률에는 넣지 않는다)",
@@ -107,9 +108,9 @@ function meter(ui: DexUi, cur: number, max: number): HTMLElement {
 }
 
 /** 해낸 것·남은 것 딱지들: 색만이 아니라 체크 표시로도 가른다 */
-function marks(ui: DexUi, list: [boolean, string][]): HTMLElement {
+function marks(ui: DexUi, list: [boolean, string, string?][]): HTMLElement {
   return ui.row(
-    list.map(([on, text]) => ui.el("span", on ? "mk on" : "mk", text)),
+    list.map(([on, text, kind]) => ui.el("span", `mk${on ? " on" : ""}${kind ? ` ${kind}` : ""}`, text)),
     "mks",
   );
 }
@@ -188,7 +189,8 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ic,
       ui.el("strong", "", used ? def.name : "?"),
       ui.el("span", "", used ? (def.levels[0]?.note ?? "") : "아직 들어 본 적 없다"),
-      marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), `갈래 ${b}`]), ...(canEvolve(id) ? [[evolved, "진화"] as [boolean, string]] : [])]),
+      // 스타일 둘과 진화는 이름으로. 아직 안 들어 본 무기는 가린다
+      marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), used ? (weaponLevel(def, BRANCH_LEVEL, b).note.split(":")[0] ?? b) : "?"]), ...(canEvolve(id) ? [[evolved, used ? (def.levels.find((l) => l.lv === "evo")?.note.split(" (")[0] ?? "") : "?", "evo"] as [boolean, string, string]] : [])]),
     ]));
   });
 }

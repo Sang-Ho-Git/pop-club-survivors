@@ -18,6 +18,6 @@
     {"lv": 6, "branch": "B", "knock": 0, "support": 850, "targets": 13.63, "aim": 0.8, "cooldown": 6.4, "damage": 2, "params": {"sand": 1, "radius": 118, "duration": 3.5, "slow": 0.32, "max": 1, "settle": 0.35, "pop": 0}, "note": "더 오래 붙잡는다"},
     {"lv": 7, "branch": "A", "knock": 0, "support": 880, "targets": 14.49, "aim": 0.8, "cooldown": 6.0, "damage": 2, "params": {"sand": 1, "radius": 138, "duration": 4.0, "slow": 0.32, "max": 2, "settle": 0, "pop": 0}, "note": "모래 자리 둘"},
     {"lv": 7, "branch": "B", "knock": 0, "support": 880, "targets": 14.49, "aim": 0.8, "cooldown": 6.0, "damage": 2, "params": {"sand": 1, "radius": 124, "duration": 3.7, "slow": 0.32, "max": 1, "settle": 0.45, "pop": 0}, "note": "오래 붙잡는 수렁"},
-    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 18.43, "aim": 0.8, "cooldown": 5.6, "damage": 2, "params": {"sand": 1, "radius": 142, "duration": 4.2, "slow": 0.32, "max": 2, "settle": 0.45, "pop": 8}, "note": "멈춘 밤 (Lv7 + 거울 조각): 모래 자리 둘. 다 떨어질 때 8개 이상 모인 무리가 터진다"}
+    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 18.43, "aim": 0.8, "cooldown": 5.6, "damage": 2, "params": {"sand": 1, "radius": 142, "duration": 4.2, "slow": 0.32, "max": 2, "settle": 0.45, "pop": 8}, "note": "멈춘 밤 (거울 조각으로 진화): 모래 자리 둘. 다 떨어질 때 8개 이상 모인 무리가 터진다"}
   ]
 }

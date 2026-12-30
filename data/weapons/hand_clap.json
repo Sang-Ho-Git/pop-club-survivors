@@ -18,6 +18,6 @@
     {"lv": 6, "branch": "B", "knock": 0, "support": 850, "targets": 7.02, "aim": 0.8, "cooldown": 3.3, "damage": 2, "params": {"clap": 1, "radius": 224, "movers": 4, "step": 64, "hold": 0.15, "twice": 1, "pop": 0}, "note": "더 넓게 친다"},
     {"lv": 7, "branch": "A", "knock": 0, "support": 880, "targets": 7.0, "aim": 0.8, "cooldown": 2.9, "damage": 2, "params": {"clap": 1, "radius": 265, "movers": 5, "step": 90, "hold": 0.15, "twice": 0, "pop": 0}, "note": "가장 넓게 치고, 가장 멀리 당긴다"},
     {"lv": 7, "branch": "B", "knock": 0, "support": 880, "targets": 7.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"clap": 1, "radius": 236, "movers": 5, "step": 70, "hold": 0.18, "twice": 1, "pop": 0}, "note": "두 번 쳐서 촘촘하게 붙인다"},
-    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 8.89, "aim": 0.8, "cooldown": 2.7, "damage": 2, "params": {"clap": 1, "radius": 280, "movers": 7, "step": 95, "hold": 0.2, "twice": 1, "pop": 7}, "note": "온 동네 박수 (Lv7 + 탄성): 두 번 치고, 7개 이상 모인 무리는 그 자리에서 터진다"}
+    {"lv": "evo", "branch": null, "knock": 0, "support": 950, "targets": 8.89, "aim": 0.8, "cooldown": 2.7, "damage": 2, "params": {"clap": 1, "radius": 280, "movers": 7, "step": 95, "hold": 0.2, "twice": 1, "pop": 7}, "note": "온 동네 박수 (탄성으로 진화): 두 번 치고, 7개 이상 모인 무리는 그 자리에서 터진다"}
   ]
 }

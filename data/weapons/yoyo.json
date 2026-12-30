@@ -20,6 +20,6 @@
     {"lv": 6, "branch": "B", "knock": 540, "support": 0, "targets": 9.06, "aim": 0.8, "cooldown": 2.7, "damage": 8, "params": {"yoyo": 1, "reach": 240, "speed": 560, "size": 44, "hang": 1.4, "count": 1, "snag": 0}, "note": "더 오래 돈다"},
     {"lv": 7, "branch": "A", "knock": 440, "support": 0, "targets": 11.11, "aim": 0.8, "cooldown": 2.3, "damage": 4, "params": {"yoyo": 1, "reach": 270, "speed": 600, "size": 27, "hang": 0.9, "count": 3, "snag": 0.4}, "note": "요요 셋, 줄에 걸린 방울이 잠깐 멈춘다"},
     {"lv": 7, "branch": "B", "knock": 600, "support": 0, "targets": 9.56, "aim": 0.8, "cooldown": 2.7, "damage": 10, "params": {"yoyo": 1, "reach": 250, "speed": 560, "size": 50, "hang": 2.0, "count": 1, "snag": 0.5}, "note": "아주 큰 요요가 오래 돌고, 줄에 걸린 방울이 멈춘다"},
-    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 10.42, "aim": 0.8, "cooldown": 2.0, "damage": 10, "params": {"yoyo": 1, "reach": 300, "speed": 640, "size": 46, "hang": 1.6, "count": 3, "snag": 0.5}, "note": "은하 요요 (Lv7 + 원심 장치): 요요 셋이 넓게 돌며 줄로 앞을 막는다"}
+    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 10.42, "aim": 0.8, "cooldown": 2.0, "damage": 10, "params": {"yoyo": 1, "reach": 300, "speed": 640, "size": 46, "hang": 1.6, "count": 3, "snag": 0.5}, "note": "은하 요요 (원심 장치로 진화): 요요 셋이 넓게 돌며 줄로 앞을 막는다"}
   ]
 }

@@ -694,6 +694,7 @@
   .mks { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 4px; margin-top: auto; padding-top: 2px; }
   .mks ~ .mks { margin-top: 0; }
   .mk { padding: 1px 6px; font-size: 12px; line-height: 1.4; color: #a9a6d8; border: 1.5px dashed #5e5ba8; border-radius: 9px; }
+  .mk.evo::before { content: "★ "; }
   .mk.on { color: #dcfff0; border: 1.5px solid #35b98a; background: rgba(38,140,108,0.45); }
   .mk.on::before { content: ""; display: inline-block; width: 14px; height: 14px; margin: -1px 3px -3px -3px; background: var(--ui-check) center / contain no-repeat; }
   .dex-card.stat { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 0; justify-content: start; align-items: center; text-align: left; padding: 10px 14px; }

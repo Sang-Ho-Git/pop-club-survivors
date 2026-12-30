@@ -12,6 +12,6 @@
     { "lv": 6, "branch": "B", "knock": 150, "support": 1050, "targets": 2.4, "aim": 1, "cooldown": 2.17, "damage": 9, "params": { "projectiles": 1, "pierce": 2 }, "note": "더 자주 쓴다" },
     { "lv": 7, "branch": "A", "knock": 150, "support": 1050, "targets": 4.5, "aim": 0.7, "cooldown": 2.2, "damage": 6, "params": { "projectiles": 3, "puddleRadius": 30 }, "note": "맞은 지점에 작은 페인트 웅덩이" },
     { "lv": 7, "branch": "B", "knock": 150, "support": 1250, "targets": 1.9, "aim": 1, "cooldown": 1.79, "damage": 10, "params": { "projectiles": 1, "pierce": 2, "unify": 1 }, "note": "뚫고 지나간 방울을 모두 첫 방울의 색으로 칠한다" },
-    { "lv": "evo", "branch": null, "knock": 150, "support": 1100, "targets": 5.6, "aim": 0.8, "cooldown": 2.51, "damage": 8, "params": { "projectiles": 2, "splashRadius": 55 }, "note": "스플래시 (Lv7 + 무지개 잉크): 맞은 지점 주변을 한꺼번에 칠한다" }
+    { "lv": "evo", "branch": null, "knock": 150, "support": 1100, "targets": 5.6, "aim": 0.8, "cooldown": 2.51, "damage": 8, "params": { "projectiles": 2, "splashRadius": 55 }, "note": "스플래시 (무지개 잉크로 진화): 맞은 지점 주변을 한꺼번에 칠한다" }
   ]
 }

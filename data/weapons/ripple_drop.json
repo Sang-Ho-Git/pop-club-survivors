@@ -18,6 +18,6 @@
     {"lv": 6, "branch": "B", "knock": 0, "support": 950, "targets": 5.72, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"ripple": 1, "radius": 160, "boost": 1.65, "bonus": 0.45, "life": 3.2, "max": 4}, "note": "물결 4개"},
     {"lv": 7, "branch": "A", "knock": 0, "support": 1000, "targets": 5.53, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"ripple": 1, "radius": 160, "boost": 1.4, "bonus": 0.28, "life": 4.8, "max": 8}, "note": "화면에 물결 여덟"},
     {"lv": 7, "branch": "B", "knock": 0, "support": 1000, "targets": 5.53, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"ripple": 1, "radius": 180, "boost": 1.8, "bonus": 0.55, "life": 3.5, "max": 4}, "note": "물결 안은 큰 파도"},
-    {"lv": "evo", "branch": null, "knock": 0, "support": 1100, "targets": 6.25, "aim": 0.8, "cooldown": 2.2, "damage": 2, "params": {"ripple": 1, "radius": 200, "boost": 1.8, "bonus": 0.55, "life": 5.0, "max": 8}, "note": "넘실 바다 (Lv7 + 연쇄 증폭기): 넓은 물결 여덟이 팡을 키운다"}
+    {"lv": "evo", "branch": null, "knock": 0, "support": 1100, "targets": 6.25, "aim": 0.8, "cooldown": 2.2, "damage": 2, "params": {"ripple": 1, "radius": 200, "boost": 1.8, "bonus": 0.55, "life": 5.0, "max": 8}, "note": "넘실 바다 (연쇄 증폭기로 진화): 넓은 물결 여덟이 팡을 키운다"}
   ]
 }

@@ -18,6 +18,6 @@
     {"lv": 6, "branch": "B", "knock": 0, "support": 750, "targets": 7.25, "aim": 0.8, "cooldown": 3.0, "damage": 2, "params": {"bankpop": 1, "need": 40, "radius": 480, "min": 3, "xpMul": 1.8}, "note": "더 넓게"},
     {"lv": 7, "branch": "A", "knock": 0, "support": 780, "targets": 7.08, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"bankpop": 1, "need": 28, "radius": 420, "min": 2, "xpMul": 1}, "note": "금방 차고 둘만 닿아도 터진다"},
     {"lv": 7, "branch": "B", "knock": 0, "support": 780, "targets": 7.08, "aim": 0.8, "cooldown": 2.6, "damage": 2, "params": {"bankpop": 1, "need": 35, "radius": 560, "min": 3, "xpMul": 2}, "note": "화면을 덮는 왕창"},
-    {"lv": "evo", "branch": null, "knock": 0, "support": 850, "targets": 8.82, "aim": 0.8, "cooldown": 2.4, "damage": 2, "params": {"bankpop": 1, "need": 25, "radius": 600, "min": 2, "xpMul": 2}, "note": "황금 저금통 (Lv7 + 프리즘 렌즈): 금방 차서 화면의 무리를 쓸어 터뜨린다"}
+    {"lv": "evo", "branch": null, "knock": 0, "support": 850, "targets": 8.82, "aim": 0.8, "cooldown": 2.4, "damage": 2, "params": {"bankpop": 1, "need": 25, "radius": 600, "min": 2, "xpMul": 2}, "note": "황금 저금통 (프리즘 렌즈로 진화): 금방 차서 화면의 무리를 쓸어 터뜨린다"}
   ]
 }

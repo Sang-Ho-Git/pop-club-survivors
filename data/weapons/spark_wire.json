@@ -19,6 +19,6 @@
     {"lv": 6, "branch": "B", "knock": 480, "support": 0, "targets": 17.37, "aim": 0.8, "cooldown": 4.6, "damage": 5, "params": {"wire": 1, "links": 5, "jump": 175, "range": 340, "hold": 5, "stun": 0.9, "shock": 85, "sets": 1}, "note": "더 세게, 더 많이 잇는다"},
     {"lv": 7, "branch": "A", "knock": 340, "support": 0, "targets": 28.75, "aim": 0.8, "cooldown": 4.6, "damage": 3, "params": {"wire": 1, "links": 8, "jump": 230, "range": 410, "hold": 6, "stun": 0.3, "shock": 45, "sets": 2}, "note": "한 번에 두 색을 따로 잇는다"},
     {"lv": 7, "branch": "B", "knock": 560, "support": 0, "targets": 17.46, "aim": 0.8, "cooldown": 4.6, "damage": 7, "params": {"wire": 1, "links": 6, "jump": 190, "range": 360, "hold": 6, "stun": 1.0, "shock": 110, "sets": 1}, "note": "따라 터지는 충격파가 아주 크다"},
-    {"lv": "evo", "branch": null, "knock": 560, "support": 0, "targets": 23.44, "aim": 0.8, "cooldown": 4.2, "damage": 5, "params": {"wire": 1, "links": 8, "jump": 240, "range": 430, "hold": 7, "stun": 0.9, "shock": 90, "sets": 4}, "note": "벼락 그물 (Lv7 + 연쇄 증폭기): 네 색을 모두 따로 이어 화면에 그물을 친다"}
+    {"lv": "evo", "branch": null, "knock": 560, "support": 0, "targets": 23.44, "aim": 0.8, "cooldown": 4.2, "damage": 5, "params": {"wire": 1, "links": 8, "jump": 240, "range": 430, "hold": 7, "stun": 0.9, "shock": 90, "sets": 4}, "note": "벼락 그물 (연쇄 증폭기로 진화): 네 색을 모두 따로 이어 화면에 그물을 친다"}
   ]
 }
