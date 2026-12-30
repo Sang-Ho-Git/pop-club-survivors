@@ -80,6 +80,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
+import { drawMenuShow } from "./menu-show.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
@@ -4216,6 +4217,8 @@ function autoLog(game: Game): void {
   }
 }
 
+/** 첫 팡을 축하한 판 (세이브에 판이 하나도 없을 때 한 번) */
+let firstPopOf: object | null = null;
 /** "2/3" 표기를 마지막으로 띄운 때 (적 id → 게임 시간) */
 const missAt = new Map<number, number>();
 /** "2/3"은 방울 머리 위에 (전에는 방울 얼굴을 덮었다) */
@@ -4370,6 +4373,22 @@ function handleEvents(game: Game): void {
         }
         shake = Math.min(14, shake + 3 + e.size * 1.5 + e.chainDepth * 2);
         lastPop = { x: e.x, y: e.y, t: game.time };
+        // 태어나 처음 터뜨린 순간은 크게 축하한다 (평소와 똑같이 지나가 무엇을 해냈는지 몰랐다)
+        if (run && run !== firstPopOf && save.runs === 0 && !run.dev) {
+          firstPopOf = run;
+          if (run.stageIndex === 0 && !run.endless) {
+            const candy = ["#ff9ac0", "#ffe08a", "#a8f5c0", "#8fe0ff", "#c9b2ff"];
+            fx.push({ kind: "rays", x: e.x, y: e.y, t: 0, life: 0.9, color: "#ffd84a", radius: 150 });
+            for (let k = 0; k < 18; k++) {
+              const a = (k / 18) * Math.PI * 2;
+              const sp = 200 + (k % 3) * 70;
+              fx.push({ kind: k % 3 ? "shard" : "star", x: e.x, y: e.y, t: 0, life: 0.8 + (k % 3) * 0.15, color: candy[k % 5]!, radius: 10, ang: a, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 90 });
+            }
+            // 멀리 화면 끝에서 터져도 글은 눈에 드는 곳에
+            const near = (v: number, c: number, d: number): number => Math.min(c + d, Math.max(c - d, v));
+            fx.push({ kind: "text", x: near(e.x, game.player.x, 260), y: near(e.y - 40, game.player.y - 40, 140), t: 0, life: 1.7, color: "#ffe14d", text: "첫 팡!", size: 2.1, gala: true });
+          }
+        }
         sfx.pop(e.size, e.chainDepth);
         if (e.chainDepth >= 1 || e.size >= 5) hitStop = Math.max(hitStop, Math.min(0.09, 0.04 + e.chainDepth * 0.015 + Math.max(0, e.size - 4) * 0.01));
         // 연쇄 총합: 이어지는 동안 단계와 터뜨린 수를 모아, 끊기면 화면 위쪽에 한 번 크게 보여 준다
@@ -4883,16 +4902,20 @@ function handleEvents(game: Game): void {
         // 쿠션: 튕긴 자리에 번쩍·불꽃, 쿠션 수가 늘수록 크고 음이 올라간다 (전에는 작은 고리와 숫자뿐이었다)
         sfx.cushion(e.n);
         const hot = e.n >= 3 ? "#ffcf5a" : "#9fe3ff";
+        const quick = fx.some((f) => f.kind === "flash" && f.life === 0.18 && Math.hypot(f.x - e.x, f.y - e.y) < 90);
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: hot, radius: 34 + Math.min(4, e.n) * 10 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: hot, radius: 26 + Math.min(4, e.n) * 12 });
-        // 좁은 벽 사이에서 연달아 튕기면 1, 2, 3 … 17이 다 쌓이고 번쩍임이 겹쳐 주인공을 덮었다: 바로 앞 숫자는 지우고, 번쩍임은 한 자리에 하나만
+        // 좁은 벽 사이에서 연달아 튕기면 1, 2, 3 … 17이 다 쌓이고 번쩍임이 겹쳐 주인공을 덮었다: 바로 앞 숫자는 지우고, 번쩍임과 고리는 한 자리에 하나만
         {
           const mine = fx.filter((f) => f.kind === "text" && f.text === String(e.n - 1)).sort((a, b) => Math.hypot(a.x - e.x, a.y - e.y) - Math.hypot(b.x - e.x, b.y - e.y))[0];
           if (mine) fx.splice(fx.indexOf(mine), 1);
-          const lit = fx.filter((f) => f.kind === "flash" && f.life === 0.18 && Math.hypot(f.x - e.x, f.y - e.y) < 90);
-          for (const f of lit.slice(0, -1)) fx.splice(fx.indexOf(f), 1);
+          for (const [kind, life] of [["flash", 0.18], ["ring", 0.3]] as const) {
+            const lit = fx.filter((f) => f.kind === kind && f.life === life && f.color === hot && Math.hypot(f.x - e.x, f.y - e.y) < 90);
+            for (const f of lit.slice(0, -1)) fx.splice(fx.indexOf(f), 1);
+          }
         }
-        for (let k = 0; k < 3 + Math.min(4, e.n) * 2; k++) {
+        // 연달아 튕기는 중이면 별 조각도 셋만 (검은 점처럼 쌓였다)
+        for (let k = 0; k < (quick ? 3 : 3 + Math.min(4, e.n) * 2); k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 90 + Math.random() * 160;
           fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.3 + Math.random() * 0.2, color: k % 2 ? hot : "#fff8e7", radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
@@ -5745,6 +5768,8 @@ function frame(now: number): void {
       }
     }
     ctx.globalAlpha = 1;
+    // 제목 화면에서는 떠다니는 방울 위로 팡 쇼가 되풀이된다 (움직임·효과 줄이기면 없다)
+    if (screen === "title" && !stillMenu()) drawMenuShow(ctx, clock, menuRoom, currentLang() === "en" ? translate("팡!") : "팡!", (c) => PALETTE[c], (c, x, y, r, f) => void drawBubble(ctx, c, x, y, r, f));
   }
   hud.hidden = screen !== "play";
   // 메뉴에서는 뒤 배경 그림이 보이게 덮개를 옅게 한다 (판 안에서는 방울이 가려지게 짙게)
