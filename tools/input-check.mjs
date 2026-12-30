@@ -2,7 +2,7 @@
  * 입력이 빠지지 않는지 점검: 마우스·키보드·패드 입력을 화면에 넣고, 게임이 받아들인 횟수(window.__pop의 throws 등)를 센다.
  * 누름과 뗌이 한 프레임 안에 끝나는 입력도 먹어야 한다 (터치패드 톡 치기, 빠른 두드리기).
  *   npm run build:web && node tools/input-check.mjs [빌드 html]
- * 모자라면 종료 코드 1. 입력 사이는 쿨다운보다 길게 둔다.
+ * 모자라면 종료 코드 1. 입력 사이는 쿨다운보다 길게 둔다 (벽시계가 아니라 판 시간으로: 느린 기계에서는 판 시간이 늦게 간다).
  */
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -28,6 +28,11 @@ async function open(pad = false) {
   return p;
 }
 const count = (p, k) => p.evaluate((key) => window.__pop[key] ?? 0, k);
+/** 판 시간이 seconds초 지날 때까지 */
+const later = async (p, seconds) => {
+  const from = await p.evaluate(() => window.__pop.sight().time);
+  await p.waitForFunction(([t, s]) => window.__pop.sight().time >= t + s, [from, seconds], { timeout: 20000 });
+};
 const padPress = async (p, b, ms) => {
   await p.evaluate((i) => (window.__pad.buttons[i] = { pressed: true, value: 1 }), b);
   await p.waitForTimeout(ms);
@@ -43,7 +48,7 @@ async function test(name, n, key, act, { pad = false, gap = 600, pages = 1 } = {
     const before = await count(p, key);
     for (let i = 0; i < n / pages; i++) {
       await act(p);
-      await p.waitForTimeout(gap);
+      await later(p, gap / 1000);
     }
     got += (await count(p, key)) - before;
     await p.close();
@@ -64,15 +69,15 @@ await test("Space 입바람: 톡", 5, "whistles", (p) => p.keyboard.press("Space
 await test("패드 RB: 50ms", 3, "whistles", (p) => padPress(p, 5, 50), { pad: true, pages: 3 });
 await test("패드 B: 50ms", 3, "whistles", (p) => padPress(p, 1, 50), { pad: true, pages: 3 });
 
-// 누르고 있기: 3초 동안 쿨다운(0.45초)마다 던진다
+// 누르고 있기: 판 시간 3.6초 동안 쿨다운(0.55초)마다 던진다
 {
   const p = await open();
   const before = await count(p, "throws");
   await p.mouse.down();
-  await p.waitForTimeout(3000);
+  await later(p, 3.6);
   await p.mouse.up();
   await p.waitForTimeout(300);
-  rows.push(["마우스 3초 누르고 있기 (6번 이상)", Math.min(6, (await count(p, "throws")) - before), 6]);
+  rows.push(["마우스 누르고 있기 3.6초 (6번 이상)", Math.min(6, (await count(p, "throws")) - before), 6]);
   await p.close();
 }
 // 일시정지: Esc·Start를 누를 때마다 열리고 닫힌다

@@ -11,7 +11,7 @@
 import { step } from "../core/game.ts";
 import { RULES } from "../core/rules.ts";
 import type { CharacterDef, Game } from "../core/types.ts";
-import { CAMPAIGN, CHARACTERS, PASSIVES, WEAPONS } from "../data/index.ts";
+import { CAMPAIGN, CHARACTERS, ENEMIES, PASSIVES, WEAPONS } from "../data/index.ts";
 import { dailyMeta } from "../progression/daily.ts";
 import { readDex } from "../progression/dex.ts";
 import { FORK_IDS } from "../progression/fork.ts";
@@ -256,7 +256,22 @@ export interface Live<R extends LiveRun = LiveRun> {
   dare: "tough" | "spicy" | null;
   /** 스테이지의 도전 진행 (화면의 것을 그대로 실어 나른다) */
   mission: unknown;
+  /** 적을 때의 판 규칙·수치 지문 (rulesMark). 다르면 게임 상태는 버리고 스테이지를 처음부터 */
+  rules: string;
   snap: Snapshot;
+}
+
+const HANGUL = /[\uAC00-\uD7A3]/;
+
+/**
+ * 판 규칙과 수치의 지문: 규칙·무기·적·패시브·캐릭터·이번 스테이지의 값. 화면에 보이는 글(한글)은 빼서,
+ * 글만 고친 갱신에서는 하던 자리가 남는다. 코드의 셈법만 바뀐 것은 알 수 없다.
+ */
+export function rulesMark(g: Game): string {
+  const text = JSON.stringify([RULES, WEAPONS, ENEMIES, PASSIVES, CHARACTERS, g.stage], (_k, v: unknown) => (typeof v === "string" && HANGUL.test(v) ? "" : v));
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  return h.toString(16);
 }
 
 /** 스테이지를 시작할 때의 게임. 화면(web/main.ts)의 첫 시작과 하던 자리 되살리기가 같은 것을 쓴다 */
@@ -277,7 +292,7 @@ export function stageGame(run: LiveRun, meta: ReturnType<typeof resumeMeta>, dar
 
 export const takeLive = <R extends LiveRun>(run: R, profile: MetaProfile, dare: Live["dare"], mission: unknown, g: Game): Live<R> =>
   // 화면의 객체가 뒤에 바뀌어도 적은 것은 그대로이게 복사해 둔다
-  ({ ...(JSON.parse(JSON.stringify({ v: LIVE_VERSION, run, profile, dare, mission })) as Omit<Live<R>, "snap">), snap: takeSnapshot(g) });
+  ({ ...(JSON.parse(JSON.stringify({ v: LIVE_VERSION, run, profile, dare, mission })) as Omit<Live<R>, "snap" | "rules">), rules: rulesMark(g), snap: takeSnapshot(g) });
 
 /** 세이브에서 읽은 하던 자리를 검사한다. 판 기록이 맞지 않으면 null (게임 상태는 liveGame에서 본다) */
 export function readLive<R extends LiveRun = LiveRun>(v: unknown): Live<R> | null {
@@ -304,7 +319,7 @@ function runsFine(g: Game): boolean {
 export function liveGame(l: Live, manual = true, ballMode = true): { g: Game; restored: boolean } | null {
   const make = (): Game => stageGame(l.run, resumeMeta(l.run, l.profile), l.dare, manual, ballMode);
   try {
-    if (runsFine(applySnapshot(make(), l.snap))) return { g: applySnapshot(make(), l.snap), restored: true };
+    if (l.rules === rulesMark(make()) && runsFine(applySnapshot(make(), l.snap))) return { g: applySnapshot(make(), l.snap), restored: true };
   } catch {
     // 아래의 처음부터로
   }

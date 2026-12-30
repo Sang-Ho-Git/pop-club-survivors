@@ -126,6 +126,20 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   check("판 도중에 주기적으로 적는다", tick >= 45 * 60, String(tick));
   const size = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live).length);
   console.log(`  하던 자리 저장 크기 ${(size / 1024).toFixed(1)}KB`);
+  // 카드를 고르는 중에 닫아도 같은 카드 (새로고침으로 다시 뽑지 못한다)
+  const cards = () => p.evaluate(() => [...document.querySelectorAll("#overlay button.card")].map((e) => e.innerText.replace(/\s+/g, " ")).join(" | "));
+  await p.evaluate(() => window.__pop.xp(400));
+  await p.waitForSelector("#overlay button.card", { timeout: 8000 });
+  const offered = await cards();
+  await open();
+  await press("continue");
+  await press("resume");
+  await p.waitForSelector("#overlay button.card", { timeout: 8000 }).catch(() => {});
+  check("카드 고르는 중에 닫아도 같은 카드", offered !== "" && (await cards()) === offered, `\n  전 ${offered}\n  후 ${await cards()}`);
+  for (let k = 0; k < 20 && (await p.locator("#overlay button.card").count()); k++) {
+    await p.keyboard.press("Digit1");
+    await p.waitForTimeout(250);
+  }
   // 게임 상태를 못 되살리면 (빌드가 바뀐 경우) 그 스테이지를 같은 무기·레벨로 처음부터
   // 닫을 때 pagehide와 visibilitychange에서 적으므로, 둘 다의 뒤에서 망가뜨린다
   await p.evaluate(() => {
@@ -147,6 +161,35 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.keyboard.press("Escape");
   await press("give-up");
   check("포기하면 하던 자리도 지워진다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
+  await open();
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  // 쓰러진 순간에 적힌 것을 붙잡아 두었다가 (결과 전에 닫힌 것처럼) 되돌려 놓고 연다
+  await p.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "pop-club-survivors-save-v1" && !window.__fallen && JSON.parse(v).live) window.__fallen = v;
+      return set.call(this, k, v);
+    };
+    window.__pop.fall();
+  });
+  await p.waitForFunction(() => window.__fallen, null, { timeout: 5000 }).catch(() => {});
+  const fallen = await p.evaluate(() => window.__fallen ?? null);
+  check("쓰러진 순간을 적는다", fallen !== null);
+  await p.waitForTimeout(3000);
+  check("결과가 나오면 지운다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
+  // 결과 화면에서는 적지 않으므로 그대로 덮고 다시 연다
+  await p.evaluate((v) => localStorage.setItem("pop-club-survivors-save-v1", v), fallen);
+  await open();
+  const deadLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("쓰러진 판의 단추는 '결과 보기'", /결과 보기|see the results/.test(deadLabel), deadLabel);
+  await press("continue");
+  check("이어 하면 결과 화면", (await p.locator("#overlay .result-head").count()) === 1);
+  check("쓰러진 판은 남지 않는다", await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    return s.live === undefined && s.resume === undefined;
+  }));
   await open();
   await press("start");
   await p.locator(".char:not(.locked)").first().click();

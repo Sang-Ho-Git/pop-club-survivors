@@ -1288,6 +1288,7 @@ export const EN: Record<string, string> = {
   "12판 하기": "Play 12 runs",
   "이어 하기": "Continue",
   "하던 자리부터": "right where you left off",
+  "결과 보기": "see the results",
   "스테이지 처음부터": "from the stage start",
   "나중에 이어 하기": "Save for later",
   "이어 할 판이 있다": "You have a run in progress",
