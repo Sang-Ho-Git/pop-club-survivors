@@ -170,7 +170,7 @@ export function rebuildGrid(g: Game): void {
 }
 
 /** 1.1 이동: 8방향 입력을 정규화. 움직이면 바라보는 방향이 바뀐다. */
-/** 맵 기믹 개울 안인지 (y만 본다: 가로 띠) */
+/** 맵 기믹 젤리 길 안인지 (y만 본다: 가로 띠) */
 export function inStream(g: Game, y: number): boolean {
   const st = g.stage?.streams;
   return !!st && st.some((s) => y >= s.y && y <= s.y + s.h);

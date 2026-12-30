@@ -19,7 +19,7 @@ export const ENDLESS = RULES.endless;
 
 const GIMMICKS = ["fog", "stream", "wind", "blocks", "bumpers"] as const;
 type Gimmick = (typeof GIMMICKS)[number];
-const GIMMICK_NAME: Record<Gimmick, string> = { fog: "안개", stream: "소다 개울", wind: "돌풍", blocks: "블록", bumpers: "꽃 범퍼" };
+const GIMMICK_NAME: Record<Gimmick, string> = { fog: "안개", stream: "포도 젤리", wind: "돌풍", blocks: "블록", bumpers: "꽃 범퍼" };
 
 /**
  * 깊은 밤: 30·40·50스테이지부터 이름·바닥 색이 바뀌고 새 방울 떼가 지나가며, 10의 배수에는 보스 둘이 함께 온다.
