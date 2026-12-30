@@ -19,7 +19,12 @@ export interface SparklePiece {
 }
 
 /** 한 번에 떠 있는 조각의 상한 */
-export const SPARKLE_MAX = 60;
+export const SPARKLE_MAX = 25;
+/** 이 거리(경기장 단위)·시간 안에 잇달아 터지면 한 연쇄로 묶는다 */
+const NEAR = 130;
+const CHAIN = 0.35;
+/** 한 연쇄가 한자리에 띄우는 조각의 상한 */
+const CHAIN_MAX = 8;
 const INK = "#170f3a";
 const GRAVITY = 190;
 /** 색약 보조를 켰을 때의 색: 모양만으로 갈린다 */
@@ -124,15 +129,24 @@ export function sparkleMark(shape: string, color: string): HTMLCanvasElement {
   return n;
 }
 
-/** size: 터진 방울 수 */
-export function sparkleBurst(shape: string, color: string, x: number, y: number, size: number): SparklePiece[] {
-  const n = Math.min(10, 5 + Math.floor(size / 2));
+/**
+ * 판에서 이번 팡에 띄울 조각 수. live는 지금 떠 있는 조각(x·y는 터진 자리).
+ * 방금 가까이에서 터졌으면 한 조각씩만 보태고, 전체 상한을 넘기지 않는다.
+ */
+export function sparkleCount(live: readonly { x: number; y: number; t: number }[], x: number, y: number, size: number): number {
+  const near = live.filter((p) => p.t < CHAIN && Math.hypot(p.x - x, p.y - y) < NEAR).length;
+  const want = near === 0 ? Math.min(6, 4 + Math.floor(size / 4)) : near < CHAIN_MAX ? 1 : 0;
+  return Math.max(0, Math.min(want, SPARKLE_MAX - live.length));
+}
+
+/** size: 터진 방울 수. n을 주면 그만큼만 */
+export function sparkleBurst(shape: string, color: string, x: number, y: number, size: number, n = Math.min(6, 4 + Math.floor(size / 4))): SparklePiece[] {
   const turn = Math.random() * Math.PI * 2;
   return Array.from({ length: n }, (_, k) => {
     // 고르게 퍼지되 조금씩 어긋난다
     const a = turn + (k / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.5;
     const sp = 150 + Math.random() * 130;
-    return { kind: "shape" as const, shape, color, x, y, t: 0, life: 0.95 + Math.random() * 0.35, radius: 13 + Math.random() * 5, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 90, ang: Math.random() * 1.2 - 0.6 };
+    return { kind: "shape" as const, shape, color, x, y, t: 0, life: 0.8 + Math.random() * 0.1, radius: 12 + Math.random() * 4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 90, ang: Math.random() * 1.2 - 0.6 };
   });
 }
 
