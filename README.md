@@ -1,6 +1,6 @@
 # 팡클럽 (Pop Club Survivors)
 
-같은 색 방울 셋을 모아 터뜨리는 색깔 방울 서바이벌. 스테이지 15개(30~40분), 캐릭터 20명, 무기 27종(갈래·진화), 보스 3종(5·10·15). 패키지 이름은 `pop-club-survivors`다 (영어 제목 "Pop Club Survivors").
+같은 색 방울 셋을 모아 터뜨리는 색깔 방울 서바이벌. 스테이지 15개(30~40분), 캐릭터 20명, 무기 27종(스타일·진화), 보스 3종(5·10·15). 패키지 이름은 `pop-club-survivors`다 (영어 제목 "Pop Club Survivors").
 
 ![방울 떼와 색 공의 연쇄](assets/store/screenshots/01-early.jpg)
 

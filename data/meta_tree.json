@@ -20,7 +20,7 @@
     { "id": "crook", "branch": "economy", "name": "긴 빨대", "maxLevel": 2, "costs": [55, 30], "requires": {"thrift": 1}, "effect": {"pickup": 0.25}, "note": "줍는 거리 +25%" },
     { "id": "purse", "branch": "economy", "name": "비상금", "maxLevel": 5, "costs": [45, 30, 40, 320, 360], "requires": {"thrift": 1}, "effect": {"startGold": 50}, "note": "시작 골드 +50" },
     { "id": "clover", "branch": "economy", "name": "네잎 클로버", "maxLevel": 2, "costs": [75, 40], "requires": {"thrift": 2}, "effect": {"luck": 0.25}, "note": "색 폭탄이 나올 확률 +25%" },
-    { "id": "haggle", "branch": "economy", "name": "흥정", "maxLevel": 2, "costs": [75, 40], "requires": {"thrift": 3}, "effect": {"freeRerolls": 1}, "note": "상점 새로고침 1회 무료" },
+    { "id": "haggle", "branch": "economy", "name": "흥정", "maxLevel": 2, "costs": [75, 40], "requires": {"thrift": 3}, "effect": {"freeRerolls": 1}, "note": "상점 새로고침 1번 무료" },
     { "id": "regular", "branch": "economy", "name": "단골", "maxLevel": 1, "costs": [255], "requires": {"haggle": 2}, "effect": {"shopSlots": 1}, "note": "정비 상점 품목 +1" },
     { "id": "sh_hoof", "branch": "own", "chars": ["fizzy"], "name": "쇠구두", "maxLevel": 2, "costs": [125, 75], "effect": {"knock_power": 0.06}, "note": "파워 +6% (킥·충격파가 더 세게 밀어낸다)" },
     { "id": "sh_dog", "branch": "own", "chars": ["fizzy"], "name": "체리 따기", "maxLevel": 2, "costs": [110, 70], "effect": {"heal_find": 0.3}, "note": "체리가 나올 확률 +30%" },

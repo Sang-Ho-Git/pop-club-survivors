@@ -119,7 +119,7 @@ export const EN: Record<string, string> = {
   뒤로: "Back",
 
   /* ── 해금 ── */
-  "스테이지 5(첫 보스) 넘기기 (또는 모두 합쳐 12개 넘기기)": "Clear stage 5, the first boss (or 12 stages in total)",
+  "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 12개 넘기기)": "Clear stage 5, the first boss (or 12 stages in total)",
   "쿠션 팡 모두 180번 또는 3쿠션 팡 모두 20번 (또는 6판 하기)": "180 total bank pops or 20 three-cushion pops (or play 6 runs)",
   "방울 모두 30000개 터뜨리기": "Pop 30,000 bubbles in total",
   "몽글로 스테이지 10 클리어 (또는 10판 하기)": "Clear stage 10 as Puffy (or play 10 runs)",
@@ -554,7 +554,7 @@ export const EN: Record<string, string> = {
   "네잎 클로버": "Four-leaf clover",
   "색 폭탄이 나올 확률 +25%": "Color bomb drops +25%",
   흥정: "Haggle",
-  "상점 새로고침 1회 무료": "1 free shop reroll",
+  "상점 새로고침 1번 무료": "1 free shop reroll",
   "다시 뽑기": "Redraw",
   "{0}번 남음": "{0} left",
   "카드 다시 뽑기 {0}번": "Card redraws used: {0}",
@@ -745,7 +745,7 @@ export const EN: Record<string, string> = {
   "더 넓고 아프게 (대신 쿨다운이 조금 길다)": "Bigger, stronger (slightly slower)",
   "0.4초 뒤 한 번 더 쏘고, 맞은 방울이 더 오래 난다": "Fires again, longer flight",
   "세 번째 파동 추가": "Adds a third wave",
-  "도미노 (연쇄 증폭기로 진화): 팡 충격파가 다른 팡을 유발하는 거리 2배. 집중파 스타일는 파동이 3번이 된다": "Domino (with Chain Amplifier): chain reach ×2; Focused wave fires 3 times",
+  "도미노 (연쇄 증폭기로 진화): 팡 충격파가 다른 팡을 유발하는 거리 2배. 집중파 스타일은 파동이 3번이 된다": "Domino (with Chain Amplifier): chain reach ×2; Focused wave fires 3 times",
   회오리: "Whirlwind",
   "주위를 도는 칼날에 닿은 방울이 느려진다 (속도 -35%)": "Orbiting blades slow what they touch by 35%",
   "더 빨리 돌고 방울이 40% 느려진다": "Spins faster, slows by 40%",
