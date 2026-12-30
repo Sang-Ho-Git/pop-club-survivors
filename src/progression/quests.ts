@@ -15,7 +15,7 @@ export const QUESTS = questsJson as unknown as { rewards: number[]; chars: Recor
 /** 이 스테이지에서 시작 무기가 맞힌 수와 움직인 횟수 */
 export function startWeaponUse(g: Game, startId: string): { weaponHits: number; weaponFires: number } {
   const w = g.weapons.find((x) => x.def.id === startId);
-  // 짝 과제 글이 말하는 일만 센다 (막기·잇기·붙잡기·물들이기)
+  // 친구 미션 글이 말하는 일만 센다 (막기·잇기·붙잡기·물들이기)
   return { weaponHits: (w?.hits ?? 0) - (w?.extraHits ?? 0), weaponFires: w?.fires ?? 0 };
 }
 
@@ -39,7 +39,7 @@ export function perksOf(save: SaveData, char: string): { name: string | null; st
   return { name: n >= 1 ? color : null, steps: n >= 2 ? color : null, glow: n >= 3 ? color : null };
 }
 
-/** 한 판의 기록을 그 캐릭터의 짝 과제에 더한다. 새로 깬 과제만큼 코인을 준다. 기록이 없는 결과(0)는 아무것도 안 바꾼다 */
+/** 한 판의 기록을 그 캐릭터의 친구 미션에 더한다. 새로 깬 과제만큼 코인을 준다. 기록이 없는 결과(0)는 아무것도 안 바꾼다 */
 export function applyQuests(save: SaveData, r: RunResult): SaveData {
   const list = QUESTS.chars[r.character]?.quests;
   if (!list) return save;

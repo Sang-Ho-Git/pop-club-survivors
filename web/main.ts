@@ -1075,7 +1075,7 @@ function liveFeats(counted: boolean): Live {
 /** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
 const counts = (): boolean => !!run && !run.dev && !run.daily && !botOnly();
 
-/** 지금 판까지의 기록 (짝 과제를 판 안에서 미리 셈. 저장은 판이 끝날 때 recordRun이 한다) */
+/** 지금 판까지의 기록 (친구 미션를 판 안에서 미리 셈. 저장은 판이 끝날 때 recordRun이 한다) */
 function liveRun(): RunResult {
   const now = stageClosed ? 0 : 1;
   const s = g!.stats;
@@ -1097,10 +1097,10 @@ function liveRun(): RunResult {
   };
 }
 
-/** 이 판의 기록까지 넣은 짝 과제 (일시정지 화면, 판 안 알림) */
+/** 이 판의 기록까지 넣은 친구 미션 (일시정지 화면, 판 안 알림) */
 const liveQuests = (): ReturnType<typeof questsOf> => questsOf(counts() && g ? applyQuests(save, liveRun()) : save, run!.character);
 
-/** 짝 과제를 깬 순간 한 번 알린다 */
+/** 친구 미션를 깬 순간 한 번 알린다 */
 let questChecked = 0;
 function checkQuests(): void {
   if (!counts() || !g) return;
@@ -1110,7 +1110,7 @@ function checkQuests(): void {
     if (!q.done || had[i]!.done || weaponNameShown[key]) return;
     weaponNameShown[key] = 1;
     sfx.achieve();
-    toasts.push(`짝 과제 완료: ${q.text}`);
+    toasts.push(`친구 미션 완료: ${q.text}`);
   });
 }
 
@@ -1698,7 +1698,7 @@ function finishRun(won: boolean): RunNews | null {
     ], "stat-row"),
     // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
     ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
-    // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 짝 과제 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
+    // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 친구 미션 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
     ...weaponNews(extras.weapons),
     ...modeNews([
       ...(extras.hard ? ["HARD MODE"] : []),
@@ -2110,19 +2110,19 @@ function starRow(n: number): HTMLElement {
   return e;
 }
 
-/** 짝 과제의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
+/** 친구 미션의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
 function questMarks(id: string, done: number, all: number): HTMLElement {
   const box = el("span", "step-marks");
   for (let k = 0; k < all; k++) box.append(stepMark(id, k < done ? (QUESTS.chars[id]?.color ?? "#ffffff") : "#5b579e"));
   return box;
 }
 
-/** 짝 과제 한 줄: 깬 수와 다음 과제의 진행 */
+/** 친구 미션 한 줄: 깬 수와 다음 과제의 진행 */
 function questLine(id: string): HTMLElement {
   const list = questsOf(save, id);
   const done = list.filter((q) => q.done).length;
   const next = list.find((q) => !q.done);
-  const e = el("p", "quest", `짝 과제 ${done}/${list.length}${next ? ` · ${next.text} ${num(next.value)}/${num(next.n)}` : " · 모두 완료"}`);
+  const e = el("p", "quest", `친구 미션 ${done}/${list.length}${next ? ` · ${next.text} ${num(next.value)}/${num(next.n)}` : " · 모두 완료"}`);
   e.prepend(questMarks(id, done, list.length));
   return e;
 }
@@ -2153,7 +2153,7 @@ function modeNews(names: string[]): HTMLElement[] {
   return [newsLine(uiIcon(pic), text)];
 }
 
-/** 이 판에서 깬 짝 과제 (결과 화면): 여럿이면 한 줄로 */
+/** 이 판에서 깬 친구 미션 (결과 화면): 여럿이면 한 줄로 */
 function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
   const had = questsOf(before, id);
   const texts = questsOf(after, id).flatMap((q, i) => (q.done && !had[i]!.done ? [q.text] : []));
@@ -2161,7 +2161,7 @@ function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[]
   // 받은 코인도 보인다 (코인 숫자에는 안 들어 있어, 가진 코인이 설명 없이 늘어난 것처럼 보였다)
   const done = had.filter((q) => q.done).length;
   const coins = QUESTS.rewards.slice(done, done + texts.length).reduce((a, b) => a + b, 0);
-  const line = `${texts.length === 1 ? `짝 과제 완료: ${texts[0]}` : `짝 과제 ${texts.length}개 완료: ${texts.join(" / ")}`} · +${coins} 코인`;
+  const line = `${texts.length === 1 ? `친구 미션 완료: ${texts[0]}` : `친구 미션 ${texts.length}개 완료: ${texts.join(" / ")}`} · +${coins} 코인`;
   return [newsLine(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"), line, "quest-new")];
 }
 
@@ -2455,7 +2455,7 @@ function goalLine(): HTMLElement[] {
   return [el("p", "small goal-line", text)];
 }
 
-const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적", record: "끝없는 밤", weekly: "주간 도전" };
+const TARGET_KIND: Record<Target["kind"], string> = { quest: "친구 미션", unlock: "새 친구", star: "솜씨 별", award: "업적", record: "끝없는 밤", weekly: "주간 도전" };
 
 /** 결과 화면의 '다음에 노릴 것': 줄마다 종류 · 할 일 · 이번 판에 나아간 양 · 남은 양 (targets.ts) */
 function targetBox(list: Target[], played: string): HTMLElement[] {
@@ -2464,10 +2464,10 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
   box.append(el("p", "head", "다음에 노릴 것"));
   for (const t of list) {
     const line = el("p", "target");
-    line.append(el("b", "", t.kind === "quest" ? `짝 과제 ${t.done}/3` : TARGET_KIND[t.kind]));
+    line.append(el("b", "", t.kind === "quest" ? `친구 미션 ${t.done}/3` : TARGET_KIND[t.kind]));
     const what = el("span", "what");
     if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
-    // 다른 친구의 짝 과제면 누구의 것인지 적는다
+    // 다른 친구의 친구 미션면 누구의 것인지 적는다
     else what.append(...(t.kind === "quest" && t.char !== played ? [el("span", "who", CHAR_NAME[t.char] ?? t.char)] : []), el("span", "", t.text!));
     // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
     const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${num(t.run)}`) : el("em")) : el("em", "", t.delta > 0 ? `+${num(t.delta)}` : "");
@@ -3013,7 +3013,7 @@ function renderPause(): void {
       group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
-      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "짝 과제", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
+      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "친구 미션", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
     ];
     build.push(
       ...left,
@@ -5044,7 +5044,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && playShown); // 카드·일시정지 창 뒤에 비치지 않게
-  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true || hint?.text.startsWith("짝 과제 완료") === true);
+  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true || hint?.text.startsWith("친구 미션 완료") === true);
   if (hint && hint !== hintShown) {
     hintShown = hint;
     const both = hint.keys;

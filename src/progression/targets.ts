@@ -106,7 +106,7 @@ function pick(list: Target[]): Target | undefined {
   return list.filter((t) => t.value < t.goal).sort((a, b) => cost(a) - cost(b) || b.delta - a.delta)[0];
 }
 
-/** 다 채워 가는 사람에게 빈 자리를 메울 것: 다른 친구의 남은 짝 과제, 끝없는 밤 기록, 이번 주 도장 */
+/** 다 채워 가는 사람에게 빈 자리를 메울 것: 다른 친구의 남은 친구 미션, 끝없는 밤 기록, 이번 주 도장 */
 function fillers(before: SaveData, after: SaveData, char: string, run: RunValues, week: string | undefined, hasQuest: boolean): Target[] {
   const out: (Target | undefined)[] = [];
   if (!hasQuest) {

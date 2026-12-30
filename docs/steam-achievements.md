@@ -54,6 +54,6 @@
 | 47 | `ENDLESS_30` | 보라색 한밤 | Violet Midnight | 끝없는 밤에서 30스테이지를 넘긴다 | Pass stage 30 in Endless Night | 아니오 | `ENDLESS_30.png` | `ENDLESS_30_locked.png` |
 | 48 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | Decorator of Bubble Land | 꾸미기 장식 10가지를 모두 산다 | Buy all 10 menu decorations | 아니오 | `DECOR_ALL.png` | `DECOR_ALL_locked.png` |
 | 49 | `WIN_10` | 열 친구의 밤 | Ten Friends | 서로 다른 캐릭터 10명으로 완주한다 | Win with 10 different characters | 아니오 | `WIN_10.png` | `WIN_10_locked.png` |
-| 50 | `QUESTS_10` | 손발이 척척 | In Step | 짝 과제를 모두 합쳐 10개 끝낸다 | Finish 10 partner tasks in total | 아니오 | `QUESTS_10.png` | `QUESTS_10_locked.png` |
-| 51 | `QUESTS_30` | 이심전심 | Without a Word | 짝 과제를 모두 합쳐 30개 끝낸다 | Finish 30 partner tasks in total | 아니오 | `QUESTS_30.png` | `QUESTS_30_locked.png` |
+| 50 | `QUESTS_10` | 손발이 척척 | In Step | 친구 미션를 모두 합쳐 10개 끝낸다 | Finish 10 partner tasks in total | 아니오 | `QUESTS_10.png` | `QUESTS_10_locked.png` |
+| 51 | `QUESTS_30` | 이심전심 | Without a Word | 친구 미션를 모두 합쳐 30개 끝낸다 | Finish 30 partner tasks in total | 아니오 | `QUESTS_30.png` | `QUESTS_30_locked.png` |
 | 52 | `PRANK_CREW` | 장난 원정대 | Prank Crew | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | Win with 2+ pranks as 5 different characters | 아니오 | `PRANK_CREW.png` | `PRANK_CREW_locked.png` |

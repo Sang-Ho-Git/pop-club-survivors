@@ -6,7 +6,7 @@ import { newSave, parseSave, recordRun, serializeSave } from "../src/progression
 
 const run = (character: string, extra: Record<string, number> = {}) => ({ character, reached: 3, won: false, coins: 0, ...extra });
 
-describe("캐릭터별 짝 과제", () => {
+describe("캐릭터별 친구 미션", () => {
   it("캐릭터마다 셋씩 있고 글에 숫자가 들어 있다", () => {
     expect(Object.keys(QUESTS.chars).sort()).toEqual(Object.keys(CHARACTERS).sort());
     for (const c of Object.values(QUESTS.chars)) {
@@ -49,7 +49,7 @@ describe("뽀글 셋째 과제", () => {
   });
 });
 
-describe("두근 짝 과제", () => {
+describe("두근 친구 미션", () => {
   it("밀어내기는 '갑옷으로 막기'에 세지 않는다", () => {
     const g = startStage(1, "thump", "stage01", null, undefined, true, true);
     const armor = g.weapons.find((w) => w.def.id === "bubble_armor")!;
