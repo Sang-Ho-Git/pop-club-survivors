@@ -70,11 +70,11 @@ const ENEMY_DESC: Record<string, string> = {
   jelly: "가장 흔한 방울. 같은 색 둘에 그 색 공을 맞히면 터진다.",
   gray: "색이 없어 무리에 끼지 않는다. 공을 맞히면 그 공 색으로 물든다.",
   stone: "무겁고 단단하다. 잘 밀리지 않는다.",
-  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팝 충격파에는 날아간다.",
+  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팡 충격파에는 날아간다.",
   runner: "겁이 많아 가까이 가면 달아난다.",
   chief_jelly: "엘리트. 작은 방울을 거느린다.",
   chameleon: "엘리트. 몸 색을 계속 바꾼다.",
-  armored: "엘리트. 앞쪽 갑옷이 팝을 반만 받는다. 등 뒤에서 터뜨리자.",
+  armored: "엘리트. 앞쪽 갑옷 때문에 팡 피해를 절반만 받는다. 등 뒤에서 터뜨리자.",
   wool_giant: "보스. 바닥을 내려찍고 작은 방울을 내보낸다.",
   rainbow_king: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
 };
@@ -187,7 +187,7 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
     return tagFresh(ui, "weapons", id, card(ui, used ? "" : "locked", [
       ic,
       ui.el("strong", "", used ? def.name : "?"),
-      ui.el("span", "", used ? (def.levels[0]?.note ?? "").replace(/^기본: /, "") : "아직 들어 본 적 없다"),
+      ui.el("span", "", used ? (def.levels[0]?.note ?? "") : "아직 들어 본 적 없다"),
       marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), `갈래 ${b}`]), ...(canEvolve(id) ? [[evolved, "진화"] as [boolean, string]] : [])]),
     ]));
   });
@@ -275,9 +275,9 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
     ["bubble", "터뜨린 방울", n(save.totals.poppedEnemies)],
-    ["burst", "한 판 최다 팝", n(save.bests.poppedEnemies)],
+    ["burst", "한 판 최다 팡", n(save.bests.poppedEnemies)],
     ["chain", "가장 긴 연쇄", n(save.bests.maxChain)],
-    ["bank", "쿠션 팝", n(save.totals.cushionPops)],
+    ["bank", "쿠션 팡", n(save.totals.cushionPops)],
     ["bank", "3쿠션 이상", n(save.totals.threeCushions)],
     ["skull", "쓰러뜨린 엘리트", n(save.feats.elites)],
     ["level", "한 판 최고 레벨", n(save.feats.level)],

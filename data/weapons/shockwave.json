@@ -1,17 +1,17 @@
 {
   "id": "shockwave", "name": "충격파", "behavior": "pulse", "tags": ["knock", "area"], "evolvesWith": "chain_amp", "implemented": true,
   "levels": [
-    { "lv": 1, "branch": null, "knock": 570, "support": 0, "targets": 3.7, "aim": 0.6, "cooldown": 2.6, "damage": 3, "params": { "radius": 130 }, "note": "기본: 둘레의 방울을 사방으로 밀어낸다" },
-    { "lv": 2, "branch": null, "knock": 580, "support": 0, "targets": 5.0, "aim": 0.6, "cooldown": 2.6, "damage": 3, "params": { "radius": 150 }, "note": "반경 ↑" },
-    { "lv": 3, "branch": null, "knock": 630, "support": 0, "targets": 4.9, "aim": 0.6, "cooldown": 2.3, "damage": 4, "params": { "radius": 150 }, "note": "날리는 힘 ↑, 쿨다운 ↓" },
-    { "lv": 4, "branch": "A", "knock": 800, "support": 0, "targets": 3.1, "aim": 0.8, "cooldown": 1.99, "damage": 6, "params": { "radius": 170, "coneDeg": 45 , "seek": 1 }, "note": "집중파: 가장 가까운 방울 쪽 90° 부채꼴로 쏜다, 힘과 피해 ↑" },
+    { "lv": 1, "branch": null, "knock": 570, "support": 0, "targets": 3.7, "aim": 0.6, "cooldown": 2.6, "damage": 3, "params": { "radius": 130 }, "note": "둘레의 방울을 사방으로 밀어낸다" },
+    { "lv": 2, "branch": null, "knock": 580, "support": 0, "targets": 5.0, "aim": 0.6, "cooldown": 2.6, "damage": 3, "params": { "radius": 150 }, "note": "더 넓게 끌어모은다" },
+    { "lv": 3, "branch": null, "knock": 630, "support": 0, "targets": 4.9, "aim": 0.6, "cooldown": 2.3, "damage": 4, "params": { "radius": 150 }, "note": "더 세게, 더 자주 날린다" },
+    { "lv": 4, "branch": "A", "knock": 800, "support": 0, "targets": 3.1, "aim": 0.8, "cooldown": 1.99, "damage": 6, "params": { "radius": 170, "coneDeg": 45 , "seek": 1 }, "note": "집중파: 가장 가까운 방울 쪽으로 90° 부채꼴을 쏜다. 더 세고 아프다" },
     { "lv": 4, "branch": "B", "knock": 770, "support": 0, "targets": 8.1, "aim": 0.6, "cooldown": 3.73, "damage": 4, "params": { "radius": 150, "secondKnock": 250, "secondDelay": 0.4 }, "note": "이중파: 0.4초 뒤 두 번째 파동" },
-    { "lv": 5, "branch": "A", "knock": 800, "support": 0, "targets": 3.5, "aim": 0.8, "cooldown": 1.88, "damage": 7, "params": { "radius": 170, "coneDeg": 45 , "seek": 1 }, "note": "쿨다운 ↓" },
-    { "lv": 5, "branch": "B", "knock": 770, "support": 0, "targets": 7.1, "aim": 0.6, "cooldown": 2.75, "damage": 4, "params": { "radius": 150, "secondKnock": 250, "secondDelay": 0.4 }, "note": "쿨다운 ↓" },
-    { "lv": 6, "branch": "A", "knock": 810, "support": 0, "targets": 4.0, "aim": 0.8, "cooldown": 1.8, "damage": 8, "params": { "radius": 200, "coneDeg": 45 , "seek": 1 }, "note": "반경 ↑, 쿨다운 ↓" },
-    { "lv": 6, "branch": "B", "knock": 770, "support": 0, "targets": 9.2, "aim": 0.6, "cooldown": 2.94, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4 }, "note": "반경 ↑, 피해 ↑ (쿨다운은 조금 길어진다)" },
-    { "lv": 7, "branch": "A", "knock": 810, "support": 0, "targets": 3.8, "aim": 0.8, "cooldown": 1.44, "damage": 9, "params": { "radius": 200, "coneDeg": 45, "flightMul": 1.5 , "seek": 1 , "secondKnock": 600 , "secondDelay": 0.4 }, "note": "완성: 0.4초 뒤 한 번 더 쏘고, 맞은 방울이 더 오래 난다" },
-    { "lv": 7, "branch": "B", "knock": 780, "support": 0, "targets": 11.9, "aim": 0.6, "cooldown": 3.26, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4, "waves": 3 }, "note": "완성: 세 번째 파동 추가" },
-    { "lv": "evo", "branch": null, "knock": 780, "support": 100, "targets": 5.6, "aim": 0.6, "cooldown": 1.19, "damage": 6, "params": { "radius": 180, "domino": 1 , "waves": 3 }, "note": "도미노 (Lv7 + 연쇄 증폭기): 팝 충격파가 다른 팝을 유발하는 거리 2배. 집중파 갈래는 파동이 3번이 된다" }
+    { "lv": 5, "branch": "A", "knock": 800, "support": 0, "targets": 3.5, "aim": 0.8, "cooldown": 1.88, "damage": 7, "params": { "radius": 170, "coneDeg": 45 , "seek": 1 }, "note": "더 자주 쓴다" },
+    { "lv": 5, "branch": "B", "knock": 770, "support": 0, "targets": 7.1, "aim": 0.6, "cooldown": 2.75, "damage": 4, "params": { "radius": 150, "secondKnock": 250, "secondDelay": 0.4 }, "note": "더 자주 쓴다" },
+    { "lv": 6, "branch": "A", "knock": 810, "support": 0, "targets": 4.0, "aim": 0.8, "cooldown": 1.8, "damage": 8, "params": { "radius": 200, "coneDeg": 45 , "seek": 1 }, "note": "더 넓게, 더 자주" },
+    { "lv": 6, "branch": "B", "knock": 770, "support": 0, "targets": 9.2, "aim": 0.6, "cooldown": 2.94, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4 }, "note": "더 넓고 아프게 (대신 쿨다운이 조금 길다)" },
+    { "lv": 7, "branch": "A", "knock": 810, "support": 0, "targets": 3.8, "aim": 0.8, "cooldown": 1.44, "damage": 9, "params": { "radius": 200, "coneDeg": 45, "flightMul": 1.5 , "seek": 1 , "secondKnock": 600 , "secondDelay": 0.4 }, "note": "0.4초 뒤 한 번 더 쏘고, 맞은 방울이 더 오래 난다" },
+    { "lv": 7, "branch": "B", "knock": 780, "support": 0, "targets": 11.9, "aim": 0.6, "cooldown": 3.26, "damage": 5, "params": { "radius": 180, "secondKnock": 250, "secondDelay": 0.4, "waves": 3 }, "note": "세 번째 파동 추가" },
+    { "lv": "evo", "branch": null, "knock": 780, "support": 100, "targets": 5.6, "aim": 0.6, "cooldown": 1.19, "damage": 6, "params": { "radius": 180, "domino": 1 , "waves": 3 }, "note": "도미노 (Lv7 + 연쇄 증폭기): 팡 충격파가 다른 팡을 유발하는 거리 2배. 집중파 갈래는 파동이 3번이 된다" }
   ]
 }

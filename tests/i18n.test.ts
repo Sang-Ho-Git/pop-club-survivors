@@ -17,7 +17,7 @@ describe("영어 번역", () => {
     expect(translate("Lv7 완성: 완성이 아닌 글")).toContain("Lv7");
     expect(translate("Color Puddle · 쌍웅덩이 Lv4 → Lv5")).toBe("Color Puddle · Twin puddles Lv4 → Lv5");
     expect(translate("넓은 모으기 0/2")).toBe("Wide gather 0/2");
-    expect(translate("소식: 골드 바람 (골드가 1.5배로 떨어진다)")).toBe("News: Gold breeze (Gold drops ×1.5)");
+    expect(translate("소식: 골드 바람 (골드가 1.5배로 나온다)")).toBe("News: Gold breeze (Gold drops ×1.5)");
     expect(translate("2분 버텨라")).toBe("Survive 2 min");
     // 캐릭터가 열 명일 때의 제목 줄 (깊이 제한에 걸려 한국어로 남았다)
     expect(hasHangul(translate("영구 강화 · 몽글\u00a057% · 뽀글\u00a077% · 통통 80% · 알록 80% · 꽁꽁 80% · 펑펑 80% · 살랑 80% · 파직 1% · 새록 2% · 빙글 3%"))).toBe(false);
