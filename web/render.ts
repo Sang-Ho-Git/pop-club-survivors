@@ -749,8 +749,8 @@ function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y
       for (const lag of [0, 0.16]) {
         const k = beat - lag;
         if (k <= 0) continue;
-        ctx.globalAlpha = 0.5 * (1 - k) ** 1.4;
-        ctx.lineWidth = (9 - 5 * k) * u;
+        ctx.globalAlpha = 0.42 * (1 - k) ** 1.4;
+        ctx.lineWidth = (6 - 3 * k) * u;
         ctx.beginPath();
         ctx.arc(x, y, r + (reach - r) * Math.min(1, k * 1.15), 0, Math.PI * 2);
         ctx.stroke();
@@ -766,11 +766,12 @@ function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y
       ctx.moveTo(x + Math.cos(a - half) * at, y + Math.sin(a - half) * at);
       ctx.arc(x, y, at, a - half, a + half);
     }
-    ctx.strokeStyle = "rgba(23,15,58,0.6)";
-    ctx.lineWidth = 8 * u;
+    // 회오리·우산의 고리와 섞이는 판에서 가장 진해지지 않게 가늘고 옅게, 칠 때만 밝아진다
+    ctx.strokeStyle = "rgba(23,15,58,0.4)";
+    ctx.lineWidth = 5.5 * u;
     ctx.stroke();
-    ctx.strokeStyle = "#ffd76a";
-    ctx.lineWidth = 4 * u;
+    ctx.strokeStyle = `rgba(255,215,106,${(0.55 + 0.4 * hit).toFixed(2)})`;
+    ctx.lineWidth = 2.8 * u;
     ctx.stroke();
   }
   // 모자와 북: 칠 때 살짝 눌린다
@@ -1400,10 +1401,86 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
 
 /** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["jelly"], 3: ["petal"], 4: ["cloud"], 6: ["petal"], 7: ["gem"], 8: ["wind"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
+  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 8: ["wind"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
+/** 3스테이지 꽃 범퍼 언덕: 밤 풀밭 빛에 둥근 잔디 언덕과 잔꽃 무리. 1·2·3이 모두 같은 남색 타일로 보였다 */
+function paintMeadow(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(6,84,66,0.3)";
+  c.fillRect(0, 0, w, h);
+  const spot = (i: number, a: number, b: number): [number, number] => [((i * 0.6180339 + a) % 1) * w, ((i * 0.7548776 + b) % 1) * h];
+  // 겹친 언덕: 위쪽에만 옅은 빛 띠
+  for (let i = 0; i < 9; i++) {
+    const [x, y] = spot(i, 0.13, 0.22);
+    const q = (150 + ((i * 0.37) % 1) * 110) * u;
+    c.fillStyle = "rgba(96,220,160,0.05)";
+    c.beginPath();
+    c.ellipse(x, y, q, q * 0.72, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(170,255,205,0.07)";
+    c.lineWidth = 6 * u;
+    c.beginPath();
+    c.ellipse(x, y, q * 0.95, q * 0.67, 0, Math.PI * 1.12, Math.PI * 1.88);
+    c.stroke();
+  }
+  // 풀잎 셋씩
+  c.strokeStyle = "rgba(140,240,180,0.15)";
+  c.lineWidth = 5 * u;
+  c.beginPath();
+  for (let i = 0; i < 44; i++) {
+    const [x, y] = spot(i, 0.41, 0.07);
+    for (const [dx, dy] of [[-13, -13], [0, -21], [13, -13]] as const) {
+      c.moveTo(x + dx * 0.25 * u, y);
+      c.quadraticCurveTo(x + dx * 0.3 * u, y + dy * 0.6 * u, x + dx * u, y + dy * u);
+    }
+  }
+  c.stroke();
+  // 잔꽃 (꽃 범퍼로 보이지 않게 작고 옅다)
+  for (let i = 0; i < 40; i++) {
+    const [x, y] = spot(i, 0.02, 0.61);
+    const q = (7 + ((i * 0.37) % 1) * 5) * u;
+    c.fillStyle = ["rgba(255,190,226,0.22)", "rgba(255,240,190,0.2)", "rgba(214,226,255,0.2)"][i % 3]!;
+    c.beginPath();
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + i;
+      c.moveTo(x + Math.cos(a) * q * 1.1 + q * 0.75, y + Math.sin(a) * q * 1.1);
+      c.arc(x + Math.cos(a) * q * 1.1, y + Math.sin(a) * q * 1.1, q * 0.75, 0, Math.PI * 2);
+    }
+    c.fill();
+  }
+}
+
+/** 7스테이지 블록 고개: 바닥 육각 타일을 그대로 장난감 쌓기 블록으로 보이게 세 면으로 칠한다. 6·7·8이 모두 같은 보라 타일로 보였다 */
+function paintBlocks(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(36,50,190,0.17)";
+  c.fillRect(0, 0, w, h);
+  // 타일 치수는 tools/build-art.mjs의 floor2 (hex)와 같다
+  const R = (120 / Math.sqrt(3)) * u;
+  const at = (k: number): [number, number] => [Math.cos(((k * 60 - 90) * Math.PI) / 180) * R * 0.96, Math.sin(((k * 60 - 90) * Math.PI) / 180) * R * 0.96];
+  const faces = [
+    [[5, 0, 1], "rgba(190,200,255,0.075)"],
+    [[1, 2, 3], "rgba(12,8,60,0.17)"],
+    [[3, 4, 5], "rgba(120,140,255,0.03)"],
+  ] as const;
+  for (let row = -6; row <= 6; row++) {
+    for (let col = -9; col <= 9; col++) {
+      // 군데군데 비워 쌓다 만 더미처럼
+      if ((col * 7 + row * 13 + ((col * row) % 5) + 500) % 9 < 3) continue;
+      const x = w / 2 + (col * 120 + (row % 2 ? 60 : 0)) * u;
+      const y = h / 2 + row * R * 1.5;
+      for (const [ks, color] of faces) {
+        c.fillStyle = color;
+        c.beginPath();
+        c.moveTo(x, y);
+        for (const k of ks) c.lineTo(x + at(k)[0], y + at(k)[1]);
+        c.closePath();
+        c.fill();
+      }
+    }
+  }
+}
+
 function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
   if (n < 1 || n > 15) return;
   c.save();
@@ -1418,6 +1495,8 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
       c.fillRect(0, 0, w, h);
     }
     c.lineCap = c.lineJoin = "round";
+    if (n === 3) paintMeadow(c, w, h, u);
+    if (n === 7) paintBlocks(c, w, h, u);
     (FLOOR_MOTIF[n] ?? []).forEach((kind, m) => {
       const count = kind === "cloud" ? 13 : kind === "wind" ? 18 : 34;
       for (let i = 0; i < count; i++) {
