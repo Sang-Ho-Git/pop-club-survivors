@@ -88,11 +88,11 @@ describe("두근", () => {
     expect(w.charge).toBe(0); // 연쇄가 아닌 팝은 안 센다
   });
 
-  it("해금: 넘긴 스테이지 누적 450", () => {
+  it("해금: 넘긴 스테이지 누적 360", () => {
     const s = newSave();
-    s.totals.reached = 449;
+    s.totals.reached = 359;
     expect(earnedUnlocks(s)).not.toContain("thump");
-    s.totals.reached = 450;
+    s.totals.reached = 360;
     expect(earnedUnlocks(s)).toContain("thump");
   });
 });

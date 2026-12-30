@@ -65,10 +65,10 @@
         {
           "kind": "total",
           "stat": "cleanStages",
-          "n": 40
+          "n": 30
         }
       ],
-      "text": "한 번도 안 맞고 스테이지 40번 넘기기",
+      "text": "한 번도 안 맞고 스테이지 30번 넘기기",
       "at": 21
     },
     "spark": {
@@ -76,10 +76,10 @@
         {
           "kind": "total",
           "stat": "longChains",
-          "n": 280
+          "n": 80
         }
       ],
-      "text": "연쇄 ×8까지 잇기 280번",
+      "text": "연쇄 ×8까지 잇기 80번",
       "at": 32
     },
     "sprout": {
@@ -110,13 +110,13 @@
       "at": 29
     },
     "thump": {
-      "any": [{ "kind": "total", "stat": "reached", "n": 450 }, {"kind": "best", "stat": "cleanStages", "n": 6}],
-      "text": "스테이지 모두 450개 넘기기 (또는 한 판에 안 맞고 6개)",
+      "any": [{ "kind": "total", "stat": "reached", "n": 360 }, {"kind": "best", "stat": "cleanStages", "n": 5}],
+      "text": "스테이지 모두 360개 넘기기 (또는 한 판에 안 맞고 5개)",
       "at": 38
     },
     "string": {
-      "any": [{ "kind": "total", "stat": "questsDone", "n": 3 }],
-      "text": "친구 미션 모두 합쳐 3개 끝내기",
+      "any": [{ "kind": "total", "stat": "questsDone", "n": 8 }],
+      "text": "친구 미션 모두 합쳐 8개 끝내기",
       "at": 28
     },
     "wave": {

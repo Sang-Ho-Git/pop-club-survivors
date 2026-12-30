@@ -40,7 +40,7 @@
 | `UNLOCK_CLAP` | 신나 합류 | 신나를 연다 | `unlocked` (unlocks.ts) | `UNLOCK_CLAP.png`, `UNLOCK_CLAP_locked.png` | 신나 얼굴 |
 | `UNLOCK_SAND` | 느긋 합류 | 느긋을 연다 | `unlocked` (unlocks.ts) | `UNLOCK_SAND.png`, `UNLOCK_SAND_locked.png` | 느긋 얼굴 |
 | `CHAIN_6` | 팡팡 연쇄 | 연쇄 ×6을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_6.png`, `CHAIN_6_locked.png` | 방울 세 개가 사슬처럼 차례로 터지는 모습 |
-| `CHAIN_12` | 연쇄 장인 | 연쇄 ×12를 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | 금색 사슬과 크게 터지는 방울 |
+| `CHAIN_12` | 연쇄 장인 | 연쇄 ×10을 만든다 | `bests.maxChain`, 판 중에는 web/main.ts `liveFeats` | `CHAIN_12.png`, `CHAIN_12_locked.png` | 금색 사슬과 크게 터지는 방울 |
 | `LEVEL_40` | 레벨 부자 | 한 판에서 레벨 40이 된다 | `feats.level` (web/main.ts `liveFeats`) | `LEVEL_40.png`, `LEVEL_40_locked.png` | 위로 쑥 자라는 화살표와 별 |
 | `NO_HIT_STAGE` | 털끝 하나 안 닿고 | 3스테이지부터, 한 번도 안 맞고 넘긴다 | `feats.noHit` (web/main.ts `handleEvents`의 stage-clear) | `NO_HIT_STAGE.png`, `NO_HIT_STAGE_locked.png` | 방울막에 둘러싸인 주인공과 반짝임 |
 | `FIRST_EVOLVE` | 반짝 진화 | 무기를 진화시킨다 | `feats.evolved` (web/main.ts `liveFeats`) | `FIRST_EVOLVE.png`, `FIRST_EVOLVE_locked.png` | 빛나며 모양이 바뀌는 무기 방울 |

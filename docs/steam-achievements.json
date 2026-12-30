@@ -314,8 +314,8 @@
       "english": "Chain Artist"
     },
     "description": {
-      "koreana": "연쇄 ×12를 만든다",
-      "english": "Make a ×12 chain"
+      "koreana": "연쇄 ×10을 만든다",
+      "english": "Make a ×10 chain"
     },
     "hidden": false,
     "iconAchieved": "assets/store/achievements/CHAIN_12.png",
