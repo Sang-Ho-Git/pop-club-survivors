@@ -54,6 +54,6 @@ export function storyLines(s: RunStory, firsts: string[] = []): string[] {
  */
 export function rookieTip(thrown: number, popped: number, by: "key" | "pad" | "touch" = "key"): string {
   if (thrown < 3) return by === "pad" ? "색 공을 던져 보자: 오른쪽 스틱으로 겨누고 RT로 던진다" : by === "touch" ? "색 공을 던져 보자: 던질 곳을 톡 친다" : "색 공을 던져 보자: 겨눈 곳을 클릭한다";
-  if (popped < 30) return "같은 색 무리에 던지면 공까지 3마리가 되어 터진다";
+  if (popped < 30) return "같은 색 무리에 던지면 공까지 3개가 되어 터진다";
   return "둘러싸이기 전에 계속 움직이자. 급하면 입바람으로 밀어낸다";
 }
