@@ -12,6 +12,6 @@
     { "lv": 6, "branch": "B", "knock": 0, "support": 800, "targets": 6.3, "aim": 0.8, "cooldown": 3.08, "damage": 4, "params": { "radius": 190, "duration": 5, "pullSpeed": 170, "contactMatch": 1 }, "note": "더 자주 쓴다" },
     { "lv": 7, "branch": "A", "knock": 0, "support": 600, "targets": 10.3, "aim": 0.8, "cooldown": 3.19, "damage": 4, "params": { "radius": 190, "duration": 5, "pullSpeed": 110, "totems": 3 }, "note": "막대사탕 3개" },
     { "lv": 7, "branch": "B", "knock": 0, "support": 950, "targets": 6.3, "aim": 0.8, "cooldown": 3.08, "damage": 5, "params": { "radius": 220, "duration": 7, "pullSpeed": 170, "contactMatch": 1, "popShock": 1 }, "note": "더 넓게, 더 오래, 더 아프게" },
-    { "lv": "evo", "branch": null, "knock": 0, "support": 800, "targets": 9.8, "aim": 1, "cooldown": 3.45, "damage": 5, "params": { "radius": 190, "duration": 4, "pullSpeed": 100, "contactMatch": 1, "popShock": 1, "prism": 1 }, "note": "프리즘 코어 (Lv7 + 프리즘 렌즈): 둘레의 모든 색을 끌어와 막대사탕 색으로 칠한다" }
+    { "lv": "evo", "branch": null, "knock": 0, "support": 800, "targets": 9.8, "aim": 1, "cooldown": 3.45, "damage": 5, "params": { "radius": 190, "duration": 4, "pullSpeed": 100, "contactMatch": 1, "popShock": 1, "prism": 1 }, "note": "프리즘 코어 (프리즘 렌즈로 진화): 둘레의 모든 색을 끌어와 막대사탕 색으로 칠한다" }
   ]
 }

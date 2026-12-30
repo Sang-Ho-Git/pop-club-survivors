@@ -18,6 +18,6 @@
     {"lv": 6, "branch": "B", "knock": 1000, "support": 0, "targets": 87.0, "aim": 0.8, "cooldown": 48.0, "damage": 2, "params": {"armor": 1, "cap": 2, "radius": 260, "bite": 28, "per": 70, "beat": 20, "beatRadius": 191, "beatKnock": 90}, "note": "훨씬 더 크게 밀어낸다"},
     {"lv": 7, "branch": "A", "knock": 780, "support": 0, "targets": 103.53, "aim": 0.8, "cooldown": 38.0, "damage": 2, "params": {"armor": 1, "cap": 4, "radius": 200, "bite": 0, "per": 52, "beat": 18, "beatRadius": 187, "beatKnock": 90}, "note": "네 겹이 빨리 쌓인다"},
     {"lv": 7, "branch": "B", "knock": 1100, "support": 0, "targets": 86.93, "aim": 0.8, "cooldown": 45.0, "damage": 2, "params": {"armor": 1, "cap": 3, "radius": 300, "bite": 45, "per": 65, "beat": 18, "beatRadius": 208, "beatKnock": 90}, "note": "세 겹, 깨질 때 화면이 흔들리는 반격"},
-    {"lv": "evo", "branch": null, "knock": 1100, "support": 0, "targets": 102.27, "aim": 0.8, "cooldown": 36.0, "damage": 2, "params": {"armor": 1, "cap": 5, "radius": 300, "bite": 45, "per": 48, "beat": 16, "beatRadius": 230, "beatKnock": 90}, "note": "두근두근 갑옷 (Lv7 + 두꺼운 방울막): 다섯 겹, 깨질 때마다 크게 반격한다"}
+    {"lv": "evo", "branch": null, "knock": 1100, "support": 0, "targets": 102.27, "aim": 0.8, "cooldown": 36.0, "damage": 2, "params": {"armor": 1, "cap": 5, "radius": 300, "bite": 45, "per": 48, "beat": 16, "beatRadius": 230, "beatKnock": 90}, "note": "두근두근 갑옷 (두꺼운 방울막으로 진화): 다섯 겹, 깨질 때마다 크게 반격한다"}
   ]
 }

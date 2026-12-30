@@ -19,6 +19,6 @@
     {"lv": 6, "branch": "B", "knock": 500, "support": 0, "targets": 14.14, "aim": 0.8, "cooldown": 3.9, "damage": 6, "params": {"stardust": 1, "stars": 3, "glow": 5, "range": 380, "burst": 105, "stun": 0.9}, "note": "별이 늘어난다"},
     {"lv": 7, "branch": "A", "knock": 340, "support": 0, "targets": 22.5, "aim": 0.8, "cooldown": 3.6, "damage": 3, "params": {"stardust": 1, "stars": 6, "glow": 7, "range": 450, "burst": 0, "stun": 0.5}, "note": "별 여섯이 오래 빛난다"},
     {"lv": 7, "branch": "B", "knock": 600, "support": 0, "targets": 13.81, "aim": 0.8, "cooldown": 3.9, "damage": 8, "params": {"stardust": 1, "stars": 3, "glow": 6, "range": 400, "burst": 130, "stun": 1.1}, "note": "충격파가 아주 크다"},
-    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 16.67, "aim": 0.8, "cooldown": 3.2, "damage": 8, "params": {"stardust": 1, "stars": 8, "glow": 7, "range": 480, "burst": 120, "stun": 1.0}, "note": "은하수 (Lv7 + 무지개 잉크): 별 여덟이 쏟아져 화면을 무지개로 수놓는다"}
+    {"lv": "evo", "branch": null, "knock": 600, "support": 0, "targets": 16.67, "aim": 0.8, "cooldown": 3.2, "damage": 8, "params": {"stardust": 1, "stars": 8, "glow": 7, "range": 480, "burst": 120, "stun": 1.0}, "note": "은하수 (무지개 잉크로 진화): 별 여덟이 쏟아져 화면을 무지개로 수놓는다"}
   ]
 }

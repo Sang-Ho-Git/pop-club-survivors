@@ -76,7 +76,7 @@ describe("다 채운 세이브", () => {
     expect(list.find((t) => t.kind === "record")!.goal).toBe(40);
     expect(list.length).toBeGreaterThanOrEqual(2);
   });
-  it("다른 친구의 남은 친구 미션를 보여 준다", () => {
+  it("다른 친구의 남은 친구 미션을 보여 준다", () => {
     const s = full();
     s.quests!.cue = [0, 0, 0];
     const q = nextTargets(s, s, "olly", {}, "2027-01-04").find((t) => t.kind === "quest");

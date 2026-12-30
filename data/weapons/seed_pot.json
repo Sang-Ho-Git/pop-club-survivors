@@ -20,6 +20,6 @@
     {"lv": 6, "branch": "B", "knock": 350, "support": 0, "targets": 29.0, "aim": 0.8, "cooldown": 5.6, "damage": 7, "params": {"garden": 1, "radius": 105, "grow": 1.5, "duration": 5, "beds": 2, "root": 1.4, "cap": 4, "heal": 0.4, "burst": 0}, "note": "더 아프고 오래간다"},
     {"lv": 7, "branch": "A", "knock": 350, "support": 0, "targets": 35.21, "aim": 0.8, "cooldown": 5.8, "damage": 2, "params": {"garden": 1, "radius": 150, "grow": 1.5, "duration": 5, "beds": 4, "root": 0.9, "cap": 6, "heal": 1.4, "burst": 0}, "note": "꽃밭 네 곳, 거닐면 체력이 훨씬 빨리 찬다"},
     {"lv": 7, "branch": "B", "knock": 550, "support": 0, "targets": 21.64, "aim": 0.8, "cooldown": 5.6, "damage": 9, "params": {"garden": 1, "radius": 110, "grow": 1.5, "duration": 5, "beds": 3, "root": 1.4, "cap": 5, "heal": 0.4, "burst": 150}, "note": "시든 꽃밭이 터지며 둘레 방울을 날린다"},
-    {"lv": "evo", "branch": null, "knock": 550, "support": 0, "targets": 28.41, "aim": 0.8, "cooldown": 5.0, "damage": 9, "params": {"garden": 1, "radius": 165, "grow": 1.5, "duration": 6, "beds": 5, "root": 1.6, "cap": 7, "heal": 1.6, "burst": 170}, "note": "방울 정원 (Lv7 + 딸랑 방울): 큰 꽃밭 다섯이 오래 피고, 시들 때 터진다"}
+    {"lv": "evo", "branch": null, "knock": 550, "support": 0, "targets": 28.41, "aim": 0.8, "cooldown": 5.0, "damage": 9, "params": {"garden": 1, "radius": 165, "grow": 1.5, "duration": 6, "beds": 5, "root": 1.6, "cap": 7, "heal": 1.6, "burst": 170}, "note": "방울 정원 (딸랑 방울로 진화): 큰 꽃밭 다섯이 오래 피고, 시들 때 터진다"}
   ]
 }
