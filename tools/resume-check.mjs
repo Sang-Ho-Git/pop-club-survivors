@@ -101,12 +101,107 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await press("continue");
   check("새로고침 결과가 같다", (await rr()) === first);
 
-  // 다음 스테이지 도중에 닫으면 정비 화면부터
+  // 스테이지 도중에 닫으면 그 자리에서 이어 한다 (닫는 순간에 적는다)
   await press("next-stage");
+  await p.waitForTimeout(2500);
+  const now = () => p.evaluate(() => ({ t: window.__pop.sight()?.time ?? -1, x: window.__pop.sight()?.px ?? -1, hud: document.querySelector("#hud").innerText.replace(/\s+/g, " ").match(/Lv\d+/)?.[0] ?? "" }));
+  const was = await now();
+  await open();
+  const midLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("제목의 이어 하기: 2스테이지 하던 자리부터", /STAGE 2/.test(midLabel) && /하던 자리부터|where you left off/.test(midLabel), midLabel);
+  await shot("mid-title");
+  await press("continue");
+  check("일시정지 화면에서 시작한다", (await p.locator('#overlay button[data-act="resume"]').count()) === 1);
+  const back = await now();
+  check("같은 시각·자리·레벨", Math.abs(back.t - was.t) < 0.6 && Math.abs(back.x - was.x) < 60 && back.hud === was.hud, `${JSON.stringify(was)} → ${JSON.stringify(back)}`);
   await p.waitForTimeout(800);
+  check("일시정지 동안 시간이 흐르지 않는다", (await now()).t === back.t);
+  await press("resume");
+  await p.waitForTimeout(1000);
+  check("계속하면 시간이 흐른다", (await now()).t > back.t);
+  // 새로고침 없이 꺼져도: 판 시간 20초마다 적는다
+  await p.evaluate(() => window.__pop.seek(45));
+  await p.waitForTimeout(700);
+  const tick = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live?.snap.tick ?? 0);
+  check("판 도중에 주기적으로 적는다", tick >= 45 * 60, String(tick));
+  const size = await p.evaluate(() => JSON.stringify(JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live).length);
+  console.log(`  하던 자리 저장 크기 ${(size / 1024).toFixed(1)}KB`);
+  // 카드를 고르는 중에 닫아도 같은 카드 (새로고침으로 다시 뽑지 못한다)
+  const cards = () => p.evaluate(() => [...document.querySelectorAll("#overlay button.card")].map((e) => e.innerText.replace(/\s+/g, " ")).join(" | "));
+  await p.evaluate(() => window.__pop.xp(400));
+  await p.waitForSelector("#overlay button.card", { timeout: 8000 });
+  const offered = await cards();
   await open();
   await press("continue");
-  check("스테이지 도중에 닫으면 정비 화면부터", (await p.locator(".panel.shop").count()) === 1);
+  await press("resume");
+  await p.waitForSelector("#overlay button.card", { timeout: 8000 }).catch(() => {});
+  check("카드 고르는 중에 닫아도 같은 카드", offered !== "" && (await cards()) === offered, `\n  전 ${offered}\n  후 ${await cards()}`);
+  for (let k = 0; k < 20 && (await p.locator("#overlay button.card").count()); k++) {
+    await p.keyboard.press("Digit1");
+    await p.waitForTimeout(250);
+  }
+  // 게임 상태를 못 되살리면 (빌드가 바뀐 경우) 그 스테이지를 같은 무기·레벨로 처음부터
+  // 닫을 때 pagehide와 visibilitychange에서 적으므로, 둘 다의 뒤에서 망가뜨린다
+  await p.evaluate(() => {
+    const spoil = () => {
+      const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+      s.live.snap.v = 99;
+      localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+    };
+    addEventListener("pagehide", spoil);
+    document.addEventListener("visibilitychange", spoil);
+  });
+  await open();
+  const fallLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("못 되살리면 단추가 '스테이지 처음부터'", /STAGE 2/.test(fallLabel) && /스테이지 처음부터|from the stage start/.test(fallLabel), fallLabel);
+  await press("continue");
+  check("2스테이지 처음부터", (await now()).t < 1, JSON.stringify(await now()));
+  await press("resume");
+  await p.waitForTimeout(500);
+  await p.keyboard.press("Escape");
+  await press("give-up");
+  check("포기하면 하던 자리도 지워진다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
+  await open();
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  // 쓰러진 순간에 적힌 것을 붙잡아 두었다가 (결과 전에 닫힌 것처럼) 되돌려 놓고 연다
+  await p.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "pop-club-survivors-save-v1" && !window.__fallen && JSON.parse(v).live) window.__fallen = v;
+      return set.call(this, k, v);
+    };
+    window.__pop.fall();
+  });
+  await p.waitForFunction(() => window.__fallen, null, { timeout: 5000 }).catch(() => {});
+  const fallen = await p.evaluate(() => window.__fallen ?? null);
+  check("쓰러진 순간을 적는다", fallen !== null);
+  await p.waitForTimeout(3000);
+  check("결과가 나오면 지운다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
+  // 결과 화면에서는 적지 않으므로 그대로 덮고 다시 연다
+  await p.evaluate((v) => localStorage.setItem("pop-club-survivors-save-v1", v), fallen);
+  await open();
+  const deadLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("쓰러진 판의 단추는 '결과 보기'", /결과 보기|see the results/.test(deadLabel), deadLabel);
+  await press("continue");
+  check("이어 하면 결과 화면", (await p.locator("#overlay .result-head").count()) === 1);
+  check("쓰러진 판은 남지 않는다", await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    return s.live === undefined && s.resume === undefined;
+  }));
+  await open();
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  // 첫 스테이지 도중에도 이어 할 수 있다
+  await open();
+  const oneLabel = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("첫 스테이지 도중에 닫아도 이어 하기", /STAGE 1/.test(oneLabel), oneLabel);
+  await press("continue");
+  await press("resume");
+  check("상점까지", await toShop());
+  check("상점에 오면 하던 자리는 지운다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
   // 나중에 이어 하기 → 새 판은 먼저 묻는다
   await press("later");
   await press("start");

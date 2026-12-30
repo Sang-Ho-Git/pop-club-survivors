@@ -187,6 +187,8 @@ export const RULES = {
     sniperRange: 520,
     /** 동시에 살아 있을 수 있는 수 (넘으면 말랑 방울이 대신 나온다) */
     cap: { sniper: 6, guard: 3, split: 16 } as Record<string, number>,
+    /** 둥둥 방울: radius 안의 일반 방울이 haste배로 빨리 걷는다. 터뜨리면 같은 범위의 방울이 stun초 멈춘다 */
+    drum: { radius: 170, haste: 1.3, stun: 1.5 },
   },
   /** 맵 기믹: 젤리 길 안 걷는 속도 배율, 안개 시야 반경 (화면) */
   terrain: { streamSlow: 0.6, fogRadius: 380, windWalk: 45, windLaunch: 650, bumperBoost: 1.3, bumperKick: 380, bumperMax: 950 },
@@ -200,7 +202,7 @@ export const RULES = {
     range: 750,
     cooldown: 0.55,
     /** 영구 강화·패시브로 줄여도 이보다 빨리는 못 던진다 (s) */
-    minCooldown: 0.3,
+    minCooldown: 0.25,
     /** 던지는 간격을 늘린 대신 (12/30): 공으로 터뜨린 팝의 골드·경험치 배율, 팝 충격파 반경 배율 */
     popReward: 1.5,
     popShock: 1.3,
@@ -286,6 +288,11 @@ export const RULES = {
      * paint = 가까운 방울 count마리를 지금 공 색으로, bombs = 둘레에 색 폭탄 count개, push = 큰 밀어내기 (입바람 세기 × knockMul, 연쇄 없음)
      */
     burst: { minHp: 0.6, paint: { radius: 380, count: 14 }, bombs: { count: 3, dist: 140 }, push: { radius: 460, knockMul: 1.5 } },
+    /**
+     * 무지개 카드 (12/30): 레벨이 levels에 닿으면 셋째 자리에 하나가 나온다. 고르면 그 판 끝까지 남는다 (보통 강화 하나와 맞바꾼다).
+     * rain = every초마다 가까운 방울 count마리를 한 색으로, shield = 한 대를 막고 every초 뒤 다시 참, boom = pops마리를 터뜨릴 때마다 발치에 색 폭탄
+     */
+    prism: { levels: [12], rain: { every: 25, count: 6, radius: 380 }, shield: { every: 40, radius: 110 }, boom: { pops: 160, dist: 90 } },
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
     /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */
@@ -342,7 +349,7 @@ export const RULES = {
   fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.8, contactMul: 1.15, goldMul: 1.3 }, pact: { hpMul: 0.9, gold: 120 } },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
   hard: {
-    enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.85, earlyContactMul: 1.3, speedMul: 1.07, earlyStages: 5, coinMul: 2,
+    enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.75, earlyContactMul: 1.25, speedMul: 1.07, earlyStages: 5, coinMul: 2,
     /** 하드에서 유독 쉽거나 어려운 캐릭터의 방울 체력·접촉 피해에 더 곱한다 (6스테이지부터, 일반 모드에는 없다) */
     charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93, thump: 1.07, boomer: 1.07, olly: 0.93 } as Record<string, number>,
   },
