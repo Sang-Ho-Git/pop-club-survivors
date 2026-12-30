@@ -43,7 +43,7 @@ import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
-import { drawSparkle, sparkleBurst, SPARKLE_MAX } from "./sparkle-fx.ts";
+import { drawSparkle, sparkleBurst, sparkleCount, sparkleMark, SPARKLE_PLAIN } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
@@ -2572,11 +2572,12 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   }
 }
 
-/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
+/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였으면 건너뛰고, 연쇄는 묶어서 적게 띄운다 */
 function popSparkle(x: number, y: number, size: number): void {
   const s = run ? sparkleOf(save, run.character) : null;
-  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= SPARKLE_MAX) return;
-  fx.push(...sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, x, y, size));
+  if (!s || lowEffects(quality, fxMode)) return;
+  const n = sparkleCount(fx.filter((f) => f.kind === "shape"), x, y, size);
+  if (n > 0) fx.push(...sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, x, y, size, n));
 }
 
 /**
@@ -2590,7 +2591,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
   node.height = 260;
   node.setAttribute("aria-hidden", "true");
   let shown = first;
-  let pieces = sparkleBurst(first.shape, first.color, 0, 0, 6);
+  let pieces = sparkleBurst(first.shape, colorAssist ? SPARKLE_PLAIN : first.color, 0, 0, 6);
   let last = 0;
   const still = REDUCED_MOTION?.matches ?? false;
   const draw = (): void => {
@@ -2605,7 +2606,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
     last = now;
     for (const p of pieces) p.t += dt;
     pieces = pieces.filter((p) => p.t < p.life);
-    if (pieces.length === 0) pieces = sparkleBurst(shown.shape, colorAssist ? "#fff8e7" : shown.color, 0, 0, 6);
+    if (pieces.length === 0) pieces = sparkleBurst(shown.shape, colorAssist ? SPARKLE_PLAIN : shown.color, 0, 0, 6);
     draw();
     requestAnimationFrame(tick);
   };
@@ -2618,7 +2619,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
     show: (s) => {
       if (s.id === shown.id) return;
       shown = s;
-      pieces = sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, 0, 0, 6);
+      pieces = sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, 0, 0, 6);
       if (still) {
         for (const p of pieces) p.t = p.life * 0.3;
         draw();
@@ -2651,7 +2652,7 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
     b.addEventListener("focus", () => preview.show(s));
     b.addEventListener("mouseenter", () => preview.show(s));
     b.setAttribute("aria-pressed", String(on?.id === s.id));
-    b.append(stepMark(s.shape, s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
+    b.append(sparkleMark(s.shape, colorAssist ? SPARKLE_PLAIN : s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
     return b;
   });
   const box = el("div", "sparkles");
@@ -4326,7 +4327,7 @@ function handleEvents(game: Game): void {
         if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}마리가 둥실 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
+        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날려 보냈다!` : "", t: CLEAR_HOLD + 0.2 };
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
