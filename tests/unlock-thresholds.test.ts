@@ -12,9 +12,11 @@ const opened = (s: SaveData): string[] => {
 
 describe("해금 문턱", () => {
   const base = newSave();
-  const q = (n: number) => ({ olly: QUESTS.chars.olly!.quests.map((x, i) => (i < n ? x.n : 0)) });
+  /** 여러 캐릭터에 걸쳐 친구 미션 n개를 끝낸 것 (캐릭터마다 셋) */
+  const qs = (n: number) => Object.fromEntries(Object.entries(QUESTS.chars).slice(0, 3).map(([c, v], i) => [c, v.quests.map((x, j) => (i * 3 + j < n ? x.n : 0))]));
+  const played = Object.fromEntries(Object.keys(QUESTS.chars).slice(0, 3).map((c) => [c, { runs: 1, wins: 0, bestStage: 3 }]));
   const cases: [string, SaveData, SaveData][] = [
-    ["string", { ...base, characters: { olly: { runs: 1, wins: 0, bestStage: 3 } }, quests: q(3) }, { ...base, characters: { olly: { runs: 1, wins: 0, bestStage: 3 } }, quests: q(2) }],
+    ["string", { ...base, characters: played, quests: qs(8) }, { ...base, characters: played, quests: qs(7) }],
     ["sand", { ...base, hardWins: 2 }, { ...base, hardWins: 1 }],
     ["wave", { ...base, feats: { ...base.feats, pactWins: 4 } }, { ...base, feats: { ...base.feats, pactWins: 3 } }],
     ["twinkle", { ...base, endlessBest: 23 }, { ...base, endlessBest: 22 }],

@@ -15,7 +15,7 @@ import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
 
 export const THRESHOLD = {
   chainEasy: 6,
-  chainHard: 12,
+  chainHard: 10,
   level: 40,
   /** 무피해로 인정하는 가장 앞 스테이지 (1·2스테이지는 너무 쉽다) */
   noHitFromStage: 3,
@@ -143,7 +143,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   unlock("clap", "신나"),
   unlock("sand", "느긋"),
   { id: "CHAIN_6", name: "팡팡 연쇄", desc: `연쇄 ×${THRESHOLD.chainEasy}을 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainEasy },
-  { id: "CHAIN_12", name: "연쇄 장인", desc: `연쇄 ×${THRESHOLD.chainHard}를 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainHard },
+  { id: "CHAIN_12", name: "연쇄 장인", desc: `연쇄 ×${THRESHOLD.chainHard}을 만든다`, met: (s) => s.bests.maxChain >= THRESHOLD.chainHard },
   { id: "LEVEL_40", name: "레벨 부자", desc: `한 판에서 레벨 ${THRESHOLD.level}이 된다`, met: (s) => s.feats.level >= THRESHOLD.level },
   { id: "NO_HIT_STAGE", name: "털끝 하나 안 닿고", desc: `${THRESHOLD.noHitFromStage}스테이지부터, 한 번도 안 맞고 넘긴다`, met: (s) => s.feats.noHit > 0 },
   { id: "FIRST_EVOLVE", name: "반짝 진화", desc: "무기를 진화시킨다", met: (s) => s.feats.evolved.length > 0 },
