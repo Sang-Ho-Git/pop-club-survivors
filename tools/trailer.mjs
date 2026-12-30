@@ -80,8 +80,8 @@ const SCENES = [
       console.log("  방울이 몰린 박수 순간을 못 잡았다");
     },
   },
-  // 무지개 대왕 3초: 07번과 같은 판, 체력이 절반 아래로 가는 연쇄 앞부터
-  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 2, sec: 3, save: shotWeak, prep: exact(1, 65) },
+  // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
+  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
   // 3초 내내 터지는 구간 (10-late와 같은 13스테이지 판)
   { name: "late", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3, save: shotWeak, prep: exact(3, 91.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
