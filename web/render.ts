@@ -2,6 +2,7 @@ import { cameraCenter } from "../src/core/camera.ts";
 import { RULES } from "../src/core/rules.ts";
 import { drawGust, drawPools } from "./gust.ts";
 import { drawJelly } from "./jelly.ts";
+import { drawBossIntro } from "./boss-intro.ts";
 import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
@@ -1479,10 +1480,10 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
   };
   if (n === 5) {
     // 솜사탕 성: 뭉게뭉게 테두리를 두른 분홍 융단과 네 귀퉁이의 솜사탕
-    c.fillStyle = "rgba(255,110,190,0.10)";
+    c.fillStyle = "rgba(120,60,200,0.10)";
     c.fillRect(0, 0, w, h);
     const R = 360 * u;
-    c.fillStyle = "rgba(255,170,222,0.17)";
+    c.fillStyle = "rgba(226,170,255,0.12)";
     c.beginPath();
     for (let k = 0; k < 20; k++) {
       const a = (k / 20) * Math.PI * 2;
@@ -1492,11 +1493,11 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
       c.arc(x, y, 66 * u, 0, Math.PI * 2);
     }
     c.fill();
-    disc(R, [[0, "rgba(118,34,126,0.6)"], [0.8, "rgba(96,30,116,0.56)"], [1, "rgba(120,44,136,0.5)"]]);
+    disc(R, [[0, "rgba(70,24,116,0.72)"], [0.8, "rgba(60,22,106,0.7)"], [1, "rgba(76,32,124,0.62)"]]);
     ring(R * 0.9, 5, "rgba(255,196,232,0.32)");
     ring(R * 0.82, 2.5, "rgba(255,196,232,0.22)");
     // 돌돌 말린 사탕 무늬
-    c.strokeStyle = "rgba(255,190,232,0.16)";
+    c.strokeStyle = "rgba(226,190,255,0.1)";
     c.lineWidth = 24 * u;
     c.lineCap = "round";
     for (let k = 0; k < 6; k++) {
@@ -1534,8 +1535,8 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
       c.fillRect(x * u, -w, bw * u, w * 2);
     }
     c.restore();
-    disc(R * 1.5, [[0, "rgba(150,170,255,0.16)"], [0.66, "rgba(150,170,255,0.16)"], [1, "rgba(150,170,255,0)"]]);
-    disc(R, [[0, "rgba(104,116,200,0.4)"], [1, "rgba(76,88,176,0.44)"]]);
+    disc(R * 1.5, [[0, "rgba(120,140,240,0.1)"], [0.66, "rgba(120,140,240,0.1)"], [1, "rgba(150,170,255,0)"]]);
+    disc(R, [[0, "rgba(72,80,168,0.42)"], [1, "rgba(56,64,150,0.46)"]]);
     ring(R, 6, "rgba(226,234,255,0.34)");
     c.fillStyle = "rgba(34,34,110,0.5)";
     for (const [dx, dy, r] of [[-130, -90, 66], [70, -150, 38], [150, 20, 82], [-60, 110, 92], [110, 180, 40], [-210, 40, 34]] as const) {
@@ -1582,7 +1583,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
 
 /** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 14: ["petal", "cloud"],
+  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 9: ["jelly"], 11: ["jelly", "cloud"], 14: ["petal", "cloud"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
@@ -1753,6 +1754,68 @@ function paintPlayground(c: CanvasRenderingContext2D, w: number, h: number, u: n
   put(0.1, 0.8, 1.1, 0, mill);
 }
 
+/** 12스테이지 범퍼 숲: 위에서 내려다본 나무들과 그루터기, 떨어진 잎. 바닥에 그린 바람결은 진짜 돌풍과 똑같이 생겨 뺐다 */
+function paintForest(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(10,70,46,0.2)";
+  c.fillRect(0, 0, w, h);
+  const spot = (i: number, a: number, b: number): [number, number] => [((i * 0.6180339 + a) % 1) * w, ((i * 0.7548776 + b) % 1) * h];
+  // 나무 머리: 몽글몽글한 잎 뭉치 두 겹
+  for (let i = 0; i < 15; i++) {
+    const [x, y] = spot(i, 0.21, 0.13);
+    const q = (74 + ((i * 0.37) % 1) * 52) * u;
+    for (const [k, col] of [[1, "rgba(6,28,44,0.26)"], [0.94, "rgba(70,190,130,0.085)"], [0.56, "rgba(130,230,170,0.07)"]] as const) {
+      const dy = k === 1 ? 9 * u : 0;
+      c.fillStyle = col;
+      c.beginPath();
+      for (let t = 0; t <= 72; t++) {
+        const a = (t / 72) * Math.PI * 2;
+        const d = q * k * (0.88 + 0.12 * Math.abs(Math.sin(a * 4 + i)));
+        c.lineTo(x + Math.cos(a) * d, y + dy + Math.sin(a) * d);
+      }
+      c.fill();
+    }
+  }
+  // 그루터기: 나이테
+  for (let i = 0; i < 9; i++) {
+    const [x, y] = spot(i, 0.47, 0.72);
+    const q = (17 + ((i * 0.53) % 1) * 8) * u;
+    c.fillStyle = "rgba(196,150,104,0.2)";
+    c.beginPath();
+    c.arc(x, y, q, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = "rgba(240,206,160,0.2)";
+    c.lineWidth = 2.6 * u;
+    c.beginPath();
+    for (const k of [0.62, 0.28]) {
+      c.moveTo(x + q * k, y);
+      c.arc(x, y, q * k, 0, Math.PI * 2);
+    }
+    c.stroke();
+  }
+  // 떨어진 잎: 가운데 잎맥이 있는 잎사귀
+  for (let i = 0; i < 46; i++) {
+    const [x, y] = spot(i, 0.05, 0.38);
+    const s = (0.8 + ((i * 0.37) % 1) * 0.7) * u;
+    c.save();
+    c.translate(x, y);
+    c.rotate(i * 2.4);
+    c.scale(s, s);
+    c.fillStyle = ["rgba(130,226,160,0.17)", "rgba(240,206,120,0.15)", "rgba(110,206,196,0.16)"][i % 3]!;
+    c.beginPath();
+    c.moveTo(-17, 0);
+    c.quadraticCurveTo(-2, -14, 17, 0);
+    c.quadraticCurveTo(-2, 14, -17, 0);
+    c.fill();
+    c.strokeStyle = "rgba(10,40,50,0.3)";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(-22, 0);
+    c.lineTo(10, 0);
+    c.stroke();
+    c.restore();
+  }
+}
+
 /** 13스테이지 블록 폭풍: 비스듬히 몰려가는 먹구름 띠와 번개, 빗줄기 */
 function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
   c.fillStyle = "rgba(48,40,96,0.3)";
@@ -1820,6 +1883,7 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
     if (n === 7) paintBlocks(c, w, h, u);
     if (n === 1) paintPlaza(c, w, h, u);
     if (n === 8) paintPlayground(c, w, h, u);
+    if (n === 12) paintForest(c, w, h, u);
     if (n === 13) paintStorm(c, w, h, u);
     (FLOOR_MOTIF[n] ?? []).forEach((kind, m) => {
       const count = kind === "cloud" ? 13 : kind === "wind" ? 18 : 34;
@@ -3294,6 +3358,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
 
   // 포도 젤리 길 (맵 기믹)
   if (g.stage?.streams) drawJelly(ctx, g.stage.streams, g.arena.w, v.scale, ax, ay, time, lowFx, g.player.dead ? g.enemies : [{ x: g.player.x, y: g.player.y, radius: g.player.radius * 1.5 }, ...g.enemies]);
+  // 보스 등장 연출은 바닥에: 방울·예고·주인공을 덮지 않는다
+  drawBossIntro(ctx, v.scale);
   // 바위 (맵 기믹)
   for (const rk of g.stage?.rocks ?? []) {
     const [x, y] = toScreen(v, rk.x, rk.y);
