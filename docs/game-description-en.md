@@ -33,7 +33,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - 15 stages. Most ask you to survive; stages 5, 10 and 15 are bosses (Cotton Candy Giant, Full Moon Bubble, Rainbow King). The Full Moon Bubble is weak to chains and shrugs off all damage while eclipsed.
 - Level up and pick one of three cards, with two redraws per run. There are 27 weapons and 11 passives. A maxed weapon evolves if you hold its matching passive, and some weapon duos add a perk.
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
-- Stages change the floor: soda streams, fog, flower bumpers, blocks, gusts.
+- Stages change the floor: sticky jelly paths, fog, flower bumpers, blocks, gusts.
 - Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
 - Commotions drop in mid-stage: a one-color shower, parade lines, lights out, a ring around you and more.
 - The run is saved every time the shop opens, so you can close the window and continue later.

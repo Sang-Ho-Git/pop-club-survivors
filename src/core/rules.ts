@@ -188,7 +188,7 @@ export const RULES = {
     /** 동시에 살아 있을 수 있는 수 (넘으면 말랑 방울이 대신 나온다) */
     cap: { sniper: 6, guard: 3, split: 16 } as Record<string, number>,
   },
-  /** 맵 기믹: 개울 안 걷는 속도 배율, 안개 시야 반경 (화면) */
+  /** 맵 기믹: 젤리 길 안 걷는 속도 배율, 안개 시야 반경 (화면) */
   terrain: { streamSlow: 0.6, fogRadius: 380, windWalk: 45, windLaunch: 650, bumperBoost: 1.3, bumperKick: 380, bumperMax: 950 },
   /** 색 공 던지기 (실험 규칙). 당구공처럼 굴러가며 느려지고, 쿠션(울타리·바위·반사벽)에서 튕긴다 */
   ball: {

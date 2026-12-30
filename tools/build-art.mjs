@@ -143,16 +143,16 @@ function floorTiles(t, r) {
       for (const [x, y] of list) out += `<path d="${spark(x, y, 13)}" fill="${t.line}" fill-opacity="0.36"/>`;
     }
   } else {
-    // 비스듬히 깔린 둥근 마름모 (방울과 헷갈리지 않게 둥근 타일은 쓰지 않는다). 한 줄 걸러 안쪽에 물방울 무늬
+    // 비스듬히 깔린 둥근 마름모 (방울과 헷갈리지 않게 둥근 타일은 쓰지 않는다). 한 줄 걸러 안쪽에 포장한 사탕 무늬
     const dm = (h) => [[0, -h], [h, 0], [0, h], [-h, 0]];
     defs += `<path id="big" d="${roundPoly(dm(78), 15)}"/><path id="bigE" d="${roundPoly(dm(72.5), 13)}"/>`;
-    const drop = "M0 -25C5 -13 17 -4 17 8A17 17 0 0 1 -17 8C-17 -4 -5 -13 0 -25Z";
+    const candy = "M-14 0A14 14 0 1 0 14 0A14 14 0 1 0 -14 0ZM-13 -5L-28 -13L-25 0L-28 13L-13 5M13 -5L28 -13L25 0L28 13L13 5";
     for (let j = -7; j <= 7; j++)
       for (let i = -7; i <= 7; i++) {
         const x = cx + i * 160 + (j % 2 ? 80 : 0);
         const y = cy + j * 80;
-        const wet = j % 2 !== 0 && (i + (j - 1) / 2) % 2 === 0 && Math.hypot(x - cx, y - cy) > EMBLEM_R + 30;
-        out += `<g transform="translate(${x} ${y})"><use href="#big" fill="url(#${wet ? "g" + pick(2) : "t" + pick(4)})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${wet ? `<path d="${drop}" fill="none" stroke="${t.line}" stroke-opacity="0.075" stroke-width="2.5"/>` : ""}</g>`;
+        const sweet = j % 2 !== 0 && (i + (j - 1) / 2) % 2 === 0 && Math.hypot(x - cx, y - cy) > EMBLEM_R + 30;
+        out += `<g transform="translate(${x} ${y})"><use href="#big" fill="url(#${sweet ? "g" + pick(2) : "t" + pick(4)})"/><use href="#bigE" fill="none" stroke="url(#edge)" stroke-width="4"/>${sweet ? `<path d="${candy}" transform="rotate(-24)" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="${t.line}" stroke-opacity="0.075" stroke-width="2.5"/>` : ""}</g>`;
       }
   }
   return { defs, out };
@@ -181,7 +181,7 @@ function floorEmblem(t, cx, cy) {
       o += `<circle cx="${n1(x)}" cy="${n1(y)}" r="9" fill="${t.line}" fill-opacity="${[0.02, 0.05, 0.09, 0.13, 0.17, 0.13, 0.09, 0.05][k]}" stroke="${t.line}" stroke-opacity="0.13" stroke-width="2"/>`;
     }
   } else {
-    // 물결 고리
+    // 물결 모양 고리 (쿠키 테두리)
     o += line(poly(Array.from({ length: 180 }, (_, k) => polar(cx, cy, EMBLEM_R - 27 + Math.sin((k / 180) * Math.PI * 2 * 15) * 6, k * 2))), 0.085);
   }
   return o;
