@@ -61,9 +61,6 @@ function core(s: string, depth: number): string {
   if (!HANGUL.test(s)) return s;
   const exact = EN[s];
   if (exact !== undefined) return exact;
-  // 도감은 무기 설명 앞의 "기본: "을 떼고 보여 준다 (영어도 "Basic: "을 뗀다)
-  const basic = EN[`기본: ${s}`];
-  if (basic !== undefined) return basic.replace(/^Basic: (.)/, (_, c: string) => c.toUpperCase());
   if (depth > 6) return s;
   // 카드 번호는 먼저 뗀다: "1 · 무기 강화"가 "{0} 강화"에 걸려 "Weapons upgrade"가 됐다
   const numberedCard = /^\d+ · /.exec(s);

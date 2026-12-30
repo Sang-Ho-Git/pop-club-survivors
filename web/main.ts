@@ -242,7 +242,7 @@ const CHAR_BLURB: Record<string, string> = {
   fizzy: "튼튼한 방패지기. 범퍼 방패를 앞세워 방울을 막고 밀어낸다. 공은 방패에서 쿠션이 된다.",
   cue: "당구 고수. 조준선이 늘 보이고 쿠션에서 속도를 덜 잃는다. 브레이크 샷이 쿠션 길을 계산해 보조 공을 쏜다.",
   pale: "물감 장인. 색 웅덩이로 주변을 한 색으로 물들여 큰 무리를 만든다.",
-  frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팝에 맞으면 더 멀리 날아 연쇄를 잇는다.",
+  frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팡에 맞으면 더 멀리 날아 연쇄를 잇는다.",
   boomer: "폭죽쟁이. 방울을 멀리 날린다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
   breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
   spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
@@ -256,7 +256,7 @@ const CHAR_BLURB: Record<string, string> = {
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
   clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
   sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
-  thump: "겁 없는 아이. 방울 갑옷이 닿는 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근하며 둘레를 밀어낸다.",
+  thump: "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근하며 둘레를 밀어낸다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -307,11 +307,11 @@ const CHAR_GUIDE: Record<string, string> = {
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
 const STAT_NAME: [keyof CharacterDef["stats"], string][] = [
-  ["knock_power", "날리는 힘"],
+  ["knock_power", "파워"],
   ["area", "무기 범위"],
   ["chain_radius", "연쇄 범위"],
   ["pickup", "줍는 거리"],
-  ["direct_dmg", "직격 피해"],
+  ["direct_dmg", "공격력"],
 ];
 function statExtras(s: CharacterDef["stats"]): string {
   const parts = STAT_NAME.filter(([k]) => s[k] !== 1).map(([k, n]) => `${n} ${Math.round(s[k] * 100)}%`);
@@ -556,7 +556,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     case "surge": {
       const n = g.player.surge[c.stat] ?? 0;
       const inc = Math.round(RULES.cards.surge[c.stat] * 100);
-      const names = { knock_power: ["더 세게", "날리는 힘"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
+      const names = { knock_power: ["더 세게", "파워"], area: ["더 넓게", "무기 범위"], chain_radius: ["더 멀리 번지게", "연쇄 범위"], move_speed: ["더 빠르게", "이동 속도"] } as const;
       return { title: names[c.stat][0], body: `${names[c.stat][1]} +${inc}% (지금까지 ${n}번, ${surgeMax(g)}번까지)`, tag: "한계 돌파" };
     }
     case "burst": {
@@ -572,10 +572,10 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       const B: Record<string, [string, string]> = {
         rainbow: ["무지개 소나기", "무지개 방울이 훨씬 자주 섞여 나온다"],
         echo: ["큰 메아리", "연쇄 범위 +30%"],
-        bombs: ["폭탄 축제", "색 폭탄이 세 배로 자주 나온다"],
+        bombs: ["폭탄 축제", "색 폭탄이 세 배 자주 나온다"],
         gale: ["질풍", "이동 속도 +20%"],
         wide: ["큰 손", "무기 범위 +20%"],
-        heavy: ["센 바람", "날리는 힘 +25%"],
+        heavy: ["센 바람", "파워 +25%"],
         quick: ["재빠른 손", "무기 쿨다운 -12%"],
         cushion: ["쿠션 달인", "쿠션 보너스 두 배"],
       };
@@ -919,8 +919,8 @@ function goalTime(sec: number): string {
 /** 방울 나라 소식의 화면 이름 (효과는 RULES.news, 뽑기는 sim/campaign.ts의 startStage) */
 const STAGE_NEWS: Record<string, { name: string; text: string }> = {
   rainbow: { name: "무지개 비", text: "무지개 방울이 자주 섞여 나온다" },
-  gold: { name: "골드 바람", text: "골드가 1.5배로 떨어진다" },
-  lucky: { name: "행운의 날", text: "색 폭탄이 두 배로 자주 나온다" },
+  gold: { name: "골드 바람", text: "골드가 1.5배로 나온다" },
+  lucky: { name: "행운의 날", text: "색 폭탄이 두 배 자주 나온다" },
   light: { name: "가벼운 발", text: "이동 속도 +12%" },
   echo: { name: "큰 울림", text: "연쇄가 더 멀리 번진다" },
 };
@@ -931,8 +931,8 @@ let stageNews: { name: string; text: string } | null = null;
 const MISSION = { from: 5, to: 9, depth: 6, need: [1, 2, 2, 3, 3], cushionNeed: [15, 20, 25, 28, 30], gold: 60 };
 let mission: { need: number; got: number; done: boolean; cushion: boolean } | null = null;
 let missionEl: HTMLElement | null = null;
-const missionGoal = (): string => (mission?.cushion ? `쿠션 팝 ${mission.need}번` : `×${MISSION.depth} 이상 연쇄 ${mission?.need ?? 0}번`);
-const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : mission.cushion ? ` · 도전: 쿠션 팝 ${mission.got}/${mission.need}` : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
+const missionGoal = (): string => (mission?.cushion ? `쿠션 팡 ${mission.need}번` : `×${MISSION.depth} 이상 연쇄 ${mission?.need ?? 0}번`);
+const missionText = (): string => (mission ? (mission.done ? " · 도전 성공!" : mission.cushion ? ` · 도전: 쿠션 팡 ${mission.got}/${mission.need}` : ` · 도전: ×${MISSION.depth} 연쇄 ${mission.got}/${mission.need}`) : "");
 function missionWin(game: Game): void {
   if (!mission) return;
   mission.done = true;
@@ -1694,7 +1694,7 @@ function finishRun(won: boolean): RunNews | null {
       countStat("level", "레벨", g.player.level),
       broken.has("reached") ? markRecord(stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`)) : stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`),
       countStat("bubble", "터뜨린 방울", run.popped, broken.has("popped")),
-      ...(run.bestChain > 0 ? [countStat("chain", "가장 긴 연쇄", run.bestChain, broken.has("chain")), ...(g.ball ? [countStat("bank", "쿠션 팝", run.cushionPops), countStat("bank", "3쿠션 이상", run.threeCushions, broken.has("three"))] : [])] : []),
+      ...(run.bestChain > 0 ? [countStat("chain", "가장 긴 연쇄", run.bestChain, broken.has("chain")), ...(g.ball ? [countStat("bank", "쿠션 팡", run.cushionPops), countStat("bank", "3쿠션 이상", run.threeCushions, broken.has("three"))] : [])] : []),
     ], "stat-row"),
     // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
     ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
@@ -1723,7 +1723,7 @@ function finishRun(won: boolean): RunNews | null {
       ], "coin-side"),
     ], "coin-box"),
     ...(coins > 0 && gift > 0 ? [newsLine(uiIcon("coin"), `첫 판 선물 +${gift} 코인`)] : []),
-    ...(early > 0 ? [newsLine(uiIcon("coin"), `첫 판들 덤 +${early} 코인`)] : []),
+    ...(early > 0 ? [newsLine(uiIcon("coin"), `처음 몇 판 덤 +${early} 코인`)] : []),
     ...prankPay.map((r) => newsLine(uiIcon("coin"), `장난 ${r.count}개 완주 보상 +${r.coins}`)),
     ...(cheer > 0 ? [newsLine(uiIcon("coin"), `첫 완주까지 응원 +${cheer} 코인`)] : []),
     ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
@@ -1975,7 +1975,7 @@ function renderDecor(): void {
   show([
     row([el("h2", "", "방울 나라 꾸미기"), coinPill(), el("strong", "can-line none", `장식 ${save.decor.owned.length}/${DECOR.length}`)], "meta-head sticky-coins"),
     el("p", "small", save.decor.owned.length >= DECOR.length ? "장식을 모두 모았다! 누르면 숨기고, 다시 누르면 보인다." : "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
-    ...(open ? [] : [el("p", "small", `강해지는 게 먼저: 영구 강화를 ${DECOR_UNLOCK}번 찍으면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
+    ...(open ? [] : [el("p", "small", `영구 강화를 ${DECOR_UNLOCK}번 하면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
     row([button("처음으로", () => renderTitle(), "btn ghost", "back")]),
   ], "panel meta decor-panel");
@@ -2218,7 +2218,7 @@ function renderSelect(endless = false): void {
       if (ic) chip.prepend(ic);
       pool.append(chip);
     }
-    pool.title = "무기 풀";
+    pool.title = "나오는 무기";
     const kit = el("div", "kit");
     if (ch.weaponPool && !firstPick) kit.append(pool);
     if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
@@ -2347,7 +2347,7 @@ function renderShop(): void {
       if (!it.sold && b.disabled) b.classList.add("short"); // 산 것과 달리 글은 읽히고 값만 붉게
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.dataset.kind = it.card.kind;
-      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), el("span", "", info.body), el("span", "price", it.sold ? "샀음" : `${it.price} 골드`));
+      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), el("span", "", info.body), el("span", "price", it.sold ? "구입 완료" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
@@ -2370,7 +2370,7 @@ function renderShop(): void {
     el("h2", "", "정비 상점"),
     el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
-    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 비율이 오른다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
+    firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 남은 골드는 다음 정비로 이어진다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
     ...dareRow(),
     row([rr, next, ...(run.dev || botOnly() ? [] : [later])]),
@@ -2982,7 +2982,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
   show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "갈래를 고른다"), row(opts, "cards"), el("p", "small", "진화해도 고른 갈래의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost", "back")])] : [])]);
 }
 
-const SURGE_NAMES = { knock_power: "날리는 힘", area: "무기 범위", chain_radius: "연쇄 범위", move_speed: "이동 속도" } as const;
+const SURGE_NAMES = { knock_power: "파워", area: "무기 범위", chain_radius: "연쇄 범위", move_speed: "이동 속도" } as const;
 
 /** 방금 고른 레벨업 카드의 연출 (이벤트는 다음 틱 시작에 지워지므로 여기서 바로 읽는다) */
 function choiceFx(): void {
@@ -3036,7 +3036,7 @@ function renderPause(): void {
     title.append(row([
       stat("bubble", "터뜨린 방울", run.popped + now * g.stats.poppedEnemies),
       stat("chain", "가장 긴 연쇄", Math.max(run.bestChain, g.stats.maxChain)),
-      stat("bank", "쿠션 팝", run.cushionPops + now * g.stats.cushionPops),
+      stat("bank", "쿠션 팡", run.cushionPops + now * g.stats.cushionPops),
     ], "stat-row"));
   }
   show([
@@ -4495,7 +4495,7 @@ function handleEvents(game: Game): void {
         break;
       case "groggy": {
         const t = game.enemies.find((x) => x.id === e.id);
-        if (t) fx.push({ kind: "text", x: t.x, y: t.y - t.radius - 30, t: 0, life: 1.6, color: "#fff6b0", text: e.why === "crash" ? "쾅! 그로기" : "보호막 깨짐! 그로기" });
+        if (t) fx.push({ kind: "text", x: t.x, y: t.y - t.radius - 30, t: 0, life: 1.6, color: "#fff6b0", text: e.why === "crash" ? "쾅! 휘청!" : "보호막 깨짐! 휘청!" });
         shake = Math.min(18, shake + 8);
         hitStop = Math.max(hitStop, 0.1);
         sfx.chest();
