@@ -27,7 +27,7 @@
 | 20 | `UNLOCK_CLAP` | 신나 합류 | Clappy joins | 신나를 연다 | Unlock Clappy | 아니오 | `UNLOCK_CLAP.png` | `UNLOCK_CLAP_locked.png` |
 | 21 | `UNLOCK_SAND` | 느긋 합류 | Sandy joins | 느긋을 연다 | Unlock Sandy | 아니오 | `UNLOCK_SAND.png` | `UNLOCK_SAND_locked.png` |
 | 22 | `CHAIN_6` | 팡팡 연쇄 | Pop Pop Chain | 연쇄 ×6을 만든다 | Make a ×6 chain | 아니오 | `CHAIN_6.png` | `CHAIN_6_locked.png` |
-| 23 | `CHAIN_12` | 연쇄 장인 | Chain Artist | 연쇄 ×12를 만든다 | Make a ×12 chain | 아니오 | `CHAIN_12.png` | `CHAIN_12_locked.png` |
+| 23 | `CHAIN_12` | 연쇄 장인 | Chain Artist | 연쇄 ×10을 만든다 | Make a ×10 chain | 아니오 | `CHAIN_12.png` | `CHAIN_12_locked.png` |
 | 24 | `LEVEL_40` | 레벨 부자 | Level Legend | 한 판에서 레벨 40이 된다 | Reach level 40 in one run | 아니오 | `LEVEL_40.png` | `LEVEL_40_locked.png` |
 | 25 | `NO_HIT_STAGE` | 털끝 하나 안 닿고 | Untouchable | 3스테이지부터, 한 번도 안 맞고 넘긴다 | Clear a stage (from 3 on) without being hit | 아니오 | `NO_HIT_STAGE.png` | `NO_HIT_STAGE_locked.png` |
 | 26 | `FIRST_EVOLVE` | 반짝 진화 | Shiny Evolution | 무기를 진화시킨다 | Evolve a weapon | 아니오 | `FIRST_EVOLVE.png` | `FIRST_EVOLVE_locked.png` |

@@ -30,7 +30,6 @@ for name, path in (("Bagel Fat One", sys.argv[1]), ("Jua", sys.argv[2])):
     font.save(buf)
     b = buf.getvalue()
     print(name, len(b) // 1024, "KB", len(chars), "글자")
-    # Bagel의 숫자는 두꺼워 5·6·8·9가 헷갈린다: 숫자는 Jua로 그리게 범위에서 뺀다
-    rng = ' unicode-range: U+20-2F, U+3A-10FFFF;' if name == 'Bagel Fat One' else ''
-    css.append(f'@font-face {{ font-family: "{name}"; font-style: normal; font-weight: 400; font-display: swap;{rng} src: url(data:font/woff2;base64,{base64.b64encode(b).decode()}) format("woff2"); }}')
+    # Bagel은 18px 아래에서 뭉개진다 (5·6·8·9): 작은 글자는 화면 쪽(--display-sm)에서 Jua로 그린다
+    css.append(f'@font-face {{ font-family: "{name}"; font-style: normal; font-weight: 400; font-display: swap; src: url(data:font/woff2;base64,{base64.b64encode(b).decode()}) format("woff2"); }}')
 open("web/fonts.css", "w", encoding="utf8").write("\n".join(css) + "\n")

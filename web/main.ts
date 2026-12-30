@@ -27,8 +27,8 @@ import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
-import { readResume, RESUME_VERSION, resumeGame, resumeMeta, tallyResult } from "../src/sim/resume.ts";
-import type { Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
+import { liveGame, readLive, readResume, RESUME_VERSION, resumeGame, resumeMeta, stageGame, takeLive, tallyResult } from "../src/sim/resume.ts";
+import type { Live as LiveSave, LiveRun, Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
@@ -681,7 +681,7 @@ const isLastStage = (): boolean => !!run && !run.endless && run.stageIndex >= CA
 function startRun(characterId: string, dev = false, force: { hard?: boolean; lock?: boolean; endless?: boolean; pranks?: PrankId[]; daily?: DailyChallenge; discard?: boolean } = {}): boolean {
   // 이어 할 판이 있으면 버릴지 먼저 묻는다
   if (!dev && !botOnly()) {
-    if (!force.discard && readResume<Run & ResumeRun>(save.resume)) {
+    if (!force.discard && pendingRun()) {
       renderDiscard(() => startRun(characterId, dev, { ...force, discard: true }));
       return false;
     }
@@ -705,13 +705,45 @@ function startRun(characterId: string, dev = false, force: { hard?: boolean; loc
 
 /* ───────── 판 이어 하기: 정비 상점이 뜰 때마다 적고, 판이 끝나면 지운다 ───────── */
 
-/** 세이브에서 이어 할 판을 지운다. 있었으면 true */
+/** 세이브에서 이어 할 판(정비 상점과 하던 자리)을 지운다. 있었으면 true */
 function dropResume(): boolean {
-  if (save.resume === undefined) return false;
+  liveOn = false;
+  const had = dropLive();
+  if (save.resume === undefined) return had;
   const { resume: _, ...rest } = save;
   save = rest;
   return true;
 }
+
+/** 지금 스테이지 도중의 하던 자리를 적는 판인가 (시험·봇 판과 스테이지 밖에서는 안 적는다) */
+let liveOn = false;
+/** 마지막으로 적은 스테이지 시각 (초) */
+let liveAt = 0;
+/** 판 시간으로 이만큼마다 적는다. 일시정지·창 숨김·새로고침 때도 적는다 */
+const LIVE_EVERY = 20;
+
+function dropLive(): boolean {
+  if (save.live === undefined) return false;
+  const { live: _, ...rest } = save;
+  save = rest;
+  return true;
+}
+
+function saveLive(): void {
+  // 카드를 고르는 중이면 그 앞에 적은 것을 둔다
+  if (!liveOn || !run || !g || g.phase !== "play" || g.player.dead || g.choices.length > 0) return;
+  const { meta: _meta, profile = {}, ...rest } = run;
+  liveAt = g.time;
+  try {
+    save = { ...save, live: takeLive(rest, profile, stageDare, mission, g) };
+  } catch (e) {
+    // 적을 수 없는 상태가 생기면 판은 그대로 두고 그 앞에 적은 것을 남긴다
+    console.warn("하던 자리를 적지 못했다", e);
+    return;
+  }
+  writeSave(store, save);
+}
+addEventListener("pagehide", saveLive);
 
 function saveResume(): void {
   if (!run || !g || !shop || run.dev || botOnly()) return;
@@ -727,12 +759,13 @@ function saveResume(): void {
     dare: darePick,
   };
   // 화면의 객체가 뒤에 바뀌어도 적은 것은 그대로이게 복사해 둔다
+  dropLive();
   save = { ...save, resume: JSON.parse(JSON.stringify(data)) as Resume };
   writeSave(store, save);
 }
 
 /** 제목의 이어 하기 단추: 큰 글 아래에 작은 설명 (한 줄이면 제목 화면이 720px를 넘는다) */
-function resumeButton(r: Resume): HTMLButtonElement {
+function resumeButton(r: Pending): HTMLButtonElement {
   const b = button("", resumeRun, "btn start resume", "continue");
   const text = el("span", "resume-text");
   text.append(el("span", "", "이어 하기"), el("small", "", resumeText(r)));
@@ -744,19 +777,79 @@ function resumeButton(r: Resume): HTMLButtonElement {
   return b;
 }
 /** 이어 할 판의 종류 그림 (일반 판이면 없다) */
-function resumeMode(r: Resume): UiIcon | null {
+function resumeMode(r: Pending): UiIcon | null {
   return r.run.daily ? (r.run.daily.week ? "weekly" : "cal") : r.run.endless ? "moon" : r.run.hard ? "skull" : null;
 }
-/** 이어 하기 단추의 글: 다음에 할 스테이지, 캐릭터, 레벨 */
-function resumeText(r: Resume): string {
-  const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
-  return `${what}STAGE ${r.run.stageIndex + 2} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.carry.level}`;
+/** 이어 할 판: 스테이지 도중의 하던 자리가 있으면 그것, 없으면 정비 상점 */
+interface Pending {
+  run: Run & LiveRun;
+  live: LiveSave<Run & LiveRun> | null;
+  /** 하던 자리를 그대로 되살릴 수 있는가 (아니면 그 스테이지를 처음부터) */
+  restored: boolean;
+  shop: Resume<Run & ResumeRun> | null;
+  /** 할 스테이지 (1부터), 레벨, 골드, 가진 것 */
+  stage: number;
+  level: number;
+  gold: number;
+  weapons: Carry["weapons"];
+  passives: Carry["passives"];
 }
 
-/** 저장해 둔 정비 상점으로 돌아간다 */
+function pendingRun(): Pending | null {
+  const live = readLive<Run & LiveRun>(save.live);
+  const back = live ? liveGame(live, true, ballMode) : null;
+  if (live && back) {
+    const c = carryOf(back.g);
+    return { run: live.run, live, restored: back.restored, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
+  }
+  const shop = readResume<Run & ResumeRun>(save.resume);
+  if (!shop) return null;
+  return { run: shop.run as Run & LiveRun, live: null, restored: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
+}
+
+/** 이어 하기 단추의 글: 할 스테이지, 캐릭터, 레벨. 스테이지 도중이면 어디서부터인지도 */
+function resumeText(r: Pending): string {
+  const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
+  const from = !r.live ? "" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
+  return `${what}STAGE ${r.stage} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.level}${from}`;
+}
+
+/** 스테이지 도중의 하던 자리로 돌아간다. 바로 맞지 않게 일시정지 화면에서 시작한다 */
+function resumeLive(live: LiveSave<Run & LiveRun>): void {
+  const back = liveGame(live, true, ballMode);
+  if (!back) return renderTitle();
+  run = { ...live.run, profile: live.profile, meta: resumeMeta(live.run, live.profile) };
+  setHeroStars(starCount(save, run.character));
+  setHeroSkin(wearsSkin(run.character));
+  setHeroPerks(perksOf(save, run.character));
+  g = back.g;
+  run.stageFork = run.fork ?? null;
+  weaponNameShown = {};
+  guardSaid = -10;
+  praisedChain = false;
+  resetQuality();
+  resetStageView();
+  stageDare = live.dare;
+  darePick = null;
+  stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
+  mission = back.restored ? (live.mission as typeof mission) : null;
+  banner = null;
+  hintQueue = [];
+  tipNow = null;
+  liveOn = true;
+  liveAt = g.time;
+  screen = "play";
+  hideOverlay();
+  renderPause();
+}
+
+/** 저장해 둔 자리(스테이지 도중 또는 정비 상점)로 돌아간다 */
 function resumeRun(): void {
+  const live = readLive<Run & LiveRun>(save.live);
+  if (live && liveGame(live, true, ballMode)) return resumeLive(live);
   const r = readResume<Run & ResumeRun>(save.resume);
   if (!r) return renderTitle();
+  liveOn = false;
   run = { ...r.run, profile: r.profile, carry: r.carry, meta: resumeMeta(r.run, r.profile) };
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
@@ -797,11 +890,11 @@ function lostNotice(): HTMLElement {
 
 /** 새 판을 시작하려는데 이어 할 판이 있을 때. 초점은 잃는 것이 없는 '이어 하기' */
 function renderDiscard(start: () => void): void {
-  const r = readResume<Run & ResumeRun>(save.resume);
+  const r = pendingRun();
   if (!r) return start();
   screen = "select";
   // 무엇을 버리는지 보이게: 초상, 진행, 가진 무기와 패시브
-  const c = r.carry;
+  const c = r;
   const card = el("div", "run-card");
   const pic = faceImg(r.run.character, "run-face");
   if (pic) card.append(pic);
@@ -987,8 +1080,7 @@ function beginStage(): void {
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
   setHeroPerks(perksOf(save, run.character));
-  const id = stageId(run.stageIndex);
-  g = startStage(run.seed + run.stageIndex * 7919, run.character, id, run.carry, run.meta, true, ballMode, { lockedWeapons: run.locked, hard: run.hard, news: !auto?.nonews, endless: run.endless ? { seed: run.seed } : undefined, pranks: run.pranks, prankScale: run.daily ? RULES.pranks.dailyPower : 1, dare: darePick ? RULES.dare[darePick] : undefined, fork: run.fork, commotion: run.commotion });
+  g = stageGame(run, run.meta, darePick, true, ballMode, !auto?.nonews);
   run.stageFork = run.fork ?? null;
   stageDare = darePick;
   darePick = null;
@@ -1028,6 +1120,10 @@ function beginStage(): void {
       // 기억하지 못하면 다음에도 보인다
     }
   }
+  // 시작하자마자 한 번 적는다: 첫 스테이지에서 닫아도 이어 할 수 있게
+  liveOn = !run.dev && !botOnly();
+  liveAt = 0;
+  saveLive();
 }
 
 /** 스테이지 하나의 기록을 런 기록에 더한다 */
@@ -1152,6 +1248,9 @@ function endStage(): void {
     run.popped += g.stats.poppedEnemies;
     addRunStats();
   }
+  // 깬 스테이지를 다시 하게 두지 않는다 (상점을 적기 전에 닫으면 앞 상점부터)
+  liveOn = false;
+  if (dropLive()) writeSave(store, save);
   const last = isLastStage();
   // 모아 둔 상자를 다 열면 정비 상점의 진화 상자를 한 번 받는다 (마지막 스테이지는 상점이 없다)
   if (g.held.length === 0 && !chestSettled) {
@@ -1595,6 +1694,7 @@ function tipBox(...text: HTMLElement[]): HTMLElement {
 function finishRun(won: boolean): RunNews | null {
   if (!run || !g) return null;
   // 죽거나 완주하거나 그만두면 이어 할 판도 없다
+  liveOn = false;
   if (!run.dev && !botOnly()) dropResume();
   if (run.daily) return finishDaily(won);
   // 스테이지 기록은 한 번만 더한다 (클리어 뒤에는 endStage가 이미 더했을 수 있다)
@@ -1895,7 +1995,7 @@ function renderTitle(): void {
   // 첫 판 전에는 시작과 설정만: 잠긴 단추 셋과 여는 조건, 빈 도감·강화는 한 판 뒤부터 보인다
   const fresh = save.runs === 0;
   // 이어 할 판. 데이터가 바뀌어 다시 만들 수 없으면 버리고 알린다
-  const pending = readResume<Run & ResumeRun>(save.resume);
+  const pending = pendingRun();
   const lost = !pending && dropResume();
   if (lost) writeSave(store, save);
   const weeklyWait = isDailyUnlocked(save) && !isWeeklyUnlocked(save);
@@ -3001,6 +3101,7 @@ function choiceFx(): void {
 
 function renderPause(): void {
   paused = true;
+  saveLive();
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
   const build: HTMLElement[] = [];
   if (g) {
@@ -3665,6 +3766,7 @@ $("pausebtn").addEventListener("click", () => {
 document.addEventListener("visibilitychange", () => {
   setAsleep(document.hidden);
   if (!document.hidden) returnedAt = performance.now();
+  else saveLive();
   if (document.hidden && screen === "play" && !paused && !choiceShown && !auto) renderPause();
 });
 $("whistle").addEventListener("pointerdown", (e) => {
@@ -4990,6 +5092,12 @@ function frame(now: number): void {
       }
       tSim = performance.now() - s0;
       perf.steps += n;
+      if (g.time - liveAt >= LIVE_EVERY) saveLive();
+      // 쓰러진 뒤 결과 전에 새로고침해 조금 앞으로 되감지 못하게
+      if (g.player.dead && liveOn) {
+        liveOn = false;
+        if (dropLive()) writeSave(store, save);
+      }
       if (n >= maxSteps) acc = 0;
     }
     // 클리어(보스 처치 포함) 연출이 끝난 뒤에 레벨업 창을 띄운다: 보스 바가 남아 보이는데 창부터 뜨고 고르면 갑자기 클리어되던 문제 (11/25)
