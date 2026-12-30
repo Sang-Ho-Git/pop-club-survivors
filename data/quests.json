@@ -17,9 +17,9 @@
     },
     {
      "stat": "bigPops",
-     "n": 45,
+     "n": 85,
      "mode": "best",
-     "text": "한 판에 큰 팡 45번"
+     "text": "한 판에 큰 팡 85번"
     },
     {
      "stat": "longChains",
@@ -40,9 +40,9 @@
     },
     {
      "stat": "poppedEnemies",
-     "n": 4400,
+     "n": 5300,
      "mode": "best",
-     "text": "한 판에 방울 4,400개 터뜨리기"
+     "text": "한 판에 방울 5,300개 터뜨리기"
     },
     {
      "stat": "cleanStages",
@@ -86,9 +86,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 9800,
+     "n": 12000,
      "mode": "best",
-     "text": "한 판에 웅덩이로 9,800번 물들이기"
+     "text": "한 판에 웅덩이로 12,000번 물들이기"
     },
     {
      "stat": "bombPops",
@@ -109,9 +109,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 3200,
+     "n": 4400,
      "mode": "best",
-     "text": "한 판에 3,200번 얼리기"
+     "text": "한 판에 4,400번 얼리기"
     },
     {
      "stat": "longChains",
@@ -132,9 +132,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 430,
+     "n": 570,
      "mode": "best",
-     "text": "한 판에 폭죽 통 430번 놓기"
+     "text": "한 판에 폭죽 통 570번 놓기"
     },
     {
      "stat": "bigPops",
@@ -155,9 +155,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 23500,
+     "n": 25000,
      "mode": "best",
-     "text": "한 판에 바람으로 23,500번 밀기"
+     "text": "한 판에 바람으로 25,000번 밀기"
     },
     {
      "stat": "cleanStages",
@@ -178,9 +178,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 1900,
+     "n": 2800,
      "mode": "best",
-     "text": "한 판에 방울 1,900번 잇기"
+     "text": "한 판에 방울 2,800번 잇기"
     },
     {
      "stat": "longChains",
@@ -201,9 +201,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 260,
+     "n": 380,
      "mode": "best",
-     "text": "한 판에 새순 260번 심기"
+     "text": "한 판에 새순 380번 심기"
     },
     {
      "stat": "cherries",
@@ -224,9 +224,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 4800,
+     "n": 6800,
      "mode": "best",
-     "text": "한 판에 요요로 4,800번 치기"
+     "text": "한 판에 요요로 6,800번 치기"
     },
     {
      "stat": "longChains",
@@ -247,9 +247,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 12500,
+     "n": 18000,
      "mode": "best",
-     "text": "한 판에 별로 12,500번 맞히기"
+     "text": "한 판에 별로 18,000번 맞히기"
     },
     {
      "stat": "longChains",
@@ -270,9 +270,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 500,
+     "n": 700,
      "mode": "best",
-     "text": "한 판에 장난 500번 치기"
+     "text": "한 판에 장난 700번 치기"
     },
     {
      "stat": "bigPops",
@@ -293,9 +293,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 1500,
+     "n": 2400,
      "mode": "best",
-     "text": "한 판에 1,500개 삼키기"
+     "text": "한 판에 2,400개 삼키기"
     },
     {
      "stat": "cherries",
@@ -316,9 +316,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 550,
+     "n": 960,
      "mode": "best",
-     "text": "한 판에 메아리 550번"
+     "text": "한 판에 메아리 960번"
     },
     {
      "stat": "longChains",
@@ -339,9 +339,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 110,
+     "n": 140,
      "mode": "best",
-     "text": "한 판에 저금통 110번 터뜨리기"
+     "text": "한 판에 저금통 140번 터뜨리기"
     },
     {
      "stat": "bombPops",
@@ -362,9 +362,9 @@
     },
     {
      "stat": "cherries",
-     "n": 30,
+     "n": 45,
      "mode": "best",
-     "text": "한 판에 체리 30개 줍기"
+     "text": "한 판에 체리 45개 줍기"
     },
     {
      "stat": "cleanStages",
@@ -385,9 +385,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 1700,
+     "n": 2600,
      "mode": "best",
-     "text": "한 판에 1,700개 묶기"
+     "text": "한 판에 2,600개 묶기"
     },
     {
      "stat": "bigPops",
@@ -408,9 +408,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 940,
+     "n": 1100,
      "mode": "best",
-     "text": "한 판에 물결 팡 940번"
+     "text": "한 판에 물결 팡 1,100번"
     },
     {
      "stat": "longChains",
@@ -431,9 +431,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 1600,
+     "n": 2000,
      "mode": "best",
-     "text": "한 판에 1,600개 모으기"
+     "text": "한 판에 2,000개 모으기"
     },
     {
      "stat": "bigPops",
@@ -454,9 +454,9 @@
     },
     {
      "stat": "weaponHits",
-     "n": 5700,
+     "n": 7500,
      "mode": "best",
-     "text": "한 판에 5,700개 담기"
+     "text": "한 판에 7,500개 담기"
     },
     {
      "stat": "bigPops",
