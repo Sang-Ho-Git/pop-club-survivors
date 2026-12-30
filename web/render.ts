@@ -596,7 +596,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
 }
 
 /** 도감에서 보여 줄 색 (종류가 섞여 보이게 고른다) */
-const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_king: "yellow", moon_bubble: "blue" };
+const DEX_COLOR: Record<string, Color> = { gray: "gray", stone: "blue", twin: "yellow", baby: "yellow", umbrella: "blue", drum: "red", squirt: "green", spiky: "red", runner: "yellow", chief_jelly: "blue", armored: "green", chameleon: "green", wool_giant: "red", rainbow_king: "yellow", moon_bubble: "blue" };
 /** 도감용 방울 한 마리: 판 안과 같은 그리기 함수로 그린다 (그림이 덜 읽혔으면 읽힌 뒤 다시 그린다) */
 export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["trait"], size: number): HTMLCanvasElement {
   const c = document.createElement("canvas");
@@ -607,7 +607,7 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   // 엘리트도 보스로 그린다 (체력 막대 없이)
   const e = { id: 0, kind, rank: rank === "normal" ? rank : "boss", trait, color: DEX_COLOR[kind] ?? "red", x: 0, y: 0, vx: 1, vy: 0, radius, state: "walk", chainT: 0, chainDepth: 0, cause: null, wetT: 0, hp: 1, maxHp: 1, broken: true, dead: false } as unknown as Enemy;
   const off = trait === "sniper" ? -0.12 : 0;
-  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" ? 0.6 : 0.52) };
+  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" || trait === "drum" ? 0.62 : 0.52) };
   const draw = (): void => {
     if (!ctx) return;
     ctx.clearRect(0, 0, size, size);
@@ -694,6 +694,8 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
       ctx.setLineDash([]);
     }
     charm(e.broken ? "umbrella-broken" : "umbrella");
+  } else if (e.trait === "drum") {
+    drawDrum(ctx, v, e, x, y, r, time);
   } else if (e.trait === "sniper") {
     const aiming = (e.aimT ?? 0) > 0;
     const a = aiming ? e.aimAng! : Math.atan2(e.vy, e.vx);
@@ -716,6 +718,53 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
     ctx.scale(1, Math.cos(a) < 0 ? -1 : 1);
     sprite(ctx, ART.charms.squirt ?? null, aiming ? r * 0.18 : 0, r * 0.05, r / GUN_ART.r, GUN_ART.cx, GUN_ART.cy);
     ctx.restore();
+  }
+}
+
+/** 둥둥 방울: 머리에 작은 북(코드로 그린 도형)과, 북소리가 닿는 범위로 퍼지는 물결 */
+function drawDrum(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
+  const beat = (time * 1.6 + e.id * 0.37) % 1;
+  if (!e.broken) {
+    const reach = RULES.traits.drum.radius * v.scale;
+    ctx.strokeStyle = `rgba(255,225,77,${0.55 * (1 - beat)})`;
+    ctx.lineWidth = Math.max(1.5, 3 * v.scale);
+    ctx.beginPath();
+    ctx.arc(x, y, r + (reach - r) * beat, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = "rgba(255,225,77,0.35)";
+    ctx.setLineDash([4 * v.scale, 9 * v.scale]);
+    ctx.beginPath();
+    ctx.arc(x, y, reach, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // 북: 박자에 맞춰 살짝 눌린다
+  const w = r * 1.25;
+  const h = r * 0.62 * (beat < 0.15 ? 0.85 : 1);
+  const top = y - r * 1.28;
+  ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
+  ctx.strokeStyle = INK;
+  ctx.fillStyle = "#e8566a";
+  ctx.beginPath();
+  ctx.ellipse(x, top + h, w / 2, r * 0.2, 0, 0, Math.PI);
+  ctx.lineTo(x - w / 2, top);
+  ctx.lineTo(x + w / 2, top);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = "#fff3d6";
+  ctx.beginPath();
+  ctx.ellipse(x, top, w / 2, r * 0.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // 북채 둘이 번갈아 친다
+  const left = Math.floor(time * 1.6 + e.id * 0.37) % 2 === 0;
+  for (const s of [-1, 1]) {
+    const lift = (s < 0) === left ? (beat < 0.15 ? 0 : 0.45) : 0.45;
+    ctx.beginPath();
+    ctx.moveTo(x + s * w * 0.78, top - r * (0.2 + lift));
+    ctx.lineTo(x + s * w * 0.18, top - r * lift * 0.6);
+    ctx.stroke();
   }
 }
 
@@ -3226,6 +3275,20 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 쓰러진 뒤에는 drawDowned가 맨 위에 그린다
   if (!p.dead && !(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
     drawPerks(ctx, g, v, pr, time);
+    // 거품 방패: 차 있는 동안 몸을 감싼다
+    if (p.prisms?.includes("shield") && g.time >= (g.prismShield ?? 0)) {
+      ctx.strokeStyle = "rgba(201,182,255,0.9)";
+      ctx.fillStyle = "rgba(190,230,255,0.14)";
+      ctx.lineWidth = Math.max(1.5, 2.5 * v.scale);
+      ctx.beginPath();
+      ctx.arc(px, py, pr * (1.75 + 0.06 * Math.sin(time * 4)), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,0.8)";
+      ctx.beginPath();
+      ctx.arc(px, py, pr * 1.45, Math.PI * 1.1, Math.PI * 1.45);
+      ctx.stroke();
+    }
     groundShadow(ctx, px, py + pr * 0.98, pr * 0.95, pr * 0.3);
     drawStarShine(ctx, px, py, pr, time);
     drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);

@@ -261,7 +261,7 @@ export interface Live<R extends LiveRun = LiveRun> {
   snap: Snapshot;
 }
 
-const HANGUL = /[가-힣]/;
+const HANGUL = /[\uAC00-\uD7A3]/;
 
 /**
  * 판 규칙과 수치의 지문: 규칙·무기·적·패시브·캐릭터·이번 스테이지의 값. 화면에 보이는 글(한글)은 빼서,

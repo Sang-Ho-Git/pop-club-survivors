@@ -1,11 +1,12 @@
 import { DT, RULES } from "../core/rules.ts";
 import type { Enemy, Game } from "../core/types.ts";
-import { spawnEnemy } from "./spawner.ts";
+import { spawnColors, spawnEnemy, spawnPoint } from "./spawner.ts";
 
 /**
  * 새 방울들의 기믹.
  *  - 우산(guard): 곁의 일반 방울이 매치 무리에 끼지 않는다. 색 공을 직접 맞히거나 팝 충격파가 닿으면 우산이 접힌다.
  *  - 쌍둥이(split): 터지거나 처치되면 같은 색 아기 방울 둘로 갈라진다.
+ *  - 둥둥(drum): 곁의 방울이 빨리 걷는다. 터뜨리거나 처치하면 곁의 방울이 잠깐 멈춘다.
  *  - 물총(sniper): 멈춰 서서 조준선을 보여 준 뒤 느린 물총을 쏜다. 날아가거나 기절하면 조준이 끊긴다.
  */
 
@@ -32,8 +33,42 @@ export function breakGuard(g: Game, e: Enemy): boolean {
   return true;
 }
 
-/** 쌍둥이 방울이 없어질 때: 아기 방울 둘 (잠깐 기절한 채로 나타나 바로 닿지 않는다) */
-export function splitOnDeath(g: Game, e: Enemy): void {
+/** 둥둥 방울의 북소리를 듣는 방울은 빨리 걷는다 (겹쳐 빨라지지 않는다) */
+export function drumHaste(g: Game, e: Enemy): number {
+  if (g.drums.length === 0 || e.trait === "drum" || e.rank !== "normal") return 1;
+  const { radius, haste } = RULES.traits.drum;
+  for (const q of g.drums) if (!q.dead && (e.x - q.x) ** 2 + (e.y - q.y) ** 2 <= radius * radius) return haste;
+  return 1;
+}
+
+/** 스테이지의 drum 일정대로 하나씩 보낸다. 같은 색 말랑 방울 하나가 붙어 와서 하나만 더 데려오면 터진다 */
+export function tickDrums(g: Game): void {
+  const st = g.stage;
+  const d = st?.drum;
+  if (!st || !d || g.phase !== "play") return;
+  g.drumAt ??= d.first;
+  if (g.time < g.drumAt || ((st.clear ?? "survive") === "survive" && g.time >= st.duration - 8) || g.enemies.some((e) => !e.dead && e.trait === "drum")) return;
+  g.drumAt = g.time + d.every;
+  const at = spawnPoint(g);
+  const color = g.rng.pick(spawnColors(st, g.time));
+  const a = spawnEnemy(g, "drum", color, at.x - 16, at.y);
+  const b = spawnEnemy(g, "jelly", color, at.x + 16, at.y);
+  a.groupId = b.groupId = a.id;
+  g.events.push({ type: "drum-come", x: at.x, y: at.y });
+}
+
+/** 방울이 없어질 때의 기믹: 쌍둥이는 아기 둘(잠깐 기절한 채로 나타나 바로 닿지 않는다), 둥둥은 곁의 방울이 멈춘다 */
+export function traitOnDeath(g: Game, e: Enemy): void {
+  if (e.trait === "drum") {
+    const { radius, stun } = RULES.traits.drum;
+    for (const q of g.enemies) {
+      if (q === e || q.dead || q.rank !== "normal" || q.state !== "walk" || (q.x - e.x) ** 2 + (q.y - e.y) ** 2 > radius * radius) continue;
+      q.state = "stunned";
+      q.stunT = stun;
+    }
+    g.events.push({ type: "drum-stop", x: e.x, y: e.y, radius });
+    return;
+  }
   if (e.trait !== "split") return;
   const dx = g.player.x - e.x;
   const dy = g.player.y - e.y;
