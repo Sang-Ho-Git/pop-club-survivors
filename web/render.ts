@@ -3683,7 +3683,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       const size = f.size ?? 1;
       const pop = f.t < 0.09 ? 0.55 + 7.2 * f.t : f.t < 0.18 ? 1.2 - 2.2 * (f.t - 0.09) : 1;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.8);
-      ctx.font = `${Math.round(22 * size * v.scale)}px "Bagel Fat One", Jua, sans-serif`;
+      // 떠오르는 글은 작고 외곽선이 굵어, 뚱뚱한 제목 글꼴이면 속공간이 메워져 B가 8처럼 보인다
+      ctx.font = `${Math.round(22 * size * v.scale)}px Jua, sans-serif`;
       ctx.textAlign = "center";
       ctx.lineJoin = "round";
       const lw = Math.max(3, 6 * size * v.scale);
