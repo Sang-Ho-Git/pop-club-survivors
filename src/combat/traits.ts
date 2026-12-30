@@ -1,3 +1,4 @@
+import { openGift } from "./visits.ts";
 import { DT, RULES } from "../core/rules.ts";
 import type { Enemy, Game } from "../core/types.ts";
 import { spawnColors, spawnEnemy, spawnPoint } from "./spawner.ts";
@@ -59,6 +60,10 @@ export function tickDrums(g: Game): void {
 
 /** 방울이 없어질 때의 기믹: 쌍둥이는 아기 둘(잠깐 기절한 채로 나타나 바로 닿지 않는다), 둥둥은 곁의 방울이 멈춘다 */
 export function traitOnDeath(g: Game, e: Enemy): void {
+  if (e.trait === "gift") {
+    openGift(g, e);
+    return;
+  }
   if (e.trait === "drum") {
     const { radius, stun } = RULES.traits.drum;
     for (const q of g.enemies) {

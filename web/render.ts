@@ -53,8 +53,8 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain";
-  /** kind "shape"의 모양 (steps.ts의 이름) */
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain" | "prize" | "bye";
+  /** kind "shape"의 모양 (steps.ts의 이름). "prize"는 gold·milk·bomb, "bye"는 캐릭터 이름 */
   shape?: string;
   /** kind "shape": 움직임 줄이기라 날리지 않는다 */
   still?: boolean;
@@ -605,11 +605,11 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   c.width = c.height = size;
   const ctx = c.getContext("2d");
   // 보름달은 초승달 테와 별이 옆으로 넓어 조금 작게 (아래가 잘렸다)
-  const radius = size * (kind === "moon_bubble" ? 0.265 : rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait === "drum" ? 0.23 : trait ? 0.29 : 0.38);
+  const radius = size * (kind === "moon_bubble" ? 0.265 : rank !== "normal" ? 0.32 : kind === "baby" ? 0.29 : trait === "spiky" ? 0.32 : trait === "drum" || trait === "gift" ? 0.23 : trait ? 0.29 : 0.38);
   // 엘리트도 보스로 그린다 (체력 막대 없이)
   const e = { id: 0, kind, rank: rank === "normal" ? rank : "boss", trait, color: DEX_COLOR[kind] ?? "red", x: 0, y: 0, vx: 1, vy: 0, radius, state: "walk", chainT: 0, chainDepth: 0, cause: null, wetT: 0, hp: 1, maxHp: 1, broken: true, dead: false } as unknown as Enemy;
   const off = trait === "sniper" ? -0.12 : 0;
-  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" ? 0.62 : trait === "drum" ? 0.53 : 0.52) };
+  const v = { scale: 1, ox: size * (0.5 + off), camX: 0, camY: 0, oy: size * (kind === "moon_bubble" ? 0.54 : rank !== "normal" || trait === "split" || trait === "guard" ? 0.62 : trait === "drum" || trait === "gift" ? 0.53 : 0.52) };
   const draw = (): void => {
     if (!ctx) return;
     ctx.clearRect(0, 0, size, size);
@@ -618,7 +618,7 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
     if (trait === "guard") sprite(ctx, ART.charms.umbrella ?? null, v.ox, v.oy, radius / CHARM_ART.r, CHARM_ART.cx, CHARM_ART.cy);
   };
   draw();
-  for (const img of [ART.foes[kind], ART.charms[kind]]) if (img && !img.complete) void img.decode().then(draw, () => {});
+  for (const img of [ART.foes[kind], ART.charms[kind], ART.charms[trait ?? ""]]) if (img && !img.complete) void img.decode().then(draw, () => {});
   return c;
 }
 
@@ -698,6 +698,8 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
     charm(e.broken ? "umbrella-broken" : "umbrella");
   } else if (e.trait === "drum") {
     drawDrum(ctx, v, e, x, y, r, time);
+  } else if (e.trait === "gift") {
+    drawGift(ctx, v, e, x, y, r, time);
   } else if (e.trait === "sniper") {
     const aiming = (e.aimT ?? 0) > 0;
     const a = aiming ? e.aimAng! : Math.atan2(e.vy, e.vx);
@@ -721,6 +723,123 @@ function drawTrait(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, 
     sprite(ctx, ART.charms.squirt ?? null, aiming ? r * 0.18 : 0, r * 0.05, r / GUN_ART.r, GUN_ART.cx, GUN_ART.cy);
     ctx.restore();
   }
+}
+
+/** 선물 방울: 리본 상자에서 쏙 나온 모습. 금빛 후광이 숨 쉬고, 도망칠 때는 땀을 흘리며 뒤로 먼지를 남긴다 */
+const GIFT_ART = { r: 48 / 160, cx: 80 / 160, cy: 108 / 208 };
+function drawGift(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: number, y: number, r: number, time: number): void {
+  const u = v.scale;
+  const run = Math.hypot(e.vx, e.vy);
+  const flee = !lowFx && e.state === "walk" && run > 1 && giftScared;
+  // 뒤로 남는 먼지 방울 셋
+  if (flee)
+    for (let q = 0; q < 3; q++) {
+      const k = (time * 2.6 + q / 3) % 1;
+      const back = r * (1.3 + k * 1.7);
+      ctx.globalAlpha = 0.5 * (1 - k);
+      ctx.fillStyle = "#efe6ff";
+      ctx.beginPath();
+      ctx.arc(x - (e.vx / run) * back, y - (e.vy / run) * back + r * (0.9 - k * 0.5), r * (0.2 + 0.26 * k), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  // 상자가 폴짝거린다 (도망칠 때 빠르게)
+  const hop = lowFx ? 0 : Math.abs(Math.sin(time * (flee ? 11 : 4)));
+  sprite(ctx, ART.charms.gift ?? null, x, y - hop * r * 0.07, r / GIFT_ART.r, GIFT_ART.cx, GIFT_ART.cy);
+  if (flee) {
+    // 땀방울: 달아나는 반대쪽 머리 위로 튄다
+    const s = e.vx > 0 ? -1 : 1;
+    for (let q = 0; q < 2; q++) {
+      const k = (time * 2.2 + q * 0.5) % 1;
+      const sx = x + s * r * (1.15 + k * 0.7);
+      const sy = y - r * (0.7 + q * 0.35 + k * 0.4);
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+      ctx.fillStyle = "#bfeaff";
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = Math.max(1, 1.6 * u);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy - r * 0.42);
+      ctx.quadraticCurveTo(sx + r * 0.52, sy + r * 0.3, sx, sy + r * 0.32);
+      ctx.quadraticCurveTo(sx - r * 0.52, sy + r * 0.3, sx, sy - r * 0.42);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+}
+/** 선물 방울이 주인공을 보고 달아나는 중인가 (그리기 전에 한 번 정한다. core/game.ts의 away와 같은 거리) */
+let giftScared = false;
+/** 선물 방울의 금빛 후광과 반짝이: 다른 방울 밑에 깔린다 */
+function drawGiftGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, time: number): void {
+  const R = r * (2.9 + (lowFx ? 0 : 0.18 * Math.sin(time * 4)));
+  const g = ctx.createRadialGradient(x, y, r * 0.8, x, y, R);
+  g.addColorStop(0, "rgba(255,221,110,0.55)");
+  g.addColorStop(1, "rgba(255,221,110,0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(x - R, y - R, R * 2, R * 2);
+  ctx.fillStyle = "#fff3a6";
+  for (let i = 0; i < 4; i++) {
+    const a = (lowFx ? 0.4 : time * 0.9) + (i * Math.PI) / 2;
+    const s = r * (0.34 + (lowFx ? 0 : 0.12 * Math.sin(time * 6 + i * 2)));
+    starShape(ctx, x + Math.cos(a) * r * 2.15, y + Math.sin(a) * r * 2.15, s, 0);
+    ctx.fill();
+  }
+}
+
+/** 친구 빛깔 (하늘색): 발밑 자리, 테두리, 친구가 던진 공이 모두 이 색이다 */
+const PAL_BLUE = "#7ee8ff";
+/** 친구가 오가는 데 걸리는 시간 (초) */
+const FRIEND_IN = 0.45;
+/** 도우러 온 친구: 하늘색 테두리에 조금 작게. 발밑의 하늘색 자리는 남은 시간만큼 테가 줄어든다. 비눗방울을 타고 내려온다 */
+function drawFriend(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
+  const c = g.visit;
+  if (!c || c.state !== "here") return;
+  const [x, y] = toScreen(v, c.x, c.y);
+  const u = v.scale;
+  const r = g.player.radius * u * 0.86;
+  const secs = RULES.visits.friend.secs;
+  const age = secs - c.left;
+  const drop = lowFx ? 1 : Math.min(1, age / FRIEND_IN);
+  const lift = (1 - drop) ** 2 * 150 * u;
+  const fy = y + r * 0.98;
+  ctx.fillStyle = "rgba(126,232,255,0.22)";
+  ctx.beginPath();
+  ctx.ellipse(x, fy, r * 1.6, r * 0.62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [col, w] of [[INK, 6], [PAL_BLUE, 3]] as const) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = w * u;
+    ctx.beginPath();
+    ctx.ellipse(x, fy, r * 1.6, r * 0.62, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.02, c.left / secs));
+    ctx.stroke();
+  }
+  groundShadow(ctx, x, fy, r * 0.95 * drop, r * 0.3 * drop);
+  drawPal(ctx, c.who, x, y - lift, r, c.x < g.player.x ? 1 : -1, time + 1.3);
+  if (drop < 1) drawSoapShield(ctx, x, y - lift, r * 2, time, 9);
+}
+/** 주인공이 아닌 친구를 그린다: 하늘색 테두리. 주인공의 바라보는 쪽·색 바꾼 옷은 옮지 않게 잠시 끈다 */
+function drawPal(ctx: CanvasRenderingContext2D, who: string, x: number, y: number, r: number, face: number, time: number): void {
+  const side = heroSide;
+  const skin = heroSkin;
+  heroSkin = false;
+  drawHero(ctx, who, x, y, r, face, 0, time, PAL_BLUE);
+  heroSide = side;
+  heroSkin = skin;
+}
+/** 친구 얼굴 한 장 (등장 알림에 쓴다) */
+export function friendPortrait(who: string, size: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const draw = (): void => {
+    const x = c.getContext("2d");
+    if (!x) return;
+    x.clearRect(0, 0, size, size);
+    drawPal(x, who, size / 2, size * 0.56, size * 0.29, 1, 0);
+  };
+  draw();
+  const img = ART.heroes[who];
+  if (img && !img.complete) void img.decode().then(draw, () => {});
+  return c;
 }
 
 /** 둥둥 방울의 박자 (초마다). 북채 그림과 북소리(main.ts)가 같이 쓴다 */
@@ -869,6 +988,39 @@ function drawSoapShield(ctx: CanvasRenderingContext2D, x: number, y: number, r: 
   const wob = lowFx ? 0 : 0.025 * Math.sin(time * 3.4);
   const w = r * 2.3 * pop;
   ctx.drawImage(s, x - (w * (1 + wob)) / 2, y - (w * (1 - wob)) / 2, w * (1 + wob), w * (1 - wob));
+}
+
+/** 선물에서 나온 것: 종류마다 색이 다른 햇살 원판 위에 그림이 톡 튀어나와 떠오른다 (골드=금빛 동전, 회복=연두 체리, 폭탄=보라 폭탄 셋) */
+function drawPrize(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, f: Fx, u: number): void {
+  const grow = lowFx ? 1 : Math.min(1, f.t / 0.22);
+  const size = grow * (1 + 0.3 * Math.sin(grow * Math.PI)) * u;
+  const cy = y - (lowFx ? 26 : 26 * Math.min(1, f.t / 0.3)) * u;
+  const tint = f.shape === "gold" ? "#ffc93c" : f.shape === "milk" ? "#5fdc8c" : "#a183ff";
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (1 - k) * 4);
+  ctx.translate(x, cy);
+  ctx.scale(size, size);
+  ctx.beginPath();
+  for (let q = 0; q < 24; q++) {
+    const a = (q / 24) * Math.PI * 2 + (lowFx ? 0 : f.t * 0.8);
+    const d = q % 2 ? 29 : 38;
+    ctx.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+  }
+  ctx.closePath();
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.fillStyle = tint;
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.45)";
+  ctx.beginPath();
+  ctx.arc(0, 0, 25, 0, Math.PI * 2);
+  ctx.fill();
+  if (f.shape === "gold") for (const [dx, dy, w] of [[-9, 5, 26], [10, 6, 26], [0, -7, 30]] as const) sprite(ctx, ART.coin, dx, dy, w);
+  else if (f.shape === "milk") sprite(ctx, ART.cherry, 0, 0, 42);
+  else for (const [dx, dy] of [[-12, 7], [12, 7], [0, -9]] as const) sprite(ctx, ART.bomb, dx, dy, 27, 0.5, 0.56);
+  ctx.restore();
 }
 
 /** 소나기 카드: 물드는 방울마다 머리 위에 작은 구름이 떠서 그 색 비를 내린다. k는 0~1 */
@@ -2642,10 +2794,12 @@ function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY
 
 /** 주인공 둘레의 밝은 테 (원화 픽셀). 방울·막대사탕·회오리와 크기와 색이 비슷해 떼 속에서 묻히던 것 */
 const RIM = 13;
-const rims = new WeakMap<object, HTMLCanvasElement>();
-/** 주인공 그림의 윤곽을 남색, 그 안쪽을 크림색으로 넓힌 판. 그림마다 한 번만 굽는다 */
-function heroRim(art: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement | null {
-  const hit = rims.get(art);
+const rims = new Map<string, WeakMap<object, HTMLCanvasElement>>();
+/** 주인공 그림의 윤곽을 남색, 그 안쪽을 크림색(친구는 하늘색)으로 넓힌 판. 그림마다 한 번만 굽는다 */
+function heroRim(art: HTMLImageElement | HTMLCanvasElement, color: string): HTMLCanvasElement | null {
+  let baked = rims.get(color);
+  if (!baked) rims.set(color, (baked = new WeakMap()));
+  const hit = baked.get(art);
   if (hit) return hit;
   if (art instanceof HTMLImageElement && !ready(art)) return null;
   const w = art.width;
@@ -2655,7 +2809,7 @@ function heroRim(art: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement |
   const o = out.getContext("2d");
   const c = one.getContext("2d");
   if (!o || !c) return null;
-  for (const [col, d] of [["rgba(23,15,58,0.9)", RIM - 1], ["#fffbe6", RIM - 5]] as const) {
+  for (const [col, d] of [["rgba(23,15,58,0.9)", RIM - 1], [color, RIM - 5]] as const) {
     c.globalCompositeOperation = "source-over";
     c.clearRect(0, 0, one.width, one.height);
     for (let k = 0; k < 24; k++) c.drawImage(art, RIM + Math.cos((k / 24) * Math.PI * 2) * d, RIM + Math.sin((k / 24) * Math.PI * 2) * d, w, w);
@@ -2664,11 +2818,11 @@ function heroRim(art: HTMLImageElement | HTMLCanvasElement): HTMLCanvasElement |
     c.fillRect(0, 0, one.width, one.height);
     o.drawImage(one, 0, 0);
   }
-  rims.set(art, out);
+  baked.set(art, out);
   return out;
 }
 
-function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number): void {
+function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, r: number, faceX: number, faceY: number, time: number, rimColor = "#fffbe6"): void {
   const plain = ART.heroes[id] ?? placeholderHero(id);
   if (!plain) return;
   const art = heroSkin ? skinned(id, plain) : plain;
@@ -2679,7 +2833,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
   ctx.scale((1 - bob) * heroSide, 1 + bob);
   // 색을 돌린 그림은 캔버스라 기본 화질로 줄이면 깨져 보인다 (restore에서 되돌아간다)
   if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
-  const rim = heroRim(art);
+  const rim = heroRim(art, rimColor);
   if (rim) {
     const u = r / HERO_ART.r;
     ctx.drawImage(rim, -(HERO_ART.cx + RIM) * u, -r - (HERO_ART.cy + RIM) * u, rim.width * u, rim.height * u);
@@ -3400,10 +3554,17 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   };
   // 팡 반짝이(꾸미기)는 방울 아래에 깐다: 살아 있는 방울과 공을 덮지 않게
   if (!lowFx) for (const f of fx) if (f.kind === "shape" && f.t >= 0) drawSparkle(ctx, f, ...toScreen(v, f.x, f.y), v.scale);
-  for (const e of g.enemies) if (e.rank === "normal" && e.trait !== "drum" && onScreen(e)) drawEnemy(ctx, v, e, time);
+  for (const e of g.enemies) if (e.rank === "normal" && e.trait !== "drum" && e.trait !== "gift" && onScreen(e)) drawEnemy(ctx, v, e, time);
   // 둥둥 방울은 무리 속에 묻히지 않게 다른 방울 위에. 범위 고리가 넓어 화면 밖에 있어도 그린다.
   // 북소리(main.ts drumSounds)와 북채가 맞게 판 시계로 그린다
   for (const e of g.drums) if (!e.dead) drawEnemy(ctx, v, e, g.time);
+  // 선물 방울도 무리 위에
+  const gift = g.gift?.state === "here" ? g.enemies.find((e) => e.id === g.gift!.id && !e.dead) : undefined;
+  if (gift && onScreen(gift)) {
+    giftScared = Math.hypot(gift.x - g.player.x, gift.y - g.player.y) < RULES.visits.gift.flee;
+    drawGiftGlow(ctx, ...toScreen(v, gift.x, gift.y), gift.radius * v.scale, time);
+    drawEnemy(ctx, v, gift, time);
+  }
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
   // 별가루: 비스듬히 떨어지는 별과 꼬리, 떨어질 자리의 작은 고리
@@ -3602,6 +3763,33 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         }
       }
       ctx.globalAlpha = 1;
+    } else if (b.by === "friend") {
+      // 친구가 던진 공: 하늘색 두 토막 테가 돌고, 비눗방울이 뒤따른다 (내 공은 흰 테뿐, 보조 공은 금빛 테)
+      const R = RULES.ball.radius * 1.55 * v.scale;
+      const turn = lowFx ? 0.5 : time * 7;
+      ctx.lineCap = "round";
+      for (const [col, w] of [[INK, 6.5], [PAL_BLUE, 3.4]] as const) {
+        ctx.strokeStyle = col;
+        ctx.lineWidth = w * v.scale;
+        ctx.beginPath();
+        for (const q of [0, Math.PI]) {
+          ctx.moveTo(x + Math.cos(turn + q) * R, y + Math.sin(turn + q) * R);
+          ctx.arc(x, y, R, turn + q, turn + q + 2.2);
+        }
+        ctx.stroke();
+      }
+      const sp = Math.hypot(b.vx, b.vy);
+      if (!lowFx && sp > 1)
+        for (let q = 1; q <= 3; q++) {
+          const d = (22 + q * 13) * v.scale;
+          ctx.globalAlpha = 0.95 - q * 0.2;
+          ctx.strokeStyle = PAL_BLUE;
+          ctx.lineWidth = 2 * v.scale;
+          ctx.beginPath();
+          ctx.arc(x - (b.vx / sp) * d, y - (b.vy / sp) * d + Math.sin(time * 12 + q * 2) * 3 * v.scale, (6 - q) * v.scale, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      ctx.globalAlpha = 1;
     } else if (b.by) {
       // 브레이크 샷이 쏜 보조 공: 금빛 테두리
       ctx.strokeStyle = "#ffd166";
@@ -3641,6 +3829,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       }
     }
   }
+  // 친구는 주인공이 맞아 깜빡여도 그대로 서 있는다
+  drawFriend(ctx, g, v, time);
   // 쓰러진 뒤에는 drawDowned가 맨 위에 그린다
   if (!p.dead && !(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
     drawPerks(ctx, g, v, pr, time);
@@ -3756,6 +3946,16 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
     if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
+    else if (f.kind === "prize") drawPrize(ctx, x, y, k, f, v.scale);
+    else if (f.kind === "bye") {
+      // 친구가 비눗방울을 타고 떠오른다
+      const r = 15 * v.scale;
+      const up = lowFx ? 0 : k * k * 190 * v.scale;
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+      drawPal(ctx, f.shape ?? "", x, y - up, r, 1, time);
+      drawSoapShield(ctx, x, y - up, r * 2, time, f.t);
+      ctx.globalAlpha = 1;
+    }
     else if (f.kind === "rain") drawRainCloud(ctx, x, y, k, v.scale, f.color);
     else if (f.kind === "flash") {
       // 번쩍: 색을 채운 원이 순식간에 커지며 사라진다 (팝이 터지는 순간)
