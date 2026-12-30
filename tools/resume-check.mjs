@@ -310,9 +310,24 @@ for (const stage of [13, 14, 15]) {
   await press("next-stage");
   await p.waitForTimeout(800);
   const time = () => p.evaluate(() => window.__pop.sight().time);
+  // 시험은 제자리에 서서 던지기만 해서 13~15스테이지에서는 쓰러질 수 있다(결과 화면이 뜨면 판 시각이 멈춘다): 기다리는 동안 체력을 채운다.
+  // 그 사이에 뜬 선택 창은 1번으로 넘기고, 그래도 시각이 안 가면 화면 상태를 남긴다
   const later = async (sec) => {
     const from = await time();
-    await p.waitForFunction(([t, s]) => window.__pop.sight().time >= t + s, [from, sec], { timeout: 30000 });
+    const until = Date.now() + 30000;
+    for (;;) {
+      const at = await p.evaluate(() => {
+        window.__pop.heal();
+        return { time: window.__pop.sight().time, cards: document.querySelectorAll("#overlay button.card").length };
+      });
+      if (at.time >= from + sec) return;
+      if (at.cards) await p.keyboard.press("Digit1");
+      if (Date.now() > until) {
+        const state = await p.evaluate(() => ({ peek: window.__pop.peek(), focus: document.hasFocus(), overlay: document.querySelector("#overlay").hidden ? "" : document.querySelector("#overlay").innerText.replace(/\s+/g, " ").slice(0, 300) }));
+        throw new Error(`STAGE ${stage} 판 시각이 ${from}에서 ${sec}초를 못 갔다: ${JSON.stringify({ ...state, errs })}`);
+      }
+      await p.waitForTimeout(50);
+    }
   };
   const n = (k) => p.evaluate((key) => window.__pop[key] ?? 0, k);
   /** 선택 창이 뜨면 1번으로 넘긴다 */

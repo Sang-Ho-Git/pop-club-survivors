@@ -5810,6 +5810,8 @@ interface PopDebug {
   chest: () => void;
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
   seek: (t: number) => void;
+  /** 점검용(tools/resume-check.mjs): 체력을 가득 채운다 */
+  heal: () => void;
   /** 점검용(화면 확인): 지금 스테이지의 목표를 바로 채운다. 체력도 크게 */
   win: (keepHp?: boolean) => void;
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
@@ -5887,6 +5889,9 @@ const dbg: PopDebug = {
     if (id === "rain") g.prismRain = g.time;
     else if (id === "boom") g.prismBoom = g.stats.poppedEnemies;
     else prismBlock(g);
+  },
+  heal: () => {
+    if (g && !g.player.dead) g.player.hp = g.player.maxHp;
   },
   win: (keepHp) => {
     if (!g?.stage) return;
