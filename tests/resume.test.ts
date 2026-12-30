@@ -1,3 +1,4 @@
+import { recomputeStats } from "../src/progression/passives.ts";
 import { describe, expect, it } from "vitest";
 import { step, stateHash } from "../src/core/game.ts";
 import { Rng } from "../src/core/rng.ts";
@@ -156,7 +157,8 @@ describe("판 이어 하기", () => {
 
 it("갈림길을 방금 고른 상점을 이어 해도 체력과 회복이 끊지 않은 판과 같다", () => {
   const g = clearStage();
-  g.player.hp = g.player.maxHp = Math.round(meta.character.stats.max_hp);
+  // clearStage의 튼튼한 체력을 걷고, 고른 패시브까지 반영한 원래 최대 체력으로 (레벨업에서 체력 패시브를 고를 수 있다)
+  recomputeStats(g);
   g.player.hp = 60;
   // 5스테이지 뒤처럼: 이 스테이지에는 길이 없었고, 상점 앞에서 '대가를 치르는 길'을 골랐다
   const fork = { id: "pact" as const, until: 6 };
