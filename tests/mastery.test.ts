@@ -28,9 +28,9 @@ describe("솜씨 별", () => {
     expect(starCount(s, "cue")).toBe(3);
     s = recordRun(s, r("cue", { evolved: ["break_shot"], evoBranches: ["break_shot:A"] }));
     expect(starsOf(s, "cue").find((x) => x.id === "branches")).toMatchObject({ done: false, value: 1, goal: 2 });
-    s = recordRun(s, r("cue", { evolved: ["break_shot"], evoBranches: ["break_shot:B"], threeCushions: 39 }));
+    s = recordRun(s, r("cue", { evolved: ["break_shot"], evoBranches: ["break_shot:B"], threeCushions: 11 }));
     expect(starCount(s, "cue")).toBe(4);
-    s = recordRun(s, r("cue", { threeCushions: 40 }));
+    s = recordRun(s, r("cue", { threeCushions: 12 }));
     expect(starCount(s, "cue")).toBe(5);
     // 다른 캐릭터에는 번지지 않는다
     expect(starCount(s, "olly")).toBe(0);

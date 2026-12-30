@@ -31,7 +31,7 @@ interface Row {
   news: string[];
   coins: number;
   can: number;
-  /** 결과 화면 소식 줄 (종류마다 한 줄: 새 친구·무기·모드·짝 과제·업적·신기록) */
+  /** 결과 화면 소식 줄 (종류마다 한 줄: 새 친구·무기·모드·친구 미션·업적·신기록) */
   lines: number;
   /** 결과 화면의 '다음에 노릴 것' 세 줄에 이번 판에 나아간 것(+N)이 있다 (처음 세 판은 안 뜬다) */
   gain: boolean;
@@ -160,7 +160,7 @@ else {
   console.log(`소식 줄 가장 많은 수(시드별): ${all.map((x) => Math.max(...x.map((r) => r.lines))).join(", ")}`);
   for (const at of [15, 30, 40, 45].filter((n) => n <= runs)) {
     const l = all.map((x) => x[at - 1]!.left);
-    console.log(`${at}판: 잠긴 캐릭터 ${med(l.map((v) => v.locked.length))} · 짝 과제 ${med(l.map((v) => v.quests))}/${Object.keys(QUESTS.chars).length * 3} · 별 ${med(l.map((v) => v.stars))}/${Object.keys(CHARACTERS).length * 5} · 트리 ${med(l.map((v) => v.tree))}% (시드 중앙) · 시드1 잠김: ${l[0]!.locked.join(", ") || "-"}`);
+    console.log(`${at}판: 잠긴 캐릭터 ${med(l.map((v) => v.locked.length))} · 친구 미션 ${med(l.map((v) => v.quests))}/${Object.keys(QUESTS.chars).length * 3} · 별 ${med(l.map((v) => v.stars))}/${Object.keys(CHARACTERS).length * 5} · 트리 ${med(l.map((v) => v.tree))}% (시드 중앙) · 시드1 잠김: ${l[0]!.locked.join(", ") || "-"}`);
   }
   const dull = (f: (r: Row) => boolean): number[] => all.map((x) => x.filter(f).length);
   const longest = (f: (r: Row) => boolean): number[] => all.map((x) => x.reduce((a, r) => ((a.now = f(r) ? a.now + 1 : 0), (a.max = Math.max(a.max, a.now)), a), { now: 0, max: 0 }).max);

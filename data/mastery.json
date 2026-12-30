@@ -10,7 +10,7 @@
   "own": {
     "olly": { "stat": "poppedEnemies", "n": 10000, "text": "한 판에 방울 10,000개 터뜨리기" },
     "fizzy": { "stat": "cushionPops", "n": 70, "text": "한 판에 쿠션 팝 70번" },
-    "cue": { "stat": "threeCushions", "n": 40, "text": "한 판에 3쿠션 팝 40번" },
+    "cue": { "stat": "threeCushions", "n": 12, "text": "한 판에 3쿠션 팝 12번" },
     "pale": { "stat": "maxChain", "n": 15, "text": "한 판에서 15연쇄" },
     "frost": { "stat": "maxChain", "n": 14, "text": "한 판에서 14연쇄" },
     "boomer": { "stat": "cushionPops", "n": 80, "text": "한 판에 쿠션 팝 80번" },
@@ -21,7 +21,7 @@
     "twinkle": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
     "prank": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8,000개 터뜨리기" },
     "gulp": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9,000개 터뜨리기" },
-    "echo": { "stat": "threeCushions", "n": 20, "text": "한 판에 3쿠션 팝 20번" },
+    "echo": { "stat": "threeCushions", "n": 8, "text": "한 판에 3쿠션 팝 8번" },
     "stack": { "stat": "poppedEnemies", "n": 9000, "text": "한 판에 방울 9,000개 터뜨리기" },
     "thump": { "stat": "maxChain", "n": 12, "text": "한 판에서 12연쇄" },
     "string": { "stat": "poppedEnemies", "n": 8000, "text": "한 판에 방울 8,000개 터뜨리기" },
