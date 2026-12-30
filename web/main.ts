@@ -730,8 +730,8 @@ function dropLive(): boolean {
 }
 
 function saveLive(): void {
-  // 카드를 고르는 중이면 그 앞에 적은 것을 둔다
-  if (!liveOn || !run || !g || g.phase !== "play" || g.player.dead || g.choices.length > 0) return;
+  // 카드를 고르는 중에도 적는다: 새로고침해도 같은 카드가 나온다
+  if (!liveOn || !run || !g || g.phase !== "play") return;
   const { meta: _meta, profile = {}, ...rest } = run;
   liveAt = g.time;
   try {
@@ -786,6 +786,8 @@ interface Pending {
   live: LiveSave<Run & LiveRun> | null;
   /** 하던 자리를 그대로 되살릴 수 있는가 (아니면 그 스테이지를 처음부터) */
   restored: boolean;
+  /** 쓰러진 뒤에 닫은 판 (이어 하면 결과로) */
+  fallen: boolean;
   shop: Resume<Run & ResumeRun> | null;
   /** 할 스테이지 (1부터), 레벨, 골드, 가진 것 */
   stage: number;
@@ -800,17 +802,17 @@ function pendingRun(): Pending | null {
   const back = live ? liveGame(live, true, ballMode) : null;
   if (live && back) {
     const c = carryOf(back.g);
-    return { run: live.run, live, restored: back.restored, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
+    return { run: live.run, live, restored: back.restored, fallen: back.g.player.dead, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
   }
   const shop = readResume<Run & ResumeRun>(save.resume);
   if (!shop) return null;
-  return { run: shop.run as Run & LiveRun, live: null, restored: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
+  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
 }
 
 /** 이어 하기 단추의 글: 할 스테이지, 캐릭터, 레벨. 스테이지 도중이면 어디서부터인지도 */
 function resumeText(r: Pending): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
-  const from = !r.live ? "" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
+  const from = !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
   return `${what}STAGE ${r.stage} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.level}${from}`;
 }
 
@@ -840,6 +842,12 @@ function resumeLive(live: LiveSave<Run & LiveRun>): void {
   liveAt = g.time;
   screen = "play";
   hideOverlay();
+  // 쓰러진 뒤에 닫았던 판은 결과로
+  if (g.player.dead) {
+    liveOn = false;
+    finishRun(false);
+    return;
+  }
   renderPause();
 }
 
@@ -5093,10 +5101,10 @@ function frame(now: number): void {
       tSim = performance.now() - s0;
       perf.steps += n;
       if (g.time - liveAt >= LIVE_EVERY) saveLive();
-      // 쓰러진 뒤 결과 전에 새로고침해 조금 앞으로 되감지 못하게
+      // 쓰러진 순간을 적어 둔다: 결과 전에 새로고침해도 되감기지 않고 결과로 간다
       if (g.player.dead && liveOn) {
+        saveLive();
         liveOn = false;
-        if (dropLive()) writeSave(store, save);
       }
       if (n >= maxSteps) acc = 0;
     }
@@ -5500,6 +5508,7 @@ interface PopDebug {
   setArea: (a: number) => void;
   /** 점검용: 경험치를 더해 레벨업 창을 띄운다 */
   xp: (n: number) => void;
+  fall?: () => void;
   /** 점검용: 지금 자리에서 보스 상자를 연다 */
   chest: () => void;
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
@@ -5537,6 +5546,10 @@ const dbg: PopDebug = {
   },
   xp: (n) => {
     if (g) g.stats.xp += n;
+  },
+  /** 점검용: 지금 쓰러뜨린다 */
+  fall: () => {
+    if (g) Object.assign(g.player, { hp: 0, dead: true });
   },
   chest: () => {
     if (g) openChest(g, { x: g.player.x, y: g.player.y, kind: "boss" } as never);
