@@ -57,7 +57,7 @@
           "n": 2200
         }
       ],
-      "text": "한 번에 8마리 이상 터뜨리기 2200번",
+      "text": "한 번에 8개 이상 터뜨리기 2200번",
       "at": 19
     },
     "breeze": {
@@ -116,7 +116,7 @@
     },
     "string": {
       "any": [{ "kind": "total", "stat": "questsDone", "n": 3 }],
-      "text": "짝 과제 모두 합쳐 3개 끝내기",
+      "text": "친구 미션 모두 합쳐 3개 끝내기",
       "at": 28
     },
     "wave": {
@@ -140,8 +140,8 @@
       "at": 15
     },
     "echo": {
-      "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 73}],
-      "text": "3쿠션 130번 (또는 한 판 73번, 쿠션 2500번)",
+      "any": [{ "kind": "total", "stat": "threeCushions", "n": 50 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 25}],
+      "text": "3쿠션 50번 (또는 한 판 25번, 쿠션 2500번)",
       "at": 28
     },
     "twinkle": {

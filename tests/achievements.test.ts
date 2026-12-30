@@ -1,3 +1,4 @@
+import { QUESTS } from "../src/progression/quests.ts";
 import { describe, expect, it } from "vitest";
 import { CHARACTERS, META, WEAPONS } from "../src/data/index.ts";
 import { ACHIEVEMENTS, earned, grant, THRESHOLD, withLive } from "../src/progression/achievements.ts";
@@ -26,6 +27,21 @@ const mastered = (ids: string[], n: number): SaveData => ({
   feats: { ...base.feats, hardWinners: n >= 2 ? ids : [], evoBranches: n >= 4 ? ids.flatMap((c) => ["A", "B"].map((b) => `${CHARACTERS[c]!.startWeapon}:${b}`)) : [] },
 });
 /** 업적마다 [채운 세이브, 한 끗 모자란 세이브] */
+/** 친구 미션를 n개 끝낸 세이브 (캐릭터마다 셋씩 채운다) */
+const quests = (n: number): SaveData => {
+  const q: Record<string, number[]> = {};
+  const rec: SaveData["characters"] = {};
+  let left = n;
+  for (const [id, c] of Object.entries(QUESTS.chars)) {
+    if (left <= 0) break;
+    q[id] = c.quests.map((x, i) => (i < left ? x.n : 0));
+    rec[id] = { runs: 1, wins: 0, bestStage: 3 };
+    left -= c.quests.length;
+  }
+  return { ...base, quests: q, characters: rec };
+};
+const crew = (n: number): SaveData => ({ ...base, characters: Object.fromEntries(chars.slice(0, n).map((id) => [id, { runs: 1, wins: 1, bestStage: 15, prankBest: 2 }])) });
+
 const CASES: Record<string, [SaveData, SaveData]> = {
   WIN_RUN: [{ ...base, wins: 1 }, base],
   WIN_HARD: [{ ...base, hardWins: 1 }, { ...base, wins: 1 }],
@@ -74,6 +90,10 @@ const CASES: Record<string, [SaveData, SaveData]> = {
   DAILY_FIRST: [{ ...base, daily: { ...base.daily, days: 1 } }, base],
   DAILY_7: [{ ...base, daily: { ...base.daily, days: 7 } }, { ...base, daily: { ...base.daily, days: 6 } }],
   PRANK_3: [{ ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 3 } } }, { ...base, characters: { olly: { runs: 1, wins: 1, bestStage: 15, prankBest: 2 } } }],
+  WIN_10: [winners(chars.slice(0, 10)), winners(chars.slice(0, 9))],
+  QUESTS_10: [quests(10), quests(9)],
+  QUESTS_30: [quests(30), quests(29)],
+  PRANK_CREW: [crew(5), crew(4)],
   PRANK_ALL: [{ ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 6 } } }, { ...base, characters: { cue: { runs: 1, wins: 1, bestStage: 15, prankBest: 5 } } }],
 };
 

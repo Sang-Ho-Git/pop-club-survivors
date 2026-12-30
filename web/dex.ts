@@ -36,6 +36,8 @@ export interface DexUi {
   /** 이름 줄 (별 다섯이면 왕관) */
   charTitle: (text: string, crowned: boolean) => HTMLElement;
   back: () => void;
+  /** 캐릭터 카드 차례 (선택 화면과 같게) */
+  order: string[];
 }
 
 const num = (n: number): string => n.toLocaleString("ko-KR");
@@ -51,7 +53,7 @@ type Tab = (typeof TABS)[number][0];
 const TAB_ICON: Record<Tab, UiIcon> = { characters: "level", weapons: "burst", enemies: "bubble", achievements: "trophy", records: "clock" };
 /** 탭의 분모가 무엇을 세는지 */
 const COUNTS: Record<Tab, string> = {
-  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 짝 과제를 하나 끝낼 때마다 코인과 꾸미기",
+  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션를 하나 끝낼 때마다 코인과 꾸미기",
   weapons: "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기",
   enemies: "만난 방울의 종류",
   achievements: "달성한 업적",
@@ -135,7 +137,7 @@ function tagFresh(ui: DexUi, group: Tab, id: string, c: HTMLElement): HTMLElemen
 }
 
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
-  return Object.keys(CHARACTERS).map((id) => {
+  return ui.order.filter((id) => CHARACTERS[id]).map((id) => {
     const open = save.unlocked.includes(id);
     const r = save.characters[id];
     const face = portrait(id);
@@ -157,7 +159,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.charTitle(ui.charName(id), got >= FULL_STARS),
       ...(open
         ? [
-            // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 짝 과제
+            // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
             ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
@@ -165,7 +167,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
             ...(r?.endlessBest || r?.prankBest ? [nowrapJoin(ui, [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])])] : []),
             ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${num(next.value ?? 0)}/${num(next.goal)}` : ""}`)] : []),
-            // 짝 과제 셋과 보상 (깬 것은 ✔)
+            // 친구 미션 셋과 보상 (깬 것은 ✔)
             ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${num(q.value)}/${num(q.n)}`}`)), "quests"),
           ]
         : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
@@ -242,7 +244,7 @@ function achievementCards(ui: DexUi, save: SaveData): HTMLElement[] {
       badge(ui, a.id, done),
       ui.el("strong", "", a.name),
       ui.el("span", "", a.desc),
-      ui.el("span", done ? "marks got" : "marks", done ? "달성" : percentOnly ? `${cur}%` : `${cur.toLocaleString("ko-KR")} / ${max.toLocaleString("ko-KR")}`),
+      ui.el("span", done ? "marks got" : "marks", done ? "달성" : max <= 1 ? "아직" : percentOnly ? `${cur}%` : `${cur.toLocaleString("ko-KR")} / ${max.toLocaleString("ko-KR")}`),
       meter(ui, cur, max),
     ]));
   });
@@ -265,7 +267,7 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
     ["flag", "판 수", n(save.runs)],
     ["trophy", "완주", n(save.wins)],
     ["level", "최고 스테이지", n(save.bestStage)],
-    ["skull", "하드 완주", n(save.hardWins)],
+    ["skull", "하드 완주 횟수", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
     ["c_ring", "지나간 소동", `${d.commotions?.length ?? 0} / ${COMMOTION_IDS.length}`],

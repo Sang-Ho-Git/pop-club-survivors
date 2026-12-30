@@ -1,7 +1,7 @@
-# 스팀 업적 48개
+# 스팀 업적 52개
 
 판정은 `src/progression/achievements.ts`의 `earned(세이브)` 하나다. id는 스팀웍스에 같은 이름으로 등록한다. 숨김 업적은 없다.
-아이콘은 `assets/store/achievements/`에 256×256로 둔다. 48개 모두 달성·미달성 한 쌍이 있다.
+아이콘은 `assets/store/achievements/`에 256×256로 둔다. 52개 모두 달성·미달성 한 쌍이 있다.
 
 ## 언제 달성되나
 - 판 중: 레벨업·보스/엘리트 처치·진화·큰 연쇄·스테이지 클리어·도전 성공·상자·상점 때 확인하고, 새 것은 한 줄로 알린다 (데스크톱판).
@@ -66,3 +66,7 @@
 | `WEEKLY_STAMPS_10` | 도장 수집가 | 주간 도전 도장을 모두 합쳐 10개 모은다 | `weekly.stamps` 합 ≥ 10 | `WEEKLY_STAMPS_10.png`, `WEEKLY_STAMPS_10_locked.png` | (있음) 도장 열 개가 찍힌 도장첩 |
 | `ENDLESS_30` | 보라색 한밤 | 끝없는 밤에서 30스테이지를 넘긴다 | `endlessBest ≥ 30` | `ENDLESS_30.png`, `ENDLESS_30_locked.png` | (있음) 보라색 하늘의 큰 초승달과 달무리 |
 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | 꾸미기 장식 10가지를 모두 산다 | `decor.owned` 10가지 (decor.ts `buyDecor`) | `DECOR_ALL.png`, `DECOR_ALL_locked.png` | (있음) 리본과 등불로 꾸민 방울과 왕관 |
+| `WIN_10` | 열 친구의 밤 | 서로 다른 캐릭터 10명으로 완주한다 | `완주한 캐릭터 ≥ 10` | `WIN_10.png`, `WIN_10_locked.png` | (있음) 큰 달 아래 언덕에 두 줄로 모인 친구 열 명 |
+| `QUESTS_10` | 손발이 척척 | 친구 미션를 모두 합쳐 10개 끝낸다 | `끝낸 친구 미션 ≥ 10` | `QUESTS_10.png`, `QUESTS_10_locked.png` | (있음) 두 손바닥이 마주치는 순간과 별 모양 반짝임 |
+| `QUESTS_30` | 이심전심 | 친구 미션를 모두 합쳐 30개 끝낸다 | `끝낸 친구 미션 ≥ 30` | `QUESTS_30.png`, `QUESTS_30_locked.png` | (있음) 나란히 웃는 몽글과 뽀글, 둘 사이 하트에 찍힌 발바닥 |
+| `PRANK_CREW` | 장난 원정대 | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | `prankBest ≥ 2인 캐릭터 ≥ 5` | `PRANK_CREW.png`, `PRANK_CREW_locked.png` | (있음) 광대 모자를 쓴 친구 다섯이 언덕을 줄지어 감 |

@@ -659,7 +659,7 @@ function drawAltar(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
   ctx.fillStyle = "#fff8e7";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `${Math.round(30 * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+  ctx.font = `${Math.round(30 * v.scale)}px "Bagel Fat One", Jua, sans-serif`;
   ctx.lineJoin = "round";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 7 * v.scale;
@@ -2118,7 +2118,7 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
   }
 }
 
-/** 짝 과제 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
+/** 친구 미션 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
 let heroSteps: string | null = null;
 let heroGlow: string | null = null;
 const steps: { x: number; y: number; t: number; side: number; a: number }[] = [];
@@ -2342,7 +2342,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
     ctx.globalAlpha = t;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = `${Math.round(58 * u * (1 + 0.6 * (1 - t) ** 2))}px Jua, "Gowun Dodum", sans-serif`;
+    ctx.font = `${Math.round(58 * u * (1 + 0.6 * (1 - t) ** 2))}px "Bagel Fat One", Jua, sans-serif`;
     ctx.lineJoin = "round";
     ctx.lineWidth = 11 * u;
     ctx.strokeStyle = INK;
@@ -3009,6 +3009,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const m = (e.radius * 2.2 + 40 + Math.hypot(e.vx, e.vy) * 0.06) * v.scale;
     return x > -m && y > -m && x < cw + m && y < ch + m;
   };
+  // 팡 반짝이(꾸미기)는 방울 아래에 깐다: 살아 있는 방울과 공을 덮지 않게
+  if (!lowFx) for (const f of fx) if (f.kind === "shape" && f.t >= 0) drawSparkle(ctx, f, ...toScreen(v, f.x, f.y), v.scale);
   for (const e of g.enemies) if (e.rank === "normal" && onScreen(e)) drawEnemy(ctx, v, e, time);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
@@ -3383,9 +3385,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
-    if (f.t < 0 || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
+    if (f.t < 0 || f.kind === "shape" || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
-    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin" || f.kind === "shape")) continue;
+    if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
     if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
     else if (f.kind === "flash") {
@@ -3660,8 +3662,6 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ctx.stroke();
         ctx.restore();
       }
-    } else if (f.kind === "shape") {
-      drawSparkle(ctx, f, x, y, v.scale);
     } else if (f.kind === "bubble") {
       // 빈 방울: 테와 윤기만 있는 작은 방울이 커지며 옅어진다
       const sx = x + (f.vx ?? 0) * f.t * v.scale;
@@ -3683,7 +3683,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       const size = f.size ?? 1;
       const pop = f.t < 0.09 ? 0.55 + 7.2 * f.t : f.t < 0.18 ? 1.2 - 2.2 * (f.t - 0.09) : 1;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.8);
-      ctx.font = `${Math.round(22 * size * v.scale)}px Jua, "Gowun Dodum", sans-serif`;
+      // 떠오르는 글은 작고 외곽선이 굵어, 뚱뚱한 제목 글꼴이면 속공간이 메워져 B가 8처럼 보인다
+      ctx.font = `${Math.round(22 * size * v.scale)}px Jua, sans-serif`;
       ctx.textAlign = "center";
       ctx.lineJoin = "round";
       const lw = Math.max(3, 6 * size * v.scale);

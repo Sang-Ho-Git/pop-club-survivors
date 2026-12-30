@@ -236,7 +236,7 @@ async function run([lang, [w, h]]) {
   }
   await p.context().close();
 
-  // 소식이 많은 완주 판: 새 친구 둘·새 모드·짝 과제·업적 여럿·신기록이 한꺼번에
+  // 소식이 많은 완주 판: 새 친구 둘·새 모드·친구 미션·업적 여럿·신기록이 한꺼번에
   const winners = ids.filter((c) => !["fizzy", "sprout", "thump"].includes(c)).slice(0, 7);
   const news = { ...read("./saves/meta2500.json"), runs: 20, wins: 0, bestStage: 4, achieved: [], unlocked: ["olly", "fizzy"], quests: { fizzy: [0, 0, 109] } };
   news.characters = Object.fromEntries([...winners.map((c) => [c, { runs: 1, wins: 1, bestStage: 15 }]), ["fizzy", { runs: 1, wins: 0, bestStage: 4 }]]);

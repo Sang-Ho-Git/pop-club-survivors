@@ -17,7 +17,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Crossroads after bosses, six kinds of commotion mid-stage
 - Fifteen stages in 30 to 40 minutes; close the window and continue from the shop
 - Endless Night, Daily Challenge, Weekly Challenge
-- Permanent upgrades, partner tasks and mastery stars for every character, 48 achievements
+- Permanent upgrades, buddy missions and mastery stars for every character, 48 achievements
 - Keyboard and mouse or gamepad, aim assist, colorblind colors, save export and import, English and Korean
 
 ## Long description
@@ -67,7 +67,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - After your first win, a Daily Challenge: the same character and rules for everyone, each day. After your third, a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
 - If the save file breaks, the previous save is restored; you can also export and import it from Settings.
-- Three partner tasks per character: coins, a name color, footprints and a glow.
+- Three buddy missions per character: coins, a name color, footprints and a glow.
 - A collection screen tracks characters, weapons, bubbles and achievements.
 - 48 Steam achievements. After a win: Hard Mode (tougher bubbles, double coins) and Tonight's pranks (six rules such as Bare night and Dry night) for extra coins.
 - Spend coins on ten menu decorations. Each character has five mastery stars: three unlock a new look, five a crown.

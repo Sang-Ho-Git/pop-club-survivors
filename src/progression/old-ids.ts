@@ -34,7 +34,7 @@ function larger(a: unknown, b: unknown): unknown {
 
 /**
  * 옛 id와 새 id가 함께 든 세이브: id를 바꾸기 전 빌드가 새 세이브를 이어 쓰면 새 id의 기록은 그대로 두고 옛 id로 0부터 다시 적는다.
- * 캐릭터별 기록·강화·짝 과제는 어느 쪽도 버리지 않고 합친다. 그 밖의 칸은 새 이름의 값을 남긴다.
+ * 캐릭터별 기록·강화·친구 미션는 어느 쪽도 버리지 않고 합친다. 그 밖의 칸은 새 이름의 값을 남긴다.
  */
 function join(section: string, id: string, old: unknown, now: unknown): unknown {
   if (section === "meta") return larger(old, now);

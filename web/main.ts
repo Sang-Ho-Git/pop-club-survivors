@@ -43,7 +43,7 @@ import type { Notice, RunNews } from "./notices.ts";
 import { achievementName, grant, THRESHOLD } from "../src/progression/achievements.ts";
 import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
-import { drawSparkle, sparkleBurst, SPARKLE_MAX } from "./sparkle-fx.ts";
+import { drawSparkle, sparkleBurst, sparkleCount, sparkleMark, SPARKLE_PLAIN } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
@@ -562,7 +562,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     case "burst": {
       const R = RULES.cards.burst;
       const T = {
-        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}마리가 지금 공 색이 된다`],
+        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}개가 지금 공 색이 된다`],
         bombs: ["폭탄 선물", `둘레에 색 폭탄 ${R.bombs.count}개가 떨어진다`],
         push: ["큰 입바람", "둘레의 방울을 크게 밀어낸다"],
       } as const;
@@ -883,7 +883,7 @@ const HINTS_BALL: Tip[] = [
   // 시작 배너(3초)가 걷힌 뒤에: 둘이 함께 뜨면 어느 쪽도 안 읽힌다
   { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
     keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
-  { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
+  { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3개가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
   { at: 22, hurt: true, again: true, text: () => (COARSE ? "둘러싸이면 입바람 버튼으로 주변 방울을 밀어낸다" : "둘러싸이면 입바람으로 주변 방울을 밀어낸다"), keys: chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]]) },
   { at: 34, again: true, text: () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), keys: chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]]) },
   { at: 46, text: () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다" },
@@ -1075,7 +1075,7 @@ function liveFeats(counted: boolean): Live {
 /** 기록에 남는 판인가: 시험 판과 자동 플레이는 업적이 없다 */
 const counts = (): boolean => !!run && !run.dev && !run.daily && !botOnly();
 
-/** 지금 판까지의 기록 (짝 과제를 판 안에서 미리 셈. 저장은 판이 끝날 때 recordRun이 한다) */
+/** 지금 판까지의 기록 (친구 미션를 판 안에서 미리 셈. 저장은 판이 끝날 때 recordRun이 한다) */
 function liveRun(): RunResult {
   const now = stageClosed ? 0 : 1;
   const s = g!.stats;
@@ -1097,10 +1097,10 @@ function liveRun(): RunResult {
   };
 }
 
-/** 이 판의 기록까지 넣은 짝 과제 (일시정지 화면, 판 안 알림) */
+/** 이 판의 기록까지 넣은 친구 미션 (일시정지 화면, 판 안 알림) */
 const liveQuests = (): ReturnType<typeof questsOf> => questsOf(counts() && g ? applyQuests(save, liveRun()) : save, run!.character);
 
-/** 짝 과제를 깬 순간 한 번 알린다 */
+/** 친구 미션를 깬 순간 한 번 알린다 */
 let questChecked = 0;
 function checkQuests(): void {
   if (!counts() || !g) return;
@@ -1110,7 +1110,7 @@ function checkQuests(): void {
     if (!q.done || had[i]!.done || weaponNameShown[key]) return;
     weaponNameShown[key] = 1;
     sfx.achieve();
-    toasts.push(`짝 과제 완료: ${q.text}`);
+    toasts.push(`친구 미션 완료: ${q.text}`);
   });
 }
 
@@ -1698,7 +1698,7 @@ function finishRun(won: boolean): RunNews | null {
     ], "stat-row"),
     // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
     ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
-    // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 짝 과제 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
+    // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 친구 미션 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
     ...weaponNews(extras.weapons),
     ...modeNews([
       ...(extras.hard ? ["HARD MODE"] : []),
@@ -1834,6 +1834,7 @@ const dexUi: DexUi = {
     // 괄호로 감싸지 않는다: 영어로 옮길 때 " · "로 나눠 조각마다 옮긴다
     return [rule.text, ...sorted.map(conditionText)].join(" · ");
   },
+  order: CHAR_ORDER,
   back: () => renderTitle(),
 };
 function openDex(): void {
@@ -2109,19 +2110,19 @@ function starRow(n: number): HTMLElement {
   return e;
 }
 
-/** 짝 과제의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
+/** 친구 미션의 칸 셋: 캐릭터 무늬로 깬 만큼 색이 찬다 */
 function questMarks(id: string, done: number, all: number): HTMLElement {
   const box = el("span", "step-marks");
   for (let k = 0; k < all; k++) box.append(stepMark(id, k < done ? (QUESTS.chars[id]?.color ?? "#ffffff") : "#5b579e"));
   return box;
 }
 
-/** 짝 과제 한 줄: 깬 수와 다음 과제의 진행 */
+/** 친구 미션 한 줄: 깬 수와 다음 과제의 진행 */
 function questLine(id: string): HTMLElement {
   const list = questsOf(save, id);
   const done = list.filter((q) => q.done).length;
   const next = list.find((q) => !q.done);
-  const e = el("p", "quest", `짝 과제 ${done}/${list.length}${next ? ` · ${next.text} ${num(next.value)}/${num(next.n)}` : " · 모두 완료"}`);
+  const e = el("p", "quest", `친구 미션 ${done}/${list.length}${next ? ` · ${next.text} ${num(next.value)}/${num(next.n)}` : " · 모두 완료"}`);
   e.prepend(questMarks(id, done, list.length));
   return e;
 }
@@ -2152,12 +2153,15 @@ function modeNews(names: string[]): HTMLElement[] {
   return [newsLine(uiIcon(pic), text)];
 }
 
-/** 이 판에서 깬 짝 과제 (결과 화면): 여럿이면 한 줄로 */
+/** 이 판에서 깬 친구 미션 (결과 화면): 여럿이면 한 줄로 */
 function questNews(before: SaveData, after: SaveData, id: string): HTMLElement[] {
   const had = questsOf(before, id);
   const texts = questsOf(after, id).flatMap((q, i) => (q.done && !had[i]!.done ? [q.text] : []));
   if (texts.length === 0) return [];
-  const line = texts.length === 1 ? `짝 과제 완료: ${texts[0]}` : `짝 과제 ${texts.length}개 완료: ${texts.join(" / ")}`;
+  // 받은 코인도 보인다 (코인 숫자에는 안 들어 있어, 가진 코인이 설명 없이 늘어난 것처럼 보였다)
+  const done = had.filter((q) => q.done).length;
+  const coins = QUESTS.rewards.slice(done, done + texts.length).reduce((a, b) => a + b, 0);
+  const line = `${texts.length === 1 ? `친구 미션 완료: ${texts[0]}` : `친구 미션 ${texts.length}개 완료: ${texts.join(" / ")}`} · +${coins} 코인`;
   return [newsLine(stepMark(id, QUESTS.chars[id]?.color ?? "#ffffff"), line, "quest-new")];
 }
 
@@ -2219,7 +2223,7 @@ function renderSelect(endless = false): void {
     if (ch.weaponPool && !firstPick) kit.append(pool);
     if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
     const mine = el("div", "mine");
-    const mark = [...(record ? [record] : []), ...(endless ? [`끝없는 밤 최고 ${rec?.endlessBest ?? 0}스테이지`] : [])].join(" · ");
+    const mark = [...(record ? [record] : []), ...(endless && rec?.endlessBest ? [`끝없는 밤 최고 ${rec.endlessBest}스테이지`] : [])].join(" · ");
     if (mark) mine.append(el("p", "rec", mark));
     // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
     if (!rookieSelect()) mine.append(starLines(id), questLine(id));
@@ -2451,7 +2455,7 @@ function goalLine(): HTMLElement[] {
   return [el("p", "small goal-line", text)];
 }
 
-const TARGET_KIND: Record<Target["kind"], string> = { quest: "짝 과제", unlock: "새 친구", star: "솜씨 별", award: "업적", record: "끝없는 밤", weekly: "주간 도전" };
+const TARGET_KIND: Record<Target["kind"], string> = { quest: "친구 미션", unlock: "새 친구", star: "솜씨 별", award: "업적", record: "끝없는 밤", weekly: "주간 도전" };
 
 /** 결과 화면의 '다음에 노릴 것': 줄마다 종류 · 할 일 · 이번 판에 나아간 양 · 남은 양 (targets.ts) */
 function targetBox(list: Target[], played: string): HTMLElement[] {
@@ -2460,10 +2464,10 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
   box.append(el("p", "head", "다음에 노릴 것"));
   for (const t of list) {
     const line = el("p", "target");
-    line.append(el("b", "", t.kind === "quest" ? `짝 과제 ${t.done}/3` : TARGET_KIND[t.kind]));
+    line.append(el("b", "", t.kind === "quest" ? `친구 미션 ${t.done}/3` : TARGET_KIND[t.kind]));
     const what = el("span", "what");
     if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
-    // 다른 친구의 짝 과제면 누구의 것인지 적는다
+    // 다른 친구의 친구 미션면 누구의 것인지 적는다
     else what.append(...(t.kind === "quest" && t.char !== played ? [el("span", "who", CHAR_NAME[t.char] ?? t.char)] : []), el("span", "", t.text!));
     // 최고 기록형은 이번 판 값을, 누적형은 이번 판에 더한 양을 보인다
     const gain = t.best ? (t.run !== undefined ? el("em", t.delta > 0 ? "" : "same", `이번 판 ${num(t.run)}`) : el("em")) : el("em", "", t.delta > 0 ? `+${num(t.delta)}` : "");
@@ -2568,11 +2572,12 @@ function boughtFx(was: SaveData, ch: string, id: string): void {
   }
 }
 
-/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였거나 이미 많이 떠 있으면 건너뛴다 */
+/** 켠 팡 반짝이를 터진 자리에 흩날린다. 효과를 줄였으면 건너뛰고, 연쇄는 묶어서 적게 띄운다 */
 function popSparkle(x: number, y: number, size: number): void {
   const s = run ? sparkleOf(save, run.character) : null;
-  if (!s || lowEffects(quality, fxMode) || fx.filter((f) => f.kind === "shape").length >= SPARKLE_MAX) return;
-  fx.push(...sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, x, y, size));
+  if (!s || lowEffects(quality, fxMode)) return;
+  const n = sparkleCount(fx.filter((f) => f.kind === "shape"), x, y, size);
+  if (n > 0) fx.push(...sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, x, y, size, n));
 }
 
 /**
@@ -2586,7 +2591,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
   node.height = 260;
   node.setAttribute("aria-hidden", "true");
   let shown = first;
-  let pieces = sparkleBurst(first.shape, first.color, 0, 0, 6);
+  let pieces = sparkleBurst(first.shape, colorAssist ? SPARKLE_PLAIN : first.color, 0, 0, 6);
   let last = 0;
   const still = REDUCED_MOTION?.matches ?? false;
   const draw = (): void => {
@@ -2601,7 +2606,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
     last = now;
     for (const p of pieces) p.t += dt;
     pieces = pieces.filter((p) => p.t < p.life);
-    if (pieces.length === 0) pieces = sparkleBurst(shown.shape, colorAssist ? "#fff8e7" : shown.color, 0, 0, 6);
+    if (pieces.length === 0) pieces = sparkleBurst(shown.shape, colorAssist ? SPARKLE_PLAIN : shown.color, 0, 0, 6);
     draw();
     requestAnimationFrame(tick);
   };
@@ -2614,7 +2619,7 @@ function sparklePreview(first: (typeof SPARKLES)[number]): { node: HTMLCanvasEle
     show: (s) => {
       if (s.id === shown.id) return;
       shown = s;
-      pieces = sparkleBurst(s.shape, colorAssist ? "#fff8e7" : s.color, 0, 0, 6);
+      pieces = sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, 0, 0, 6);
       if (still) {
         for (const p of pieces) p.t = p.life * 0.3;
         draw();
@@ -2647,7 +2652,7 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
     b.addEventListener("focus", () => preview.show(s));
     b.addEventListener("mouseenter", () => preview.show(s));
     b.setAttribute("aria-pressed", String(on?.id === s.id));
-    b.append(stepMark(s.shape, s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
+    b.append(sparkleMark(s.shape, colorAssist ? SPARKLE_PLAIN : s.color), el("span", "", s.name), el("small", "", on?.id === s.id ? "✔ 켜짐" : owned ? "켜기" : `${s.price} 코인`));
     return b;
   });
   const box = el("div", "sparkles");
@@ -2668,8 +2673,12 @@ function renderMeta(characterId?: string): void {
   // 처음 세 판: 잠긴 탭과 셈 설명은 빼고, 지금 살 수 있는 칸만 또렷하게
   const rookie = save.runs <= 3 && save.wins === 0;
   // 캐릭터 탭: 열린 캐릭터만 고를 수 있고, 탭마다 트리 진행률
+  // 잠긴 친구 열여덟 칸이 첫 완주 뒤부터 늘어서면 어수선하다: 열린 친구와 다음에 열릴 한 명만, 나머지는 수로
+  const nextFriend = rookie ? undefined : nextUnlock(save)?.id;
+  const shown = CHAR_ORDER.filter((id) => CHARACTERS[id] && (open.includes(id) || id === nextFriend));
+  const hidden = rookie ? 0 : CHAR_ORDER.filter((id) => CHARACTERS[id]).length - shown.length;
   const tabs = row(
-    CHAR_ORDER.filter((id) => CHARACTERS[id] && (!rookie || open.includes(id))).map((id) => {
+    shown.map((id) => {
       const isOpen = open.includes(id);
       const b = button("", () => renderMeta(id), id === ch ? "ctab on" : "ctab");
       b.setAttribute("aria-pressed", String(id === ch));
@@ -2684,6 +2693,7 @@ function renderMeta(characterId?: string): void {
     }),
     "ctabs",
   );
+  if (hidden > 0) tabs.append(el("span", "ctab-rest", `잠긴 친구 ${hidden}명`));
   const branches: [string, string][] = [["own", `${chName} 전용`], ["survival", "생존"], ["power", "화력"], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
   const canBuy = (id: string): boolean => {
@@ -2859,7 +2869,7 @@ function drawCountdown(game: Game, scale: number): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.globalAlpha = 0.55 + 0.4 * (1 - p);
-  ctx.font = `${Math.round(120 * scale * k)}px Jua, "Gowun Dodum", sans-serif`;
+  ctx.font = `${Math.round(120 * scale * k)}px "Bagel Fat One", Jua, sans-serif`;
   ctx.lineWidth = 8 * scale;
   ctx.lineWidth = 14 * scale;
   ctx.lineJoin = "round";
@@ -3003,7 +3013,7 @@ function renderPause(): void {
       group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
-      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "짝 과제", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
+      ...(run && !run.dev && !run.daily ? [group(icon("gold"), "친구 미션", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
     ];
     build.push(
       ...left,
@@ -4317,7 +4327,7 @@ function handleEvents(game: Game): void {
         if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}마리가 둥실 흩어진다` : "", t: CLEAR_HOLD + 0.2 };
+        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날아갔다!` : "", t: CLEAR_HOLD + 0.2 };
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
@@ -4749,8 +4759,16 @@ function renderHud(game: Game): void {
     lv.root.classList.add("xp");
     bottom.append(lv.root);
     const ws = el("div", "weapons");
+    // 이름과 단계(Lv·★)를 따로 담아 단계만 눈에 띄는 색으로 보인다
+    const setChip = (chip: Element, text: string): void => {
+      const m = /^(.*?)\s?(Lv\d+|★|진화|evolution|Evolved)$/.exec(currentLang() === "en" ? translate(text) : text);
+      chip.querySelector(".wname")!.textContent = m ? m[1]! : text;
+      chip.querySelector("b")!.textContent = m ? m[2]! : "";
+    };
     game.weapons.forEach((w, k) => {
-      const chip = el("span", "w", weaponTexts[k]);
+      const chip = el("span", "w");
+      chip.append(el("span", "wname"), el("b"));
+      setChip(chip, weaponTexts[k]!);
       const ic = icon(w.def.id, w.level.lv === "evo");
       if (ic) chip.prepend(ic);
       ws.append(chip);
@@ -4774,7 +4792,7 @@ function renderHud(game: Game): void {
     // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
     if (!narrow) {
       const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
-      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => (c.lastChild!.nodeValue = say(f(game.weapons[k]!, k))));
+      const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => setChip(c, f(game.weapons[k]!, k)));
       // 입바람 글이 "준비"에서 "12초"로 바뀌며 조금 늘어도 꺾이지 않게 여유를 둔다
       const fits = (): boolean => {
         const last = ws.lastElementChild!.getBoundingClientRect();
@@ -5026,7 +5044,7 @@ function frame(now: number): void {
   }
   const hintEl = $("hint");
   hintEl.hidden = !(hint && playShown); // 카드·일시정지 창 뒤에 비치지 않게
-  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true || hint?.text.startsWith("짝 과제 완료") === true);
+  hintEl.classList.toggle("award", hint?.text.startsWith("업적 달성") === true || hint?.text.startsWith("친구 미션 완료") === true);
   if (hint && hint !== hintShown) {
     hintShown = hint;
     const both = hint.keys;
@@ -5115,7 +5133,7 @@ function frame(now: number): void {
       // 세로 화면(휴대폰)은 플레이어가 화면 가운데라 배너를 더 위로 (첫 공격 예고를 가리지 않게)
       // 끝 카운트다운 숫자(위쪽)가 떠 있으면 그 아래로 내린다 (돌풍 배너가 숫자에 가렸다)
       const cy = zones.bannerY;
-      const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
+      const subFont = `${Math.round(22 * v.scale)}px Jua, sans-serif`;
       ctx.font = subFont;
       // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
       const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
@@ -5145,7 +5163,7 @@ function frame(now: number): void {
       const edge = (banner.mood || banner.uproar ? 7 : 3) * v.scale;
       ctx.fillRect(0, top, canvas.width, edge);
       ctx.fillRect(0, top + h - edge, canvas.width, edge);
-      ctx.font = `${Math.round(48 * v.scale * (1 + 0.5 * (1 - land) ** 2))}px Jua, "Gowun Dodum", sans-serif`;
+      ctx.font = `${Math.round(48 * v.scale * (1 + 0.5 * (1 - land) ** 2))}px "Bagel Fat One", Jua, sans-serif`;
       ctx.lineJoin = "round";
       ctx.lineWidth = 8 * v.scale;
       ctx.strokeStyle = "#170f3a";
@@ -5154,7 +5172,7 @@ function frame(now: number): void {
       ctx.fillText(banner.text, canvas.width / 2, cy);
       if (banner.pic) {
         // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 살짝 넘쳤다가 멈춘다
-        const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px Jua, "Gowun Dodum", sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
+        const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px "Bagel Fat One", Jua, sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
         const q = (banner.mood === "boss" ? 196 : 150) * v.scale;
         const rest = Math.max(q * 0.5, canvas.width / 2 - Math.max(...words) / 2 - q * 0.56);
         const s = Math.min(1, age / 0.36) - 1;
@@ -5205,7 +5223,7 @@ function frame(now: number): void {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.globalAlpha = Math.min(1, chainSummary.t / 0.4);
-        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, "Gowun Dodum", sans-serif`;
+        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, sans-serif`;
         ctx.lineJoin = "round";
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";

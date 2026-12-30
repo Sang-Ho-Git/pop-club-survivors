@@ -125,7 +125,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.keyboard.press("Escape");
   await press("give-up");
   check("포기하면 지워진다", (await saved()) === null);
-  // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (짝 과제): 값을 얹어 두고 이어서 바로 포기
+  // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (친구 미션): 값을 얹어 두고 이어서 바로 포기
   await p.evaluate(() => localStorage.removeItem("pop-club-survivors-save-v1"));
   await open();
   await press("start");
