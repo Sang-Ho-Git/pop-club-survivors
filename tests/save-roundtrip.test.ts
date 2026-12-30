@@ -1,4 +1,4 @@
-/** 내보내기 → 새 프로필에서 가져오기: 스무 명·업적 52·짝 과제·이어 할 판까지 그대로 */
+/** 내보내기 → 새 프로필에서 가져오기: 스무 명·업적 52·친구 미션·이어 할 판까지 그대로 */
 import { expect, it } from "vitest";
 import { step } from "../src/core/game.ts";
 import { CAMPAIGN, CHARACTERS } from "../src/data/index.ts";

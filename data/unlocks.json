@@ -116,7 +116,7 @@
     },
     "string": {
       "any": [{ "kind": "total", "stat": "questsDone", "n": 3 }],
-      "text": "짝 과제 모두 합쳐 3개 끝내기",
+      "text": "친구 미션 모두 합쳐 3개 끝내기",
       "at": 28
     },
     "wave": {
@@ -140,8 +140,8 @@
       "at": 15
     },
     "echo": {
-      "any": [{ "kind": "total", "stat": "threeCushions", "n": 130 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 73}],
-      "text": "3쿠션 팡 모두 130번 (또는 한 판에 73번, 또는 쿠션 팡 2,500번)",
+      "any": [{ "kind": "total", "stat": "threeCushions", "n": 50 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 25}],
+      "text": "3쿠션 팡 모두 50번 (또는 한 판에 25번, 또는 쿠션 팡 2,500번)",
       "at": 28
     },
     "twinkle": {

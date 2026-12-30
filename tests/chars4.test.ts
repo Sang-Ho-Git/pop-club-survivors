@@ -69,13 +69,13 @@ describe("후룩·야호", () => {
     expect(g.balls).toHaveLength(0);
   });
 
-  it("해금: 체리 600개, 3쿠션 팝 130번(또는 쿠션 팝 2500번)", () => {
+  it("해금: 체리 600개, 3쿠션 팝 50번(또는 쿠션 팝 2500번)", () => {
     const s = newSave();
     s.totals.cherries = 600;
-    s.totals.threeCushions = 129;
+    s.totals.threeCushions = 49;
     expect(earnedUnlocks(s)).toContain("gulp");
     expect(earnedUnlocks(s)).not.toContain("echo");
-    s.totals.threeCushions = 130;
+    s.totals.threeCushions = 50;
     expect(earnedUnlocks(s)).toContain("echo");
     // 3쿠션이 안 쌓이는 판만 해도 쿠션 팝으로 열린다
     const t = newSave();

@@ -175,7 +175,7 @@ const SCENES = [
     },
   },
   { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
-  { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 짝 과제", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
+  { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 친구 미션", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
 ];
 
 const browser = await chromium.launch();

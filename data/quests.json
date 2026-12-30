@@ -1,5 +1,5 @@
 {
- "_note": "캐릭터별 짝 과제 (src/progression/quests.ts). 캐릭터마다 셋: total은 그 캐릭터로 한 판마다 더하고, best는 한 판 최고. weaponHits·weaponFires는 시작 무기가 맞힌 수와 움직인 횟수. 순서대로 깨지 않아도 되고, 깬 수에 따라 꾸미기(이름표 색, 발자국, 빛무리)가 붙는다.",
+ "_note": "캐릭터별 친구 미션 (src/progression/quests.ts). 캐릭터마다 셋: total은 그 캐릭터로 한 판마다 더하고, best는 한 판 최고. weaponHits·weaponFires는 시작 무기가 맞힌 수와 움직인 횟수. 순서대로 깨지 않아도 되고, 깬 수에 따라 꾸미기(이름표 색, 발자국, 빛무리)가 붙는다.",
  "rewards": [
   60,
   90,

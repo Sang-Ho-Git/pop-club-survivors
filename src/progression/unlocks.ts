@@ -62,7 +62,7 @@ export const STAT_LABEL: Record<UnlockStat, string> = {
   prankKinds: "해 본 장난",
   elites: "쓰러뜨린 엘리트",
   evolutions: "진화 횟수",
-  questsDone: "끝낸 짝 과제",
+  questsDone: "끝낸 친구 미션",
   pactWins: "대가를 치르고 완주",
   commotions: "버틴 소동",
   stamps: "도전 도장",

@@ -2118,7 +2118,7 @@ function drawStarShine(ctx: CanvasRenderingContext2D, x: number, y: number, r: n
   }
 }
 
-/** 짝 과제 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
+/** 친구 미션 꾸미기: 발자국 색, 빛무리 색 (없으면 null) */
 let heroSteps: string | null = null;
 let heroGlow: string | null = null;
 const steps: { x: number; y: number; t: number; side: number; a: number }[] = [];
