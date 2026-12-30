@@ -5223,7 +5223,7 @@ function frame(now: number): void {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.globalAlpha = Math.min(1, chainSummary.t / 0.4);
-        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px "Bagel Fat One", Jua, sans-serif`;
+        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, sans-serif`;
         ctx.lineJoin = "round";
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";
