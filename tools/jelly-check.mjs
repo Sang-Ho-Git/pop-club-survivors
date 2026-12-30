@@ -154,8 +154,9 @@ for (const [name, opt] of [["효과 줄이기", { fx: "on" }], ["색약 보조",
   await look(p, "이어 하기 전", 2);
   await p.reload();
   await p.waitForTimeout(1500);
+  // 스테이지 도중에 닫았으므로 그 자리의 일시정지 화면으로 돌아온다
   await press("continue");
-  await press("next-stage");
+  await press("resume");
   await p.waitForTimeout(800);
   await look(p, "이어 하기 뒤", 2);
   const before = await p.evaluate(() => window.__jelly.bakes);
