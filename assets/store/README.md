@@ -33,8 +33,8 @@
 
 ## 업적
 
-48개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
-48개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
+52개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`). `WIN_10`·`QUESTS_10`·`QUESTS_30`·`PRANK_CREW`는 임시로 다른 업적의 그림을 복사해 두었다: 그림을 그리면 덮어쓰고 `BADGE_STAND_IN`에서 지운 뒤 `node tools/build-badges.mjs`.
+52개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
 ## 저장소의 스크린샷 (12/29 촬영, 가장자리 방울 밀기 뒤. 언어마다 14장, 1920×1080 jpg)
