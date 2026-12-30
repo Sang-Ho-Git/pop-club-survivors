@@ -387,8 +387,6 @@ export interface StageDef {
   colors: MatchColor[];
   /** 무리 대신 회색 1마리가 나올 확률 */
   grayRatio: number;
-  /** 공으로 터뜨린 팡의 보상·충격파에 더 곱한다 (하드, progression/hard.ts) */
-  ballBoost?: number;
   maxAlive: number;
   enemyHpMul: number;
   /** 접촉 피해 배율 (기본 1). 방어는 배율을 곱한 뒤에 빼므로, 배율이 오를수록 방어의 비중이 줄어든다. */

@@ -14,7 +14,6 @@ export function hardStage(st: StageDef, index = 99, characterId = ""): StageDef 
   const own = early ? 1 : (h.charMul[characterId] ?? 1);
   return {
     ...st,
-    ballBoost: h.ballBoost,
     spawn: st.spawn.map((p) => ({ ...p, speedMul: (p.speedMul ?? 1) * speed })),
     enemyHpMul: st.enemyHpMul * (early ? h.earlyEnemyHpMul : h.enemyHpMul) * own,
     contactMul: (st.contactMul ?? 1) * (early ? h.earlyContactMul : h.contactMul) * own,
