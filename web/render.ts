@@ -1,5 +1,6 @@
 import { cameraCenter } from "../src/core/camera.ts";
 import { RULES } from "../src/core/rules.ts";
+import { drawGust, drawPools } from "./gust.ts";
 import { drawJelly } from "./jelly.ts";
 import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
@@ -1204,7 +1205,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
   }
 }
 
-/** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=결정, 돌풍=바람결) */
+/** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
   2: ["jelly"], 3: ["petal"], 4: ["cloud"], 6: ["petal"], 7: ["gem"], 8: ["wind"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
 };
@@ -1271,19 +1272,21 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
           c.lineTo(2 * s, -8 * s);
           c.stroke();
         } else if (kind === "gem") {
+          // 각진 알사탕 조각: 면마다 밝기만 다르게 (가는 선만 있던 결정은 도면처럼 보였다)
           c.rotate(i * 1.3);
-          c.fillStyle = "rgba(190,180,255,0.13)";
-          c.strokeStyle = "rgba(220,214,255,0.2)";
-          c.lineWidth = 2 * s;
-          c.beginPath();
-          for (const [dx, dy] of [[0, -20], [12, -5], [8, 17], [-8, 17], [-12, -5]] as const) c.lineTo(dx * s, dy * s);
-          c.closePath();
-          c.fill();
-          c.stroke();
-          c.beginPath();
-          c.moveTo(0, -20 * s);
-          c.lineTo(0, 17 * s);
-          c.stroke();
+          const q = 1.1 * s;
+          for (const [col, pts] of [
+            ["rgba(170,160,255,0.13)", [[-9, -17], [9, -17], [17, -4], [10, 16], [-10, 16], [-17, -4]]],
+            ["rgba(226,220,255,0.13)", [[-9, -17], [9, -17], [5, -5], [-5, -5]]],
+            ["rgba(206,198,255,0.09)", [[-9, -17], [-5, -5], [-7, 7], [-10, 16], [-17, -4]]],
+            ["rgba(24,14,80,0.14)", [[10, 16], [-10, 16], [-7, 7], [7, 7]]],
+          ] as const) {
+            c.fillStyle = col;
+            c.beginPath();
+            for (const [dx, dy] of pts) c.lineTo(dx * q, dy * q);
+            c.closePath();
+            c.fill();
+          }
         } else {
           c.strokeStyle = "rgba(214,232,255,0.13)";
           c.lineWidth = 5 * s;
@@ -1884,50 +1887,19 @@ function drawClap(ctx: CanvasRenderingContext2D, x: number, y: number, k: number
 }
 
 /**
- * 잔물결: 넘실대는 가장자리(반지름은 판정과 같다)와 안에서 퍼지는 물살. 바닥 층이라 방울·예고 아래에 깔린다.
- * 자석 원은 점선, 위험 예고는 붉은 빗금이라 구불구불한 물빛 선은 그것들과 갈린다. 남은 시간이 줄면 옅어진다.
+ * 잔물결: 거품 테를 두른 물웅덩이(반지름은 판정과 같다)와 안에서 퍼지는 물결 (web/gust.ts). 바닥 층이라 방울·예고 아래에 깔린다.
+ * 자석 원은 점선, 위험 예고는 붉은 빗금이라 거품 테는 그것들과 갈린다. 겹치면 하나로 이어지고, 남은 시간이 줄면 옅어진다.
  */
 function drawRipples(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number): void {
   for (const w of g.weapons) {
     if (!w.ripples?.length) continue;
     const R = (w.level.params.radius ?? 0) * g.player.stats.area * v.scale;
     const life = w.level.params.life ?? 2;
-    // 여럿이 겹치면 옅게 (진화는 여덟까지)
-    const soft = w.ripples.length > 5 ? 0.45 : w.ripples.length > 3 ? 0.65 : 1;
-    /** 구불구불한 동그라미 */
-    const loop = (x: number, y: number, r: number, amp: number, turn: number): void => {
-      ctx.beginPath();
-      const n = lowFx ? 48 : 60;
-      for (let k = 0; k <= n; k++) {
-        const a = (k / n) * Math.PI * 2;
-        const q = r + Math.sin(a * 10 + turn) * amp;
-        ctx.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
-      }
-    };
-    for (const r of w.ripples) {
+    const pools = w.ripples.map((r) => {
       const [x, y] = toScreen(v, r.x, r.y);
-      if (x < -R || y < -R || x > ctx.canvas.width + R || y > ctx.canvas.height + R) continue;
-      const fade = Math.min(1, r.t / 0.7) * soft;
-      const age = life - r.t;
-      const amp = 2.6 * v.scale;
-      loop(x, y, R - amp, lowFx ? 1.6 * v.scale : amp, lowFx ? 0 : time * 2.4);
-      ctx.fillStyle = `rgba(80,200,255,${0.11 * fade})`;
-      ctx.fill();
-      ctx.strokeStyle = `rgba(16,40,96,${0.35 * fade})`;
-      ctx.lineWidth = 5 * v.scale;
-      ctx.stroke();
-      ctx.strokeStyle = `rgba(150,236,255,${0.6 * fade})`;
-      ctx.lineWidth = 2.2 * v.scale;
-      ctx.stroke();
-      if (lowFx) continue;
-      for (const o of [0, 0.5]) {
-        const k = (age * 0.55 + o) % 1;
-        loop(x, y, R * (0.12 + 0.8 * k), amp * 0.6, -time * 2 + o * 6);
-        ctx.strokeStyle = `rgba(200,246,255,${0.32 * fade * Math.sin(k * Math.PI)})`;
-        ctx.lineWidth = 1.8 * v.scale;
-        ctx.stroke();
-      }
-    }
+      return { x, y, age: life - r.t, left: r.t };
+    });
+    drawPools(ctx, pools.filter((p) => p.x > -R && p.y > -R && p.x < ctx.canvas.width + R && p.y < ctx.canvas.height + R), R, v.scale, time, lowFx);
   }
 }
 
@@ -3276,38 +3248,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
   }
 
-  // 돌풍: 바람 방향 줄무늬
-  if (g.wind.t > 0) {
-    // 줄마다 길이가 다르고, 여섯에 하나는 끝이 말린다. 사이로 꽃잎이 날린다
-    const { dx, dy } = g.wind;
-    ctx.lineCap = "round";
-    ctx.save();
-    for (let k = 0; k < 40; k++) {
-      const speed = 480 + (k % 5) * 70;
-      const span = 80 * v.scale;
-      const sx = ((((k * 211 + time * speed * dx) % (cw + span * 2)) + cw + span * 2) % (cw + span * 2)) - span;
-      const sy = ((((k * 137 + time * speed * dy) % (ch + span * 2)) + ch + span * 2) % (ch + span * 2)) - span;
-      const len = (36 + (k % 4) * 18) * v.scale;
-      ctx.setTransform(dx, dy, -dy, dx, sx, sy);
-      ctx.strokeStyle = `rgba(226,240,255,${0.2 + (k % 3) * 0.08})`;
-      ctx.lineWidth = (1.6 + (k % 3) * 0.6) * v.scale;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(len, 0);
-      if (k % 6 === 0) {
-        const q = 9 * v.scale;
-        ctx.arc(len, -q, q, Math.PI / 2, -Math.PI * 0.75, true);
-      }
-      ctx.stroke();
-      if (k % 5 === 2 && !lowFx) {
-        ctx.fillStyle = "rgba(255,178,220,0.8)";
-        ctx.beginPath();
-        ctx.ellipse(len * 0.4, 16 * v.scale + Math.sin(time * 5 + k) * 6 * v.scale, 5 * v.scale, 2.6 * v.scale, time * 6 + k, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
+  // 돌풍: 말려 가는 바람 가닥과 날리는 꽃잎·사탕 껍질
+  if (g.wind.t > 0) drawGust(ctx, g.wind.dx, g.wind.dy, g.wind.t, v.scale, time, lowFx);
   // 안개 (맵 기믹, 화면 전용): 플레이어 둘레만 밝다
   if (g.stage?.fog) {
     const fr = RULES.terrain.fogRadius * v.scale;
