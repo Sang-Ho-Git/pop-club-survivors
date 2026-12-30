@@ -790,6 +790,7 @@ export const EN: Record<string, string> = {
   "장난 {0}개 ·": "Pranks {0} · ",
   "장난 {0}개 완주": "Won with {0} pranks",
   "장난 {0}": "Prank {0}",
+  "잠긴 친구 {0}명": "{0} friends locked",
   "별 반짝이": "Star sparkle",
   "하트 반짝이": "Heart sparkle",
   "꽃 반짝이": "Flower sparkle",
