@@ -76,6 +76,8 @@ ipcMain.on("save-write", (ev, text) => {
   ev.sender.send("save-result", ok);
 });
 ipcMain.on("achieve", (_ev, id) => {
+  // 점검은 업적을 한꺼번에 불러 본다: 설치본을 --smoke로 켜도 스팀 업적이 풀리지 않게 넘기지 않는다
+  if (SMOKE) return;
   try {
     if (steam && !steam.achievement.isActivated(String(id))) steam.achievement.activate(String(id));
   } catch (e) {
@@ -205,7 +207,9 @@ app.whenReady().then(() => {
   win.on("leave-full-screen", tell("app-fullscreen", false));
   // --dev 또는 POP_DEV: 개발용 단추(스테이지 시험·테스트 설정)를 보인다
   const dev = process.argv.includes("--dev") || !!process.env.POP_DEV;
-  void win.loadFile(path.join(__dirname, "game.html"), dev ? { query: { dev: "1" } } : undefined);
+  // popcheck: 점검(smoke)은 판을 바꾸는 점검 함수가 있어야 한다
+  const query = { ...(dev ? { dev: "1" } : {}), ...(SMOKE ? { popcheck: "1" } : {}) };
+  void win.loadFile(path.join(__dirname, "game.html"), { query });
   // 화면 점검은 판이 실제로 돌아야 해서 창을 띄운다 (숨긴 창은 프레임이 돌지 않는다)
   if (SMOKE && process.env.SMOKE_SCREENS) win.showInactive();
   if (SMOKE) smoke(win);
@@ -275,12 +279,17 @@ function smoke(win) {
     if (level >= 3) errors.push(message);
   });
   const run = (code) => win.webContents.executeJavaScript(`(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const button = (t) => [...document.querySelectorAll("#overlay button")].find((b) => b.textContent.includes(t)); const act = (a) => document.querySelector('#overlay button[data-act="' + a + '"]'); ${code} })()`);
+  // 윈도우 CI의 첫 실행은 평소 7~16초지만 30초를 넘긴 적이 있다. 어디서 걸렸는지 함께 남긴다
+  const began = Date.now();
+  let step = "load";
   setTimeout(() => {
-    console.log("SMOKE 시간 초과", JSON.stringify(errors));
+    console.log("SMOKE 시간 초과", step, JSON.stringify(errors));
     app.exit(2);
-  }, process.env.SMOKE_SCREENS || process.env.SMOKE_FAULTS ? 60000 : 30000);
+  }, process.env.SMOKE_SCREENS || process.env.SMOKE_FAULTS ? 120000 : 90000);
+  const mark = (name) => (step = `${name} +${Math.round((Date.now() - began) / 1000)}s`);
   win.webContents.once("did-finish-load", async () => {
     try {
+      mark("title");
       // 켜진 모습은 점검이 창을 건드리기 전에 잰다 (SMOKE_SCREENS가 있으면 뒤에서 1280×720으로 바꾼다)
       const area = screen.getDisplayMatching(win.getBounds()).workArea;
       const opened = { area, outer: win.getBounds(), content: win.getContentSize(), fullScreen: win.isFullScreen(), maximized: win.isMaximized() };
@@ -324,6 +333,7 @@ function smoke(win) {
         return;
       }
       // 판을 시작한 뒤 창이 포커스를 잃으면 멈춰야 한다
+      mark("pause");
       await run(`act("start").click(); await wait(200); document.querySelector('#overlay [data-char="olly"]').click(); await wait(500);`);
       win.emit("blur");
       const paused = await run(`await wait(300); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
@@ -390,6 +400,7 @@ function smoke(win) {
           } catch (e) { return { error: String(e.message || e) }; }`);
       }
       // 최소화한 동안 그리기를 쉰다
+      mark("minimize");
       const draws = () => run(`const c = CanvasRenderingContext2D.prototype; if (!window.__draws) { window.__draws = { n: 0 }; for (const k of ["fill", "drawImage", "fillRect"]) { const o = c[k]; c[k] = function (...a) { window.__draws.n++; return o.apply(this, a); }; } } const from = window.__draws.n; await wait(500); return window.__draws.n - from;`);
       win.showInactive();
       const shown = await draws();
