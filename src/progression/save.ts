@@ -1,4 +1,5 @@
 import { renameOldIds } from "./old-ids.ts";
+import { PRANK_REWARDS } from "./pranks.ts";
 import { CAMPAIGN, CHARACTERS, META } from "../data/index.ts";
 import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCharacter, nodesFor, suggestNode } from "./meta.ts";
 import type { MetaBook, MetaProfile } from "./meta.ts";
@@ -12,6 +13,8 @@ import { emptyDaily, readDaily } from "./daily.ts";
 import { emptyWeekly, readWeekly } from "./weekly.ts";
 import type { WeeklySave } from "./weekly.ts";
 import { emptyDecor, readDecor } from "./decor.ts";
+import { readSparkles } from "./sparkle.ts";
+import type { SparkleSave } from "./sparkle.ts";
 import type { DecorSave } from "./decor.ts";
 import type { DailySave } from "./daily.ts";
 import { addFeats, emptyFeats } from "./achievements.ts";
@@ -81,6 +84,8 @@ export interface CharacterRecord {
   endlessBuild?: string[];
   /** 오늘의 장난을 켜고 완주한 판 가운데 가장 많이 켠 수 (없으면 안 해 봤다) */
   prankBest?: number;
+  /** 받은 장난 겹침 보상의 가장 높은 단계 (장난 수. pranks.ts PRANK_REWARDS). 없던 세이브는 0: 소급하지 않고 다음 완주 때 준다 */
+  prankPaid?: number;
   /** 이 캐릭터의 한 판 최고 기록 (솜씨 별의 캐릭터별 과제. 없던 세이브는 0) */
   bests?: RunStats;
 }
@@ -128,6 +133,8 @@ export interface SaveData {
   resume?: unknown;
   /** 방울 나라 꾸미기 (없던 세이브는 빈 값) */
   decor: DecorSave;
+  /** 캐릭터별 팡 반짝이 (sparkle.ts. 없던 세이브는 칸이 없다) */
+  sparkles?: Record<string, SparkleSave>;
 }
 
 /** 런 결과 중 세이브에 필요한 것 (시뮬의 CampaignReport와 같은 이름). 런 기록이 없으면 0으로 본다. */
@@ -200,6 +207,13 @@ export function cheerCoins(save: SaveData, r: Pick<RunResult, "reached" | "won" 
   return Math.max(0, (META.coins.firstWinFloor ?? 0) - Math.max(0, Math.round(got)));
 }
 
+/** 이 판으로 새로 받는 장난 겹침 보상 (끝없는 밤은 완주가 아니다. 오늘·주간 도전과 시험 판은 recordRun을 거치지 않는다) */
+export function prankReward(save: SaveData, r: Pick<RunResult, "character" | "won" | "endless" | "pranks">): { count: number; coins: number }[] {
+  if (!r.won || r.endless) return [];
+  const paid = save.characters[r.character]?.prankPaid ?? 0;
+  return PRANK_REWARDS.filter((x) => x.count > paid && (r.pranks ?? 0) >= x.count);
+}
+
 /** 런 기록을 세이브에 더한다. 조건을 채운 캐릭터는 여기서 열린다 (새로 열린 것은 unlocks.ts의 newlyUnlocked로). */
 export function recordRun(save: SaveData, r: RunResult): SaveData {
   // 끝없는 밤의 기록은 따로 (일반 모드의 도달·완주 기록을 바꾸지 않는다)
@@ -214,6 +228,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     bests[k] = Math.max(bests[k], v);
   }
   const feats = addFeats(save.feats, r);
+  const rewards = prankReward(save, r);
   if (won && r.hard && !feats.hardWinners.includes(r.character)) feats.hardWinners = [...feats.hardWinners, r.character];
   if (won && r.pact) feats.pactWins += 1;
   if (won && r.prankIds?.length) feats.prankKinds = [...new Set([...feats.prankKinds, ...r.prankIds])].sort();
@@ -224,7 +239,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     feats,
     totals,
     bests,
-    coins: save.coins + paid + (r.firstGift ? cheerCoins(save, r, paid) : 0),
+    coins: save.coins + paid + rewards.reduce((a, x) => a + x.coins, 0) + (r.firstGift ? cheerCoins(save, r, paid) : 0),
     runs: save.runs + 1,
     wins: save.wins + (won ? 1 : 0),
     bestStage: Math.max(save.bestStage, normal),
@@ -233,7 +248,7 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
     endlessBest: r.endless ? Math.max(save.endlessBest, r.reached) : save.endlessBest,
     characters: {
       ...save.characters,
-      [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}) },
+      [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}), ...(rewards.length > 0 ? { prankPaid: rewards.at(-1)!.count } : {}) },
     },
   };
   const done = applyQuests(next, r);
@@ -363,7 +378,7 @@ export function parseSave(text: string): ParseResult {
   if (o.characters && typeof o.characters === "object") {
     for (const [id, c] of Object.entries(o.characters as Record<string, unknown>)) {
       const r = (c ?? {}) as Record<string, unknown>;
-      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}), ...(r.endlessBuild !== undefined ? { endlessBuild: strings(r.endlessBuild) } : {}), ...(r.bests !== undefined ? { bests: { ...record(r.bests), ...readStats(r.bests) } as RunStats } : {}), ...(r.prankBest !== undefined ? { prankBest: count(r.prankBest) } : {}) };
+      characters[id] = { ...r, runs: count(r.runs), wins: count(r.wins), bestStage: Math.min(CAMPAIGN.length, count(r.bestStage)), ...(r.endlessBest !== undefined ? { endlessBest: count(r.endlessBest) } : {}), ...(r.endlessBuild !== undefined ? { endlessBuild: strings(r.endlessBuild) } : {}), ...(r.bests !== undefined ? { bests: { ...record(r.bests), ...readStats(r.bests) } as RunStats } : {}), ...(r.prankBest !== undefined ? { prankBest: count(r.prankBest) } : {}), ...(r.prankPaid !== undefined ? { prankPaid: count(r.prankPaid) } : {}) };
     }
   }
   const save: SaveData = {
@@ -394,6 +409,7 @@ export function parseSave(text: string): ParseResult {
     ...(o.quests && typeof o.quests === "object" ? { quests: Object.fromEntries(Object.entries(o.quests as Record<string, unknown>).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [k, (v as unknown[]).map((x) => (typeof x === "number" && Number.isFinite(x) && x > 0 ? Math.floor(x) : 0))])) } : {}),
     ...(Array.isArray(o.guides) ? { guides: strings(o.guides) } : {}),
     decor: readDecor(o.decor),
+    ...(Object.keys(readSparkles(o.sparkles)).length > 0 ? { sparkles: readSparkles(o.sparkles) } : {}),
   };
   // 예전 세이브(unlocked 없음)도, 해금 규칙이 바뀐 경우도 같은 규칙으로: 기록으로 열릴 것은 열고, 없는 캐릭터는 버린다
   return { ok: true, dropped, save: { ...save, unlocked: refreshUnlocks(save) } };
