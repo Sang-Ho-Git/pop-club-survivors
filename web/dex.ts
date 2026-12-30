@@ -244,7 +244,7 @@ function achievementCards(ui: DexUi, save: SaveData): HTMLElement[] {
       badge(ui, a.id, done),
       ui.el("strong", "", a.name),
       ui.el("span", "", a.desc),
-      ui.el("span", done ? "marks got" : "marks", done ? "달성" : percentOnly ? `${cur}%` : `${cur.toLocaleString("ko-KR")} / ${max.toLocaleString("ko-KR")}`),
+      ui.el("span", done ? "marks got" : "marks", done ? "달성" : max <= 1 ? "아직" : percentOnly ? `${cur}%` : `${cur.toLocaleString("ko-KR")} / ${max.toLocaleString("ko-KR")}`),
       meter(ui, cur, max),
     ]));
   });
@@ -267,7 +267,7 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
     ["flag", "판 수", n(save.runs)],
     ["trophy", "완주", n(save.wins)],
     ["level", "최고 스테이지", n(save.bestStage)],
-    ["skull", "하드 완주", n(save.hardWins)],
+    ["skull", "하드 완주 횟수", n(save.hardWins)],
     ["moon", "끝없는 밤 최고", n(save.endlessBest)],
     ["cal", "오늘의 도전 한 날", n(save.daily.days)],
     ["c_ring", "지나간 소동", `${d.commotions?.length ?? 0} / ${COMMOTION_IDS.length}`],
