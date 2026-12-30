@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createGame } from "../src/core/game.ts";
 import { RULES } from "../src/core/rules.ts";
-import { character, ENEMIES, stage, weapon } from "../src/data/index.ts";
+import { CAMPAIGN, character, ENEMIES, stage, weapon } from "../src/data/index.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
 import { launch, PLAIN_LAUNCH, WEAPON_LAUNCH } from "../src/world/physics.ts";
@@ -59,8 +59,14 @@ describe("기믹 적과 바위 (트리 3.2, 3.3)", () => {
   });
 });
 
-describe("맵 기믹: 개울", () => {
-  it("개울 안에서는 플레이어와 적이 느려진다", () => {
+describe("맵 기믹: 젤리 길", () => {
+  it("젤리 길이 있는 스테이지는 이름에도 젤리가 있다 (물·강 이름을 다시 쓰지 않는다)", () => {
+    for (const st of CAMPAIGN.map(stage)) {
+      expect(/젤리/.test(st.name), st.name).toBe(!!st.streams);
+      expect(st.name).not.toMatch(/개울|강$|소다/);
+    }
+  });
+  it("젤리 길 안에서는 플레이어와 적이 느려진다", () => {
     const st = stage("stage02");
     const s = st.streams![0]!;
     const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });

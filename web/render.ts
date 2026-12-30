@@ -1,5 +1,6 @@
 import { cameraCenter } from "../src/core/camera.ts";
 import { RULES } from "../src/core/rules.ts";
+import { drawJelly } from "./jelly.ts";
 import { backdropScale, floorBlit, fogRects } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
@@ -30,6 +31,8 @@ export const PALETTE: Record<Color, string> = {
 
 const GRASS_A = "#12163f";
 const OUTSIDE = "#080a24";
+/** 안개 빛깔: 밤에 낀 푸르스름한 솜안개 */
+const FOG = "30,32,82";
 /** 울타리 사탕 벽돌 [벽돌, 밝은 줄, 이음매]: 구간마다 (분홍 / 보랏빛 / 민트 / 끝없는 밤은 금빛) */
 const FENCES = [
   ["#ff6fb5", "#ffc2e2", "#a8327c"],
@@ -1198,9 +1201,9 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
   }
 }
 
-/** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (개울=물방울, 꽃밭=꽃잎, 골짜기=구름, 블록=결정, 돌풍=바람결) */
-const FLOOR_MOTIF: Record<number, readonly ("drop" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["drop"], 3: ["petal"], 4: ["cloud"], 6: ["petal"], 7: ["gem"], 8: ["wind"], 9: ["drop"], 11: ["drop", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
+/** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=결정, 돌풍=바람결) */
+const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
+  2: ["jelly"], 3: ["petal"], 4: ["cloud"], 6: ["petal"], 7: ["gem"], 8: ["wind"], 9: ["jelly"], 11: ["jelly", "cloud"], 12: ["petal", "wind"], 13: ["gem", "wind"], 14: ["petal", "cloud"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
@@ -1243,14 +1246,27 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
           c.quadraticCurveTo(15 * s, -6 * s, 0, 17 * s);
           c.quadraticCurveTo(-15 * s, -6 * s, 0, -17 * s);
           c.fill();
-        } else if (kind === "drop") {
-          c.fillStyle = "rgba(140,220,255,0.15)";
+        } else if (kind === "jelly") {
+          // 네모난 젤리 조각: 통통한 모서리와 위쪽 윤기
+          c.rotate((i * 0.7) % 1.2 - 0.6);
+          c.fillStyle = i % 3 ? "rgba(196,140,255,0.16)" : "rgba(255,160,224,0.13)";
           c.beginPath();
-          c.moveTo(0, -20 * s);
-          c.quadraticCurveTo(15 * s, 0, 11 * s, 9 * s);
-          c.arc(0, 8 * s, 11.5 * s, 0.1, Math.PI - 0.1);
-          c.quadraticCurveTo(-15 * s, 0, 0, -20 * s);
+          c.moveTo(-14 * s, -9 * s);
+          c.quadraticCurveTo(-13 * s, -15 * s, -7 * s, -14 * s);
+          c.quadraticCurveTo(0, -12 * s, 7 * s, -14 * s);
+          c.quadraticCurveTo(13 * s, -15 * s, 14 * s, -9 * s);
+          c.quadraticCurveTo(12 * s, 0, 16 * s, 9 * s);
+          c.quadraticCurveTo(17 * s, 15 * s, 9 * s, 15 * s);
+          c.quadraticCurveTo(0, 13 * s, -9 * s, 15 * s);
+          c.quadraticCurveTo(-17 * s, 15 * s, -16 * s, 9 * s);
+          c.quadraticCurveTo(-12 * s, 0, -14 * s, -9 * s);
           c.fill();
+          c.strokeStyle = "rgba(236,214,255,0.2)";
+          c.lineWidth = 3 * s;
+          c.beginPath();
+          c.moveTo(-7 * s, -8 * s);
+          c.lineTo(2 * s, -8 * s);
+          c.stroke();
         } else if (kind === "gem") {
           c.rotate(i * 1.3);
           c.fillStyle = "rgba(190,180,255,0.13)";
@@ -1307,7 +1323,7 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
   ctx.globalAlpha = 1;
 }
 
-/** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 물가, 16~ 끝없는 밤) */
+/** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 사탕 마루, 16~ 끝없는 밤) */
 const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
 const floorTheme = (n: number): number => Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
 
@@ -2703,69 +2719,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     sprite(ctx, ART.post, px, py, 34 * v.scale);
   }
 
-  // 개울 (맵 기믹)
-  for (const st of g.stage?.streams ?? []) {
-    const [sx0, sy0] = toScreen(v, 0, st.y);
-    const [sx1, sy1] = toScreen(v, g.arena.w, st.y + st.h);
-    // 물: 가운데가 짙고 물가로 갈수록 옅다 + 물가 밝은 줄 + 물결 + 떠가는 물방울
-    // 그라데이션은 물가 띠 둘에만 쓰고 가운데는 단색으로 채운다 (넓은 그라데이션 칠이 비쌌다. 보이는 색은 같다)
-    // 띠의 경계는 정수 좌표로 맞춘다 (소수 좌표로 맞대면 반투명 칠 사이에 실선이 보인다)
-    const top = Math.round(sy0 + (sy1 - sy0) * 0.18);
-    const bottom = Math.round(sy1 - (sy1 - sy0) * 0.18);
-    for (const [from, to] of [[sy0, top], [sy1, bottom]] as const) {
-      const water = ctx.createLinearGradient(0, from, 0, to);
-      water.addColorStop(0, "rgba(66,165,255,0.10)");
-      water.addColorStop(1, "rgba(66,165,255,0.30)");
-      ctx.fillStyle = water;
-      ctx.fillRect(sx0, Math.min(from, to), sx1 - sx0, Math.abs(to - from));
-    }
-    ctx.fillStyle = "rgba(66,165,255,0.30)";
-    ctx.fillRect(sx0, top, sx1 - sx0, bottom - top);
-    // 물가: 남색 그늘 위로 넘실대는 거품 선 (곧은 줄이라 띠를 붙인 듯 보였다)
-    const x0 = Math.max(sx0, -30);
-    const x1 = Math.min(sx1, cw + 30);
-    for (const [edge, s] of [[sy0, 1], [sy1, -1]] as const) {
-      ctx.beginPath();
-      for (let x = x0; x <= x1 + 16 * v.scale; x += 16 * v.scale) ctx.lineTo(x, edge + s * (3 + 2.6 * Math.sin((x - sx0) / (23 * v.scale) + time * 1.6 * s)) * v.scale);
-      ctx.strokeStyle = "rgba(14,12,58,0.5)";
-      ctx.lineWidth = 9 * v.scale;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(214,247,255,0.72)";
-      ctx.lineWidth = 3.4 * v.scale;
-      ctx.stroke();
-    }
-    ctx.strokeStyle = "rgba(126,232,255,0.42)";
-    ctx.lineWidth = 2 * v.scale;
-    const xa = Math.max(sx0, -30);
-    const xb = Math.min(sx1, cw + 30);
-    for (let k = 0; k < 4; k++) {
-      const yy = sy0 + ((k + 0.5) / 4) * (sy1 - sy0);
-      ctx.beginPath();
-      for (let x = xa; x <= xb; x += 24 * v.scale) ctx.lineTo(x, yy + Math.sin((x - sx0) / (40 * v.scale) + time * 2 + k) * 4 * v.scale);
-      ctx.stroke();
-    }
-    // 떠가는 소다 방울: 테와 윤기가 있는 빈 방울
-    ctx.lineCap = "round";
-    for (let k = 0; k < 16; k++) {
-      const wx = (k * 137.5 + time * (18 + (k % 3) * 9)) % g.arena.w;
-      const wy = st.y + st.h * (0.12 + ((k * 0.283) % 0.76));
-      const [fx0, fy0] = toScreen(v, wx, wy + Math.sin(time * 2 + k) * 3);
-      if (fx0 < -10 || fx0 > cw + 10) continue;
-      const q = (2.6 + (k % 4) * 1.9) * v.scale;
-      ctx.fillStyle = "rgba(190,240,255,0.2)";
-      ctx.strokeStyle = "rgba(214,247,255,0.62)";
-      ctx.lineWidth = Math.max(1, 1.5 * v.scale);
-      ctx.beginPath();
-      ctx.arc(fx0, fy0, q, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      if (k % 4 === 0) continue;
-      ctx.strokeStyle = "rgba(255,255,255,0.9)";
-      ctx.beginPath();
-      ctx.arc(fx0, fy0, q * 0.55, Math.PI * 1.05, Math.PI * 1.5);
-      ctx.stroke();
-    }
-  }
+  // 포도 젤리 길 (맵 기믹)
+  if (g.stage?.streams) drawJelly(ctx, g.stage.streams, g.arena.w, v.scale, ax, ay, time, lowFx, g.player.dead ? g.enemies : [{ x: g.player.x, y: g.player.y, radius: g.player.radius * 1.5 }, ...g.enemies]);
   // 바위 (맵 기믹)
   for (const rk of g.stage?.rocks ?? []) {
     const [x, y] = toScreen(v, rk.x, rk.y);
@@ -3352,13 +3307,33 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   if (g.stage?.fog) {
     const fr = RULES.terrain.fogRadius * v.scale;
     const grad = ctx.createRadialGradient(px, py, fr * 0.55, px, py, fr);
-    grad.addColorStop(0, "rgba(8,10,36,0)");
-    grad.addColorStop(1, "rgba(8,10,36,0.9)");
+    grad.addColorStop(0, `rgba(${FOG},0)`);
+    grad.addColorStop(1, `rgba(${FOG},0.87)`);
     const fog = fogRects(px, py, fr, fr * 0.55, cw, ch);
-    ctx.fillStyle = "rgba(8,10,36,0.9)";
+    ctx.fillStyle = `rgba(${FOG},0.87)`;
     for (const r of fog.solid) ctx.fillRect(...r);
     ctx.fillStyle = grad;
     for (const r of fog.shade) ctx.fillRect(...r);
+    // 솜구름 테: 불빛의 가장자리가 아니라 뭉게뭉게 둘러싼 안개로 보이게. 이미 짙은 자리에만 얹고, 겹치는 만큼 바탕(0.9 → 0.87)을 덜어 안개 너머가 비치는 정도는 전과 같다
+    for (const [n, dist, puff, turn, op] of [[13, 1.13, 0.17, 0.03, 0.13], [17, 1.42, 0.2, -0.022, 0.12]] as const) {
+      // 효과를 줄이면 안쪽 한 겹만 (전체 화면 칠하기 한 번을 아낀다)
+      if (lowFx && n > 13) continue;
+      ctx.fillStyle = `rgba(150,160,232,${op})`;
+      ctx.beginPath();
+      ctx.rect(0, 0, cw, ch);
+      const roll = lowFx ? 0 : time * turn;
+      for (let q = 0; q <= n * 10; q++) {
+        const a = (q / (n * 10)) * Math.PI * 2;
+        const lump = Math.floor(q / 10) % n;
+        const d = fr * (dist - puff * (0.55 + 0.45 * Math.abs(Math.sin(lump * 2.3 + 1))) * Math.sqrt(Math.sin(((q % 10) / 10) * Math.PI)));
+        const x = px + Math.cos(a + roll) * d;
+        const y = py + Math.sin(a + roll) * d;
+        if (q === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill("evenodd");
+    }
   }
 
   // 화면 밖 엘리트·보스: 가장자리에 방향 표시 (그로기면 노랗게 깜빡임: 지금 때릴 틈)

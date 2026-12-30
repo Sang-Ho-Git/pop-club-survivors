@@ -10,7 +10,7 @@ function paintCooldown(mul: number): void {
   for (const l of WEAPONS.paint_gun!.levels) l.cooldown = Math.round(l.cooldown * mul * 100) / 100;
 }
 
-/** 아레나 크기 배율 (지금 크기 기준, 11/23부터 1920×1080): 울타리와 지형(바위 자리, 개울 높이)을 같이 줄인다. 바위 크기는 그대로 */
+/** 아레나 크기 배율 (지금 크기 기준, 11/23부터 1920×1080): 울타리와 지형(바위 자리, 젤리 길 높이)을 같이 줄인다. 바위 크기는 그대로 */
 function scaleArena(f: number): void {
   const a = RULES.arena as { w: number; h: number };
   a.w = Math.round(a.w * f);
