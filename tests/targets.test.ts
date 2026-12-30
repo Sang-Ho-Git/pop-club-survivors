@@ -15,12 +15,12 @@ const played = (over: Partial<SaveData["totals"]> = {}): SaveData => {
 describe("다음에 노릴 것", () => {
   it("친구 미션·새 친구·별이나 업적을 하나씩, 누적형은 남은 판 수를 어림한다", () => {
     const before = played({ cushionPops: 10 });
-    const after = { ...before, runs: 9, totals: { ...before.totals, cushionPops: 45, poppedEnemies: 900 }, quests: { olly: [45000, 0, 7] } };
+    const after = { ...before, runs: 9, totals: { ...before.totals, cushionPops: 45, poppedEnemies: 900 }, quests: { olly: [3800, 0, 7] } };
     const list = nextTargets(before, after, "olly");
     expect(list.map((t) => t.kind).slice(0, 2)).toEqual(["quest", "unlock"]);
     expect(["star", "award"]).toContain(list[2]!.kind);
     for (const t of list) expect(t.value).toBeLessThan(t.goal);
-    expect(list[0]).toMatchObject({ goal: 50000, delta: 45000, best: false, eta: 1, done: 0 });
+    expect(list[0]).toMatchObject({ goal: 4000, delta: 3800, best: false, eta: 1, done: 0 });
   });
 
   it("새 친구 줄은 제목·선택 화면의 '다음 목표'와 같은 캐릭터다", () => {

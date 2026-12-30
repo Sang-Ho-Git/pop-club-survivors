@@ -95,21 +95,21 @@ const still = async (p, shot) => {
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 8, run: exact(2, 120.5) },
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 1, run: exact(2, 107.5) },
   { name: "cushion", file: "02-cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 7, run: exact(3, 63.5) },
   // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
-  { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 7, run: exact(3, 41) },
+  { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 8, run: exact(3, 26) },
   { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 8, run: exact(1, 138) },
   { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
-  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 14, run: exact(1, 64.5) },
+  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 2, run: exact(1, 68) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   { name: "newhero", file: "05-newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
   {
-    // 새 무기나 갈래가 섞인 카드가 나올 때까지 고른다
-    name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나", hash: "stage3-olly", seed: 5,
+    // 레벨 12의 무지개 카드가 든 세 장이 나올 때까지 고른다
+    name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나 (레벨 12의 무지개 카드)", hash: "stage3-olly", seed: 5,
     run: async (p, shot) => {
       await skip(p, 25000);
       await p.evaluate(() => window.__pop.xp(600));
@@ -119,22 +119,15 @@ const SCENES = [
           if (i % 40 === 39) await p.evaluate(() => window.__pop.xp(600));
           continue;
         }
-        if (await p.evaluate(() => /새 무기|New weapon|갈래|path/i.test(document.querySelector("#overlay").innerText))) break;
+        if (await p.locator("#overlay button.card-prism").count()) break;
         await p.locator("#overlay button.card").first().click();
       }
       await skip(p, 1000);
       await still(p, shot);
     },
   },
-  {
-    name: "fork", file: "11-fork", show: "대장을 잡은 뒤의 갈림길", hash: "auto-olly-x4-s5-holdfork-god",
-    run: async (p, shot) => {
-      await p.waitForTimeout(2500);
-      await p.evaluate(() => window.__pop.win(true));
-      await p.waitForSelector("button[data-fork]", { timeout: 60000 });
-      await still(p, shot);
-    },
-  },
+  // 13스테이지의 둥둥 방울(금빛 테·북)이 화면 가운데 쪽에 있고 둘레에 방울이 많을 때
+  { name: "drum", file: "11-drum", show: "13스테이지의 둥둥 방울: 곁의 방울을 빠르게 한다", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: dense({ keep: 2, from: 18, secs: 90, ok: (v) => v.dx > 0.2 && v.dx < 0.8 && v.dy > 0.25 && v.dy < 0.75 && v.texts <= 3, score: (v, pops) => (v.on * (1 + Math.min(pops, 12) / 12)) / (1 + v.near) * (1.6 - Math.abs(v.dx - 0.5) - Math.abs(v.dy - 0.5)) }) },
   {
     name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     run: async (p, shot) => {
