@@ -49,7 +49,7 @@ export function starsOf(save: SaveData, characterId: string): Star[] {
       case "branches": {
         const start = CHARACTERS[characterId]!.startWeapon;
         const value = ["A", "B"].filter((b) => save.feats.evoBranches.includes(`${start}:${b}`)).length;
-        return { id: s.id, done: value >= 2, text: "시작 무기를 두 갈래 모두 진화", value, goal: 2 };
+        return { id: s.id, done: value >= 2, text: "시작 무기를 두 스타일 모두로 진화", value, goal: 2 };
       }
       case "own": {
         const task = MASTERY.own[characterId]!;

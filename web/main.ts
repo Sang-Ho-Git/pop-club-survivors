@@ -481,7 +481,7 @@ function faceImg(id: string, cls: string): HTMLElement | null {
   return box;
 }
 
-/** 갈래 이름 (Lv4 효과 설명의 앞부분: "껌딱지: 끌어온 방울끼리 …" → "껌딱지") */
+/** 스타일(갈래) 이름 (Lv4 효과 설명의 앞부분: "껌딱지: 끌어온 방울끼리 …" → "껌딱지") */
 function branchName(id: string, branch: string): string {
   const def = WEAPONS[id];
   return def ? (weaponLevel(def, BRANCH_LEVEL, branch).note.split(":")[0] ?? branch) : branch;
@@ -490,6 +490,11 @@ function branchName(id: string, branch: string): string {
 /** 가진 무기의 이름: 갈래를 골랐으면 갈래 이름을 붙인다 ("풍선껌 채찍 · 껌딱지") */
 function ownedName(w: { def: { id: string }; level: { branch: string | null } }): string {
   return w.level.branch ? `${weaponName(w.def.id)} · ${branchName(w.def.id, w.level.branch)}` : weaponName(w.def.id);
+}
+
+/** 진화한 무기의 이름 (진화 설명의 앞부분: "왕풍선껌 (딸랑 방울로 진화): …" → "왕풍선껌") */
+function evoName(id: string): string {
+  return WEAPONS[id]?.levels.find((l) => l.lv === "evo")?.note.split(" (")[0] ?? "진화";
 }
 
 function lvText(lv: number | "evo"): string {
@@ -512,7 +517,7 @@ function duoMark(g: Game, c: Card, b: HTMLElement): void {
 /** 첫 판에는 패시브 설명에서 진화 짝을 뺀다: 진화가 무엇인지 아직 본 적이 없다 (정비 화면의 상자에서 처음 만난다) */
 function plainNote(note: string): string {
   if (save.runs > 0) return note;
-  return currentLang() === "en" ? translate(note).replace(/ \(evolves [^)]*\)/, "") : note.replace(/ \(진화: [^)]*\)/, "");
+  return currentLang() === "en" ? translate(note).replace(/ \((?:Dotty only; )?evolves [^)]*\)/, "") : note.replace(/ \([^()]*진화 재료\)/, "");
 }
 
 /** 카드 제목: 길어서 꺾일 때 "Lv5 → Lv6"이 갈라지지 않게 한 덩이로 둔다 */
@@ -534,8 +539,8 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       const next = lv + 1 >= BRANCH_LEVEL ? (branch ? weaponLevel(w.def, lv + 1, branch) : null) : weaponLevel(w.def, lv + 1);
       const body = next
         ? next.note
-        : (["A", "B"] as const).map((b) => `갈래 ${b} · ${weaponLevel(w.def, BRANCH_LEVEL, b).note}`).join("\n");
-      return { title: `${ownedName(w)} ${lvText(lv)} → ${lvText(lv + 1)}`, body, tag: next ? "무기 강화" : "무기 강화 · 갈래 선택" };
+        : (["A", "B"] as const).map((b) => weaponLevel(w.def, BRANCH_LEVEL, b).note).join("\n");
+      return { title: `${ownedName(w)} ${lvText(lv)} → ${lvText(lv + 1)}`, body, tag: next ? "무기 강화" : "무기 강화 · 스타일 선택" };
     }
     case "newWeapon": {
       const def = WEAPONS[c.id]!;
@@ -2976,10 +2981,11 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
     const btn = button("", () => onPick(b), "card", "branch");
     btn.dataset.key = String(k + 1);
     btn.dataset.weapon = w.def.id;
-    btn.append(cardHead(icon(w.def.id), `갈래 ${b}`, k + 1), el("strong", "", lv4.note.split(":")[0] ?? b), el("span", "", lv4.note), el("span", "small", `Lv7 ${lv7.note}`));
+    btn.append(cardHead(icon(w.def.id), "새 스타일", k + 1), el("strong", "", lv4.note.split(":")[0] ?? b), // 이름은 위에 있으니 설명 앞의 "이름:"은 뺀다 (영어는 옮긴 뒤에 뺀다)
+    el("span", "", (currentLang() === "en" ? translate(lv4.note) : lv4.note).replace(/^[^:]+: /, "")), el("span", "small", `끝까지 키우면: ${lv7.note}`));
     return btn;
   });
-  show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "갈래를 고른다"), row(opts, "cards"), el("p", "small", "진화해도 고른 갈래의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost", "back")])] : [])]);
+  show([el("p", "eyebrow", `${weaponName(w.def.id)} Lv4`), el("h2", "", "어떻게 키울까?"), row(opts, "cards"), el("p", "small", "진화해도 고른 스타일의 Lv7 효과는 남는다."), ...(onBack ? [row([button("취소", onBack, "btn ghost", "back")])] : [])]);
 }
 
 const SURGE_NAMES = { knock_power: "날리는 힘", area: "무기 범위", chain_radius: "연쇄 범위", move_speed: "이동 속도" } as const;
@@ -3010,7 +3016,7 @@ function renderPause(): void {
       ...(stageNews ? [chip(uiIcon("lang"), stageNews.name, stageNews.text, "news")] : []),
     ];
     const left = [
-      group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
+      group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", w.level.lv === "evo" ? evoName(w.def.id) : lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
       ...(run && !run.dev && !run.daily ? [group(icon("gold"), "짝 과제", liveQuests().map((q) => chip(icon(CHARACTERS[run!.character]!.startWeapon), q.text, q.done ? "✔" : `${num(q.value)}/${num(q.n)}`, q.done ? "evo" : "")), "quests-now")] : []),
