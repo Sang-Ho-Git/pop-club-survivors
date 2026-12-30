@@ -220,8 +220,11 @@
   .char-detail .pw.shut .ico { filter: grayscale(0.8) brightness(0.7); }
   .char-detail .stats { color: #9c98cc; font-size: 13px; }
   /* 내 기록과 다음 목표: 별 줄과 친구 미션 줄을 한 상자에 */
-  .char-detail .mine { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 3px 16px 4px; border-radius: 14px; background: rgba(8,8,40,0.42); }
+  .char-detail .mine { display: flex; flex-direction: column; align-items: center; gap: 0; padding: 2px 16px; border-radius: 14px; background: rgba(8,8,40,0.42); }
   .char-detail .mine .star-list, .char-detail .mine .quest { font-size: 13px; }
+  /* 기록 → 별 목표 → 친구 미션이 한 덩이로 보여, 별 목표는 옅게 두고 친구 미션은 가는 선으로 가른다 */
+  .char-detail .mine .star-list { color: #a5a1d6; }
+  .char-detail .mine .quest { align-self: stretch; justify-content: center; border-top: 1px solid rgba(160,155,230,0.28); }
   .char-detail .quest { display: flex; align-items: center; color: #ffe9a6; }
   .char-detail .quest .step-mark { display: block; }
   .step-mark { width: 1.25em; height: 1.25em; vertical-align: -0.3em; filter: drop-shadow(0 1px 0 var(--ink)); }
@@ -256,8 +259,11 @@
   /* 정비 상점: 골드가 모자란 품목은 글이 읽히게 두고 값만 붉게 (산 것은 전처럼 흐리게) */
   .panel.shop .card.short:disabled { opacity: 0.74; }
   .panel.shop .card.short .price { color: #ffb3a6 !important; }
-  .char .cond { color: var(--gold) !important; }
-  .char .cond-progress { font-variant-numeric: tabular-nums; color: var(--cream) !important; }
+  /* 잠긴 카드의 조건은 뒤로 물리고, 다음 목표 카드만 금색으로 (다 밝아서 열린 캐릭터보다 먼저 보였다) */
+  .char .cond { color: #b9b5ea !important; }
+  .char.near .cond { color: var(--gold) !important; }
+  .char .cond-progress { font-variant-numeric: tabular-nums; color: #8fd8f0 !important; }
+  .char.near .cond-progress { color: var(--cream) !important; }
   /* 별 다섯의 왕관: 이름 옆에 두면 긴 영어 이름에서 카드 밖으로 밀려서, 넓은 화면에서는 초상 모서리에 얹는다 */
   @media (min-width: 900px) {
     .panel.select .char.mastered { position: relative; }
@@ -878,10 +884,47 @@
   .panel.fit-tight .coins-count { padding-block: 0; }
   .panel.fit-tight > .result-foot { gap: 14px; padding-block: 4px 6px; }
   .panel.fit-tight .next-targets { gap: 1px 9px; font-size: 13px; }
-  .panel.fit-aside > p.small, .panel.fit-aside .coin-side > :not(:last-child), .panel.fit-aside > .contrib:not([open]) { display: none; }
+  .panel.fit-aside .result-news > p.small, .panel.fit-aside .coin-side > :not(:last-child), .panel.fit-aside .contrib:not([open]) { display: none; }
   .panel.fit-two .next-targets .target:nth-of-type(4) { display: none; }
   .panel.fit-one .next-targets .target:nth-of-type(n+3) { display: none; }
-  .panel.fit-news > .unlock-new.line { display: none; }
+  .panel.fit-news .unlock-new.line { display: none; }
+  /* 결과의 덩어리들. 좁은 화면에서는 예전처럼 한 줄로 흐른다 */
+  .result-news, .result-coins { display: flex; flex-direction: column; gap: inherit; }
+  .result-news .night-ranks, .result-news .endless-build { align-self: stretch; }
+  /* 다음에 노릴 것: 목표 하나가 두 줄 (이름과 할 일 / 막대와 수) */
+  .result-foot > .next-targets { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(8,8,40,0.36); }
+  .result-foot > .next-targets .head { font-family: var(--display-sm); font-size: 15px; color: #ffe27a; opacity: 1; }
+  .result-foot > .next-targets .target { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 9px; row-gap: 3px; align-items: center; }
+  .result-foot > .next-targets .bar { grid-column: 1 / 3; }
+  .result-foot > .next-targets .left { justify-self: end; }
+  .result-foot > .next-targets .target.unlock > b, .result-foot > .next-targets .target.unlock .what { font-size: 1em; }
+  .result-foot > .next-targets :is(.bar, .left small) { display: revert; }
+  .result-foot > .next-targets .bar { display: block; }
+  @media (min-width: 900px) {
+    .panel.result-cols:has(.next-targets) { display: grid; width: min(100%, 1120px); grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; align-items: start; align-content: start; }
+    .panel.result-cols:has(.next-targets) > * { grid-column: 1 / -1; min-width: 0; }
+    .panel.result-cols:has(.next-targets) > .result-foot { display: contents; }
+    .panel.result-cols:has(.next-targets) .result-foot > .next-targets { grid-column: 2; margin: 0; }
+    .panel.result-cols:has(.next-targets) .result-foot > :last-child { grid-column: 1 / -1; margin-top: 4px; }
+    .panel.result-cols:has(.next-targets) > .result-news { grid-column: 1; grid-row: span 2; align-self: stretch; gap: 7px; padding: 12px 14px; border-radius: 16px; background: rgba(8,8,40,0.36); }
+    .panel.result-cols:has(.next-targets) > .result-coins { grid-column: 2; gap: 6px; }
+    /* 소식이 없거나 접어 둔 무기 표뿐이면 코인과 다음 목표를 나란히 (빈 상자가 생기지 않게) */
+    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) > .result-coins { grid-column: 1; order: 1; }
+    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) .result-foot > .next-targets { order: 1; grid-row: span 2; }
+    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) > .result-news { order: 2; grid-row: auto; padding: 0 6px; background: none; }
+    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) .result-foot > :last-child { order: 3; }
+    /* 소식 줄: 바탕 띠를 걷고 그림만 색을 둔다. 신기록과 친구 미션만 금색 글 */
+    .result-cols .result-news > .unlock-new.line { padding: 2px 4px; font-size: 16px; background: none; color: var(--cream); text-shadow: none; }
+    .result-cols .result-news > .unlock-new.line:is(.record-new, .quest-new) { color: #ffe27a; }
+    .result-cols .result-coins > .unlock-new.line { padding: 0 4px; font-size: 14.5px; background: none; color: #ffe9a6; text-shadow: none; }
+    .result-cols .result-coins > .unlock-new.line .ui { --u: 20px; }
+    .result-cols .coin-box { padding: 10px 12px; border-radius: 16px; background: rgba(8,8,40,0.36); }
+    .result-cols .coin-side { flex: 1 1 200px; text-wrap: pretty; word-break: keep-all; }
+    .panel.fit-tight.result-cols > .result-news { gap: 3px; padding: 7px 10px; }
+    .panel.fit-tight.result-cols .result-news > .unlock-new.line { font-size: 14.5px; }
+    .panel.fit-tight .result-foot > .next-targets { gap: 4px; padding: 6px 12px 7px; }
+    .panel.fit-tight.result-cols .coin-box { padding: 5px 10px; }
+  }
   .notices { margin: 8px 0 0; text-align: left; white-space: pre-wrap; font: 12px/1.45 var(--body, sans-serif); opacity: .85; }
   .news-fold { align-self: flex-start; font-size: 14px; padding: 2px 14px; }
   /* 결과: 신기록 칸은 금테에 딱지가 찍히고, 이번에 채운 솜씨 별은 하나씩 도장처럼 찍힌다 */
