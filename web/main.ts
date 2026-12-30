@@ -3640,14 +3640,14 @@ function renderSettings(back: () => void): void {
     row([el("h2", "", "설정")], "set-head"),
     row([
     group("소리",
-    volRow("효과음", "sfx"),
-    volRow("음악", "music"),
     line("sound", "전체 소리",
       keyTail(button(isMuted() ? "꺼짐" : "켜짐", () => {
         setMuted(!isMuted());
         again();
       }, "btn ghost toggle"), keyLabel(binds.mute)),
     ),
+    volRow("효과음", "sfx"),
+    volRow("음악", "music"),
     ),
     group("화면",
     line("full", el("span", "set-label fullscreen-label", "전체 화면"),
@@ -3680,6 +3680,7 @@ function renderSettings(back: () => void): void {
     ),
     ),
     group("조작",
+    line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle", "keys")),
     line("aim", labelWith("조준 도움", AIM_HELP[aimMode]),
       button(AIM_LABEL[aimMode], () => {
         aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
@@ -3704,7 +3705,6 @@ function renderSettings(back: () => void): void {
         again();
       }, "btn ghost toggle"),
     ),
-    line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle", "keys")),
     ),
     group("보기 편하게",
     line("color", labelWith("색약 보조 색", "네 가지 방울 색을 가르기 쉽게 바꾼다"),

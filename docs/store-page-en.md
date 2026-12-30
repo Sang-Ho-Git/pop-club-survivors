@@ -28,7 +28,7 @@ Every night, colorful bubbles swarm Bubble Land. Aim and throw a color ball, and
 - **Comfort**: save mid-run and continue, rebindable keys, aim assist, colorblind colors, UI size, save export and import, English and Korean
 
 ### How a run goes
-1. Pick a friend. You start with Puffy alone and meet nineteen more by meeting goals.
+1. Pick a friend. You start with Puffy alone and meet nineteen more by completing goals.
 2. Survive and pop. On each level up, pick one of three cards.
 3. Between stages, heal and power up at the Pit Stop Shop with gold.
 4. Beat the bosses of stages 5 and 10 and choose your road at the crossroads.

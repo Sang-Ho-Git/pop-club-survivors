@@ -66,7 +66,7 @@ const SCENES = [
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
-  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3.8, save: shotWeak, prep: exact(3, 61.6) },
+  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3, save: shotWeak, prep: exact(3, 61.6) },
   {
     // 신나: 장갑이 마주치는 순간부터
     name: "newhero", hash: "auto-clap-s12-god-hard-ccherry", seed: 5, sec: 3.5, weak: true,
@@ -85,7 +85,18 @@ const SCENES = [
   // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
   { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
   // 13스테이지의 둥둥 방울 (11-drum과 같은 판)
-  { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3.5, save: shotWeak, prep: exact(2, 56.5) },
+  { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3.3, save: shotWeak, prep: exact(2, 56.5) },
+  // 도우러 온 친구가 비눗방울을 타고 나타나 색 공을 던진다 (선물 방울도 함께. 05-friend와 같은 판)
+  {
+    name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 2, sec: 4, save: shotWeak,
+    prep: async (p) => {
+      await exact(2, 70)(p);
+      await p.evaluate(() => window.__pop.guest("gift"));
+      await skip100(p, 1800);
+      await p.evaluate(() => window.__pop.guest("gift"));
+    },
+    during: [0.2, (p) => p.evaluate(() => window.__pop.guest("friend", "pale"))],
+  },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
   {
     name: "card", hash: "stage6-olly", seed: 5, sec: 1.5,
@@ -111,9 +122,9 @@ const SCENES = [
     during: [0.4, (p) => click(p, "chest").catch(() => {})],
   },
   { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 8, sec: 3, save: shotWeak, prep: exact(1, 136.8) },
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 8, sec: 2.5, save: shotWeak, prep: exact(1, 136.8) },
   {
-    name: "select", hash: "", seed: 3, sec: 3,
+    name: "select", hash: "", seed: 3, sec: 2,
     prep: async (p) => {
       await skip(p, 600);
       await click(p, "start");
@@ -121,8 +132,8 @@ const SCENES = [
     },
     during: [1, (p) => p.locator(".char").nth(16).hover()],
   },
-  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 4, save: shotWeak, prep: exact(3, 23.5) },
-  { name: "end", hash: "", seed: 3, sec: 3, prep: (p) => skip(p, 2500) },
+  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 3, save: shotWeak, prep: exact(3, 23.5) },
+  { name: "end", hash: "", seed: 3, sec: 2.5, prep: (p) => skip(p, 2500) },
 ];
 
 const work = mkdtempSync(join(tmpdir(), "trailer-"));
