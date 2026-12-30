@@ -67,7 +67,10 @@
     .panel.select:has(.prank-list) .chars { row-gap: 8px; }
     .panel.select:has(.prank-list) .pranks { gap: 3px; }
     .panel.select:has(.prank-list) .char:has(.prank-mark) { padding-bottom: 20px; }
-    .panel.select:has(.prank-list) .prank-reward { line-height: 1.2; }
+    /* 아래 카드의 '다음 목표' 딱지가 위로 올라오므로 띄운다 */
+    .panel.select:has(.prank-list) .prank-reward { line-height: 1.2; margin-bottom: 6px; }
+    /* 다음 목표 카드: 아래의 진행 막대가 진행 글을 지나지 않게 */
+    .panel.select .char.locked.near { padding-bottom: 15px; }
     .panel.select .char .prank-mark { top: auto; bottom: 4px; left: 50%; right: auto; transform: translateX(-50%); padding: 0 8px; font-size: max(13px, calc(9.5px / var(--ui, 1))) !important; line-height: 15px; white-space: nowrap; }
     .panel.select .char .portrait { grid-column: 1; grid-row: 1 / span 2; width: 36px; aspect-ratio: 1; margin: 0; align-self: start; }
     .panel.select .char strong { grid-column: 2; grid-row: 1; align-self: end; }
@@ -269,6 +272,7 @@
   .btn.sparkle.on { box-shadow: 0 0 0 3px var(--gold); }
   .btn.sparkle.short { opacity: 0.6; }
   .sparkle-preview { width: 300px; height: 130px; border-radius: 16px; background: rgba(11, 13, 42, 0.55); }
+  .ctab-rest { align-self: center; padding: 0 10px; font-size: 14px; opacity: 0.75; white-space: nowrap; }
   .pranks { display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .prank-list { gap: 8px; }
   /* 카드 위에 걸친 옷 딱지가 장난 칸의 글을 덮지 않게 */
@@ -884,7 +888,7 @@
   .buy-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; }
   .buy-burst i { position: absolute; width: 15px; height: 15px; margin: -8px; border-radius: 50%; border: 2px solid var(--ink); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 55%); animation: buybit .5s ease-out forwards; }
   .coin-pill { position: relative; }
-  .coin-pill .spent { position: absolute; z-index: 2; left: calc(100% + 8px); top: 3px; padding: 0 12px; font-style: normal; font-size: 17px; white-space: nowrap; color: #ffc2b8; background: #17134a; border: 2px solid #ff8f7a; border-radius: 999px; pointer-events: none; opacity: 0; animation: spentup .9s ease-out; }
+  .coin-pill .spent { position: absolute; z-index: 2; right: -10px; top: -19px; padding: 0 12px; font-style: normal; font-size: 17px; white-space: nowrap; color: #ffc2b8; background: #17134a; border: 2px solid #ff8f7a; border-radius: 999px; pointer-events: none; opacity: 0; animation: spentup .9s ease-out; }
   @keyframes boughtpop { 0% { scale: .94; filter: brightness(1.7); } 55% { scale: 1.045; } 100% { scale: 1; filter: none; } }
   @keyframes pipfill { 0% { background: #fff; box-shadow: 0 0 0 0 rgba(255,240,160,.9); } 100% { box-shadow: 0 0 0 9px rgba(255,240,160,0); } }
   @keyframes wokeup { 0% { opacity: .35; filter: grayscale(1); } 50% { opacity: 1; filter: brightness(1.6); } 100% { filter: none; } }
