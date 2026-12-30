@@ -406,6 +406,8 @@ export interface StageDef {
   xpMul?: number;
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
+  /** 시작 직후 화면 안 가장자리에 놓는 첫 무리: at초에 pairs짝, 주인공에게서 dist px */
+  opening?: { at: number; pairs: number; dist: number };
   /** 보스 체력 배율 (오늘의 장난) */
   bossHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */

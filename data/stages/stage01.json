@@ -30,6 +30,7 @@
     }
   ],
   "contactMul": 1.0,
+  "opening": { "at": 1, "pairs": 2, "dist": 340 },
   "rocks": [
     {
       "x": 675,
