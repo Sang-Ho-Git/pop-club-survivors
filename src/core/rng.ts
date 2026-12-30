@@ -37,7 +37,8 @@ export class Rng {
 
   /** 상태 네 값 (판 이어 하기: 저장했다가 그 자리부터 이어서 뽑는다) */
   state(): number[] {
-    return [this.a, this.b, this.c, this.d];
+    // a는 계산 중에 부호 있는 값이 된다. 뽑는 값은 같지만, 적은 것끼리 견줄 수 있게 부호 없이 적는다
+    return [this.a >>> 0, this.b, this.c, this.d];
   }
 
   restore(state: readonly number[]): void {

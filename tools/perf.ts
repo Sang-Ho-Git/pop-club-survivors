@@ -64,7 +64,12 @@ const pct = (xs: number[], p: number): number => {
 async function one(scene: string): Promise<Row> {
   const [vw, vh] = viewport.split("x").map(Number);
   const ctx = await browser.newContext({ locale: "ko-KR", ...(viewport ? { viewport: { width: vw!, height: vh! } } : { ...devices["Pixel 7"] }) });
-  await ctx.route("http://pop.test/**", (r: Any) => r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8">${html}` }));
+  // 시험 판(-s12 등)의 빌드는 html 옆의 dev-builds.js에 있다. 없으면 시작 무기만 든 판을 재게 된다
+  await ctx.route("http://pop.test/**", (r: Any) =>
+    r.request().url().endsWith("/dev-builds.js")
+      ? r.fulfill({ contentType: "text/javascript; charset=utf-8", body: readFileSync(htmlPath.replace(/[^/]+$/, "dev-builds.js"), "utf8") })
+      : r.fulfill({ contentType: "text/html; charset=utf-8", body: `<!doctype html><meta charset="utf-8">${html}` }),
+  );
   const p = await ctx.newPage();
   const errors: string[] = [];
   p.on("pageerror", (e: Any) => errors.push(String(e)));

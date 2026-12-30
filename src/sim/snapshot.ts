@@ -14,7 +14,7 @@ import { CHARACTERS, ENEMIES, PASSIVES, WEAPONS } from "../data/index.ts";
 export const SNAPSHOT_VERSION = 1;
 
 /** 새로 만든 게임이 이미 갖고 있거나(스테이지·적 정의·격자), 화면이 넣는(고르기 함수·보이는 크기) 칸은 적지 않는다 */
-const SKIP: ReadonlySet<string> = new Set(["stage", "enemyDefs", "grid", "guards", "chooseCard", "cardBias", "botReroll", "chooseBranch", "view", "events"]);
+const SKIP: ReadonlySet<string> = new Set(["stage", "enemyDefs", "grid", "guards", "drums", "chooseCard", "cardBias", "botReroll", "chooseBranch", "view", "events"]);
 
 type Value = null | boolean | number | string | { at: number } | { x: "nan" | "inf" | "-inf" | "undef" | "-0" };
 type Node = ["o", [string, Value][]] | ["a", Value[]] | ["m", [Value, Value][]] | ["s", Value[]] | ["r", string];

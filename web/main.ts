@@ -46,6 +46,7 @@ import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
 import { drawSparkle, sparkleBurst, sparkleCount, sparkleMark, SPARKLE_PLAIN } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
+import { FIRST_STEPS, stepsLeft } from "../src/progression/first-steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
@@ -235,7 +236,8 @@ function setHardMode(on: boolean): void {
   }
 }
 
-const CHAR_ORDER = ["olly", "fizzy", "cue", "pale", "frost", "boomer", "breeze", "spark", "sprout", "yoyo", "twinkle", "prank", "gulp", "echo", "stack", "thump", "string", "wave", "clap", "sand"];
+/** 화면에 늘어놓는 차례: 해금이 쉬운 순서 (data/unlocks.json의 order, 잰 값은 measured) */
+const CHAR_ORDER = UNLOCKS.order;
 const CHAR_NAME: Record<string, string> = { fizzy: "뽀글", cue: "통통", olly: "몽글", pale: "알록", frost: "꽁꽁", boomer: "펑펑", breeze: "살랑", spark: "파직", sprout: "새록", yoyo: "빙글", twinkle: "총총", prank: "까불", gulp: "후룩", echo: "야호", stack: "차곡", thump: "두근", string: "주렁", wave: "넘실", clap: "신나", sand: "느긋" };
 /** 캐릭터 소개. 숫자는 쓰지 않는다 (능력치 줄이 data/characters.json에서 만든다: 예전에 소개의 체력·쿨다운이 데이터와 어긋났다) */
 const CHAR_BLURB: Record<string, string> = {
@@ -402,6 +404,8 @@ function euro(word: string): boolean {
   return c >= 0 && c <= 11171 && c % 28 !== 0 && c % 28 !== 8;
 }
 function weaponName(id: string): string {
+  // 도우러 온 친구가 던진 공 (combat/visits.ts)
+  if (id === "friend") return "친구의 공";
   return WEAPONS[id]?.name ?? id;
 }
 
@@ -1831,6 +1835,7 @@ function finishRun(won: boolean): RunNews | null {
       ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? ["주간 도전"] : []),
     ]),
     ...questNews(beforeRun, save, run.character),
+    ...stepNews(beforeRun, save),
     ...(desktop ? achievementNews(achievedNow) : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(run.thrown ?? 0, run.popped, "touch"))] : byInput(rookieTip(run.thrown ?? 0, run.popped, "key"), rookieTip(run.thrown ?? 0, run.popped, "pad"))))] : storyNodes(run.story ?? emptyStory(), firsts)),
@@ -1855,7 +1860,7 @@ function finishRun(won: boolean): RunNews | null {
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
     row([
-      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
+      ...(run.dev ? [] : stepsLeft(save).length > 0 ? [...nextStepLine(), ...nextUnlockLine()] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
       resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks, !run.dev && beforeRun.runs < 3),
     ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
@@ -2608,6 +2613,21 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
     box.append(line);
   }
   return [box];
+}
+
+/** 이번 판에 채운 첫걸음 */
+function stepNews(before: SaveData, after: SaveData): HTMLElement[] {
+  const got = FIRST_STEPS.filter((s) => after.firstSteps?.includes(s.id) && !before.firstSteps?.includes(s.id));
+  return got.map((s) => newsLine(uiIcon("coin"), `첫걸음 완료: ${s.text} · +${s.coins} 코인`));
+}
+
+/** 결과 화면에 크게 보이는 다음 첫걸음 하나 */
+function nextStepLine(): HTMLElement[] {
+  const next = stepsLeft(save)[0];
+  if (!next) return [];
+  const line = el("p", "next-step");
+  line.append(el("b", "", "다음 첫걸음"), el("span", "", next.text), el("em", "", `+${next.coins} 코인`));
+  return [line];
 }
 
 function nextUnlockLine(): HTMLElement[] {
@@ -4521,6 +4541,34 @@ function handleEvents(game: Game): void {
         else if (e.what === "altar-taken") sfx.warn();
         break;
       }
+      case "friend-come": {
+        // 이름 뒤의 갈래("(당구)")는 뺀다
+        const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
+        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4 };
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 60 });
+        sfx.parade();
+        break;
+      }
+      case "friend-bye":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#7ee8ff", radius: 40 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.1, color: "#7ee8ff", text: "다음에 또!" });
+        break;
+      case "gift-come":
+        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4 };
+        sfx.starfall();
+        break;
+      case "gift-gone":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd23f", radius: 34 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffd23f", text: "놓쳤다" });
+        break;
+      case "gift-open": {
+        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 우유 한 병" : "선물: 색 폭탄 셋";
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd23f", radius: 90 });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: 50 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.6, color: "#ffd23f", text });
+        sfx.chest();
+        break;
+      }
       case "burst":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffcf5a", radius: e.radius });
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: e.radius * 0.5 });
@@ -5571,7 +5619,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number };
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -5837,6 +5885,8 @@ function autoTick(dt: number): void {
       const beat = g.drums.find((e) => !e.dead && !e.broken);
       const [dx, dy] = beat ? at(beat.x, beat.y) : [-1, -1];
       dbg.shot = {
+        friend: g.visit?.state === "here",
+        gift: g.gift?.state === "here",
         dx,
         dy,
         glow: edgeLight ? edgeLight.power * (1 - edgeLight.t / EDGE_LIFE) : 0,

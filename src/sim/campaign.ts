@@ -6,7 +6,7 @@ import type { PrankId } from "../progression/pranks.ts";
 import { createGame, step } from "../core/game.ts";
 import { Rng } from "../core/rng.ts";
 import { RULES } from "../core/rules.ts";
-import type { CharacterDef, Game, PrismId, SurgeStat, Input } from "../core/types.ts";
+import type { CharacterDef, Game, PrismId, SurgeStat, Input, Visits } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
 import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import { botShop } from "../progression/shop.ts";
@@ -17,6 +17,7 @@ import { makeWeapon } from "../weapons/weapons.ts";
 import { hardStage } from "../progression/hard.ts";
 import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
+import { planVisits, rollVisits } from "../combat/visits.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
 import { startWeaponUse } from "../progression/quests.ts";
@@ -40,6 +41,8 @@ export interface Carry {
   surge?: Partial<Record<SurgeStat, number>>;
   /** 고른 무지개 카드 (예전 기록에는 없다) */
   prisms?: PrismId[];
+  /** 중반의 손님이 오는 스테이지 (예전 기록에는 없다: 다음 스테이지에서 정한다) */
+  visits?: Visits;
 }
 
 export interface StageResult {
@@ -245,6 +248,11 @@ export function startStage(
   // 작은 사건: 소식이 없는 스테이지에서만 (한 번에 하나)
   if (!g.news) g.incident = rollIncident(seed, n, def);
   if (extra.commotion) g.commotion = rollCommotion(seed, n, st0);
+  // 중반의 손님: 판에서 처음 정한 것을 끝까지 쓴다 (끝없는 밤에는 없다)
+  if (!extra.endless) {
+    g.player.visits = carry?.visits ?? rollVisits(seed, characterId);
+    planVisits(g);
+  }
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;
   g.player.cushionBonusUp = meta?.specials.cushionBonusUp ?? 0;
@@ -266,6 +274,7 @@ export function carryOf(g: Game): Carry {
     bonusHp: g.player.bonusHp,
     surge: { ...g.player.surge },
     ...(g.player.prisms?.length ? { prisms: [...g.player.prisms] } : {}),
+    ...(g.player.visits ? { visits: { ...g.player.visits } } : {}),
   };
 }
 

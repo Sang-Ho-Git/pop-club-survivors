@@ -5,6 +5,7 @@ import { buyNode, canBuyNode, costFor, isUnlocked, metaNode, nextCost, nodeForCh
 import type { MetaBook, MetaProfile } from "./meta.ts";
 import { emptyRunStats, emptyTotals, refreshUnlocks, RUN_STAT_KEYS } from "./unlocks.ts";
 import { applyQuests } from "./quests.ts";
+import { applyFirstStep } from "./first-steps.ts";
 import type { RunStats, RunTotals } from "./unlocks.ts";
 import type { Lang } from "../i18n/translate.ts";
 import { emptyDex, mergeDex, readDex } from "./dex.ts";
@@ -120,6 +121,8 @@ export interface SaveData {
   lang?: Lang;
   /** 캐릭터별 친구 미션 진행 값 (quests.ts. 없던 세이브는 0) */
   quests?: Record<string, number[]>;
+  /** 채운 첫걸음 (src/progression/first-steps.ts). 옛 세이브에는 없다 */
+  firstSteps?: string[];
   /** 새 옷(색 바꾼 모습)을 입힌 캐릭터. 솜씨 별 셋부터 고를 수 있다 (장식뿐) */
   skins?: string[];
   /** 첫 판 길잡이를 본 캐릭터 (guide.ts. 없으면 해 본 캐릭터를 본 것으로 친다) */
@@ -253,7 +256,9 @@ export function recordRun(save: SaveData, r: RunResult): SaveData {
       [r.character]: { ...prev, bests: Object.fromEntries(RUN_STAT_KEYS.map((k) => [k, Math.max(prev.bests?.[k] ?? 0, r[k] ?? 0)])) as unknown as RunStats, runs: prev.runs + 1, wins: prev.wins + (won ? 1 : 0), bestStage: Math.max(prev.bestStage, normal), ...(r.endless ? { endlessBest: Math.max(prev.endlessBest ?? 0, r.reached), ...(r.reached > (prev.endlessBest ?? 0) && r.build ? { endlessBuild: r.build } : {}) } : {}), ...(won && r.pranks ? { prankBest: Math.max(prev.prankBest ?? 0, r.pranks) } : {}), ...(rewards.length > 0 ? { prankPaid: rewards.at(-1)!.count } : {}) },
     },
   };
-  const done = applyQuests(next, r);
+  const quested = applyQuests(next, r);
+  // 첫걸음은 사람이 한 판에만 (자동 판·측정 도구의 옛 흐름은 그대로)
+  const done = r.firstGift ? applyFirstStep(save, quested, r) : quested;
   return { ...done, unlocked: refreshUnlocks(done) };
 }
 
@@ -397,6 +402,7 @@ export function parseSave(text: string): ParseResult {
     hardBest: Math.min(CAMPAIGN.length, count(o.hardBest)),
     endlessBest: count(o.endlessBest),
     characters,
+    ...(Array.isArray(o.firstSteps) ? { firstSteps: o.firstSteps.filter((x): x is string => typeof x === "string") } : {}),
     unlocked: Array.isArray(o.unlocked) ? o.unlocked.filter((x): x is string => typeof x === "string") : [],
     totals: { ...record(o.totals), ...readStats(o.totals), reached: count(record(o.totals).reached) },
     bests: { ...record(o.bests), ...readStats(o.bests) },

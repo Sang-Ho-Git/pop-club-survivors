@@ -25,6 +25,8 @@ import type { PrankId } from "../src/progression/pranks.ts";
 import { questsDone } from "../src/progression/quests.ts";
 import { isHardUnlocked, lockedWeapons, newlyUnlocked, statValue, UNLOCKS } from "../src/progression/unlocks.ts";
 import { runCampaign } from "../src/sim/campaign.ts";
+import { botInput } from "../src/sim/bot.ts";
+import type { Game, Input } from "../src/core/types.ts";
 import type { CampaignReport } from "../src/sim/campaign.ts";
 
 const HARD_EVERY = 4;
@@ -74,6 +76,31 @@ function evolvedIn(r: CampaignReport): string[] {
   return [...out];
 }
 
+/** CLUMSY=1: 웹의 '-clumsy'를 옮긴 서툰 사람 (0.45초 늦게, 조준 ±25°, 다섯에 한 번 엉뚱한 곳) */
+function clumsy(seed: number): (g: Game) => Input {
+  let r = seed % 2147483646 || 1;
+  const rand = (): number => ((r = (r * 48271) % 2147483647) / 2147483647);
+  let at = 0;
+  let next: Input | null = null;
+  let now: Input = { moveX: 0, moveY: 0 } as Input;
+  return (g) => {
+    const fresh = botInput(g);
+    if (g.time < at - 1) at = 0;
+    if (g.time >= at) {
+      at = g.time + 0.45;
+      now = next ?? now;
+      next = fresh;
+      if (fresh.aimX !== undefined && fresh.aimY !== undefined) {
+        const dx = fresh.aimX - g.player.x;
+        const dy = fresh.aimY - g.player.y;
+        const t = rand() < 0.2 ? rand() * Math.PI * 2 : (rand() - 0.5) * 0.87;
+        next = { ...fresh, aimX: g.player.x + dx * Math.cos(t) - dy * Math.sin(t), aimY: g.player.y + dx * Math.sin(t) + dy * Math.cos(t) };
+      }
+    }
+    return now;
+  };
+}
+
 /** 판 하나가 끝날 때: 시작 전 세이브, 기록한 뒤(코인을 쓰기 전), 코인을 쓴 뒤 */
 export type OnRun = (r: { run: number; char: string; hard: boolean; before: SaveData; recorded: SaveData; after: SaveData; result: CampaignReport }) => void;
 
@@ -113,7 +140,7 @@ export function flow(seed: number, maxRuns: number, onRun?: OnRun): FlowRow[] {
     // PACT=always는 갈림길마다 고르는 사람(처음 세 판에는 갈림길이 없다), PACT=never는 한 번도 안 고르는 사람
     const mode = process.env.PACT;
     const pact = !hard && !endless && (mode === "always" ? save.runs >= 3 : mode !== "never" && !save.unlocked.includes("wave") && n % 3 === 0);
-    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], commotion: !endless && save.runs >= 3, ...(pact ? { fork: "pact" as const } : {}) });
+    const r = runCampaign(seed * 1000 + run, char, CAMPAIGN, { ballMode: true, meta: profileOf(save, char), hard, lockedWeapons: lockedWeapons(save), endless, ...(endless ? { maxStage: 30 } : {}), pranks: prank ? [prank] : [], commotion: !endless && save.runs >= 3, ...(pact ? { fork: "pact" as const } : {}), ...(process.env.CLUMSY ? { input: clumsy(seed * 1000 + run) } : {}) });
     const before = save;
     const recorded = recordRun(save, { ...r, pact, hard, firstGift: true, endless, prankIds: prank ? [prank] : [], evolved: evolvedIn(r), elites: r.stages.reduce((a, s) => a + s.elitesKilled, 0) });
     save = botSpend(recorded, char);

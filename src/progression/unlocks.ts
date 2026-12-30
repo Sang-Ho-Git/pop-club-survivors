@@ -89,13 +89,16 @@ export interface UnlockRule {
 }
 export interface UnlockData {
   start: string[];
+  /** 화면에 늘어놓는 차례 (해금이 쉬운 순서)와 그 근거: [보통 봇, 서툰 봇]이 몇 판째에 열었는가 */
+  order: string[];
+  measured: Record<string, [number, number]>;
   characters: Record<string, UnlockRule>;
   /** 무기 해금 (12/4): 여기 적힌 무기는 조건을 채우기 전에는 새 무기로 나오지 않는다. 적히지 않은 무기는 처음부터 열려 있다 */
   weapons?: Record<string, UnlockRule>;
   /** 하드 모드 해금 */
   hard?: UnlockRule;
 }
-export const UNLOCKS = unlocksJson as UnlockData;
+export const UNLOCKS = unlocksJson as unknown as UnlockData;
 
 export function emptyRunStats(): RunStats {
   return { poppedEnemies: 0, cushionPops: 0, threeCushions: 0, maxChain: 0, bombPops: 0, bigPops: 0, longChains: 0, cherries: 0, cleanStages: 0, commotions: 0 };
