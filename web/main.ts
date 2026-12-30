@@ -562,7 +562,7 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     case "burst": {
       const R = RULES.cards.burst;
       const T = {
-        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}마리가 지금 공 색이 된다`],
+        paint: ["물감 벼락", `가까운 방울 ${R.paint.count}개가 지금 공 색이 된다`],
         bombs: ["폭탄 선물", `둘레에 색 폭탄 ${R.bombs.count}개가 떨어진다`],
         push: ["큰 입바람", "둘레의 방울을 크게 밀어낸다"],
       } as const;
@@ -883,7 +883,7 @@ const HINTS_BALL: Tip[] = [
   // 시작 배너(3초)가 걷힌 뒤에: 둘이 함께 뜨면 어느 쪽도 안 읽힌다
   { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
     keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
-  { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3마리가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
+  { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3개가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
   { at: 22, hurt: true, again: true, text: () => (COARSE ? "둘러싸이면 입바람 버튼으로 주변 방울을 밀어낸다" : "둘러싸이면 입바람으로 주변 방울을 밀어낸다"), keys: chips([["RB · B", "입바람"]], () => [[keyLabel(binds.whistle), "입바람"]]) },
   { at: 34, again: true, text: () => (COARSE ? "오른쪽 아래 '바꾸기'로 지금 공과 다음 공을 바꾼다" : "지금 공과 다음 공을 바꾼다"), keys: chips([["LB · X", "공 바꾸기"]], () => [[`오른쪽 클릭 · ${keyLabel(binds.swap)}`, "공 바꾸기"]]) },
   { at: 46, text: () => "같은 색이 하나뿐이면 공이 그 옆에 붙는다. 다음 공으로 터뜨리면 된다" },
@@ -4327,7 +4327,7 @@ function handleEvents(game: Game): void {
         if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
-        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날려 보냈다!` : "", t: CLEAR_HOLD + 0.2 };
+        banner = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날아갔다!` : "", t: CLEAR_HOLD + 0.2 };
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           banner = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };

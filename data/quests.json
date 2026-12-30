@@ -42,7 +42,7 @@
      "stat": "poppedEnemies",
      "n": 9000,
      "mode": "best",
-     "text": "한 판에 방울 9,000마리 터뜨리기"
+     "text": "한 판에 방울 9,000개 터뜨리기"
     },
     {
      "stat": "cleanStages",
@@ -289,13 +289,13 @@
      "stat": "weaponHits",
      "n": 5000,
      "mode": "total",
-     "text": "방울 5,000마리 삼키기"
+     "text": "방울 5,000개 삼키기"
     },
     {
      "stat": "weaponHits",
      "n": 3400,
      "mode": "best",
-     "text": "한 판에 3,400마리 삼키기"
+     "text": "한 판에 3,400개 삼키기"
     },
     {
      "stat": "cherries",
@@ -381,13 +381,13 @@
      "stat": "weaponHits",
      "n": 9000,
      "mode": "total",
-     "text": "방울 9,000마리 묶기"
+     "text": "방울 9,000개 묶기"
     },
     {
      "stat": "weaponHits",
      "n": 4200,
      "mode": "best",
-     "text": "한 판에 4,200마리 묶기"
+     "text": "한 판에 4,200개 묶기"
     },
     {
      "stat": "bigPops",
@@ -427,13 +427,13 @@
      "stat": "weaponHits",
      "n": 6000,
      "mode": "total",
-     "text": "방울 6,000마리 모으기"
+     "text": "방울 6,000개 모으기"
     },
     {
      "stat": "weaponHits",
      "n": 2700,
      "mode": "best",
-     "text": "한 판에 2,700마리 모으기"
+     "text": "한 판에 2,700개 모으기"
     },
     {
      "stat": "bigPops",
@@ -450,13 +450,13 @@
      "stat": "weaponHits",
      "n": 18000,
      "mode": "total",
-     "text": "모래에 18,000마리 담기"
+     "text": "모래에 18,000개 담기"
     },
     {
      "stat": "weaponHits",
      "n": 11000,
      "mode": "best",
-     "text": "한 판에 11,000마리 담기"
+     "text": "한 판에 11,000개 담기"
     },
     {
      "stat": "bigPops",
