@@ -169,11 +169,28 @@ export interface Pool {
 /** 거품 알의 크기 차례 (반지름 120짜리 웅덩이에서). 웅덩이가 크면 알도 조금 커져 개수가 덜 늘어난다 */
 const BEADS = [4.8, 3.2, 4, 2.9, 4.4, 3.4, 5.4, 3.1] as const;
 
+/** 거품 테의 세 겹: 먹선, 거품, 밝은 겹 */
+const FOAM_GROW = [1.4, 0, -0.8] as const;
+const FOAM_COLOR = ["rgba(20,28,92,0.5)", "rgba(98,166,214,0.8)", "rgba(150,212,240,0.75)"] as const;
+/** 거품을 다시 셈하는 간격(초)과 도형 하나에 담는 알의 수 */
+const FOAM_STEP = 1 / 12;
+const FOAM_GROUP = 16;
+/** 알의 둘레: 반지름이 4~8픽셀이라 곡선 대신 짧은 직선으로 충분하고 훨씬 싸다 */
+const ROUND = Array.from({ length: 9 }, (_, k): [number, number] => [Math.cos(((k + 1) / 10) * Math.PI * 2), Math.sin(((k + 1) / 10) * Math.PI * 2)]);
+interface Foam {
+  key: string;
+  at: number;
+  /** 묶음마다 세 겹의 도형. 경기장 (0, 0)이 원점인 화면 픽셀 */
+  groups: Path2D[][];
+}
+let foam: Foam | null = null;
+
 /**
  * 잔물결들. 자리는 화면 좌표, R은 화면에서의 판정 반지름.
+ * (ox, oy)는 경기장 (0, 0)의 화면 자리.
  * 겹친 웅덩이는 하나로 이어진다: 물은 한 번에 칠하고, 거품은 다른 웅덩이 안에 든 것을 빼 바깥 둘레에만 남긴다.
  */
-export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[], R: number, scale: number, time: number, still: boolean): void {
+export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[], R: number, scale: number, time: number, still: boolean, ox: number, oy: number): void {
   if (pools.length === 0) return;
   // 처음 0.15초는 톡 퍼지며 나오고, 마지막 0.7초는 옅어지며 거품이 잦아든다
   const size = (p: Pool): number => (still ? R : R * Math.min(1, 0.7 + (p.age / 0.15) * 0.3));
@@ -211,38 +228,69 @@ export function drawPools(ctx: CanvasRenderingContext2D, pools: readonly Pool[],
     }
     ctx.globalAlpha = 1;
   }
-  // 거품 테: 먹선을 모두 깔고 거품을 얹어 한 줄로 이어 보인다
-  const beads: [x: number, y: number, r: number][] = [];
+  // 거품 테: 먹선을 모두 깔고 거품을 얹어 한 줄로 이어 보인다. 알 자리는 1초에 12번만 셈해 작은 묶음 도형으로 들고 있는다
+  // (매 프레임 수백 알을 셈해 큰 도형 하나로 칠하니 12스테이지가 57fps였다. 움직임은 1픽셀도 안 돼 티가 안 난다)
   const cw = ctx.canvas.width;
   const ch = ctx.canvas.height;
-  const big = Math.min(scale * 1.35, Math.max(scale * 0.8, R / 120));
-  for (const p of pools) {
-    const out = size(p);
-    const live = Math.sqrt(fade(p));
-    for (let a = 0, i = 0; a < Math.PI * 2 - 0.04; i++) {
-      const base = BEADS[i % BEADS.length]! * big;
-      a += (base * 0.8) / out;
-      const r = base * live * (still ? 1 : 1 + 0.12 * Math.sin(time * 3 + i * 1.7));
-      const x = p.x + Math.cos(a) * (out - r);
-      const y = p.y + Math.sin(a) * (out - r);
-      a += (base * 0.8) / out;
-      if (x < -r || y < -r || x > cw + r || y > ch + r) continue;
-      if (pools.some((o) => o !== p && fade(o) > 0.4 && Math.hypot(o.x - x, o.y - y) < size(o) - r * 1.6)) continue;
-      beads.push([x, y, r]);
+  const key = `${scale}/${R}/${still}` + pools.map((p) => `|${((p.x - ox) / scale).toFixed(0)},${((p.y - oy) / scale).toFixed(0)}`).join("");
+  const settling = pools.some((p) => p.age < 0.17);
+  if (!foam || foam.key !== key || settling || time < foam.at || time - foam.at >= FOAM_STEP) {
+    const groups: Foam["groups"] = [];
+    let now: Foam["groups"][number] | null = null;
+    const big = Math.min(1.35, Math.max(0.8, R / scale / 120));
+    for (const p of pools) {
+      const near = pools.filter((o) => o !== p && fade(o) > 0.4 && Math.hypot(o.x - p.x, o.y - p.y) < R * 2);
+      const out = size(p);
+      const live = Math.sqrt(fade(p));
+      let held = 0;
+      let last = -9;
+      now = null;
+      for (let a = 0, i = 0; a < Math.PI * 2 - 0.04; i++) {
+        const base = BEADS[i % BEADS.length]! * big * scale;
+        a += (base * 0.8) / out;
+        const r = base * live * (still ? 1 : 1 + 0.12 * Math.sin(time * 3 + i * 1.7));
+        const x = p.x + Math.cos(a) * (out - r);
+        const y = p.y + Math.sin(a) * (out - r);
+        a += (base * 0.8) / out;
+        // 다음에 다시 셈할 때까지 카메라가 움직일 몫만큼 화면 밖도 담는다
+        if (x < -80 || y < -80 || x > cw + 80 || y > ch + 80) continue;
+        if (near.some((o) => Math.hypot(o.x - x, o.y - y) < size(o) - r * 1.6)) continue;
+        const joined = now !== null && held < FOAM_GROUP && i === last + 1;
+        last = i;
+        if (!now || held >= FOAM_GROUP) {
+          now = [new Path2D(), new Path2D(), new Path2D()];
+          groups.push(now);
+          held = 0;
+        }
+        held++;
+        for (const [q, grow] of FOAM_GROW.entries()) {
+          // 맨 위 겹은 왼쪽 위로 조금 밀어 알마다 아래쪽에 그늘이 남는다
+          const d = grow < 0 ? r * 0.16 : 0;
+          const w = r + grow * scale - d;
+          if (w <= 0) continue;
+          const X = x - ox - d;
+          const Y = y - oy - d;
+          const s = now[q]!;
+          if (q === 0) {
+            // 먹선은 알마다 두르지 않고 알의 가운데를 잇는 굵은 선 하나로
+            if (joined) s.lineTo(X, Y);
+            else s.moveTo(X, Y);
+            continue;
+          }
+          s.moveTo(X + w, Y);
+          for (const [cx, cy] of ROUND) s.lineTo(X + cx * w, Y + cy * w);
+          s.closePath();
+        }
+      }
     }
+    foam = { key, at: time, groups };
   }
-  for (const [grow, col] of [[1.4, "rgba(20,28,92,0.5)"], [0, "rgba(98,166,214,0.8)"], [-0.8, "rgba(150,212,240,0.75)"]] as const) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    for (const [x, y, r] of beads) {
-      // 맨 위 겹은 왼쪽 위로 조금 밀어 알마다 아래쪽에 그늘이 남는다
-      const q = r + grow * scale - (grow < 0 ? r * 0.16 : 0);
-      if (q <= 0) continue;
-      const d = grow < 0 ? r * 0.16 : 0;
-      ctx.moveTo(x - d + q, y - d);
-      ctx.arc(x - d, y - d, q, 0, Math.PI * 2);
-    }
-    ctx.fill();
+  ctx.translate(ox, oy);
+  for (const [q, col] of FOAM_COLOR.entries()) {
+    ctx.fillStyle = ctx.strokeStyle = col;
+    ctx.lineWidth = 11 * Math.min(1.35, Math.max(0.8, R / scale / 120)) * scale;
+    ctx.lineCap = ctx.lineJoin = "round";
+    for (const s of foam.groups) q === 0 ? ctx.stroke(s[q]!) : ctx.fill(s[q]!);
   }
   ctx.restore();
 }
