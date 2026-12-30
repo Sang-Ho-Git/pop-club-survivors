@@ -3556,7 +3556,9 @@ function renderAbout(back: () => void): void {
 
 /** 고지 글은 원문 그대로: 영어 화면의 번역기가 긴 글을 훑으면 화면이 멈췄다 */
 function noticeText(): HTMLElement {
-  const pre = el("pre", "notices", notices);
+  // 영어 화면에서는 고지 머리의 한국어 두 줄을 뺀다
+  const pre = el("pre", "notices", currentLang() === "en" ? notices.replace(/ \(팡클럽\)/, "").replace(/^제3자 저작물 고지\r?\n/m, "") : notices);
+  pre.dataset.noTranslate = "";
   pre.dataset.noTranslate = "";
   return pre;
 }
@@ -5071,7 +5073,7 @@ function renderHud(game: Game): void {
   const boss = game.enemies.find((e) => e.rank === "boss");
   // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
   const narrow = innerWidth <= 520;
-  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "진화" : `Lv${w.level.lv}`}`));
+  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
   // 소동: 예고·진행·막 끝남에 따라 시계 아래의 쪽지가 바뀐다
   const uproar = p.hp > 0 ? commotionStage(game) : null;
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
