@@ -2593,7 +2593,8 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
   const box = el("div", "next-targets");
   box.append(el("p", "head", "다음에 노릴 것"));
   for (const t of list) {
-    const line = el("p", "target");
+    // 다음에 열릴 친구 줄은 눈에 띄게
+    const line = el("p", t.kind === "unlock" ? "target unlock" : "target");
     line.append(el("b", "", t.kind === "quest" ? `친구 미션 ${t.done}/3` : TARGET_KIND[t.kind]));
     const what = el("span", "what");
     if (t.kind === "unlock") what.append(el("span", "who", CHAR_NAME[t.char] ?? t.char), el("span", "", UNLOCKS.characters[t.char]!.text));
@@ -4544,7 +4545,9 @@ function handleEvents(game: Game): void {
       case "friend-come": {
         // 이름 뒤의 갈래("(당구)")는 뺀다
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
-        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4 };
+        // 아직 안 연 친구면 어떻게 합류하는지 알려 준다
+        const rule = run && !run.dev && !isCharacterUnlocked(save, e.who) ? UNLOCKS.characters[e.who] : undefined;
+        banner = { text: `${name} 등장!`, sub: rule ? `합류 조건 · ${rule.text}` : "잠깐 곁에서 색 공을 던져 준다", t: rule ? 3.4 : 2.4 };
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 60 });
         sfx.parade();
         break;
@@ -4562,7 +4565,7 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffd23f", text: "놓쳤다" });
         break;
       case "gift-open": {
-        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 우유 한 병" : "선물: 색 폭탄 셋";
+        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 체리" : "선물: 색 폭탄 셋";
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd23f", radius: 90 });
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: 50 });
         fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.6, color: "#ffd23f", text });
