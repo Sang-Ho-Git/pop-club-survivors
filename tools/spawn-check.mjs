@@ -1,6 +1,6 @@
 /**
  * 새 방울이 화면 안에서 불쑥 생기는지 센다. 주인공을 가운데·네 벽·네 구석에 붙여 두고(__pop.pin) 화면 비율마다 돌린다.
- *   npm run build:web && node tools/spawn-check.mjs [--stage 9] [--seconds 30] [--sizes 1280x720,1680x720,2560x720,960x720] [--html 빌드] [--json 파일]
+ *   npm run build:web && node tools/spawn-check.mjs [--stage 9] [--endless] [--seconds 30] [--sizes 1280x720,1680x720,2560x720,960x720] [--html 빌드] [--json 파일]
  * 판 시간으로 seconds초를 3배속으로 본다. 처음 2초(카메라가 자리로 옮겨 가는 동안)는 세지 않는다.
  * '안'은 태어난 자리가 화면 가장자리에서 20(방울 반지름쯤)보다 더 안쪽인 방울.
  * 설계대로 판 안에서 생기는 것(적의 origin: 붙은 공·쌍둥이의 아기·보스와 엘리트가 부른 것·소동)은 따로 세고 문제로 치지 않는다.
@@ -14,6 +14,7 @@ const arg = (k, d) => {
   return i >= 0 ? process.argv[i + 1] : d;
 };
 const stage = Number(arg("stage", "9"));
+const endless = process.argv.includes("--endless") ? "-endless" : "";
 const seconds = Number(arg("seconds", "30"));
 const sizes = arg("sizes", "1280x720,1680x720,2560x720,960x720").split(",");
 const html = arg("html", fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url)));
@@ -62,7 +63,7 @@ const one = async (size, place) => {
     };
     look();
   }, [save, PLACES[place], INSIDE]);
-  await p.goto(`file://${html}#auto-olly-s${stage}-god-x3`);
+  await p.goto(`file://${html}#auto-olly-s${stage}${endless}-god-x3`);
   const t0 = Date.now();
   while ((await p.evaluate(() => window.__born?.end ?? 0)) < seconds && Date.now() - t0 < seconds * 1500) await p.waitForTimeout(300);
   const r = await p.evaluate(() => window.__born);
