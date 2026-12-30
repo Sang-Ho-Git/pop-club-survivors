@@ -2,7 +2,8 @@
  * 판 이어 하기를 브라우저에서: 첫 스테이지를 깨고 상점에서 산 뒤 닫았다 열어 이어 한다.
  *   npm run build:web && node tools/resume-check.mjs [--shots 폴더]
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
- * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋도 본다.
+ * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
+ * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -309,9 +310,24 @@ for (const stage of [13, 14, 15]) {
   await press("next-stage");
   await p.waitForTimeout(800);
   const time = () => p.evaluate(() => window.__pop.sight().time);
+  // 시험은 제자리에 서서 던지기만 해서 13~15스테이지에서는 쓰러질 수 있다(결과 화면이 뜨면 판 시각이 멈춘다): 기다리는 동안 체력을 채운다.
+  // 그 사이에 뜬 선택 창은 1번으로 넘기고, 그래도 시각이 안 가면 화면 상태를 남긴다
   const later = async (sec) => {
     const from = await time();
-    await p.waitForFunction(([t, s]) => window.__pop.sight().time >= t + s, [from, sec], { timeout: 30000 });
+    const until = Date.now() + 30000;
+    for (;;) {
+      const at = await p.evaluate(() => {
+        window.__pop.heal();
+        return { time: window.__pop.sight().time, cards: document.querySelectorAll("#overlay button.card").length };
+      });
+      if (at.time >= from + sec) return;
+      if (at.cards) await p.keyboard.press("Digit1");
+      if (Date.now() > until) {
+        const state = await p.evaluate(() => ({ peek: window.__pop.peek(), focus: document.hasFocus(), overlay: document.querySelector("#overlay").hidden ? "" : document.querySelector("#overlay").innerText.replace(/\s+/g, " ").slice(0, 300) }));
+        throw new Error(`STAGE ${stage} 판 시각이 ${from}에서 ${sec}초를 못 갔다: ${JSON.stringify({ ...state, errs })}`);
+      }
+      await p.waitForTimeout(50);
+    }
   };
   const n = (k) => p.evaluate((key) => window.__pop[key] ?? 0, k);
   /** 선택 창이 뜨면 1번으로 넘긴다 */
@@ -363,6 +379,52 @@ for (const stage of [13, 14, 15]) {
   const after = await inputs();
   check(`STAGE ${stage} 이어 한 뒤 던지기·바꾸기가 같다`, good(after) && Math.abs(after.held - before.held) <= 1, `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
   console.log(`  누르고 있기 3.6초 던진 수 ${before.held} → ${after.held}`);
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 손님이 와 있을 때 다시 읽기: 친구와 선물 방울이 그대로 있고, 이어 하면 때가 되어 떠난다
+{
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const guests = () => p.evaluate(() => { const s = window.__pop.sight(); return { t: s.time, friend: s.friend, gift: s.gift }; });
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => {
+    window.__pop.guest("friend", "frost");
+    window.__pop.guest("gift");
+  });
+  await p.waitForTimeout(1500);
+  const was = await guests();
+  check("손님 둘이 와 있다", was.friend === true && was.gift === true, JSON.stringify(was));
+  await p.reload();
+  await p.waitForTimeout(600);
+  await press("continue");
+  await p.waitForTimeout(300);
+  const back = await guests();
+  check("다시 읽어도 손님 둘이 그대로", back.friend === true && back.gift === true && Math.abs(back.t - was.t) < 0.6, `${JSON.stringify(was)} → ${JSON.stringify(back)}`);
+  await press("resume");
+  // 머무는 시간(친구 10초, 선물 방울 18초)이 지나면 떠난다. 그 사이 죽지 않게 체력을 채운다
+  for (let i = 0; i < 100 && (await guests()).t < back.t + 21; i++) {
+    await p.evaluate(() => {
+      for (let k = 0; k < 40 && document.querySelector("#overlay button.card"); k++) document.querySelector("#overlay button.card").click();
+    });
+    await p.waitForTimeout(500);
+  }
+  const gone = await guests();
+  check("이어 하면 때가 되어 떠난다", gone.friend === false && gone.gift === false && gone.t >= back.t + 21, JSON.stringify(gone));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }

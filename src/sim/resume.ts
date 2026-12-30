@@ -206,6 +206,8 @@ function goodCarry(carry: Record<string, unknown>): boolean {
   if (!Array.isArray(carry.weapons) || !isObj(carry.passives)) return false;
   if (!Object.keys(carry.passives).every((id) => Object.hasOwn(PASSIVES, id))) return false;
   if (carry.prisms !== undefined && !(Array.isArray(carry.prisms) && carry.prisms.every((id) => (PRISM_IDS as readonly unknown[]).includes(id)))) return false;
+  const v = carry.visits;
+  if (v !== undefined && !(isObj(v) && isNum(v.friend) && isNum(v.gift) && typeof v.who === "string" && Object.hasOwn(CHARACTERS, v.who))) return false;
   return carry.weapons.every((w) => isObj(w) && typeof w.id === "string" && Object.hasOwn(WEAPONS, w.id));
 }
 
