@@ -229,7 +229,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await toShop();
   await p.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
-    s.resume.run.weaponHits = 5000;
+    s.resume.run.weaponHits = 1500; // 몽글 첫 미션의 문턱(4,000)보다 작아야 두 번 센 것이 드러난다
     delete s.quests;
     localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
   });
@@ -242,7 +242,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.keyboard.press("Escape");
   await press("give-up");
   const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).quests?.olly?.[0] ?? 0);
-  check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 5000 && quest < 5500, String(quest));
+  check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 1500 && quest < 2000, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다
   await p.evaluate(() => localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify({ version: 2 })));
   await open();

@@ -11,9 +11,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 50000,
+     "n": 4000,
      "mode": "total",
-     "text": "짝꿍 방울이 방울 50,000번 모으기"
+     "text": "짝꿍 방울이 방울 4,000번 모으기"
     },
     {
      "stat": "bigPops",
@@ -34,9 +34,9 @@
    "quests": [
     {
      "stat": "weaponHits",
-     "n": 16000,
+     "n": 5000,
      "mode": "total",
-     "text": "방패로 방울 16,000번 밀어내기"
+     "text": "방패로 방울 5,000번 밀어내기"
     },
     {
      "stat": "poppedEnemies",
