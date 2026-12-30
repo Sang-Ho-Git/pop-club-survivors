@@ -404,6 +404,8 @@ function euro(word: string): boolean {
   return c >= 0 && c <= 11171 && c % 28 !== 0 && c % 28 !== 8;
 }
 function weaponName(id: string): string {
+  // 도우러 온 친구가 던진 공 (combat/visits.ts)
+  if (id === "friend") return "친구의 공";
   return WEAPONS[id]?.name ?? id;
 }
 
@@ -4539,6 +4541,34 @@ function handleEvents(game: Game): void {
         else if (e.what === "altar-taken") sfx.warn();
         break;
       }
+      case "friend-come": {
+        // 이름 뒤의 갈래("(당구)")는 뺀다
+        const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
+        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4 };
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#7ee8ff", radius: 60 });
+        sfx.parade();
+        break;
+      }
+      case "friend-bye":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#7ee8ff", radius: 40 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.1, color: "#7ee8ff", text: "다음에 또!" });
+        break;
+      case "gift-come":
+        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4 };
+        sfx.starfall();
+        break;
+      case "gift-gone":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd23f", radius: 34 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffd23f", text: "놓쳤다" });
+        break;
+      case "gift-open": {
+        const text = e.reward === "gold" ? `선물: 골드 +${RULES.visits.gift.gold}` : e.reward === "milk" ? "선물: 우유 한 병" : "선물: 색 폭탄 셋";
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.6, color: "#ffd23f", radius: 90 });
+        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: 50 });
+        fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 1.6, color: "#ffd23f", text });
+        sfx.chest();
+        break;
+      }
       case "burst":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffcf5a", radius: e.radius });
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.25, color: "#fff6b0", radius: e.radius * 0.5 });
@@ -5589,7 +5619,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number };
+  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -5855,6 +5885,8 @@ function autoTick(dt: number): void {
       const beat = g.drums.find((e) => !e.dead && !e.broken);
       const [dx, dy] = beat ? at(beat.x, beat.y) : [-1, -1];
       dbg.shot = {
+        friend: g.visit?.state === "here",
+        gift: g.gift?.state === "here",
         dx,
         dy,
         glow: edgeLight ? edgeLight.power * (1 - edgeLight.t / EDGE_LIFE) : 0,

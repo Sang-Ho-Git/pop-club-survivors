@@ -51,6 +51,7 @@ const carry: Required<Carry> = {
   cardRerolls: 1,
   bonusHp: 30,
   surge: { area: 2 },
+  visits: { friend: 4, gift: 7, who: "frost" },
 };
 
 function saved(): Resume {
