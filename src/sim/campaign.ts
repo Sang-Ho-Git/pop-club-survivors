@@ -1,5 +1,7 @@
 import { rollCommotion } from "../combat/commotion.ts";
 import { forkAfter, forkGame, forkStage, takeFork } from "../progression/fork.ts";
+import { prepGame, prepStage } from "../progression/lastprep.ts";
+import type { PrepId } from "../progression/lastprep.ts";
 import type { ForkId, ForkState } from "../progression/fork.ts";
 import { prankCoinMul, prankGame, prankStage } from "../progression/pranks.ts";
 import type { PrankId } from "../progression/pranks.ts";
@@ -159,6 +161,8 @@ export interface CampaignOptions {
   grant?: (g: Game) => void;
   /** 갈림길마다 고를 길 (없으면 갈림길 없음) */
   fork?: ForkId;
+  /** 마지막 준비에서 늘 이것을 고른다 (없으면 고르지 않는다) */
+  prep?: PrepId;
   /** 끝없는 밤 (stages는 무시하고 죽을 때까지, maxStage까지) */
   endless?: boolean;
   maxStage?: number;
@@ -186,7 +190,7 @@ export function startStage(
   /** 색 공 규칙 (실험) */
   ballMode = false,
   /** 잠긴 무기(해금 전), 하드 모드 */
-  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 소동을 건다 */ commotion?: boolean; /** 갈림길에서 고른 길 */ fork?: ForkState; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
+  extra: { lockedWeapons?: string[]; hard?: boolean; /** false면 방울 나라 소식을 끈다 */ news?: boolean; /** 소동을 건다 */ commotion?: boolean; /** 갈림길에서 고른 길 */ fork?: ForkState; /** 마지막 준비에서 고른 것 (이 스테이지에 듣는다) */ prep?: PrepId; /** 도전 카드 배율 */ dare?: { hpMul?: number; contactMul?: number }; endless?: { seed: number }; /** 오늘의 장난 */ pranks?: PrankId[]; /** 장난 세기를 덜어 낸다 (오늘의 도전) */ prankScale?: number } = {},
 ): Game {
   const startLv = meta?.specials.startWeaponLevel ?? 1;
   const n = Number(/\d+$/.exec(stageId)?.[0] ?? 0);
@@ -196,7 +200,9 @@ export function startStage(
   const dared = extra.dare ? { ...base, enemyHpMul: base.enemyHpMul * (extra.dare.hpMul ?? 1), contactMul: (base.contactMul ?? 1) * (extra.dare.contactMul ?? 1) } : base;
   const pranks = extra.endless ? [] : (extra.pranks ?? []);
   const fork = extra.fork && index < extra.fork.until ? extra.fork.id : "pass";
-  const st0 = forkStage(prankStage(dared, pranks, extra.prankScale), fork);
+  // 마지막 준비는 마지막 스테이지에만 듣는다 (상점 앞의 14스테이지 게임을 되살릴 때는 걸지 않는다)
+  const prep = !extra.endless && index === CAMPAIGN.length - 1 ? extra.prep : undefined;
+  const st0 = prepStage(forkStage(prankStage(dared, pranks, extra.prankScale), fork), prep);
   const g = createGame({
     seed,
     character: meta?.character ?? character(characterId),
@@ -210,6 +216,7 @@ export function startStage(
   });
   prankGame(g, pranks, extra.prankScale);
   forkGame(g, fork);
+  prepGame(g, prep);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
@@ -232,6 +239,11 @@ export function startStage(
     // 맨몸의 밤은 부활도 없다. 덜어 낸 장난(오늘의 도전)은 덤으로 받은 부활을 살려 둔다
     g.player.revives = g.bare && (extra.prankScale ?? 1) === 1 ? 0 : (meta?.specials.revives ?? 0);
     g.player.gold = meta?.specials.startGold ?? 0;
+  }
+  // 든든한 도시락: 늘어난 최대 체력을 가득 채우고 시작한다
+  if (prep === "lunch") {
+    recomputeStats(g);
+    g.player.hp = g.player.maxHp;
   }
   // 방울 나라 소식: 시드로 정한다 (같은 시드면 같은 소식). 첫 스테이지와 보스 스테이지에는 없다.
   if (extra.news !== false && index >= 1 && def.clear !== "boss") {
@@ -286,7 +298,7 @@ export function runCampaign(seed: number, characterId: string, stages: string[] 
   let forked: ForkState | undefined;
   const list = opts.endless ? Array.from({ length: opts.maxStage ?? 60 }, (_, i) => `stage${String(i + 1).padStart(2, "0")}`) : stages;
   for (const [i, id] of list.entries()) {
-    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion });
+    const g = startStage(seed * 100 + i, characterId, id, carry, meta, false, opts.ballMode ?? false, { lockedWeapons: opts.lockedWeapons, hard: opts.hard, endless: opts.endless ? { seed } : undefined, pranks: opts.pranks, prankScale: opts.prankScale, fork: forked, commotion: opts.commotion, prep: opts.prep });
     if (opts.cardBias) g.cardBias = opts.cardBias;
     if (opts.botReroll) g.botReroll = opts.botReroll;
     if (opts.grant && !carry) opts.grant(g);

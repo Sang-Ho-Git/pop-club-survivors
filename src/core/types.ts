@@ -852,6 +852,8 @@ export interface Game {
   /** 스테이지 중간의 소동 */
   commotion?: import("../combat/commotion.ts").Commotion;
   incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
+  /** 마지막 준비 (progression/lastprep.ts): 고른 것과 다음 색 폭탄 시각 */
+  prep?: { id: "lunch" | "bombs" | "crown"; next: number };
   /** 중반의 손님 (combat/visits.ts): 곁에 온 친구 */
   visit?: { who: string; at: number; left: number; cd: number; x: number; y: number; state: "wait" | "here" | "done" };
   /** 중반의 손님: 선물 방울 */

@@ -16,6 +16,8 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, PASSIVES, WEAPONS } from "../data/index.
 import { dailyMeta } from "../progression/daily.ts";
 import { readDex } from "../progression/dex.ts";
 import { FORK_IDS } from "../progression/fork.ts";
+import { PREP_IDS } from "../progression/lastprep.ts";
+import type { PrepId } from "../progression/lastprep.ts";
 import type { DailyChallenge } from "../progression/daily.ts";
 import type { ForkState } from "../progression/fork.ts";
 import { applyMeta } from "../progression/meta.ts";
@@ -47,6 +49,8 @@ export interface ResumeRun {
   pranks?: PrankId[];
   daily?: DailyChallenge;
   fork?: ForkState;
+  /** 마지막 준비에서 고른 것 */
+  prep?: PrepId;
   /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
   stageFork?: ForkState | null;
 }
@@ -159,6 +163,7 @@ export function resumeGame(r: Resume, manual = true, ballMode = true): Game {
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
     // 이 값이 없는 저장(이 칸이 생기기 전)은 고른 길로
     fork: run.stageFork === undefined ? run.fork : (run.stageFork ?? undefined),
+    prep: run.prep,
   });
   g.rng.restore(r.rng);
   return g;
@@ -189,6 +194,7 @@ function repairRun(run: Record<string, unknown>): Record<string, unknown> {
     } else if (!(isObj(v) && isObj(v.hits) && isNum(v.chain) && isNum(v.chainStage) && isNum(v.lowTime))) delete out[k];
   }
   if (!readFork(run.fork)) delete out.fork;
+  if (!(PREP_IDS as readonly unknown[]).includes(run.prep)) delete out.prep;
   if (run.stageFork !== null && !readFork(run.stageFork)) delete out.stageFork;
   if (!Array.isArray(run.forked) || !run.forked.every(isNum)) delete out.forked;
   return out;
@@ -288,6 +294,7 @@ export function stageGame(run: LiveRun, meta: ReturnType<typeof resumeMeta>, dar
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
     dare: dare ? RULES.dare[dare] : undefined,
     fork: run.fork,
+    prep: run.prep,
     commotion: run.commotion,
   });
 }
