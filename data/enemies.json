@@ -4,6 +4,18 @@
   "stone": {"id": "stone", "desc": "무겁고 잘 안 밀린다. 무리에 끼워 터뜨리면 충격파가 크다.", "name": "돌방울", "trait": "heavy", "radius": 20, "mass": 3, "hp": 60, "speed": 45, "contactDamage": 8, "xp": 2 },
   "twin": {"id": "twin", "desc": "터지면 같은 색 아기 방울 둘로 갈라진다.", "name": "쌍둥이 방울", "trait": "split", "radius": 18, "mass": 1.4, "hp": 35, "speed": 60, "contactDamage": 6, "xp": 2 },
   "baby": {"id": "baby", "desc": "쌍둥이에게서 나온 작고 빠른 방울.", "name": "아기 방울", "radius": 10, "mass": 0.6, "hp": 10, "speed": 92, "contactDamage": 3, "xp": 1 },
+  "drum": {
+    "id": "drum",
+    "name": "둥둥 방울",
+    "desc": "둥둥 울리면 곁의 방울이 빨리 걷는다. 먼저 터뜨리면 곁의 방울이 잠깐 멈춘다.",
+    "trait": "drum",
+    "radius": 18,
+    "mass": 1.6,
+    "hp": 45,
+    "speed": 55,
+    "contactDamage": 5,
+    "xp": 6
+  },
   "umbrella": {"id": "umbrella", "desc": "곁의 방울을 감싸 안 터지게 한다. 공을 직접 맞히거나 팝 충격파가 닿으면 우산이 접힌다.", "name": "우산 방울", "trait": "guard", "radius": 17, "mass": 1.5, "hp": 50, "speed": 50, "contactDamage": 5, "xp": 5 },
   "squirt": {"id": "squirt", "desc": "멈춰 서서 겨눈 뒤 물총을 쏜다. 조준선이 뜨면 비키자.", "name": "물총 방울", "trait": "sniper", "radius": 16, "mass": 1.2, "hp": 30, "speed": 70, "contactDamage": 4, "xp": 4 },
   "spiky": {"id": "spiky", "name": "가시 방울", "trait": "spiky", "radius": 15, "mass": 1, "hp": 30, "speed": 65, "contactDamage": 7, "xp": 2 },

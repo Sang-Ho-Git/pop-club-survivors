@@ -6,7 +6,7 @@ import type { PrankId } from "../progression/pranks.ts";
 import { createGame, step } from "../core/game.ts";
 import { Rng } from "../core/rng.ts";
 import { RULES } from "../core/rules.ts";
-import type { CharacterDef, Game, SurgeStat, Input } from "../core/types.ts";
+import type { CharacterDef, Game, PrismId, SurgeStat, Input } from "../core/types.ts";
 import { applyMeta, runCoins } from "../progression/meta.ts";
 import type { MetaProfile, MetaSpecials } from "../progression/meta.ts";
 import { botShop } from "../progression/shop.ts";
@@ -38,6 +38,8 @@ export interface Carry {
   bonusHp?: number;
   /** 한계 돌파 횟수 (예전 기록에는 없다) */
   surge?: Partial<Record<SurgeStat, number>>;
+  /** 고른 무지개 카드 (예전 기록에는 없다) */
+  prisms?: PrismId[];
 }
 
 export interface StageResult {
@@ -211,6 +213,7 @@ export function startStage(
     g.stats.xp = carry.xp;
     g.player.bonusHp = carry.bonusHp ?? 0;
     g.player.surge = { ...(carry.surge ?? {}) };
+    g.player.prisms = [...(carry.prisms ?? [])];
     recomputeStats(g);
     g.player.hp = Math.min(g.player.maxHp, carry.hp);
     g.player.gold = carry.gold;
@@ -262,6 +265,7 @@ export function carryOf(g: Game): Carry {
     cardRerolls: g.player.cardRerolls,
     bonusHp: g.player.bonusHp,
     surge: { ...g.player.surge },
+    ...(g.player.prisms?.length ? { prisms: [...g.player.prisms] } : {}),
   };
 }
 

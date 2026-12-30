@@ -49,6 +49,7 @@ function shortStage(st: StageDef): StageDef {
     elites: st.elites?.map((e) => ({ ...e, at: Math.round(e.at * k) })),
     boss: st.boss ? { ...st.boss, at: Math.round(st.boss.at * k) } : undefined,
     events: st.events?.map((e) => ({ ...e, at: Math.round(e.at * k) })),
+    drum: st.drum ? { first: Math.round(st.drum.first * k), every: Math.round(st.drum.every * k) } : undefined,
   };
 }
 

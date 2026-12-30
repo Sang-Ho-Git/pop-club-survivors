@@ -14,7 +14,7 @@ export function markGuide(save: SaveData, id: string): SaveData {
 }
 
 /** 처음 만나는 화면에 붙는 한 줄 (강화 카드·다시 뽑기·상자·정비 상점·소동). 캐릭터 id와 겹치지 않게 '@'를 붙여 같은 목록에 적는다 */
-export type FirstKey = "@levelup" | "@reroll" | "@chest" | "@shop" | "@commotion";
+export type FirstKey = "@levelup" | "@reroll" | "@chest" | "@shop" | "@commotion" | "@prism";
 
 /** 아직 안 본 것. 길잡이 목록이 없던 옛 세이브로 이미 여러 판 한 사람에게는 띄우지 않는다 ('다시 보기'를 누르면 목록이 생겨 다시 나온다) */
 export const wantsFirst = (save: SaveData, key: FirstKey): boolean => wantsGuide(save, key) && !(save.guides === undefined && save.runs >= 5);

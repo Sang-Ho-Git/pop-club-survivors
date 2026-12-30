@@ -187,6 +187,8 @@ export const RULES = {
     sniperRange: 520,
     /** 동시에 살아 있을 수 있는 수 (넘으면 말랑 방울이 대신 나온다) */
     cap: { sniper: 6, guard: 3, split: 16 } as Record<string, number>,
+    /** 둥둥 방울: radius 안의 일반 방울이 haste배로 빨리 걷는다. 터뜨리면 같은 범위의 방울이 stun초 멈춘다 */
+    drum: { radius: 170, haste: 1.3, stun: 1.5 },
   },
   /** 맵 기믹: 개울 안 걷는 속도 배율, 안개 시야 반경 (화면) */
   terrain: { streamSlow: 0.6, fogRadius: 380, windWalk: 45, windLaunch: 650, bumperBoost: 1.3, bumperKick: 380, bumperMax: 950 },
@@ -281,6 +283,11 @@ export const RULES = {
      * paint = 가까운 방울 count마리를 지금 공 색으로, bombs = 둘레에 색 폭탄 count개, push = 큰 밀어내기 (입바람 세기 × knockMul, 연쇄 없음)
      */
     burst: { minHp: 0.6, paint: { radius: 380, count: 14 }, bombs: { count: 3, dist: 140 }, push: { radius: 460, knockMul: 1.5 } },
+    /**
+     * 무지개 카드 (12/30): 레벨이 levels에 닿으면 셋째 자리에 하나가 나온다. 고르면 그 판 끝까지 남는다 (보통 강화 하나와 맞바꾼다).
+     * rain = every초마다 가까운 방울 count마리를 한 색으로, shield = 한 대를 막고 every초 뒤 다시 참, boom = pops마리를 터뜨릴 때마다 발치에 색 폭탄
+     */
+    prism: { levels: [10, 30], rain: { every: 18, count: 8, radius: 380 }, shield: { every: 24, radius: 110 }, boom: { pops: 100, dist: 90 } },
     /** Lv5 이상 무기의 진화 짝 패시브 카드 가중치 배율 */
     partnerMul: 2,
     /** 짝 무기가 캐릭터의 무기 풀에 없는 패시브 카드의 가중치 배율 (11/30) */
