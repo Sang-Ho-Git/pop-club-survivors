@@ -46,6 +46,7 @@ import type { Live } from "../src/progression/achievements.ts";
 import { stepMark } from "./steps.ts";
 import { drawSparkle, sparkleBurst, sparkleCount, sparkleMark, SPARKLE_PLAIN } from "./sparkle-fx.ts";
 import { buySparkle, SPARKLES, sparkleOf, toggleSparkle } from "../src/progression/sparkle.ts";
+import { FIRST_STEPS, stepsLeft } from "../src/progression/first-steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
@@ -1831,6 +1832,7 @@ function finishRun(won: boolean): RunNews | null {
       ...(!run.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? ["주간 도전"] : []),
     ]),
     ...questNews(beforeRun, save, run.character),
+    ...stepNews(beforeRun, save),
     ...(desktop ? achievementNews(achievedNow) : []),
     // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
     ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(run.thrown ?? 0, run.popped, "touch"))] : byInput(rookieTip(run.thrown ?? 0, run.popped, "key"), rookieTip(run.thrown ?? 0, run.popped, "pad"))))] : storyNodes(run.story ?? emptyStory(), firsts)),
@@ -1855,7 +1857,7 @@ function finishRun(won: boolean): RunNews | null {
     // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
     // 다음 목표와 단추는 한 덩이로 아래에 붙는다
     row([
-      ...(run.dev ? [] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
+      ...(run.dev ? [] : stepsLeft(save).length > 0 ? [...nextStepLine(), ...nextUnlockLine()] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
       resultButtons(played, hard, run.dev === true, fresh.length > 0, endless, pranks, !run.dev && beforeRun.runs < 3),
     ], "result-foot"),
   ], botOnly() ? "panel" : `panel result-in${won ? " result-won" : ""}`);
@@ -2608,6 +2610,21 @@ function targetBox(list: Target[], played: string): HTMLElement[] {
     box.append(line);
   }
   return [box];
+}
+
+/** 이번 판에 채운 첫걸음 */
+function stepNews(before: SaveData, after: SaveData): HTMLElement[] {
+  const got = FIRST_STEPS.filter((s) => after.firstSteps?.includes(s.id) && !before.firstSteps?.includes(s.id));
+  return got.map((s) => newsLine(uiIcon("coin"), `첫걸음 완료: ${s.text} · +${s.coins} 코인`));
+}
+
+/** 결과 화면에 크게 보이는 다음 첫걸음 하나 */
+function nextStepLine(): HTMLElement[] {
+  const next = stepsLeft(save)[0];
+  if (!next) return [];
+  const line = el("p", "next-step");
+  line.append(el("b", "", "다음 첫걸음"), el("span", "", next.text), el("em", "", `+${next.coins} 코인`));
+  return [line];
 }
 
 function nextUnlockLine(): HTMLElement[] {

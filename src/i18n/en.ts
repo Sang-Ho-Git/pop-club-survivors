@@ -7,6 +7,20 @@
  */
 export const EN: Record<string, string> = {
   /* ── 이름 ── */
+  "방울 100개 터뜨리기": "Pop 100 bubbles",
+  "연쇄 ×3 만들기": "Make a ×3 chain",
+  "쿠션 팡 1번 (벽에 튕겨 터뜨리기)": "One bank pop (bounce off a wall)",
+  "한 판에 2스테이지 넘기기": "Clear stage 2 in one run",
+  "영구 강화 하나 사고 한 판 하기": "Buy an upgrade and play a run",
+  "한 판에 방울 300개 터뜨리기": "Pop 300 bubbles in one run",
+  "스테이지 모두 8개 넘기기": "Clear 8 stages in total",
+  "한 판에 쿠션 팡 5번": "5 bank pops in one run",
+  "스테이지 모두 15개 넘기기": "Clear 15 stages in total",
+  "한 판에 방울 600개 터뜨리기": "Pop 600 bubbles in one run",
+  "연쇄 ×6 만들기": "Make a ×6 chain",
+  "스테이지 모두 22개 넘기기": "Clear 22 stages in total",
+  "첫걸음 완료: {0} · +{1} 코인": "First step done: {0} · +{1} coins",
+  "다음 첫걸음": "Next first step",
   "다음에 노릴 것": "Next up",
   "새 친구": "New friend",
   "솜씨 별": "Mastery star",
