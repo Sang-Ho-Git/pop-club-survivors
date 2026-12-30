@@ -2577,7 +2577,7 @@ function popSparkle(x: number, y: number, size: number): void {
   const s = run ? sparkleOf(save, run.character) : null;
   if (!s || lowEffects(quality, fxMode)) return;
   const n = sparkleCount(fx.filter((f) => f.kind === "shape"), x, y, size);
-  if (n > 0) fx.push(...sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, x, y, size, n));
+  if (n > 0) fx.push(...sparkleBurst(s.shape, colorAssist ? SPARKLE_PLAIN : s.color, x, y, size, n, REDUCED_MOTION?.matches ?? false));
 }
 
 /**

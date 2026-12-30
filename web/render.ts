@@ -55,6 +55,8 @@ export interface Fx {
   kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape";
   /** kind "shape"의 모양 (steps.ts의 이름) */
   shape?: string;
+  /** kind "shape": 움직임 줄이기라 날리지 않는다 */
+  still?: boolean;
   x: number;
   y: number;
   t: number;
