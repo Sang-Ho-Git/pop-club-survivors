@@ -61,10 +61,12 @@ const exact = (keep, at) => async (p) => {
 
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
+  // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
+  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 59900) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
-  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 4.8, save: shotWeak, prep: exact(3, 61.6) },
+  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3.8, save: shotWeak, prep: exact(3, 61.6) },
   {
     // 신나: 장갑이 마주치는 순간부터
     name: "newhero", hash: "auto-clap-s12-god-hard-ccherry", seed: 5, sec: 3.5, weak: true,
@@ -82,8 +84,8 @@ const SCENES = [
   },
   // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
   { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
-  // 3초 내내 터지는 구간 (10-late와 같은 13스테이지 판)
-  { name: "late", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3, save: shotWeak, prep: exact(3, 91.5) },
+  // 13스테이지의 둥둥 방울 (11-drum과 같은 판)
+  { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 3.5, save: shotWeak, prep: exact(2, 56.5) },
   { name: "title", hash: "", seed: 3, sec: 1.5, prep: (p) => skip(p, 1500) },
   {
     name: "card", hash: "stage6-olly", seed: 5, sec: 1.5,
@@ -108,18 +110,7 @@ const SCENES = [
     },
     during: [0.4, (p) => click(p, "chest").catch(() => {})],
   },
-  {
-    // 카드 셋에서 고르려는 순간까지만 (누르면 상점으로 넘어간다). win(true): 체력을 올리지 않는다
-    name: "fork", hash: "auto-olly-s5-holdfork-god", seed: 13, sec: 1,
-    prep: async (p) => {
-      await skip(p, 2000);
-      await p.evaluate(() => window.__pop.win(true));
-      if (!(await until(p, () => !!document.querySelector("button[data-fork]"), 30000))) console.log("  갈림길을 못 잡았다");
-      await skip(p, 600);
-    },
-    during: [0.4, (p) => p.locator('button[data-fork="crowd"]').hover().catch(() => {})],
-  },
-  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3.5, save: shotWeak, prep: exact(3, 80.5) },
+  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
   { name: "boss", hash: "auto-olly-s10-god-hard", seed: 8, sec: 3, save: shotWeak, prep: exact(1, 136.8) },
   {
     name: "select", hash: "", seed: 3, sec: 3,
