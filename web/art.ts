@@ -72,6 +72,7 @@ import charmUmbrella from "./art/charm-umbrella.webp";
 import charmBroken from "./art/charm-umbrella-broken.webp";
 import charmSquirt from "./art/charm-squirt.webp";
 import charmDrum from "./art/charm-drum.webp";
+import charmGift from "./art/charm-gift.webp";
 import altar from "./art/altar.webp";
 import blade from "./art/blade.webp";
 import cotton from "./art/cotton.webp";
@@ -102,7 +103,7 @@ export const ART = {
   keg: load(keg),
   ice: load(ice),
   /** 색 방울에 얹는 장식 (적 종류별). 우산은 접힌 모습이 따로 있다 */
-  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt), drum: load(charmDrum) } as Record<string, HTMLImageElement | null>,
+  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt), drum: load(charmDrum), gift: load(charmGift) } as Record<string, HTMLImageElement | null>,
   /** 위험 제단, 회오리 칼날, 보스의 솜사탕 뭉치, 물총알 */
   altar: load(altar),
   blade: load(blade),
