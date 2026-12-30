@@ -572,9 +572,9 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
     case "prism": {
       const R = RULES.cards.prism;
       const T = {
-        rain: ["소나기 구름", `${R.rain.every}초마다 가까운 방울 ${R.rain.count}마리가 한 색이 된다`],
+        rain: ["소나기 구름", `${R.rain.every}초마다 가까운 방울 ${R.rain.count}개가 한 색이 된다`],
         shield: ["거품 방패", `한 대를 막아 준다. ${R.shield.every}초 뒤에 다시 찬다`],
-        boom: ["폭죽 주머니", `${R.boom.pops}마리를 터뜨릴 때마다 발치에 색 폭탄`],
+        boom: ["폭죽 주머니", `${R.boom.pops}개를 터뜨릴 때마다 발치에 색 폭탄`],
       } as const;
       return { title: T[c.id][0], body: T[c.id][1], tag: "무지개 · 끝까지" };
     }
