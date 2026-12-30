@@ -344,6 +344,9 @@ function smoke(win) {
                 if (s === "@esc") dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", key: "Escape" }));
                 else press(s);
                 await wait(500);
+                // 앞 점검이 남긴 '하던 판'이 있으면 새 판 앞에 이어 하기 물음이 뜬다: 버리고 간다
+                const drop = document.querySelector('#overlay button[data-act="discard"]');
+                if (drop) { drop.click(); await wait(500); }
               }
               // @play: 오버레이가 닫히고 HUD에 스테이지 표시가 있어야 한다
               if (${JSON.stringify(want)} === "@play") {
