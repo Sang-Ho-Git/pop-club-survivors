@@ -4,6 +4,7 @@
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
  * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
  * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
+ * 보통 화면에는 판을 바꾸는 점검 함수가 없고, ?dev에서 쓰면 기록에 남지 않는 것도 본다.
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -427,6 +428,46 @@ for (const stage of [13, 14, 15]) {
   check("이어 하면 때가 되어 떠난다", gone.friend === false && gone.gift === false && gone.t >= back.t + 21, JSON.stringify(gone));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
+}
+// 판을 바꾸는 점검 함수: 자동화 표시를 끈 브라우저(사람의 보통 화면)에는 없고, ?dev에서 쓴 판은 기록에 남지 않는다
+{
+  const plain = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
+  const run = async (query) => {
+    const ctx = await plain.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript((s) => {
+      if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+      localStorage.setItem("pop-club-survivors-hints-seen", "3");
+    }, base);
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message));
+    await p.goto(url + query);
+    await p.waitForTimeout(600);
+    const hooks = await p.evaluate(() => ({ webdriver: navigator.webdriver, mutators: ["win", "heal", "guest", "prism", "seek", "xp", "give", "start", "tick", "pin"].filter((k) => typeof window.__pop[k] === "function"), read: ["sight", "peek", "perf", "perfReset"].filter((k) => k in window.__pop) }));
+    return { p, ctx, errs, hooks };
+  };
+  const normal = await run("");
+  check("보통 화면: 판을 바꾸는 함수가 없고 읽기용은 있다", normal.hooks.webdriver === false && normal.hooks.mutators.length === 0 && normal.hooks.read.length === 4, JSON.stringify(normal.hooks));
+  check("화면 오류 없음", normal.errs.length === 0, normal.errs.join("; "));
+  await normal.ctx.close();
+  const dev = await run("?dev");
+  check("?dev: 함수가 있다", dev.hooks.mutators.includes("win"), JSON.stringify(dev.hooks));
+  const record = () => dev.p.evaluate(() => { const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")); return JSON.stringify([s.runs, s.coins, s.achievements, s.characters, s.resume ?? null]); });
+  const before = await record();
+  await dev.p.locator('#overlay button[data-act="start"]').first().click();
+  await dev.p.waitForTimeout(400);
+  await dev.p.locator(".char:not(.locked)").first().click();
+  await dev.p.waitForTimeout(800);
+  await dev.p.evaluate(() => window.__pop.fall());
+  await dev.p.locator("#overlay .result-in").waitFor({ timeout: 30000 }).catch(() => {});
+  await dev.p.waitForTimeout(800);
+  const after = await record();
+  // 판을 시작하며 적은 이어 하기는 점검 함수를 부르기 전의 것이라 남는다: 나머지는 그대로여야 한다
+  const same = JSON.stringify(JSON.parse(before).slice(0, 4)) === JSON.stringify(JSON.parse(after).slice(0, 4));
+  check("?dev에서 함수를 쓴 판은 기록·코인·업적에 남지 않는다", same && /시험 판/.test(await dev.p.locator("#overlay").innerText()), `${before.slice(0, 120)} → ${after.slice(0, 120)}`);
+  check("화면 오류 없음", dev.errs.length === 0, dev.errs.join("; "));
+  await dev.ctx.close();
+  await plain.close();
 }
 await b.close();
 server.close();
