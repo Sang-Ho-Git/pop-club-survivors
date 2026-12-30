@@ -408,6 +408,7 @@ function weaponName(id: string): string {
 function cardIcon(c: Card): HTMLElement | null {
   if (c.kind === "surge" || c.kind === "boon" || c.kind === "heal" || c.kind === "gold" || c.kind === "vigor") return icon(c.kind);
   if (c.kind === "burst") return icon(`burst_${c.id}`);
+  if (c.kind === "prism") return icon(c.id === "rain" ? "burst_paint" : c.id === "boom" ? "burst_bombs" : "vigor");
   return icon(c.id, c.kind === "evolve");
 }
 /** 카드 윗줄: 아이콘 + 종류 글 */
@@ -573,6 +574,15 @@ function cardInfo(g: Game, c: Card): { title: string; body: string; tag: string 
       } as const;
       return { title: T[c.id][0], body: T[c.id][1], tag: "바로 팡" };
     }
+    case "prism": {
+      const R = RULES.cards.prism;
+      const T = {
+        rain: ["소나기 구름", `${R.rain.every}초마다 가까운 방울 ${R.rain.count}개가 한 색이 된다`],
+        shield: ["거품 방패", `한 대를 막아 준다. ${R.shield.every}초 뒤에 다시 찬다`],
+        boom: ["폭죽 주머니", `${R.boom.pops}개를 터뜨릴 때마다 발치에 색 폭탄`],
+      } as const;
+      return { title: T[c.id][0], body: T[c.id][1], tag: "무지개 · 끝까지" };
+    }
     case "boon": {
       const B: Record<string, [string, string]> = {
         rainbow: ["무지개 소나기", "무지개 방울이 훨씬 자주 섞여 나온다"],
@@ -730,8 +740,8 @@ function dropLive(): boolean {
 }
 
 function saveLive(): void {
-  // 카드를 고르는 중이면 그 앞에 적은 것을 둔다
-  if (!liveOn || !run || !g || g.phase !== "play" || g.player.dead || g.choices.length > 0) return;
+  // 카드를 고르는 중에도 적는다: 새로고침해도 같은 카드가 나온다
+  if (!liveOn || !run || !g || g.phase !== "play") return;
   const { meta: _meta, profile = {}, ...rest } = run;
   liveAt = g.time;
   try {
@@ -786,6 +796,8 @@ interface Pending {
   live: LiveSave<Run & LiveRun> | null;
   /** 하던 자리를 그대로 되살릴 수 있는가 (아니면 그 스테이지를 처음부터) */
   restored: boolean;
+  /** 쓰러진 뒤에 닫은 판 (이어 하면 결과로) */
+  fallen: boolean;
   shop: Resume<Run & ResumeRun> | null;
   /** 할 스테이지 (1부터), 레벨, 골드, 가진 것 */
   stage: number;
@@ -800,17 +812,17 @@ function pendingRun(): Pending | null {
   const back = live ? liveGame(live, true, ballMode) : null;
   if (live && back) {
     const c = carryOf(back.g);
-    return { run: live.run, live, restored: back.restored, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
+    return { run: live.run, live, restored: back.restored, fallen: back.g.player.dead, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
   }
   const shop = readResume<Run & ResumeRun>(save.resume);
   if (!shop) return null;
-  return { run: shop.run as Run & LiveRun, live: null, restored: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
+  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
 }
 
 /** 이어 하기 단추의 글: 할 스테이지, 캐릭터, 레벨. 스테이지 도중이면 어디서부터인지도 */
 function resumeText(r: Pending): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
-  const from = !r.live ? "" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
+  const from = !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
   return `${what}STAGE ${r.stage} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.level}${from}`;
 }
 
@@ -840,6 +852,12 @@ function resumeLive(live: LiveSave<Run & LiveRun>): void {
   liveAt = g.time;
   screen = "play";
   hideOverlay();
+  // 쓰러진 뒤에 닫았던 판은 결과로
+  if (g.player.dead) {
+    liveOn = false;
+    finishRun(false);
+    return;
+  }
   renderPause();
 }
 
@@ -1664,7 +1682,7 @@ function storyNodes(story: RunStory, firsts: string[]): HTMLElement[] {
 /** 지금 띄우고 있는 첫 안내 (같은 화면을 다시 그려도 남게): 키 → 판·스테이지 */
 const firstOpen: Partial<Record<FirstKey, string>> = {};
 /** 카드 창의 안내는 그 레벨에서만, 나머지는 그 스테이지 동안 */
-const firstKey = (key: FirstKey): string => `${save.runs}:${run?.stageIndex}${key === "@levelup" || key === "@reroll" ? `:${g?.choices[0]?.level}` : ""}`;
+const firstKey = (key: FirstKey): string => `${save.runs}:${run?.stageIndex}${key === "@levelup" || key === "@reroll" || key === "@prism" ? `:${g?.choices[0]?.level}` : ""}`;
 /** 처음 만나는 순간이면 true. 그때 본 것으로 적는다 */
 function firstTime(key: FirstKey): boolean {
   if (botOnly() || !run || run.dev) return false;
@@ -3004,7 +3022,7 @@ function renderChoice(): void {
     ch.cards.map((c, i) => {
       const info = cardInfo(g!, c);
       // 반짝 카드는 금색 테, 한계 돌파는 하늘색 테로 구별한다 (보통 카드와 똑같이 보였다)
-      const b = button("", () => pick(i), c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
+      const b = button("", () => pick(i), c.kind === "prism" ? "card card-prism" : c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.dataset.kind = c.kind;
       b.append(cardHead(cardIcon(c), info.tag, i + 1), cardTitle(info.title), el("span", "", info.body));
@@ -3020,7 +3038,7 @@ function renderChoice(): void {
   const learning = wantsFirst(save, "@levelup") || firstOpen["@levelup"] === firstKey("@levelup");
   show([el("p", "eyebrow", ch.kind === "chest" ? "보물 상자" : `LEVEL UP · Lv${ch.level}${more > 0 ? ` · 레벨업 ${more}번 더` : ""}`), el("h2", "", ch.kind === "chest" ? "상자에서 하나" : "하나를 고른다"), ...(ch.kind === "levelup" ? (COARSE
     ? firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 카드를 톡 치면 고른다")
-    : firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다")) : []), ...(ch.kind === "levelup" && !learning && canReroll(g) ? firstNote("@reroll", "마음에 드는 카드가 없으면 다시 뽑는다. 한 판에 두 번까지") : []), cards, ...rerollRow()]);
+    : firstNote("@levelup", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 숫자 키 1·2·3으로도 고른다", "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다")) : []), ...(!learning && ch.cards.some((c) => c.kind === "prism") ? firstNote("@prism", "드물게 오는 무지개 카드다. 고르면 이번 판 끝까지 남는다") : []), ...(ch.kind === "levelup" && !learning && canReroll(g) && !ch.cards.some((c) => c.kind === "prism") ? firstNote("@reroll", "마음에 드는 카드가 없으면 다시 뽑는다. 한 판에 두 번까지") : []), cards, ...rerollRow()]);
 }
 
 /** 레벨업 창의 '다시 뽑기' 단추. 키 모양은 지금 쓰는 쪽만 (패드면 Y, 키보드면 R, 손가락이면 없음). 다 쓰면 흐리게 남아 카드 자리가 흔들리지 않는다 */
@@ -3111,6 +3129,7 @@ function renderPause(): void {
     const extra: HTMLElement[] = [
       ...combos.map((c) => chip(pairIcon(c.weapons), c.name, c.desc, "duo")),
       ...(forkNow() ? [chip(icon(`fork_${forkNow()!}`), FORK_NAME[forkNow()!], `${forkNow() === "crowd" ? "방울이 더 자주 몰려오고 골드를 더 번다" : "최대 체력이 줄었다"} · ${run!.fork!.until - run!.stageIndex}스테이지 남음`, `fork ${forkNow()!}`)] : []),
+      ...(game.player.prisms ?? []).map((id) => chip(cardIcon({ kind: "prism", id }), cardInfo(game, { kind: "prism", id }).title, "무지개", "boon")),
       ...(game.player.boons ?? []).map((id) => chip(icon("boon"), cardInfo(game, { kind: "boon", id }).title, "이번 스테이지", "boon")),
       ...surges.map(([k, n]) => chip(icon("surge"), SURGE_NAMES[k], `×${n}`, "surge")),
       ...(run?.pranks ?? []).map((id) => chip(icon("prank"), PRANK_TEXT[id].name, "장난", "prank-on")),
@@ -4525,6 +4544,23 @@ function handleEvents(game: Game): void {
         break;
       case "squirt":
         break;
+      case "drum-come":
+        banner ??= { text: "둥둥 방울이 왔다", sub: "둥둥 소리에 곁의 방울이 빨라진다. 먼저 터뜨리자", t: 1.8, pic: enemyPortrait("drum", "normal", "drum", 180) };
+        sfx.stick();
+        break;
+      case "drum-stop":
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffe14d", radius: e.radius });
+        fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1, color: "#ffe14d", text: "박자 끊김!" });
+        break;
+      case "prism": {
+        const c = e.id === "rain" ? "#9fe3ff" : e.id === "shield" ? "#c9b6ff" : "#ff9ad6";
+        fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: c, radius: e.radius });
+        if (e.id === "shield") {
+          fx.push({ kind: "text", x: e.x, y: e.y - 36, t: 0, life: 0.9, color: c, text: "방패!" });
+          sfx.armorBreak();
+        } else if (e.id === "rain") sfx.whistle();
+        break;
+      }
       case "wind-start": {
         const dir = Math.abs(e.dx) > Math.abs(e.dy) ? (e.dx > 0 ? "→" : "←") : e.dy > 0 ? "↓" : "↑";
         banner = { text: `돌풍 ${dir}`, sub: "날아가는 공과 방울이 바람에 휜다", t: 1.6 };
@@ -5093,10 +5129,10 @@ function frame(now: number): void {
       tSim = performance.now() - s0;
       perf.steps += n;
       if (g.time - liveAt >= LIVE_EVERY) saveLive();
-      // 쓰러진 뒤 결과 전에 새로고침해 조금 앞으로 되감지 못하게
+      // 쓰러진 순간을 적어 둔다: 결과 전에 새로고침해도 되감기지 않고 결과로 간다
       if (g.player.dead && liveOn) {
+        saveLive();
         liveOn = false;
-        if (dropLive()) writeSave(store, save);
       }
       if (n >= maxSteps) acc = 0;
     }
@@ -5500,6 +5536,7 @@ interface PopDebug {
   setArea: (a: number) => void;
   /** 점검용: 경험치를 더해 레벨업 창을 띄운다 */
   xp: (n: number) => void;
+  fall?: () => void;
   /** 점검용: 지금 자리에서 보스 상자를 연다 */
   chest: () => void;
   /** 점검용: 스테이지 시계를 t초로 옮긴다 (카운트다운 확인용) */
@@ -5537,6 +5574,10 @@ const dbg: PopDebug = {
   },
   xp: (n) => {
     if (g) g.stats.xp += n;
+  },
+  /** 점검용: 지금 쓰러뜨린다 */
+  fall: () => {
+    if (g) Object.assign(g.player, { hp: 0, dead: true });
   },
   chest: () => {
     if (g) openChest(g, { x: g.player.x, y: g.player.y, kind: "boss" } as never);
