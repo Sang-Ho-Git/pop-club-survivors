@@ -106,7 +106,7 @@ const SCENES = [
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
   { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 2, run: exact(1, 68) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
-  // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고, 둘 다 있는 8초 가운데 방울이 가장 크게 터지는 순간
+  // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고 연쇄가 터지는 때
   {
     name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2,
     run: async (p, shot) => {
@@ -118,8 +118,9 @@ const SCENES = [
       await p.evaluate(() => window.__pop.guest("friend", "pale"));
       await skip(p, 1500);
       await p.evaluate(() => window.__pop.guest("gift"));
-      const best = await findBest(p, { secs: 8, score: (v, pops) => (v.on * (pops + 3)) / (1 + v.near), ok: (v) => v.friend && v.gift && !v.banner && Math.abs(v.hx - 0.5) < 0.3 && Math.abs(v.hy - 0.5) < 0.3, on: () => shot() });
-      if (!best) throw new Error("친구와 선물이 함께 있는 순간이 없다");
+      // 연쇄가 가장 크게 터지는 때 (영어는 글 폭이 달라 '고르기'가 다른 순간을 잡아서 시각을 정했다)
+      await skip(p, 5500);
+      await shot();
     },
   },
   { name: "newhero", extra: true, file: "newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
