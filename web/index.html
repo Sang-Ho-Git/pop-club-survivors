@@ -93,10 +93,12 @@
     /* 잠긴 카드는 열리는 조건이 있어 한 줄 소개를 뺀다 (카드 높이를 열린 카드에 맞춘다) */
     .panel.select .char.locked .trait { display: none; }
     .panel.select .char-detail:empty { min-height: 0; }
+    @media (max-height: 560px) { .panel.select .char span, .panel.select .char-detail :is(.stats, .rec, .quest, .star-list) { font-size: 12px; } }
     .panel.select .char-detail :is(.stats, .rec, .quest, .star-list) { line-height: 1.2; }
     /* 설명 줄이 늘 보여서 여백을 줄여 1280×720에 든다 */
     .panel.select .char-detail { min-height: 0; line-height: 1.3; }
     .panel.select .char-detail p { margin: 0; }
+    :lang(en) .panel.select .char span.weapon { font-size: 12px; }
     .panel.select .char-detail .quest { color: var(--gold); font-size: 13px; line-height: 1.2; }
     /* 잠긴 카드가 많으면 안내 한 줄은 카드의 조건 글과 겹쳐 뺀다 */
     .panel.select:has(.char.locked) .lock-note { display: none; }
