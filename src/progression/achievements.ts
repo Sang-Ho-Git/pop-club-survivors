@@ -191,8 +191,8 @@ export const winChars = (s: SaveData): number => Object.values(s.characters).fil
 // 스무 명 체제의 중간 목표: 첫 번과 '모두' 사이가 비어 있었다
 ACHIEVEMENTS.push(
   { id: "WIN_10", name: "열 친구의 밤", desc: `서로 다른 캐릭터 ${THRESHOLD.winChars}명으로 완주한다`, met: (s) => winChars(s) >= THRESHOLD.winChars },
-  { id: "QUESTS_10", name: "손발이 척척", desc: `친구 미션를 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
-  { id: "QUESTS_30", name: "이심전심", desc: `친구 미션를 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
+  { id: "QUESTS_10", name: "손발이 척척", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
+  { id: "QUESTS_30", name: "이심전심", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
   { id: "PRANK_CREW", name: "장난 원정대", desc: `서로 다른 캐릭터 ${THRESHOLD.prankCrew}명으로 장난 2개 이상을 켜고 완주한다`, met: (s) => prankCrew(s, 2) >= THRESHOLD.prankCrew },
 );
 

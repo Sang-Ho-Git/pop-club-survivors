@@ -5,6 +5,7 @@ import { COMMOTION_ICON, COMMOTION_TEXT } from "./commotion.ts";
 import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
 import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
+import { BRANCH_LEVEL, weaponLevel } from "../src/weapons/weapons.ts";
 import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned, BADGE_STAND_IN } from "../src/progression/achievements.ts";
@@ -53,8 +54,8 @@ type Tab = (typeof TABS)[number][0];
 const TAB_ICON: Record<Tab, UiIcon> = { characters: "level", weapons: "burst", enemies: "bubble", achievements: "trophy", records: "clock" };
 /** 탭의 분모가 무엇을 세는지 */
 const COUNTS: Record<Tab, string> = {
-  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션를 하나 끝낼 때마다 코인과 꾸미기",
-  weapons: "무기마다: 써 보기 · 진화 · 갈래 A와 B를 끝까지 키우기",
+  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션을 하나 끝낼 때마다 코인과 꾸미기",
+  weapons: "무기마다: 써 보기 · 진화 · 두 가지 스타일 모두 끝까지 키우기",
   enemies: "만난 방울의 종류",
   achievements: "달성한 업적",
   records: "지금까지의 기록 (수집률에는 넣지 않는다)",
@@ -70,11 +71,11 @@ const ENEMY_DESC: Record<string, string> = {
   jelly: "가장 흔한 방울. 같은 색 둘에 그 색 공을 맞히면 터진다.",
   gray: "색이 없어 무리에 끼지 않는다. 공을 맞히면 그 공 색으로 물든다.",
   stone: "무겁고 단단하다. 잘 밀리지 않는다.",
-  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팝 충격파에는 날아간다.",
+  spiky: "닿으면 더 아프다. 무기로는 밀리지 않고 팡 충격파에는 날아간다.",
   runner: "겁이 많아 가까이 가면 달아난다.",
   chief_jelly: "엘리트. 작은 방울을 거느린다.",
   chameleon: "엘리트. 몸 색을 계속 바꾼다.",
-  armored: "엘리트. 앞쪽 갑옷이 팝을 반만 받는다. 등 뒤에서 터뜨리자.",
+  armored: "엘리트. 앞쪽 갑옷 때문에 팡 피해를 절반만 받는다. 등 뒤에서 터뜨리자.",
   wool_giant: "보스. 바닥을 내려찍고 작은 방울을 내보낸다.",
   rainbow_king: "마지막 보스. 색을 바꾸며 방울 무리를 부른다.",
 };
@@ -107,9 +108,9 @@ function meter(ui: DexUi, cur: number, max: number): HTMLElement {
 }
 
 /** 해낸 것·남은 것 딱지들: 색만이 아니라 체크 표시로도 가른다 */
-function marks(ui: DexUi, list: [boolean, string][]): HTMLElement {
+function marks(ui: DexUi, list: [boolean, string, string?][]): HTMLElement {
   return ui.row(
-    list.map(([on, text]) => ui.el("span", on ? "mk on" : "mk", text)),
+    list.map(([on, text, kind]) => ui.el("span", `mk${on ? " on" : ""}${kind ? ` ${kind}` : ""}`, text)),
     "mks",
   );
 }
@@ -187,8 +188,9 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
     return tagFresh(ui, "weapons", id, card(ui, used ? "" : "locked", [
       ic,
       ui.el("strong", "", used ? def.name : "?"),
-      ui.el("span", "", used ? (def.levels[0]?.note ?? "").replace(/^기본: /, "") : "아직 들어 본 적 없다"),
-      marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), `갈래 ${b}`]), ...(canEvolve(id) ? [[evolved, "진화"] as [boolean, string]] : [])]),
+      ui.el("span", "", used ? (def.levels[0]?.note ?? "") : "아직 들어 본 적 없다"),
+      // 스타일 둘과 진화는 이름으로. 아직 안 들어 본 무기는 가린다
+      marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), used ? (weaponLevel(def, BRANCH_LEVEL, b).note.split(":")[0] ?? b) : "?"]), ...(canEvolve(id) ? [[evolved, used ? (def.levels.find((l) => l.lv === "evo")?.note.split(" (")[0] ?? "") : "?", "evo"] as [boolean, string, string]] : [])]),
     ]));
   });
 }
@@ -275,9 +277,9 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
     ["deco", "꾸미기 장식", `${save.decor.owned.length} / ${DECOR.length}`],
     ["clock", "플레이 시간", playTime(d.playSeconds)],
     ["bubble", "터뜨린 방울", n(save.totals.poppedEnemies)],
-    ["burst", "한 판 최다 팝", n(save.bests.poppedEnemies)],
+    ["burst", "한 판 최다 팡", n(save.bests.poppedEnemies)],
     ["chain", "가장 긴 연쇄", n(save.bests.maxChain)],
-    ["bank", "쿠션 팝", n(save.totals.cushionPops)],
+    ["bank", "쿠션 팡", n(save.totals.cushionPops)],
     ["bank", "3쿠션 이상", n(save.totals.threeCushions)],
     ["skull", "쓰러뜨린 엘리트", n(save.feats.elites)],
     ["level", "한 판 최고 레벨", n(save.feats.level)],

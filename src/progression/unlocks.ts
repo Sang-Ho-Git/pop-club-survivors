@@ -44,10 +44,10 @@ export const UNLOCK_STATS: readonly UnlockStat[] = [...RUN_STAT_KEYS, "reached",
 /** 해금 조건 하나의 진행 글: "최고 스테이지 3/5", "쿠션 팝 23/60" */
 export const STAT_LABEL: Record<UnlockStat, string> = {
   reached: "클리어 스테이지",
-  cushionPops: "쿠션 팝",
-  threeCushions: "3쿠션 팝",
+  cushionPops: "쿠션 팡",
+  threeCushions: "3쿠션 팡",
   bombPops: "터뜨린 색 폭탄",
-  bigPops: "큰 팝",
+  bigPops: "큰 팡",
   longChains: "긴 연쇄",
   cherries: "주운 체리",
   cleanStages: "안 맞고 넘긴 스테이지",
