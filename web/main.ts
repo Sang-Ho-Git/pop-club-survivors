@@ -2869,7 +2869,7 @@ function drawCountdown(game: Game, scale: number): void {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.globalAlpha = 0.55 + 0.4 * (1 - p);
-  ctx.font = `${Math.round(120 * scale * k)}px Jua, "Gowun Dodum", sans-serif`;
+  ctx.font = `${Math.round(120 * scale * k)}px "Bagel Fat One", Jua, sans-serif`;
   ctx.lineWidth = 8 * scale;
   ctx.lineWidth = 14 * scale;
   ctx.lineJoin = "round";
@@ -5133,7 +5133,7 @@ function frame(now: number): void {
       // 세로 화면(휴대폰)은 플레이어가 화면 가운데라 배너를 더 위로 (첫 공격 예고를 가리지 않게)
       // 끝 카운트다운 숫자(위쪽)가 떠 있으면 그 아래로 내린다 (돌풍 배너가 숫자에 가렸다)
       const cy = zones.bannerY;
-      const subFont = `${Math.round(22 * v.scale)}px "Gowun Dodum", sans-serif`;
+      const subFont = `${Math.round(22 * v.scale)}px Jua, sans-serif`;
       ctx.font = subFont;
       // 영어는 통째로 옮긴 뒤에 나눈다 (한국어를 먼저 나누면 " · "이 든 문구가 표와 안 맞았다)
       const sub = currentLang() === "en" ? translate(banner.sub) : banner.sub;
@@ -5163,7 +5163,7 @@ function frame(now: number): void {
       const edge = (banner.mood || banner.uproar ? 7 : 3) * v.scale;
       ctx.fillRect(0, top, canvas.width, edge);
       ctx.fillRect(0, top + h - edge, canvas.width, edge);
-      ctx.font = `${Math.round(48 * v.scale * (1 + 0.5 * (1 - land) ** 2))}px Jua, "Gowun Dodum", sans-serif`;
+      ctx.font = `${Math.round(48 * v.scale * (1 + 0.5 * (1 - land) ** 2))}px "Bagel Fat One", Jua, sans-serif`;
       ctx.lineJoin = "round";
       ctx.lineWidth = 8 * v.scale;
       ctx.strokeStyle = "#170f3a";
@@ -5172,7 +5172,7 @@ function frame(now: number): void {
       ctx.fillText(banner.text, canvas.width / 2, cy);
       if (banner.pic) {
         // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 살짝 넘쳤다가 멈춘다
-        const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px Jua, "Gowun Dodum", sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
+        const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px "Bagel Fat One", Jua, sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
         const q = (banner.mood === "boss" ? 196 : 150) * v.scale;
         const rest = Math.max(q * 0.5, canvas.width / 2 - Math.max(...words) / 2 - q * 0.56);
         const s = Math.min(1, age / 0.36) - 1;
@@ -5223,7 +5223,7 @@ function frame(now: number): void {
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.globalAlpha = Math.min(1, chainSummary.t / 0.4);
-        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px Jua, "Gowun Dodum", sans-serif`;
+        ctx.font = `${Math.round((chainSummary.big ? 40 : 30) * v.scale * k)}px "Bagel Fat One", Jua, sans-serif`;
         ctx.lineJoin = "round";
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";
