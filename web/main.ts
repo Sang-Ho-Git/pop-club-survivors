@@ -78,7 +78,7 @@ import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale } from "./uiscale.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects } from "./render.ts";
+import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -4093,6 +4093,16 @@ function levelUpFx(game: Game, level: number): void {
   fx.push({ kind: "text", x: p.x, y: p.y - 34, t: 0, life: 1.1, color: "#ffe14d", text: `LEVEL ${level}!`, size: 1.7 });
 }
 
+/** 둥둥 방울의 박자(그림의 북채와 같은 박자)마다 북소리. 멀리 있거나 얼어 있으면 내지 않는다 */
+function drumSounds(game: Game): void {
+  const p = game.player;
+  for (const e of game.drums) {
+    if (e.dead || e.broken || (e.frozenT ?? 0) > 0 || Math.hypot(e.x - p.x, e.y - p.y) > 800) continue;
+    const beatAt = (t: number) => Math.floor(t * DRUM_BEAT_HZ + e.id * 0.37);
+    if (beatAt(game.time) !== beatAt(game.time - DT)) sfx.drum();
+  }
+}
+
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
   for (const e of game.events) {
@@ -4546,7 +4556,7 @@ function handleEvents(game: Game): void {
         break;
       case "drum-come":
         banner ??= { text: "둥둥 방울이 왔다", sub: "둥둥 소리에 곁의 방울이 빨라진다. 먼저 터뜨리자", t: 1.8, pic: enemyPortrait("drum", "normal", "drum", 180) };
-        sfx.stick();
+        sfx.drumCome();
         break;
       case "drum-stop":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.55, color: "#ffe14d", radius: e.radius });
@@ -5118,6 +5128,7 @@ function frame(now: number): void {
         if (run && !g.player.dead && g.player.hp < g.player.maxHp * LOW_HP) run.lowTime = (run.lowTime ?? 0) + DT;
         handleEvents(g);
         chargeSounds(g);
+        drumSounds(g);
         acc -= DT;
         n++;
         if (g.choices.length > 0) {
