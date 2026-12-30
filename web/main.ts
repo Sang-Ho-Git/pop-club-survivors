@@ -647,7 +647,7 @@ let paused = false;
 /** 점검용(__pop.chainScene): 시뮬을 멈추고 __pop.tick으로만 한 틱씩 진행한다 */
 let freeze = false;
 let fx: Fx[] = [];
-let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 판을 덜 가리는 작은 알림: 시계 아래의 알약 */ small?: boolean; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
+let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 판을 덜 가리는 작은 알림(시계 아래의 알약)의 테두리 색 */ small?: string; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
 /** 방금 끝난 소동의 보상 (위쪽 쪽지에 잠깐 띄운다: 판 위의 글로 띄우니 상자·도전 글과 겹쳤다) */
 let uproarGold: { gold: number; until: number } | null = null;
 /** 클리어 뒤 상점으로 넘어가기 전 잠깐 (s): 마무리 시간이 없어져 0:00에서 곧바로 상점이 덮이던 것을 클리어 배너·흩어지는 연출로 받친다 */
@@ -3021,7 +3021,7 @@ function drawNote(b: NonNullable<typeof banner>, y: number, u: number, calm: boo
   ctx.stroke();
   ctx.fillStyle = "rgba(30,22,84,0.86)";
   ctx.fill();
-  ctx.strokeStyle = b.text.startsWith("선물") ? "#ffd23f" : "#7ee8ff";
+  ctx.strokeStyle = b.small ?? "#7ee8ff";
   ctx.lineWidth = 4 * u;
   ctx.stroke();
   if (b.pic) ctx.drawImage(b.pic, 4 * u, h / 2 - 48 * u, 92 * u, 92 * u);
@@ -4593,7 +4593,7 @@ function handleEvents(game: Game): void {
       case "friend-come": {
         // 이름 뒤의 갈래("(당구)")는 뺀다
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
-        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4, small: true, pic: friendPortrait(e.who, 180) };
+        banner = { text: `${name} 등장!`, sub: "잠깐 곁에서 색 공을 던져 준다", t: 2.4, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
         // 타고 온 비눗방울이 톡 터진다
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.4, life: 0.5, color: "#7ee8ff", radius: 60 });
         for (let k = 0; k < 8; k++) {
@@ -4608,7 +4608,7 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "text", x: e.x, y: e.y + 50, t: 0, life: 1.1, color: "#7ee8ff", text: "다음에 또!" });
         break;
       case "gift-come":
-        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4, small: true, pic: enemyPortrait("jelly", "normal", "gift", 180) };
+        banner ??= { text: "선물 방울이 나타났다", sub: "도망가기 전에 터뜨리면 선물이 나온다", t: 2.4, small: "#ffd23f", pic: enemyPortrait("jelly", "normal", "gift", 180) };
         sfx.starfall();
         break;
       case "gift-gone":
