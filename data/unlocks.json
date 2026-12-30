@@ -55,10 +55,10 @@
         {
           "kind": "total",
           "stat": "bigPops",
-          "n": 2200
+          "n": 1800
         }
       ],
-      "text": "한 번에 8개 이상 터뜨리기 2200번",
+      "text": "한 번에 8개 이상 터뜨리기 1800번",
       "at": 19
     },
     "breeze": {
@@ -106,13 +106,13 @@
       "at": 34
     },
     "stack": {
-      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 63}],
-      "text": "무기 진화 모두 90번 (또는 한 판에 색 폭탄 63번)",
+      "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 150}],
+      "text": "무기 진화 모두 90번 (또는 한 판에 색 폭탄 150번)",
       "at": 29
     },
     "thump": {
-      "any": [{ "kind": "total", "stat": "reached", "n": 360 }, {"kind": "best", "stat": "cleanStages", "n": 5}],
-      "text": "스테이지 360개 (또는 한 판에 안 맞고 5개)",
+      "any": [{ "kind": "total", "stat": "reached", "n": 360 }, {"kind": "best", "stat": "cleanStages", "n": 7}],
+      "text": "스테이지 360개 (또는 한 판에 안 맞고 7개)",
       "at": 38
     },
     "string": {
