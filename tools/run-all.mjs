@@ -30,22 +30,24 @@ const STEPS = [
   ["build", npm, ["run", "build:web"], /글꼴에 없는|▲ \[WARNING\]|\bwarning\b/i],
   // 나란히 돌려도 되는 것 (긴 것부터)
   ...(full ? [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "200", "--workers", "2"], undefined, true]] : []),
-  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
+  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "quit-check", "safe-focus-check", "deck-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
   ...(full ? [] : [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "30"], undefined, true]]),
   // 누른 것이 먹는지 시간을 재며 보는 것은 다른 것과 함께 돌리지 않는다
   ...["input-check", "keys-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
 ].filter(([name]) => !only || only.includes(name));
 const jobs = Math.max(1, Number(arg("jobs") ?? 3));
 
+const LIMIT_MIN = 60;
 const clock = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)}초` : `${Math.floor(ms / 60000)}분 ${Math.round((ms % 60000) / 1000)}초`);
 const run = (cmd, args) =>
   new Promise((done) => {
     let out = "";
-    const c = spawn(cmd, args, { cwd: root, env, timeout: 30 * 60000 });
+    // 세이브 퍼즈 200가지는 27~30분이 걸린다: 30분에 끊기면 마지막 판들이 "브라우저가 닫혔다"로 실패했다
+    const c = spawn(cmd, args, { cwd: root, env, timeout: LIMIT_MIN * 60000 });
     c.stdout.on("data", (d) => (out += d));
     c.stderr.on("data", (d) => (out += d));
     c.on("error", (e) => done({ code: 1, out: `${out}\n${e.message}` }));
-    c.on("close", (code, signal) => done({ code: code ?? 1, out: signal ? `${out}\n${signal}로 끝남 (30분 제한)` : out }));
+    c.on("close", (code, signal) => done({ code: code ?? 1, out: signal ? `${out}\n${signal}로 끝남 (${LIMIT_MIN}분 제한)` : out }));
   });
 
 const began = Date.now();

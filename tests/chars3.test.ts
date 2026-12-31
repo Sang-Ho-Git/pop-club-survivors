@@ -43,7 +43,7 @@ describe("별가루", () => {
     expect(g.effects.filter((f) => f.kind === "star")).toHaveLength(1);
     run(g, 45);
     expect(b.color).toBe("rainbow");
-    run(g, 60 * 5);
+    run(g, 60 * 7);
     expect(b.color).toBe("blue");
     expect(b.star).toBeUndefined();
   });

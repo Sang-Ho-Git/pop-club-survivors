@@ -7,6 +7,7 @@ import { ACHIEVEMENTS, earned, prankBest, prankCrew, questTotal, THRESHOLD, winC
 import { PRANK_IDS } from "./pranks.ts";
 import { ENDLESS } from "./endless.ts";
 import { DECOR } from "./decor.ts";
+import { FULL_STARS, SHINE_STARS, starCount } from "./mastery.ts";
 import { treeProgress } from "./save.ts";
 import type { SaveData } from "./save.ts";
 import { conditionProgress, UNLOCKS } from "./unlocks.ts";
@@ -109,31 +110,36 @@ export function achievementProgress(save: SaveData, id: string): [number, number
   const done = save.achieved.includes(id) || earned(save).includes(id);
   const at = (v: number, n: number): [number, number] => [done ? n : Math.min(n, v), n];
   const chars = Object.keys(CHARACTERS);
-  const num = ACHIEVEMENTS.find((a) => a.id === id)?.desc.replace(/,/g, "").match(/\d+/)?.[0];
   if (id.startsWith("UNLOCK_")) {
     const rule = UNLOCKS.characters[id.slice(7).toLowerCase()];
     return at(Math.floor(100 * Math.max(0, ...(rule?.any ?? []).map((c) => conditionProgress(save, c)))), 100);
   }
-  if (id.startsWith("CHAIN_")) return at(save.bests.maxChain, Number(id.slice(6)));
-  if (id.startsWith("LEVEL_")) return at(save.feats.level, Number(id.slice(6)));
-  if (id.startsWith("POP_")) return at(save.totals.poppedEnemies, Number(id.slice(4)));
-  if (id.startsWith("ELITE_")) return at(save.feats.elites, Number(id.slice(6)));
-  if (id.startsWith("MISSION_")) return at(save.feats.missions, Number(id.slice(8) || num));
+  // 목표는 판정(achievements.ts의 THRESHOLD)과 같은 상수에서 읽는다: id에 든 수는 옛 기준이라 다를 수 있다 (CHAIN_12는 10에서 달성)
+  if (id === "CHAIN_6") return at(save.bests.maxChain, THRESHOLD.chainEasy);
+  if (id === "CHAIN_12") return at(save.bests.maxChain, THRESHOLD.chainHard);
+  if (id === "LEVEL_40") return at(save.feats.level, THRESHOLD.level);
+  if (id === "POP_50000") return at(save.totals.poppedEnemies, THRESHOLD.popped);
+  if (id === "ELITE_100") return at(save.feats.elites, THRESHOLD.elites);
+  if (id === "MISSION_3") return at(save.feats.missions, THRESHOLD.missions);
   if (id === "META_FULL") return at(Math.floor(100 * Math.max(0, ...chars.map((c) => treeProgress(save, c)))), 100);
   if (id === "DAILY_7") return at(save.daily.days, 7);
   if (id === "WEEKLY_GOLD_4") return at(save.weekly.stamps[2], THRESHOLD.goldWeeks);
   if (id === "WEEKLY_STAMPS_10") return at(save.weekly.stamps.reduce((a, n) => a + n, 0), THRESHOLD.stamps);
-  if (id === "DECOR_ALL") return at(save.decor.owned.length, DECOR.length);
-  if (id.startsWith("ENDLESS_")) return at(save.endlessBest, Number(id.slice(8)));
+  if (id === "DECOR_ALL") return at(DECOR.filter((d) => save.decor.owned.includes(d.id)).length, DECOR.length);
+  if (id === "ENDLESS_20") return at(save.endlessBest, THRESHOLD.endlessFirst);
+  if (id === "ENDLESS_25") return at(save.endlessBest, THRESHOLD.endlessSecond);
+  if (id === "ENDLESS_30") return at(save.endlessBest, 30);
   if (id === "PRANK_3") return at(prankBest(save), THRESHOLD.pranks);
   if (id === "WIN_10") return at(winChars(save), THRESHOLD.winChars);
   if (id === "QUESTS_10") return at(questTotal(save), THRESHOLD.quests);
   if (id === "QUESTS_30") return at(questTotal(save), THRESHOLD.questsMany);
   if (id === "PRANK_CREW") return at(prankCrew(save, 2), THRESHOLD.prankCrew);
   if (id === "PRANK_ALL") return at(prankBest(save), PRANK_IDS.length);
-  if (id === "ALL_EVOLVE") return at(save.feats.evolved.length, Object.keys(WEAPONS).length);
+  if (id === "ALL_EVOLVE") return at(Object.keys(WEAPONS).filter((w) => save.feats.evolved.includes(w)).length, Object.keys(WEAPONS).length);
   if (id === "ALL_WIN") return at(chars.filter((c) => (save.characters[c]?.wins ?? 0) > 0).length, chars.length);
   if (id === "ALL_HARD_WIN") return at(chars.filter((c) => save.feats.hardWinners.includes(c)).length, chars.length);
+  if (id === "STAR_FIVE") return at(Math.max(0, ...chars.map((c) => starCount(save, c))), FULL_STARS);
+  if (id === "STAR_ALL") return at(chars.filter((c) => starCount(save, c) >= SHINE_STARS).length, chars.length);
   return at(0, 1);
 }
 

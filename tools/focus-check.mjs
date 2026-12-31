@@ -34,6 +34,7 @@ const giveUp = async (p) => {
   await p.waitForTimeout(8000); // 무기가 방울을 맞혀야 결과에 무기 막대(펼침 줄)가 생긴다
   await p.keyboard.press("Escape");
   await click("give-up")(p);
+  await click("quit-yes")(p);
   await p.waitForTimeout(900);
 };
 const dex = (tab) => [click("dex"), async (p) => { await p.locator(`[data-dex-tab="${tab}"]`).click(); await p.waitForTimeout(200); }];
@@ -67,6 +68,7 @@ const SCREENS = [
   ["영구 강화", [click("meta")]],
   ["꾸미기", [click("decor")]],
   ["일시정지", [start, async (p) => { await p.keyboard.press("Escape"); await p.waitForTimeout(200); }]],
+  ["끝낼지 묻기", [start, async (p) => { await p.keyboard.press("Escape"); await p.waitForTimeout(200); }, click("give-up")]],
   ["결과", [giveUp]],
   ["마지막 준비", [toPrep]],
   ["완주 결과", [finale]],

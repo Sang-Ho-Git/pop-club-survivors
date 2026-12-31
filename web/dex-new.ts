@@ -57,5 +57,7 @@ export function openDexSeen(save: SaveData): void {
   fresh = freshCards(save, read());
   write(save);
 }
+/** 세이브를 가져왔을 때: 거기 든 것은 새로 모은 것이 아니다 (안 적으면 가져온 도감 전체에 '새로'가 붙었다) */
+export const markDexSeen = (save: SaveData): void => write(save);
 export const isFresh = (tab: string, id: string): boolean => fresh.has(`${tab}:${id}`);
 export const freshCount = (tab: string): number => [...fresh].filter((k) => k.startsWith(`${tab}:`)).length;
