@@ -1,8 +1,8 @@
 /**
  * 결과 화면을 한 화면에 넣는다. 넘치는 동안 차례로 줄인다:
- * 빽빽한 배치 → 곁다리 줄 숨김 → 다음 목표 두 줄, 한 줄 → 소식 줄 접기 → 그래도 넘치면 창을 줄여 그린다.
+ * 키운 글을 원래 크기로 → 빽빽한 배치 → 곁다리 줄 숨김 → 다음 목표 두 줄, 한 줄 → 소식 줄 접기 → 그래도 넘치면 창을 줄여 그린다.
  */
-const STEPS = ["fit-tight", "fit-aside", "fit-two", "fit-one", "fit-news"];
+const STEPS = ["fit-plain", "fit-tight", "fit-aside", "fit-two", "fit-one", "fit-news"];
 
 const overflow = (): number => Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - innerHeight;
 const overlayOverflow = (o: HTMLElement): number => Math.max(o.scrollHeight - o.clientHeight, overflow());

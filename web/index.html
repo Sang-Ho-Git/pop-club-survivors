@@ -1063,7 +1063,9 @@
     #hud .bottom .bar { height: 24px; }
     #hud .bottom .bar .label { font-size: 17px; line-height: 18px; }
     #hud .bottom { gap: 4px; margin-bottom: -6px; }
-    #hud .bottom .bar.xp { height: 23px; }
+    /* 가로로 가장 넓은 줄이라 뒤의 방울이 비쳐 보이게 (글자는 제 딱지 위에 있어 그대로 읽힌다) */
+    #hud .bottom .bar.xp { height: 23px; background: rgba(12,10,44,0.34); border-color: rgba(23,15,58,0.72); }
+    #hud .bottom .bar.xp .fill { opacity: .72; }
     #hud .bottom .bar.xp .label { font-size: 20px; line-height: 19px; padding: 0 12px 0 10px; }
     #hud .weapons { gap: 6px; margin-top: 1px; }
     #hud .weapons .w { display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; height: 38px; padding: 0 13px; font-size: 18px; line-height: 1; border-width: 2px; background: rgba(16,11,48,0.9); }
@@ -1080,6 +1082,38 @@
     #hud .weapons.tight .w { font-size: 14.5px; padding-inline: 9px; gap: 5px; }
     #hud .weapons.tight .w .ico { --ico: 34px; margin-left: -8px; }
     #hud .weapons.tight .w b { font-size: 22px; }
+  }
+  /* 판 밖의 작은 글도 떨어져서 읽히게 (PC 크기만): 카드 효과 글, 상점 안내, 일시정지 목록, 결과의 내역과 목표, 고르기 카드의 설명 */
+  @media (min-width: 900px) and (min-height: 480px) {
+    .card[data-kind] > span:not(.duo):not(.price), .card.dare-card > span:not(.duo):not(.price), .card[data-prep] > span:not(.duo):not(.price) { font-size: 18px; line-height: 1.38; }
+    .panel.shop .cards .card.card > span:not(.duo):not(.price) { font-size: 17px; }
+    .card[data-kind] > strong { font-size: 23px; }
+    .card[data-kind] > strong b { font-size: 17px; }
+    .card .head .tag { font-size: 15px; }
+    .card .body .evo-of { font-size: 15.5px; color: #c6c2f2; }
+    .card .body .evo-of.mine { color: #ffe9a6; }
+    .panel.shop .card .price { font-size: 19px; }
+    .panel.shop > .lede { font-size: 20px; }
+    .panel.shop > .small, .panel.pause p.small { font-size: 15.5px; color: #cfcbf3; }
+    .panel.pause { width: min(100%, 1240px); }
+    .panel.pause .chip { padding-right: 10px; column-gap: 7px; }
+    .panel.pause .chip strong { font-size: 16.5px; }
+    .panel.pause .chip span { font-size: 14.5px; }
+    .panel.pause .stat-tile span, .panel.pause .keycol, .panel.pause .keycol kbd { font-size: 15px; }
+    .panel.result-in:not(.fit-plain) .stat-tile span { font-size: 15px; }
+    .panel.result-in:not(.fit-plain) .coin-side p { font-size: 15.5px; color: #cfcbf3; }
+    .panel.result-in:not(.fit-plain) .next-targets { font-size: 16.5px; }
+    .panel.result-in:not(.fit-plain) .next-targets .head { font-size: 17px; }
+    .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 15px; opacity: .9; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char .trait { font-size: 14px; color: #d9d6f7; }
+    :lang(ko) .panel.select:not(.rookie, :has(.prank-list)) .char .weapon { font-size: 14px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .goal-line { font-size: 15px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.stats, .rec, .quest, .star-list, .pw), .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.star-list, .quest) { font-size: 14.5px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .stats, .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine .star-list { color: #c3bfee; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro { font-size: 15.5px; }
+    /* 영어는 줄이 더 길다 */
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .star-list, .pw) { font-size: 13.4px; }
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char .trait { font-size: 13.2px; }
   }
   .toggle { font-family: var(--display-sm); font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }
