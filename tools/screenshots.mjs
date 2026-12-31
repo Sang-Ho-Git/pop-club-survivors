@@ -95,12 +95,12 @@ const still = async (p, shot) => {
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 1, run: exact(2, 107.5) },
-  { name: "cushion", file: "02-cushion", show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 7, run: exact(3, 63.5) },
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3, run: exact(2, 109.7) },
+  { name: "cushion", extra: true, show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 7, run: exact(3, 63.5) },
   // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 8, run: exact(3, 26) },
-  { name: "late", file: "10-late", show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
+  { name: "late", extra: true, show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 8, run: exact(1, 138) },
   { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
@@ -108,18 +108,18 @@ const SCENES = [
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고 연쇄가 터지는 때
   {
-    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2,
+    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3,
     run: async (p, shot) => {
       await skip(p, 1000);
       await p.evaluate(() => window.__pop.keep(2));
-      await skip(p, 70000);
+      await skip(p, 55000);
       await p.evaluate(() => window.__pop.guest("gift"));
       await skip(p, 300);
       await p.evaluate(() => window.__pop.guest("friend", "pale"));
       await skip(p, 1500);
       await p.evaluate(() => window.__pop.guest("gift"));
       // 연쇄가 가장 크게 터지는 때 (영어는 글 폭이 달라 '고르기'가 다른 순간을 잡아서 시각을 정했다)
-      await skip(p, 5500);
+      await skip(p, 3200);
       await shot();
     },
   },
@@ -180,7 +180,7 @@ const SCENES = [
   },
   { name: "weekly", file: "13-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, "weekly"); await still(p, shot); } },
   // -cdark: 소동 '깜깜 시간'. 불이 꺼지고 방울만 빛나는 것이 그림 한 장으로 읽힌다 (둘러싸기 고리·줄 행진은 화면에서 모양이 안 보였다)
-  { name: "commotion", file: "06-commotion", show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 4, run: exact(3, 82) },
+  { name: "commotion", extra: true, show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 4, run: exact(3, 82) },
   {
     name: "evolve", extra: true, show: "상자에서 무기 진화", hash: "stage9-olly",
     run: async (p, shot) => {
@@ -206,10 +206,10 @@ const SCENES = [
     },
   },
   // 그림 41에서 고른 후보 다섯 (새 판 안 표시): --only pick-thump,pick-string,pick-stack,pick-sprout,pick-gulp
-  { name: "pick-thump", extra: true, file: "pick-thump", show: "두근: 젤리 길 위의 갑옷 방울과 연쇄 ×5 (11스테이지)", hash: "auto-thump-s11-god-hard", save: weak, seed: 2, run: exact(3, 52.5) },
+  { name: "pick-thump", file: "10-thump", show: "두근: 젤리 길 위의 갑옷 방울과 연쇄 ×5 (11스테이지)", hash: "auto-thump-s11-god-hard", save: weak, seed: 2, run: exact(3, 52.5) },
   { name: "pick-string", extra: true, file: "pick-string", show: "주렁: 색색의 방울이 주인공 곁에서 사방으로 터져 나간다 (8스테이지)", hash: "auto-string-s8-god-hard", save: weak, seed: 3, run: exact(3, 59.5) },
-  { name: "pick-stack", extra: true, file: "pick-stack", show: "차곡: 저금 팡에서 이어진 무지개 글씨 연쇄 ×7 (14스테이지)", hash: "auto-stack-s14-god-hard", save: weak, seed: 3, run: exact(3, 55.5) },
-  { name: "pick-sprout", extra: true, file: "pick-sprout", show: "새록: 꽃밭 곁의 4쿠션 +120%, 한 색 소나기 (7스테이지)", hash: "auto-sprout-s7-god-hard", save: weak, seed: 4, run: exact(3, 70.5) },
+  { name: "pick-stack", file: "06-stack", show: "차곡: 저금 팡에서 이어진 무지개 글씨 연쇄 ×7 (14스테이지)", hash: "auto-stack-s14-god-hard", save: weak, seed: 3, run: exact(3, 55.5) },
+  { name: "pick-sprout", file: "02-cushion", show: "새록: 꽃밭 곁의 4쿠션 +120%, 한 색 소나기 (7스테이지)", hash: "auto-sprout-s7-god-hard", save: weak, seed: 4, run: exact(3, 70.5) },
   { name: "pick-gulp", extra: true, file: "pick-gulp", show: "후룩: 노란 방울이 부채꼴로 터지는 연쇄 ×4 (11스테이지)", hash: "auto-gulp-s11-god-hard", save: weak, seed: 4, run: exact(3, 40.5) },
   { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
   { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 친구 미션", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
