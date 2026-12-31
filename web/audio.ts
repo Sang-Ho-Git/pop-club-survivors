@@ -118,6 +118,24 @@ function squeeze(ctx: AudioContext): [AudioNode, AudioNode] {
   return [c, back];
 }
 
+/**
+ * 전체 크기. 전에는 실제 판이 -30 LUFS로 다른 게임(-16~-14)보다 훨씬 작았다. 올린 만큼 튀어나오는 봉우리는 리미터가 누른다
+ * (tools/sound-mix.mjs로 잰다). 리미터도 스스로 1.5배쯤 키우므로 LOUD에는 그 몫이 빠져 있다.
+ */
+const LOUD = 2.2;
+function loudness(ctx: AudioContext, out: AudioNode): AudioNode {
+  const up = ctx.createGain();
+  up.gain.value = LOUD;
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -6;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.001;
+  lim.release.value = 0.12;
+  up.connect(lim).connect(out);
+  return up;
+}
+
 export function unlock(): void {
   if (ac) {
     if (ac.state === "suspended") void ac.resume();
@@ -126,7 +144,7 @@ export function unlock(): void {
   try {
     ac = new AudioContext();
     master = ac.createGain();
-    const out = softLimit(ac);
+    const out = loudness(ac, softLimit(ac));
     const [into, from] = squeeze(ac);
     master.connect(into);
     from.connect(out);
@@ -138,8 +156,8 @@ export function unlock(): void {
     wetOut = ac.createGain();
     const conv = ac.createConvolver();
     conv.normalize = false;
-    const [l, r] = room(0.9);
-    const ir = ac.createBuffer(2, l.length, RATE);
+    const [l, r] = room(0.9, ac.sampleRate);
+    const ir = ac.createBuffer(2, l.length, ac.sampleRate);
     ir.getChannelData(0).set(l);
     ir.getChannelData(1).set(r);
     conv.buffer = ir;
@@ -227,10 +245,12 @@ interface Play {
   wet?: number;
   /** 높이를 흩는 폭 (0.03 = ±3%). 음이 있는 소리는 거의 흩지 않는다 */
   loose?: number;
+  /** 이만큼 울리고 있으면 양보한다: 자주 나는 소리가 칸을 다 채워 보스·레벨업 소리가 빠지지 않게 */
+  yieldAt?: number;
 }
 /** 구운 소리 하나를 튼다: 버퍼 → 크기 → (좌우) → 효과음 줄기, 그리고 방 울림으로 조금 */
-function play(key: string, { v, rate = 1, delay = 0, pan = 0, wet = 0.12, loose = 0.004 }: Play): void {
-  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= MAX_VOICES) return;
+function play(key: string, { v, rate = 1, delay = 0, pan = 0, wet = 0.12, loose = 0.004, yieldAt = MAX_VOICES }: Play): void {
+  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= Math.min(MAX_VOICES, yieldAt)) return;
   const b = buffer(key);
   if (!b) return;
   const src = ac.createBufferSource();
@@ -280,6 +300,18 @@ const tape = (sec: number, fill: (t: Tape) => void, soft = 0): (() => Float32Arr
 /** 차례로 울리는 음들 */
 const run = (t: Tape, voice: typeof kalimba, steps: number[], gap: number, amp = 1, at = 0): void => steps.forEach((s, i) => voice(t, at + i * gap, note(s), amp * (0.86 + 0.14 * (i / Math.max(1, steps.length - 1)))));
 
+/** 팡 하나: 몸통(f0 → f1), 막, 물기, 물방울 drops개. k마다 물방울의 자리와 높이가 다르다 */
+const burst = (sec: number, f0: number, f1: number, glide: number, tau: number, drops: number, k: number): (() => Float32Array) => tape(sec, (t) => {
+  t.slide(0, f0, f1, glide, tau, 1, 0.0012).slide(0, f0 * 2, f1 * 2, glide, tau * 0.8, 0.26, 0.0012).slide(0, f0 * 3, f1 * 3, glide, tau * 0.6, 0.09, 0.0012);
+  t.hiss(0, 0.014, 1.5, 4200, 3600, 0.6, 0.04, 3);
+  t.hiss(0.004, 0.12 + tau, 0.62, 3200, 2000, 0.6, 0.04, 3);
+  for (let i = 0; i < drops; i++) {
+    const at = 0.018 + (((i * 5 + k * 3) % drops) / drops) * (0.09 + tau) + (k % 3) * 0.004;
+    const f = 700 * Math.pow(3, ((i * 0.618 + k * 0.37) % 1));
+    drip(t, at, f, 0.17 - 0.1 * (i / drops), 1.45, 0.012 + 0.008 * ((i + k) % 3));
+  }
+}, 12000);
+
 /** 연쇄 음의 표본: 옥타브마다 하나를 굽고 사이는 높이를 바꿔 튼다 */
 const NOTE_BASES = [523.25, 1046.5, 2093];
 
@@ -288,22 +320,13 @@ const NOTE_BASES = [523.25, 1046.5, 2093];
  * 이름마다 한 번 굽는다. 크기는 1로 맞춰 두고 틀 때 정한다.
  */
 const RECIPES: Record<string, () => Float32Array> = {
-  // 팡: 막이 터지는 짧은 결 + 높이가 뚝 떨어지는 둥근 "폭" + 물보라 꼬리. 넷을 돌려 쓴다
-  ...Object.fromEntries([0, 1, 2, 3].map((k) => [`pop${k}`, tape(0.26, (t) => {
-    t.slide(0, 760 + k * 70, 175 + k * 14, 0.013, 0.05, 1, 0.001);
-    drip(t, 0.028 + k * 0.004, 820 + k * 110, 0.26, 1.7, 0.022);
-    t.hiss(0, 0.014, 1.8, 3800, 2400, 0.7, 0.05);
-    t.hiss(0.006, 0.13, 0.62, 2300, 900 - k * 60, 0.9, 0.06, 2.6);
-  }, 9000)])),
-  // 큰 팡: 더 낮고 길게, 물방울이 흩어진다
-  ...Object.fromEntries([0, 1].map((k) => [`popBig${k}`, tape(0.55, (t) => {
-    t.slide(0, 520 + k * 50, 82 + k * 6, 0.024, 0.13, 1, 0.001);
-    t.hiss(0, 0.02, 1, 2800, 1700, 0.7, 0.05);
-    t.hiss(0.01, 0.3, 0.42, 1900, 480, 0.7, 0.05, 2.4);
-    [0.07, 0.11, 0.16, 0.22].forEach((d, i) => drip(t, d + k * 0.008, 700 + ((i * 370 + k * 130) % 640), 0.17 - i * 0.025, 1.6, 0.024));
-  }, 8000)])),
+  // 팡: 막이 찢기는 짧은 결 + 높이가 뚝 떨어지는 둥근 "폭" + 물기 + 흩어지는 물방울. 넷을 돌려 쓴다.
+  // 이야기 영상의 팡(docs/2026-12-31-이야기-영상-소리.md)과 같은 층이고, 작은 스피커에서도 들리게 몸통만 조금 높다
+  ...Object.fromEntries([0, 1, 2, 3].map((k) => [`pop${k}`, burst(0.3, 400 + k * 25, 118 + k * 6, 0.02, 0.042, 5, k)])),
+  // 큰 팡: 더 낮고 길게, 물방울도 많이
+  ...Object.fromEntries([0, 1].map((k) => [`popBig${k}`, burst(0.55, 320 + k * 25, 80 + k * 6, 0.028, 0.1, 8, k + 4)])),
   // 연쇄: 마림바의 몸에 유리의 반짝임
-  ...Object.fromEntries(NOTE_BASES.map((f, i) => [`chain${i}`, tape(1.1 - i * 0.2, (t) => {
+  ...Object.fromEntries(NOTE_BASES.map((f, i) => [`chain${i}`, tape(0.95 - i * 0.2, (t) => {
     marimba(t, 0, f, 0.8);
     kalimba(t, 0.002, f, 0.42);
     glass(t, 0.006, f * 2, 0.17);
@@ -587,7 +610,7 @@ let turn = 0;
 /** 높이 f의 연쇄 음을 가까운 표본으로 */
 function chime(f: number, p: Play): void {
   const i = f < 880 ? 0 : f < 1760 ? 1 : 2;
-  play(`chain${i}`, { ...p, rate: f / NOTE_BASES[i]! });
+  play(`chain${i}`, { yieldAt: 22, ...p, rate: f / NOTE_BASES[i]! });
 }
 /** 구운 소리 하나를 그대로 */
 const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay });
@@ -598,7 +621,7 @@ export const sfx = {
   pop(size: number, chainDepth: number, pan = 0): void {
     const big = size >= 5;
     turn++;
-    play(big ? `popBig${turn % 2}` : `pop${turn % 4}`, { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07 });
+    play(big ? `popBig${turn % 2}` : `pop${turn % 4}`, { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
     if (chainDepth > 0) chime(comboPitch(chainDepth), { v: Math.max(0.17, 0.32 - chainDepth * 0.011), pan: pan * 0.6, wet: 0.3, delay: 0.012 });
     // 몰려 있을 때는 첫 팡의 여린 음을 뺀다
     else if (voices < 20) chime(comboPitch(0), { v: 0.08, pan, wet: 0.12, delay: 0.01 });
@@ -609,7 +632,7 @@ export const sfx = {
   },
   /** 공이 무리에 붙음: 말랑한 "톡" */
   stick(pan = 0): void {
-    play("stick", { v: 0.2, pan, wet: 0.08, loose: 0.05 });
+    play("stick", { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
   },
   /** 쿠션: 나무 "톡". 쿠션 수가 늘수록 음이 올라간다 */
   cushion(n: number, pan = 0): void {

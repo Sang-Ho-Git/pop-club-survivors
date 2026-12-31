@@ -158,19 +158,20 @@ export function thump(t: Tape, at: number, f: number, amp: number, tau = 0.13): 
   t.hiss(at, 0.03, amp * 0.16, 500, 220, 0.7);
 }
 
-/** 방 울림(임펄스): 벽 몇 번의 이른 반사 뒤에 어두워지며 사라지는 꼬리. 좌우가 다르다 */
-export function room(seconds: number): [Float32Array, Float32Array] {
+/** 방 울림(임펄스): 벽 몇 번의 이른 반사 뒤에 어두워지며 사라지는 꼬리. 좌우가 다르다.
+ * rate는 소리 장치의 빠르기여야 한다: 울림 칸은 다른 빠르기의 표본을 받지 않고 오류를 낸다 (48kHz 장치에서 소리가 통째로 안 났을 자리) */
+export function room(seconds: number, rate: number): [Float32Array, Float32Array] {
   const side = (seed: number): Float32Array => {
-    const n = Math.floor(seconds * RATE);
+    const n = Math.floor(seconds * rate);
     const d = new Float32Array(n);
     let y = 0;
     for (let i = 0; i < n; i++) {
       const p = i / n;
       // 뒤로 갈수록 높은 소리가 먼저 사라진다
-      y += (Math.random() * 2 - 1 - y) * (0.55 - 0.42 * p);
-      d[i] = y * Math.exp(-6.2 * p) * Math.min(1, i / (0.012 * RATE));
+      y += (Math.random() * 2 - 1 - y) * (0.55 - 0.42 * p) * (RATE / Math.max(RATE, rate));
+      d[i] = y * Math.exp(-6.2 * p) * Math.min(1, i / (0.012 * rate));
     }
-    for (const [ms, a] of [[11, 0.5], [17, -0.38], [26, 0.3], [37, -0.2]] as const) d[Math.floor(((ms + seed) / 1000) * RATE)]! += a;
+    for (const [ms, a] of [[11, 0.5], [17, -0.38], [26, 0.3], [37, -0.2]] as const) d[Math.floor(((ms + seed) / 1000) * rate)]! += a;
     let e = 0;
     for (const v of d) e += v * v;
     const k = 1 / Math.sqrt(e);

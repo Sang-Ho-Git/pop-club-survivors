@@ -18,10 +18,14 @@ class FakeContext {
   createGain() { const g = node(); gains.push(g); return g; }
   createBufferSource() { const s = node(); made.push(s); return s; }
   createStereoPanner() { return node(); }
-  createConvolver() { return node(); }
+  createConvolver() {
+    // 진짜와 같이 빠르기가 다른 표본은 거절한다
+    const rate = this.sampleRate;
+    return Object.defineProperty(node(), "buffer", { set(b: { sampleRate: number }) { if (b.sampleRate !== rate) throw new Error("울림 표본의 빠르기가 장치와 다르다"); } });
+  }
   createDynamicsCompressor() { return node(); }
   createWaveShaper() { return node(); }
-  createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
+  createBuffer(_c: number, len: number, sampleRate: number) { return { sampleRate, getChannelData: () => new Float32Array(len) }; }
   resume() { return Promise.resolve(); }
   suspend() { return Promise.resolve(); }
 }
