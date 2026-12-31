@@ -61,7 +61,7 @@ import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, is
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
-import { openDexSeen, startDexSeen } from "./dex-new.ts";
+import { markDexSeen, openDexSeen, startDexSeen } from "./dex-new.ts";
 import type { DexUi } from "./dex.ts";
 import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
@@ -87,7 +87,7 @@ import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
@@ -368,6 +368,8 @@ function button(label: string, onClick: () => void, cls = "btn", act = ""): HTML
   if (act) b.dataset.act = act;
   b.type = "button";
   b.addEventListener("click", onClick);
+  // 패드의 B는 어느 화면에서나 뒤로(일시정지에서는 계속)인데 보이는 곳이 없었다. 패드를 쥐고 있을 때만 보인다 (.by-pad)
+  if ((act === "back" || act === "resume") && !COARSE) b.append(el("kbd", "by-pad back-key", "B"));
   return b;
 }
 
@@ -1118,7 +1120,7 @@ function useInput(mode: "key" | "pad"): void {
 const byInput = (key: string, pad: string, tag = "span"): HTMLElement[] => [el(tag, "by-key", key), el(tag, "by-pad", pad)];
 /** 단추 글 뒤의 키 이름: 패드로는 못 누르니 키보드일 때만 붙는다 */
 function keyTail(b: HTMLButtonElement, key: string): HTMLButtonElement {
-  if (!COARSE) b.dataset.tail = ` (${key})`;
+  if (!COARSE) b.dataset.tail = key;
   return b;
 }
 /** 판을 바로 시작하는 단추: 초점을 옮기지 않고 R(패드 Y)로도 눌린다. R을 조작 키로 바꿔 둔 사람은 판 끝에 잘못 눌리지 않게 키보드에서는 뺀다 */
@@ -1408,7 +1410,7 @@ function checkQuests(): void {
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
   if (!counts()) return;
-  const r = grant(save, liveFeats(stageClosed));
+  const r = grant(save, liveFeats(stageClosed), dailyKey(new Date()));
   if (r.fresh.length === 0) return;
   save = r.save;
   writeSave(store, save);
@@ -1804,7 +1806,7 @@ function finishDaily(won: boolean): null {
   const name = challengeName(run.daily);
   const res = botOnly() ? { save, bonus: 0, best: false, gained: [] as number[] } : week ? recordWeekly(save, rec) : { ...recordDaily(save, rec), gained: [] as number[] };
   save = res.save;
-  const got = botOnly() ? { save, fresh: [] } : grant(save);
+  const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
   save = got.save;
   if (!botOnly()) writeSave(store, save);
   if (desktop) for (const id of got.fresh) desktop.achieve(id);
@@ -2092,7 +2094,7 @@ function finishRun(won: boolean): RunNews | null {
       ...(botOnly() ? {} : { dex: run.dex }),
       ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved, evoBranches }) => ({ elites, level, missions, noHit, boss, evolved, evoBranches }))(liveFeats(true))),
     });
-    const got = botOnly() ? { save, fresh: [] } : grant(save);
+    const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
     save = got.save;
     achievedNow = got.fresh;
     writeSave(store, save);
@@ -2309,6 +2311,7 @@ const dexUi: DexUi = {
     return e;
   },
   faceFilter: (id) => face(id)?.style.filter ?? "",
+  condition: (id) => UNLOCKS.characters[id]?.text ?? "",
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
@@ -2357,6 +2360,37 @@ function setDevTools(on: boolean): void {
 }
 
 /**
+ * 제목의 '새로' 딱지: 새로 열렸는데 아직 눌러 보지 않은 단추. 눌러 본 것은 세이브가 아니라 이 기기에만 적는다 (설정과 같게).
+ * 이미 그 방식으로 놀아 본 기록이 있으면 붙이지 않는다.
+ */
+const TRIED_KEY = "pop-club-survivors-tried";
+type ModeId = "endless" | "hard" | "daily" | "weekly" | "decor";
+const tried = new Set<string>((() => {
+  try {
+    return (localStorage.getItem(TRIED_KEY) ?? "").split(",").filter(Boolean);
+  } catch {
+    return [];
+  }
+})());
+const playedMode = (id: ModeId): boolean =>
+  id === "endless" ? save.endlessBest > 0 : id === "hard" ? save.hardWins > 0 || save.hardBest > 0 || hardMode : id === "daily" ? save.daily.days > 0 : id === "weekly" ? save.weekly.stamps.some((n) => n > 0) : save.decor.owned.length > 0;
+/** 새로 열린 단추에 딱지를 달고, 누르면 뗀다 */
+function newMode(b: HTMLButtonElement, id: ModeId): HTMLButtonElement {
+  if (tried.has(id) || playedMode(id)) return b;
+  b.classList.add("is-new");
+  b.append(el("b", "new-tag", "새로"));
+  b.addEventListener("click", () => {
+    tried.add(id);
+    try {
+      localStorage.setItem(TRIED_KEY, [...tried].join(","));
+    } catch {
+      // 기억하지 못하면 다음에 다시 보인다
+    }
+  }, { capture: true });
+  return b;
+}
+
+/**
  * 제목 화면: 위에서부터 시작(가장 크게) → 다른 판 방식(끝없는 밤·하드) → 둘러보기(영구 강화·도감·설정).
  * 글은 지금 알아야 하는 한두 줄만. 조작은 설정 화면과 첫 판 안내, 기록은 도감의 기록 탭에 있다.
  */
@@ -2395,24 +2429,24 @@ function renderTitle(): void {
       currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
-      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
+      row([...(pending ? [resumeButton(pending)] : []), button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
-        endlessOpen ? button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless") : locked("끝없는 밤"),
+        endlessOpen ? newMode(button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless"), "endless") : locked("끝없는 밤"),
         hardOpen
-          ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
+          ? newMode(button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
               setHardMode(!hardMode);
               renderTitle();
-            }, "btn ghost hardmode")
+            }, "btn ghost hardmode"), "hard")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly") : locked("주간 도전")] : []),
+        isDailyUnlocked(save) ? newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily") : locked("오늘의 도전"),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly") : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
         ...(fresh ? [] : [button("영구 강화", () => renderMeta(), "btn ghost toggle", "meta")]),
         // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
         // 처음 몇 판에는 잠긴 단추가 늘 뿐이라, 강화를 절반쯤 찍은 뒤부터 보인다
-        ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor")] : []),
+        ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [decorOpen(save) ? newMode(button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor"), "decor") : button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor")] : []),
         ...(fresh ? [] : [button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle", "dex")]),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle", "settings"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle", "quit")] : []),
@@ -2440,7 +2474,7 @@ function renderDecor(): void {
       if (owned) sfx.toggle(off ? 1 : 0);
       else if (save !== before) sfx.buy();
       // 마지막 장식을 사는 순간의 업적
-      const got = grant(save);
+      const got = grant(save, {}, dailyKey(new Date()));
       save = got.save;
       if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
@@ -2461,7 +2495,7 @@ function renderDecor(): void {
     el("p", "small", save.decor.owned.length >= DECOR.length ? "장식을 모두 모았다! 누르면 숨기고, 다시 누르면 보인다." : "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
     ...(open ? [] : [el("p", "small", `영구 강화를 ${DECOR_UNLOCK}번 하면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
-    row([button("처음으로", () => renderTitle(), "btn ghost", "back")]),
+    row([button("처음으로", () => renderTitle(), "btn ghost", "back")], "row meta-foot"),
   ], "panel meta decor-panel");
 }
 
@@ -2824,11 +2858,22 @@ function renderSelect(endless = false): void {
       return slot;
   };
   // 처음 세 판: 고를 수 있는 캐릭터를 크게 앞에, 잠긴 캐릭터는 그림자와 이름만 작게 (조건은 가장 가까운 하나만 아래 한 줄로)
+  const hush = row(rookieSelect() ? all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard) : [], "chars hush");
+  // 처음 판들의 잠긴 친구는 꺼진 단추라(방향키가 열아홉 칸을 돌지 않게) 눌러도 아무 일이 없어 고장 같았다: 줄이 대신 받아 여는 조건을 알려 준다
+  // 초점은 고를 친구에 그대로 둔다 (빈 곳을 누른 것처럼 초점이 사라지면 Enter로 시작하지 못한다)
+  hush.addEventListener("mousedown", (e) => e.preventDefault());
+  hush.addEventListener("click", (e) => {
+    const hit = [...hush.querySelectorAll<HTMLElement>(".char")].find((c) => {
+      const r = c.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (hit?.dataset.char) nope(hit.dataset.char, hit);
+  });
   const cards = rookieSelect()
     ? [
         row(all.filter((id) => isCharacterUnlocked(save, id)).map(makeCard), "chars"),
         ...(lockedFriends() > 0 ? [el("p", "small hush-head", `기다리는 친구 ${lockedFriends()}명`)] : []),
-        row(all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard), "chars hush"),
+        hush,
       ]
     : [row(all.map(makeCard), "chars")];
   const locked = CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
@@ -3800,6 +3845,8 @@ function renderQuit(again: boolean): void {
     el("p", "small", "지금까지의 코인과 기록은 남는다."),
     row([button("돌아가기", () => renderPause(), "btn", "back"), yes]),
   ], "panel quit");
+  // show()는 글이 같은 단추에 초점을 돌려주는데, 일시정지의 단추와 빨간 단추의 글이 같아 Enter(패드 A) 두 번에 판이 끝났다
+  overlay.querySelector<HTMLButtonElement>('button[data-act="back"]')?.focus({ preventScroll: true });
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
@@ -3875,6 +3922,7 @@ function toggleFullscreen(): void {
 function renderKeys(back: () => void): void {
   const again = (): void => renderKeys(back);
   show([
+    el("p", "eyebrow", "설정"),
     row([el("h2", "", "키 설정")], "set-head"),
     el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
     row(ACTIONS.map((a) => {
@@ -3895,7 +3943,7 @@ function renderKeys(back: () => void): void {
       button("뒤로", () => {
         rebinding = null;
         back();
-      }, "btn", "back"),
+      }, "btn ghost", "back"),
     ]),
   ], "panel settings");
 }
@@ -3927,6 +3975,7 @@ function replaceSave(next: SaveData): void {
     // 남길 수 없어도 바꾸기는 한다
   }
   save = next;
+  markDexSeen(save);
   writeSave(store, save);
   setLang(save.lang ?? defaultLang(navigator.language));
   renderTitle();
@@ -4002,7 +4051,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
           ...(broken ? [button("읽지 못한 원본 보기", () => again("읽지 못했던 원본이다. 따로 저장해 두자", broken), "btn ghost")] : []),
         ])]
       : []),
-    row([button("뒤로", back, pending ? "btn ghost" : "btn", "back")]),
+    row([button("뒤로", back, "btn ghost", "back")]),
   ], "panel savedata");
 }
 
@@ -4046,12 +4095,12 @@ function keyTable(only = false): HTMLElement {
 function renderAbout(back: () => void): void {
   settingsAgain = () => renderAbout(back);
   show([
-    el("p", "eyebrow", "ABOUT"),
+    el("p", "eyebrow", "설정"),
     el("h2", "", "정보"),
     el("p", "", `팡클럽 · 버전 ${__APP_VERSION__}`),
     el("p", "small", "만든 곳 Pop Club"),
-    row([button("뒤로", back, "btn", "back")]),
     noticeText(),
+    row([button("뒤로", back, "btn ghost", "back")], "row meta-foot"),
   ], "panel about");
 }
 
@@ -4216,7 +4265,7 @@ function renderSettings(back: () => void): void {
     ...(files.length > 0 ? [line("save", paused ? labelWith("세이브", "세이브와 기록이 있는 곳") : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
     ], "set-grid"),
     keyTable(),
-    row([button("뒤로", back, "btn", "back"), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about")]),
+    row([button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about"), button("뒤로", back, "btn ghost", "back")]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 주소에 ?dev를 붙였거나 이미 켠 사람에게만 보인다 (보통 화면에는 없다)
     ...(desktop || !(devByUrl || devTools) ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
       setDevTools(!devTools);
@@ -5921,6 +5970,7 @@ function resize(): void {
 }
 // 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
 function onResize(): void {
+  noteResize();
   if (deviceScale() !== maxRenderScale) {
     maxRenderScale = deviceScale();
     resetQuality();

@@ -204,10 +204,10 @@ export function earned(save: SaveData): string[] {
   return ACHIEVEMENTS.filter((a) => a.met(save)).map((a) => a.id);
 }
 
-/** 새로 달성한 업적을 세이브에 적는다. fresh가 비면 save는 그대로다 */
-export function grant(save: SaveData, live: Live = {}): { save: SaveData; fresh: string[] } {
+/** 새로 달성한 업적을 세이브에 적는다. fresh가 비면 save는 그대로다. day를 주면 받은 날도 적는다 (옛 기록을 소급할 때는 언제인지 모르니 주지 않는다) */
+export function grant(save: SaveData, live: Live = {}, day = ""): { save: SaveData; fresh: string[] } {
   const fresh = earned(withLive(save, live)).filter((id) => !save.achieved.includes(id));
-  return { save: fresh.length > 0 ? { ...save, achieved: [...save.achieved, ...fresh] } : save, fresh };
+  return { save: fresh.length > 0 ? { ...save, achieved: [...save.achieved, ...fresh], ...(day ? { achievedOn: { ...save.achievedOn, ...Object.fromEntries(fresh.map((id) => [id, day])) } } : {}) } : save, fresh };
 }
 
 export function achievementName(id: string): string {

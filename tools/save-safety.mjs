@@ -48,6 +48,34 @@ const buy = async (p) => {
   await click(p, "#overlay [data-node]:not(:disabled)");
 };
 
+// 두 창: 한 창에서 받은 업적의 날짜가 다른 창의 저장으로 덮이거나 바뀌지 않는다
+{
+  const ctx = await fresh();
+  const a = await open(ctx);
+  // 예전에 받은 것 하나를 옛 날짜로 둔다
+  await a.evaluate((k) => {
+    const s = JSON.parse(localStorage.getItem(k));
+    s.achieved = ["WIN_RUN"];
+    s.achievedOn = { WIN_RUN: "2020-01-01" };
+    localStorage.setItem(k, JSON.stringify(s));
+  }, KEY);
+  await a.reload();
+  await a.waitForTimeout(500);
+  // 다른 창이 업적을 받아 적는다 (옛 창 a는 그 전의 세이브를 들고 있다)
+  const b = await open(ctx);
+  await b.evaluate((k) => {
+    const s = JSON.parse(localStorage.getItem(k));
+    s.achieved = [...s.achieved, "CHAIN_6"];
+    s.achievedOn = { ...s.achievedOn, CHAIN_6: "2027-01-02" };
+    localStorage.setItem(k, JSON.stringify(s));
+  }, KEY);
+  await a.waitForTimeout(300);
+  await buy(a);
+  const got = (await read(a)).achievedOn ?? {};
+  check(got.WIN_RUN === "2020-01-01" && got.CHAIN_6 === "2027-01-02", "업적 받은 날이 두 창에서 그대로다", JSON.stringify(got));
+  await ctx.close();
+}
+
 // 두 창: 옛 창이 새 창의 진행을 덮어쓰지 않는다
 {
   const ctx = await fresh();

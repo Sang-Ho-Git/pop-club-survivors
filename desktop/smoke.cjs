@@ -153,6 +153,30 @@ check("최소화했다 돌아오면 일시정지이고 판 시각이 그대로�
 check("이어 하면 판이 다시 흐른다", play.resumed?.paused === false && play.resumed.time > play.back?.time + 0.3 && play.errors?.length === 0, JSON.stringify(play));
 fs.rmSync(pdir, { recursive: true, force: true });
 
+// R·패드 Y 바로 다시, 글자 200%의 설정, 메뉴 소리
+const kdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-keys-"));
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(kdir, "save.json"));
+const keyed = launch("단축키·글자 크기·메뉴 소리", { SMOKE_USER_DATA: kdir, SMOKE_KEYS: "1" });
+check("결과가 뜨자마자 누른 R은 받지 않고, 잠시 뒤의 R과 패드 Y는 바로 다시", keyed.quick && keyed.early === "result" && keyed.later === "play" && keyed.again && keyed.padY === "play", JSON.stringify(keyed));
+check("글자 크기 200%에서도 설정의 단추가 옆으로 나가지 않는다", keyed.big?.outside === 0, JSON.stringify(keyed.big));
+check("메뉴에서 옮길 때 소리가 나고, 음소거면 만들지 않는다", keyed.sound > 0 && keyed.muted === 0 && keyed.errors?.length === 0, JSON.stringify(keyed));
+fs.rmSync(kdir, { recursive: true, force: true });
+
+// 쓰러진 직후·결과 창에서 닫았다 열기: 세이브 파일에 코인·판 수가 한 번만
+const after = (mode) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-reopen-"));
+  launch(`닫기 ${mode}`, { SMOKE_USER_DATA: d, SMOKE_REOPEN: mode });
+  const got = launch(`다시 열기 ${mode}`, { SMOKE_USER_DATA: d, SMOKE_REOPEN: "read" });
+  fs.rmSync(d, { recursive: true, force: true });
+  return got;
+};
+const full0 = after("result:3000");
+check("결과를 다 본 뒤 닫으면 한 판·코인이 파일에 남는다", full0.runs === 1 && full0.fileRuns === 1 && full0.coins > 0 && full0.fileCoins === full0.coins && !full0.left, JSON.stringify(full0));
+for (const mode of ["fall:0", "fall:650", "result:0", "result:350"]) {
+  const got = after(mode);
+  check(`${mode}에서 닫았다 열어도 같다`, got.runs === 1 && got.fileRuns === 1 && got.coins === full0.coins && got.fileCoins === full0.coins && !got.left && got.errors?.length === 0, JSON.stringify({ got, full0 }));
+}
+
 // 고장 대비: 오류 기록, 폴더 단추, 절전, 모니터 분리, 화면 프로세스 죽음
 const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-fault-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(fdir, "save.json"));

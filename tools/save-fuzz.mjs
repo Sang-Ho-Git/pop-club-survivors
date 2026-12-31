@@ -47,6 +47,8 @@ async function open(text) {
 async function bases() {
   const rich = JSON.parse(file("./saves/done.json"));
   const all = JSON.parse(file("./saves/meta2500-all.json"));
+  // 업적 받은 날(achievedOn)도 망가뜨릴 수 있게 채운다
+  for (const s of [rich, all]) s.achievedOn = Object.fromEntries((s.achieved ?? []).map((id) => [id, "2027-01-02"]));
   const { ctx, p } = await open(JSON.stringify(all));
   const read = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), KEY);
   await p.locator('#overlay button[data-act="start"]').click();
