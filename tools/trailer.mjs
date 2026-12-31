@@ -64,7 +64,7 @@ const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
-  { name: "first", hash: "auto-olly-s1-god", seed: 1, sec: 2, save: shotWeak, prep: (p) => skip100(p, 73200) },
+  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 800) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
