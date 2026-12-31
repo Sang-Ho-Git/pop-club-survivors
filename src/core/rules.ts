@@ -426,6 +426,8 @@ export const RULES = {
   /** 1.7 출현 보정 */
   spawn: {
     /** 플레이어 기준 소환 고리 반경 (화면 밖) */
+    /** 첫 무리(stage.opening)가 떠다니는 동안의 속도 배율 */
+    driftMul: 0.08,
     ringMin: 760,
     ringMax: 860,
     /**

@@ -264,6 +264,7 @@ function spawnOpening(g: Game, stage: StageDef, dt: number): void {
       const e = spawnEnemy(g, "jelly", colors[k % colors.length] as MatchColor, x, y + s * 14);
       group ??= e.id;
       e.groupId = group;
+      e.driftUntil = o.wake;
     }
   }
 }
