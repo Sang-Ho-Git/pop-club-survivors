@@ -65,6 +65,7 @@ const SCREENS = [
     await p.waitForTimeout(3000);
     await p.keyboard.press("Escape");
     await button(p, "give-up").click();
+    await button(p, "quit-yes").click();
     await p.waitForTimeout(2500);
   }],
 ];

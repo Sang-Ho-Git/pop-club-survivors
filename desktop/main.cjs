@@ -322,6 +322,77 @@ async function playThrough(win, run, errors) {
   win.close();
 }
 
+/** 점검: 진짜 키 입력의 R, 패드 Y, 글자 크기 200%의 설정, 메뉴 소리(음소거면 만들지 않는다) */
+async function keys(win, run, errors) {
+  win.show();
+  win.focus();
+  const key = async (code) => {
+    for (const type of ["keyDown", "keyUp"]) win.webContents.sendInputEvent({ type, keyCode: code });
+    await run(`await wait(150);`);
+  };
+  const screenNow = () => run(`return window.__pop.peek().screen;`);
+  const died = () => run(`window.__pop.fall(); for (let i = 0; i < 200 && !document.querySelector("#overlay .quick"); i++) await wait(50); return !!document.querySelector("#overlay .quick");`);
+  await run(`await wait(800); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(1200);`);
+  const got = { quick: await died() };
+  await key("R");
+  got.early = await screenNow();
+  await run(`await wait(800);`);
+  await key("R");
+  await run(`await wait(900);`);
+  got.later = await screenNow();
+  got.again = await died();
+  await run(`await wait(900); const pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [pad]; await wait(100); pad.buttons[3] = { pressed: true, value: 1 }; await wait(150); pad.buttons[3] = { pressed: false, value: 0 }; await wait(900); navigator.getGamepads = () => [];`);
+  got.padY = await screenNow();
+  const reload = () =>
+    new Promise((done) => {
+      win.webContents.once("did-finish-load", done);
+      win.webContents.reload();
+    });
+  await run(`localStorage.setItem("pop-club-survivors-ui-scale", "2");`);
+  await reload();
+  got.big = await run(`await wait(800); act("settings").click(); await wait(500);
+    const out = [...document.querySelectorAll("#overlay button")].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); });
+    return { outside: out.length, width: innerWidth };`);
+  await run(`localStorage.removeItem("pop-club-survivors-ui-scale");`);
+  await reload();
+  await run(`await wait(800); window.__made = 0; const real = BaseAudioContext.prototype.createOscillator; BaseAudioContext.prototype.createOscillator = function (...a) { window.__made++; return real.apply(this, a); }; localStorage.setItem("pop-club-survivors-volume", JSON.stringify({ sfx: 0.7, music: 0 }));`);
+  const made = () => run(`return window.__made;`);
+  const walk = async () => {
+    for (let i = 0; i < 6; i++) await key(i % 2 ? "Up" : "Down");
+  };
+  await run(`act("settings").click(); await wait(500);`);
+  const before = await made();
+  await walk();
+  got.sound = (await made()) - before;
+  await run(`document.querySelector("#overlay .set-row button").click(); await wait(600);`);
+  const quiet = await made();
+  await walk();
+  got.muted = (await made()) - quiet;
+  console.log("SMOKE", JSON.stringify({ ...got, errors }));
+  win.close();
+}
+
+/** 점검: 쓰러진 직후·결과 창에서 창을 닫았다가(make) 다시 켜서(read) 코인·판 수가 한 번만 들어갔는지 */
+async function reopen(win, run, mode, errors) {
+  win.showInactive();
+  const [where, delay] = mode.split(":");
+  const data = () => run(`const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1") ?? "null"); return { runs: s?.runs ?? 0, coins: s?.coins ?? 0 };`);
+  if (where !== "read") {
+    await run(`await wait(800); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(1200); window.__pop.fall();
+      if (${JSON.stringify(where)} === "result") for (let i = 0; i < 200 && !document.querySelector("#overlay .stat-row"); i++) await wait(50);
+      await wait(${Number(delay)});`);
+    console.log("SMOKE", JSON.stringify({ ...(await data()), errors }));
+    win.close();
+    return;
+  }
+  await run(`await wait(800); act("continue")?.click();
+    for (let i = 0; i < 100; i++) { await wait(200); if (document.querySelector("#overlay .stat-row") || (act("start") && !act("continue"))) break; }
+    await wait(1500);`);
+  const file = fs.existsSync(saveFile()) ? JSON.parse(fs.readFileSync(saveFile(), "utf8")) : null;
+  console.log("SMOKE", JSON.stringify({ ...(await data()), fileRuns: file?.runs ?? null, fileCoins: file?.coins ?? null, left: !!file?.resume, errors }));
+  win.close();
+}
+
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
   const errors = [];
@@ -375,6 +446,8 @@ function smoke(win) {
       if (process.env.SMOKE_FAULTS) return void (await faults(win, run));
       if (process.env.SMOKE_SETTINGS) return void (await settings(win, run, process.env.SMOKE_SETTINGS, errors));
       if (process.env.SMOKE_PLAY) return void (await playThrough(win, run, errors));
+      if (process.env.SMOKE_KEYS) return void (await keys(win, run, errors));
+      if (process.env.SMOKE_REOPEN) return void (await reopen(win, run, process.env.SMOKE_REOPEN, errors));
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_FIZZY", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "UNLOCK_STRING", "UNLOCK_WAVE", "UNLOCK_CLAP", "UNLOCK_SAND", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL", "WIN_10", "QUESTS_10", "QUESTS_30", "PRANK_CREW"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-club-survivors-save-v1") ?? "null")?.runs ?? null };`);

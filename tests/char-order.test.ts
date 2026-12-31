@@ -14,4 +14,8 @@ describe("캐릭터를 늘어놓는 차례", () => {
     const mean = rest.map((id) => (UNLOCKS.measured[id]![0] + UNLOCKS.measured[id]![1]) / 2);
     expect(mean).toEqual([...mean].sort((a, b) => a - b));
   });
+
+  it("'다음에 열릴 친구'를 고르는 at은 잰 값의 평균이라, 새 세이브에서는 차례대로 안내한다", () => {
+    for (const [id, [normal, clumsy]] of Object.entries(UNLOCKS.measured)) expect(UNLOCKS.characters[id]!.at).toBe(Math.round((normal + clumsy) / 2));
+  });
 });
