@@ -61,7 +61,7 @@ import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, is
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
-import { openDexSeen, startDexSeen } from "./dex-new.ts";
+import { markDexSeen, openDexSeen, startDexSeen } from "./dex-new.ts";
 import type { DexUi } from "./dex.ts";
 import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
@@ -3972,6 +3972,7 @@ function replaceSave(next: SaveData): void {
     // 남길 수 없어도 바꾸기는 한다
   }
   save = next;
+  markDexSeen(save);
   writeSave(store, save);
   setLang(save.lang ?? defaultLang(navigator.language));
   renderTitle();
