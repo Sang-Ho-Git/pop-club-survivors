@@ -3411,6 +3411,8 @@ function renderMeta(characterId?: string): void {
   // 처음 초점: 찾아 헤매지 않게 추천 칸에 (화면 밖이면 보이는 첫 단추에 그대로 둔다)
   const best = entering ? overlay.querySelector<HTMLElement>(".node.buy.pick") : null;
   if (best && (rookie || best.getBoundingClientRect().bottom <= innerHeight)) best.focus({ preventScroll: true });
+  // 첫 판들에 '모으라'(다음 목표)일 때 첫 초점이 권하지 않는 칸에 가면 A 한 번에 코인이 샌다: 다음 판 단추에 둔다
+  else if (entering && rookie && next && !next.buy) overlay.querySelector<HTMLElement>(".meta-foot .quick")?.focus({ preventScroll: true });
 }
 
 /**
