@@ -107,53 +107,77 @@ def perform():
 SONG = [7, 9, 12, None, 16, 14, 12, 9, 7, None, 4, 7, 9, None, None, None, 9, 12, 14, None, 19, 16, 14, 12, 14, None, 16, 14, 12, None, None, None]
 CH = {"C": (0, [4, 7, 12, 16]), "F": (5, [5, 9, 12, 17]), "G": (7, [2, 7, 11, 14]), "Am": (9, [4, 9, 12, 16]), "Dm": (2, [5, 9, 14, 17])}
 PLAN = ["C", "F", "C", "G", "Am", "F", "G", "C"]
+# 변주: 같은 노래지만 고개가 다르게 넘어간다. 아침은 더 높이 올라가고, 젤리는 종종거리고, 오르골은 다 못 부르고 망설인다
+SONG_DAWN = [7, 9, 12, 14, 16, None, 21, 16, 19, None, 16, 12, 14, None, 11, 14, 16, 19, 21, None, 19, 16, 14, 12, 14, None, 16, 14, 12, None, None, None]
+SONG_WADDLE = [7, 9, 12, None, 9, 12, 16, None, 12, 7, None, 4, 7, None, 2, None] + SONG[16:]
 BD, SN, TAP, HH, SHK, TAMB, TRI, WBH, WBL, CRASH, SPLASH = 36, 38, 37, 42, 82, 54, 81, 76, 77, 49, 55
 
 
-def long_note(i):
+def long_note(i, song=SONG):
     n = 1
-    while n < 4 and SONG[(i + n) % 32] is None:
+    while n < 4 and song[(i + n) % 32] is None:
         n += 1
     return n
 
 
-def tune(t0, t1, step, start=0, lead=(("kalimba", 88, 0), ("flute", 62, 0)), full=1.0, drums=1.0, pads=1.0):
-    """온전한 합주. 8분음표 step초"""
-    i = 0
-    while t0 + i * step < t1 - step * 0.4:
-        n = i + start
-        swing = step * 0.1 if n % 2 else 0
-        t = t0 + i * step + swing
+# 우쿨렐레가 치는 자리 (8분음표 여덟 칸: D 내림, U 올림, m 손으로 막고 톡). 마디마다 돌아간다
+STRUM = {"fly": ["D..U..D.", "D..U.UDU"], "dance": ["D.DU.UDU", "D..Dm.DU", "DmDU.UD."]}
+# 베이스: 으뜸음에서 몇 반음 위인가. fly는 셋·셋·둘로 뛰고, dance는 걸어 다니다 다음 화음으로 건너간다
+BASS = {"fly": [[0, None, None, 7, None, None, 12, None]], "dance": [[0, None, 7, None, 0, None, 7, 9], [0, None, 4, None, 7, None, 9, 7], [0, 0, None, 7, 12, None, 7, None]]}
+
+
+def tune(t0, t1, step, lead=(("kalimba", 88, 0), ("flute", 62, 0)), full=1.0, drums=1.0, pads=1.0, song=SONG, style="fly", answer="clar"):
+    """온전한 합주. 8분음표 step초. 마디마다 반주 꼴이 바뀌고, 가락이 쉬는 자리에는 answer가 답하고, 마디 끝은 채움으로 넘긴다"""
+    n = 0
+    while t0 + n * step < t1 - step * 0.4:
+        t = t0 + n * step + (step * 0.1 if n % 2 else 0)
+        bar, e, b = n // 8, n % 8, n % 4
         root, voice = CH[PLAN[(n // 4) % 8]]
-        b = n % 4
-        accent = 8 if n % 8 == 0 else 0
+        low = 36 + root if root < 8 else 24 + root
+        accent = 8 if e == 0 else 0
+        line = BASS[style][bar % len(BASS[style])]
+        if line[e] is not None or b == 0:
+            play("bass", t, low + (0 if b == 0 else line[e] or 0), step * (1.6 if b == 0 else 1.1), (92 if b == 0 else 76) * full + accent)
         if b == 0:
-            play("bass", t, 36 + root if root < 8 else 24 + root, step * 1.7, 92 * full + accent)
-            for v in voice[:3]:
-                play("strings", t, 60 + v, step * 4.1, 52 * pads)
+            # 현은 화음의 자리바꿈으로 조금씩 올라간다
+            turn = (n // 4) % 3
+            for q, v in enumerate(voice[:3]):
+                play("strings", t, 60 + v + (12 if q < turn and v < 7 else 0), step * 4.1, 52 * pads)
             play("strings", t, 48 + root % 12, step * 4.1, 46 * pads)
-        if b == 2:
-            play("bass", t, (36 + root + 7) if root < 5 else 24 + root + 7, step * 1.3, 78 * full)
-        # 우쿨렐레: 내리고, 쉬고 내리올리고, 쉬고 올리고
-        if b in (0, 2, 3) or (n % 8 == 5):
-            down = b in (0, 2)
-            for q, v in enumerate(voice if down else voice[::-1]):
-                play("uke", t + q * 0.011, 60 + v, step * (1.2 if down else 0.7), (74 if b == 0 else 62 if down else 52) * full - q * 3)
-        if b == 1 or b == 3:
+        hit = STRUM[style][bar % len(STRUM[style])][e]
+        if hit == "m":
+            play("kit", t, TAP, 0.05, 44 * full)
+        elif hit != ".":
+            down = hit == "D"
+            for q, v in enumerate(voice if down else voice[::-1][:3]):
+                play("uke", t + q * (0.013 if down else 0.009), 60 + v, step * (1.2 if down else 0.7), (76 if e == 0 else 64 if down else 52) * full - q * 3)
+        # 마림바: 홀수 마디는 엇박, 짝수 마디는 굴러 오르는 펼침
+        if bar % 2 == 0 and b in (1, 3):
             play("marimba", t, 60 + voice[(n // 2) % 4], step * 0.8, 58 * full)
-        s = SONG[n % 32]
+        elif bar % 2 and b != 0:
+            play("marimba", t, 60 + voice[b], step * 0.8, (46 + 5 * b) * full)
+        s = song[n % 32]
         if s is not None:
-            d = long_note(n) * step
+            d = long_note(n, song) * step
             for inst, v, o in lead:
                 play(inst, t, 72 + s + o, d * 0.95, v + accent)
+        elif song[(n - 1) % 32] is not None:
+            # 답가: 가락의 끝소리를 받아 화음 안에서 두 음. 오르고 내리기를 번갈아
+            two = (voice[1], voice[2]) if (n // 4) % 2 else (voice[2], voice[1])
+            for q, v in enumerate(two):
+                play(answer, t + q * step * 0.5, 60 + v, step * (0.45 if q == 0 else 0.9), 74 * full)
         if drums:
-            if b == 0:
-                play("kit", t, BD, 0.2, 86 * drums)
+            if b == 0 or (bar % 2 and e == 3):
+                play("kit", t, BD, 0.2, (86 if b == 0 else 64) * drums)
             if b == 2:
                 play("kit", t, TAMB, 0.2, 62 * drums)
                 play("kit", t, TAP, 0.2, 50 * drums)
             play("kit", t, SHK, 0.1, (58 if n % 2 == 0 else 40) * drums)
-        i += 1
+            if e == 7:  # 채움: 한 번은 북, 한 번은 나무토막
+                for q in range(3):
+                    inst, k = ("drum", (55, 52, 47)[q]) if bar % 2 == 0 else ("kit", (WBH, WBH, WBL)[q])
+                    play(inst, t + q * step / 3, k, 0.1, (54 + 9 * q) * drums)
+        n += 1
 
 
 def music():
@@ -184,15 +208,16 @@ def music():
     for i in range(25):
         u = 0.22 + i * 0.185
         g = min(1, 0.45 + i / 9)
-        k = [45, 45, 57, 45, 46, 46, 58, 46][i % 8]
+        # 같은 걸음이 네 마디 되풀이되지 않게: 반음 위로, 거꾸로, 마지막에는 치닫는다
+        k = [[45, 45, 57, 45, 46, 46, 58, 46], [45, 57, 45, 48, 46, 58, 46, 51], [57, 56, 54, 51, 50, 48, 46, 45]][i // 8 % 3][i % 8]
         play("pizz", C(u), k, 0.2, 92 * g)
         play("bassoon", C(u), k - 12 if i % 2 == 0 else k, 0.13, 74 * g)
         if i % 4 == 0:
             play("drum", C(u), 43, 0.4, 96 * g)
-        if i % 8 in (3, 6, 7):
+        if i % 8 in [(3, 6, 7), (2, 3, 5), (1, 3, 5, 6, 7)][i // 8 % 3]:
             play("drum", C(u), 50, 0.3, 66 * g)
         if i % 8 == 4:
-            for k in (57, 60, 63, 69):
+            for k in [(57, 60, 63, 69), (58, 61, 64, 70), (60, 63, 66, 72)][i // 8 % 3]:
                 play("horn", C(u), k, 0.24, 72 * g)
     for k in (57, 60, 63):
         play("trem", C(0.4), k, 1.7, 58)
@@ -217,11 +242,14 @@ def music():
             play("tuba", D(u), k + low, step * 0.8, 78, sag if deep else None)
             play("pizz", D(u), k + 12 + low, step * 0.8, 82, sag if deep else None)
         else:
-            for v in voice[:3]:
-                play("uke", D(u), 60 + v + low, step * 0.5, 58, sag if deep else None)
-        s = SONG[i % 32]
+            # 뒤쪽 반 마디는 한 번에 긁지 않고 하나씩 뜯는다
+            for q, v in enumerate(voice[:3]):
+                play("uke", None if D(u) is None else D(u) + (q * step * 0.28 if i // 4 % 2 else 0), 60 + v + low, step * 0.5, 58, sag if deep else None)
+        s = SONG_WADDLE[i % 32]
+        if s is None and SONG_WADDLE[(i - 1) % 32] is not None:  # 바순이 뒤뚱뒤뚱 받는다
+            play("bassoon", D(u), 48 + voice[(i // 4) % 3] + low, step * 0.5, 66, [0, -0.7] if deep else None)
         if s is not None:
-            play("clar", D(u), 60 + s + low, step * long_note(i) * 0.9, 84, [0, -0.6] if deep else None)
+            play("clar", D(u), 60 + s + low, step * long_note(i, SONG_WADDLE) * 0.9, 84, [0, -0.6] if deep else None)
             if not deep:
                 play("kalimba", D(u), 72 + s, step * 1.4, 70)
         if u < 2:
@@ -246,15 +274,17 @@ def music():
         play("strings", E(4.0), k, 1.5, 40)
     # 6 각 재기: 살금살금 피치카토와 나무토막. 치고 나면 아무 소리도 없다
     G = lambda u: at("6 각 재기", u)
-    for i, k in enumerate([48, None, 55, None, 52, None, 55, 54, 48, None, 55, None, 52, 51]):
+    for i, k in enumerate([48, None, 55, None, 52, None, 55, 54, 53, None, None, 57, 56, 55]):
         u = 0.42 + i * 0.27
         if u > 3.85:
             break
         if k:
             play("pizz", G(u), k, 0.18, 84)
             play("bassoon", G(u), k - 12, 0.12, 56)
-        if i % 2:
+        if i % 2 if i < 8 else i in (8, 10, 11, 13):
             play("kit", G(u), WBH if i % 4 == 1 else WBL, 0.1, 58)
+        if i == 9:  # 답답한 하품처럼 클라리넷이 한 번 끼어든다
+            play("clar", G(u), 60, 0.4, 50, [0, 0.5, -2])
     for q, k in enumerate((67, 69, 72, 76)):
         play("marimba", G(8.84 + q * 0.12), k, 0.5, 82)
         play("uke", G(8.84 + q * 0.12), k, 0.5, 70)
@@ -271,7 +301,7 @@ def music():
     # 밤하늘: 노래가 처음으로 활짝
     J = lambda u: at("7 밤하늘", u)
     if J(0.05) is not None:
-        tune(J(0.05), J(2.5), 0.172, lead=(("kalimba", 96, 0), ("whistle", 74, 0), ("glock", 58, 12)), full=1.05, drums=1.1)
+        tune(J(0.05), J(2.5), 0.172, lead=(("kalimba", 96, 0), ("whistle", 74, 0), ("glock", 58, 12)), full=1.05, drums=1.1, style="fly", answer="horn")
     for u, k in [(3.05, 79), (3.35, 83), (3.65, 86)]:
         play("celesta", J(u), k, 1.2, 60)
     play("choir", J(2.95), 67, 1.4, 44)
@@ -284,9 +314,9 @@ def music():
         play("choir", K(2.9), k, 1.6, 74)
     for u, k in [(2.95, 33), (3.5, 45), (3.72, 43), (3.94, 41), (4.16, 40)]:
         play("timp", K(u), k + 5, 0.5, 92)
-    for i, s in enumerate([7, 9, 12, None, 16, 14, 12, 9, 7]):
-        if s is not None:
-            play("musicbox", K(5.66 + i * 0.22), 72 + s, 0.9, 92)
+    # 혼자 부르는 노래: 뒤로 갈수록 태엽이 풀려 느려지고, 끝을 올려 묻는다
+    for q, (d, s) in enumerate([(0, 7), (0.22, 9), (0.44, 12), (0.88, 16), (1.11, 12), (1.36, 14), (1.64, 7), (1.96, 14)]):
+        play("musicbox", K(5.66 + d), 72 + s, 1.0, 92 - 2 * q)
     for u, k in [(5.66, 48), (6.1, 55), (6.55, 53), (7.0, 55)]:
         play("harp", K(u), k, 0.8, 56)
     for i, k in enumerate((48, 52, 55, 60, 64, 67, 72, 76, 79, 84, 88, 91)):
@@ -327,11 +357,12 @@ def music():
     for v in (60, 64, 67, 72):
         play("uke", M(1.34), v, 0.6, 84)
     if M(1.38) is not None:
-        tune(M(1.38), M(5.28), 0.19, lead=(("flute", 80, 0), ("kalimba", 90, 0), ("glock", 50, 12)), full=1.0, drums=0.9, pads=1.35)
+        tune(M(1.38), M(5.28), 0.19, lead=(("flute", 80, 0), ("kalimba", 90, 0), ("glock", 50, 12)), full=1.0, drums=0.9, pads=1.35, song=SONG_DAWN, style="dance", answer="clar")
         for i, c in enumerate(["C", "F", "C", "G", "Am"]):
-            for v in CH[c][1][:3]:
-                play("piano", M(1.38 + i * 0.76), 60 + v, 0.7, 60)
-    for u, k in [(5.62, 48), (5.86, 55), (6.1, 52), (6.34, 55), (6.58, 48), (6.82, 54)]:
+            # 피아노: 한 번은 화음으로, 한 번은 펼쳐서
+            for q, v in enumerate(CH[c][1][:3]):
+                play("piano", M(1.38 + i * 0.76 + (q * 0.19 if i % 2 else 0)), 60 + v, 0.7 - (q * 0.19 if i % 2 else 0), 60)
+    for u, k in [(5.62, 48), (5.86, 55), (6.1, 51), (6.22, 52), (6.46, 57), (6.7, 56), (6.82, 55)]:
         play("pizz", M(u), k, 0.18, 84)
         play("bassoon", M(u), k - 12, 0.12, 54)
     # 11 로고: 노래의 마지막 마디
@@ -355,9 +386,10 @@ def music():
         for i in range(30):
             t = 0.06 + i * 0.19
             root, voice = CH[PLAN[(i // 4) % 8]]
+            bar = i // 8
             if i % 2 == 0:
-                play("bass", t, 36 + root - (12 if root > 6 else 0) + (7 if i % 4 else 0), 0.24, 80)
-            else:
+                play("bass", t, 36 + root - (12 if root > 6 else 0) + ((7, 4, 9)[bar % 3] if i % 4 else 0), 0.24, 80)
+            if (i % 2 == 1) if bar % 2 == 0 else i % 8 in (1, 3, 4, 6, 7):
                 for q, v in enumerate(voice):
                     play("uke", t + q * 0.01, 60 + v, 0.16, 60)
             play("kit", t, SHK, 0.1, 46 if i % 2 else 60)
