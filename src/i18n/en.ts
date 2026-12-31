@@ -1204,7 +1204,7 @@ export const EN: Record<string, string> = {
   "한 판에 새순 380번 심기": "Plant sprouts 380 times in one run",
   "한 판에 요요로 6,800번 치기": "6,800 yo-yo hits in one run",
   "한 판에 별로 18,000번 맞히기": "18,000 star hits in one run",
-  "한 판에 장난 600번 치기": "Play 700 tricks in one run",
+  "한 판에 장난 600번 치기": "Play 600 tricks in one run",
   "한 판에 2,400개 삼키기": "Swallow 2,400 in one run",
   "한 판에 메아리 960번": "Echo 960 throws in one run",
   "한 판에 저금통 140번 터뜨리기": "Crack the bank 140 times in one run",
