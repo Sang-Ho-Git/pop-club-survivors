@@ -6410,6 +6410,35 @@ Object.assign(dbg, {
   peek: () => ({ screen, ending: endingOn(), paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
 Object.assign(dbg, { perf, perfReset });
+/**
+ * 점검용(데스크톱 스모크, 읽기만): 판 그림(바닥·주인공·보스·기믹)이 모두 풀리고 실제로 그려지는가.
+ * 못 읽는 형식이면 판에서는 조용히 빈 칸이 된다 (AVIF를 못 읽는 Electron)
+ */
+Object.assign(dbg, {
+  art: async () => {
+    const bad: string[] = [];
+    let total = 0;
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const x = c.getContext("2d", { willReadFrequently: true })!;
+    const walk = async (v: unknown, name: string): Promise<void> => {
+      if (v instanceof HTMLImageElement) {
+        total++;
+        try {
+          await v.decode();
+          x.clearRect(0, 0, 64, 64);
+          x.drawImage(v, 0, 0, 64, 64);
+          if (!x.getImageData(0, 0, 64, 64).data.some((n, i) => i % 4 === 3 && n > 0)) bad.push(`${name}: empty`);
+        } catch (e) {
+          bad.push(`${name}: ${String(e)}`);
+        }
+      } else if (v && typeof v === "object") for (const [k, child] of Object.entries(v)) await walk(child, name ? `${name}.${k}` : k);
+      else bad.push(`${name}: missing`);
+    };
+    await walk(ART, "");
+    return { total, bad };
+  },
+});
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
