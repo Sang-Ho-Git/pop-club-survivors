@@ -35,21 +35,32 @@ export const PALETTE: Record<Color, string> = {
 const GRASS_A = "#12163f";
 const OUTSIDE = "#080a24";
 /** 안개 빛깔: 밤에 낀 푸르스름한 솜안개 */
-const FOG = "30,32,82";
-let glowArt: { fr: number; canvas: HTMLCanvasElement } | null = null;
+interface Mist {
+  /** 짙은 바탕 */
+  base: readonly [number, number, number];
+  /** 솜구름 테 */
+  puff: readonly [number, number, number];
+}
+const MIST: Mist = { base: [30, 32, 82], puff: [150, 160, 232] };
+/** 안개 스테이지 셋(4·11·14)이 똑같은 푸른 안개라 같은 곳으로 보였다: 젤리 정원은 풀빛, 꽃안개 미로는 꽃빛 */
+const MISTS: Record<number, Mist> = {
+  11: { base: [13, 43, 60], puff: [98, 184, 176] },
+  14: { base: [66, 28, 72], puff: [232, 150, 200] },
+};
+let glowArt: { fr: number; mist: Mist; canvas: HTMLCanvasElement } | null = null;
 /** 안개 속 불빛: 가운데는 비고 바깥은 안개색인 정사각 그림. 반지름이 바뀔 때(창 크기)만 다시 굽는다 */
-function fogGlow(fr: number): HTMLCanvasElement {
-  if (glowArt?.fr === fr) return glowArt.canvas;
+function fogGlow(fr: number, mist: Mist): HTMLCanvasElement {
+  if (glowArt?.fr === fr && glowArt.mist === mist) return glowArt.canvas;
   const canvas = document.createElement("canvas");
   const half = Math.ceil(fr);
   canvas.width = canvas.height = half * 2;
   const x = canvas.getContext("2d")!;
   const grad = x.createRadialGradient(half, half, fr * 0.55, half, half, fr);
-  grad.addColorStop(0, `rgba(${FOG},0)`);
-  grad.addColorStop(1, `rgba(${FOG},0.87)`);
+  grad.addColorStop(0, `rgba(${mist.base},0)`);
+  grad.addColorStop(1, `rgba(${mist.base},0.87)`);
   x.fillStyle = grad;
   x.fillRect(0, 0, half * 2, half * 2);
-  glowArt = { fr, canvas };
+  glowArt = { fr, mist, canvas };
   return canvas;
 }
 /** 울타리 사탕 벽돌 [벽돌, 밝은 줄, 이음매]: 구간마다 (분홍 / 보랏빛 / 민트 / 끝없는 밤은 금빛) */
@@ -370,7 +381,12 @@ const FOE_ART = { r: 80 / 288, cx: 0.5, cy: 0.56 };
 /** 색 표식(동그라미·네모·세모·마름모)을 놓는 높이와 크기 (몸 반지름에 대한 비율). 콧수염 있는 대왕은 더 아래 작게 */
 const FOE_MARK: Record<string, [number, number]> = { rainbow_king: [0.62, 0.55] };
 
+/** 제자리에는 그리지 않을 방울 (마지막에 닿은 방울은 튕겨 나온 자리에 따로 그린다) */
+let hiddenEnemy: Enemy | null = null;
+export const hideEnemy = (e: Enemy | null): void => void (hiddenEnemy = e);
+
 function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: number): void {
+  if (e === hiddenEnemy) return;
   const [x, y] = toScreen(v, e.x, e.y);
   const r = e.radius * v.scale;
   if (e.state === "launched") {
@@ -1609,8 +1625,19 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
     }
   } else {
     // 무지개 궁전: 가운데서 퍼지는 무지개 고리와 금빛 햇살, 왕관
-    c.fillStyle = "rgba(70,40,130,0.26)";
+    // 13스테이지의 먹구름 밤과 같은 남색 마름모로 보였다: 자줏빛 궁전 바닥에 금줄을 두른 바둑판
+    c.fillStyle = "rgba(104,26,128,0.52)";
     c.fillRect(0, 0, w, h);
+    const tile = 150 * u;
+    c.fillStyle = "rgba(255,206,236,0.06)";
+    for (let i = Math.floor(-cx / tile); i * tile < cx; i++) for (let k = Math.floor(-cy / tile); k * tile < cy; k++) if ((i + k) & 1) c.fillRect(cx + i * tile, cy + k * tile, tile, tile);
+    c.strokeStyle = "rgba(255,214,120,0.24)";
+    for (const [pad, lw] of [[44, 9], [66, 3]] as const) {
+      c.lineWidth = lw * u;
+      c.beginPath();
+      c.roundRect(pad * u, pad * u, w - pad * 2 * u, h - pad * 2 * u, 60 * u);
+      c.stroke();
+    }
     c.fillStyle = "rgba(255,214,120,0.07)";
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
@@ -1639,7 +1666,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
 
 /** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 9: ["jelly"], 11: ["jelly", "cloud"], 14: ["petal", "cloud"],
+  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 14: ["petal"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
@@ -1921,6 +1948,161 @@ function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number
   }
 }
 
+/** 6스테이지 핀볼 꽃밭: 장밋빛 판 위에 구부러진 레일과 전구, 과녁. 9스테이지와 같은 자주 육각 타일로만 보였다 */
+function paintPinball(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(150,26,84,0.2)";
+  c.fillRect(0, 0, w, h);
+  const rail = (path: () => void): void => {
+    for (const [lw, col] of [[34, "rgba(30,8,46,0.26)"], [22, "rgba(255,150,196,0.1)"], [5, "rgba(255,214,232,0.17)"]] as const) {
+      c.strokeStyle = col;
+      c.lineWidth = lw * u;
+      c.beginPath();
+      path();
+      c.stroke();
+    }
+  };
+  // 네 귀퉁이를 도는 레일과 가운데를 감싼 둘
+  const q = 330 * u;
+  for (const [x, y, a] of [[0, 0, 0], [w, 0, Math.PI / 2], [w, h, Math.PI], [0, h, Math.PI * 1.5]] as const) {
+    rail(() => c.arc(x, y, q, a + 0.12, a + Math.PI / 2 - 0.12));
+    // 레일을 따라 전구
+    for (let k = 0; k < 7; k++) {
+      const b = a + 0.2 + (k / 6) * (Math.PI / 2 - 0.4);
+      c.fillStyle = k % 2 ? "rgba(255,226,140,0.3)" : "rgba(255,170,206,0.24)";
+      c.beginPath();
+      c.arc(x + Math.cos(b) * (q + 44 * u), y + Math.sin(b) * (q + 44 * u), 9 * u, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  for (const s of [-1, 1]) rail(() => c.arc(w / 2, h / 2, 420 * u, s > 0 ? -0.62 : Math.PI - 0.62, s > 0 ? 0.62 : Math.PI + 0.62));
+  // 과녁: 동심원 (꽃 범퍼로 보이지 않게 옅은 선만)
+  for (const [fx, fy, z] of [[0.3, 0.5, 74], [0.7, 0.5, 74], [0.5, 0.2, 60], [0.5, 0.8, 60]] as const) {
+    c.strokeStyle = "rgba(255,206,226,0.12)";
+    c.lineWidth = 9 * u;
+    c.beginPath();
+    for (const k of [1, 0.55]) {
+      c.moveTo(w * fx + z * k * u, h * fy);
+      c.arc(w * fx, h * fy, z * k * u, 0, Math.PI * 2);
+    }
+    c.stroke();
+  }
+}
+
+/** 9스테이지 끈적 젤리 마당: 포도빛 바닥에 흘러 고인 젤리 웅덩이. 젤리 길(판을 느리게 한다)과 헷갈리지 않게 둥글고 납작하고 옅다 */
+function paintJellyYard(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(34,8,92,0.42)";
+  c.fillRect(0, 0, w, h);
+  for (let i = 0; i < 13; i++) {
+    const x = ((i * 0.6180339 + 0.31) % 1) * w;
+    const y = ((i * 0.7548776 + 0.17) % 1) * h;
+    const q = (64 + ((i * 0.37) % 1) * 74) * u;
+    const blob = (k: number, dy: number): void => {
+      c.beginPath();
+      for (let t = 0; t <= 60; t++) {
+        const a = (t / 60) * Math.PI * 2;
+        const d = q * k * (1 + 0.13 * Math.sin(a * 3 + i) + 0.07 * Math.sin(a * 5 + i * 2));
+        c.lineTo(x + Math.cos(a) * d * 1.18, y + dy + Math.sin(a) * d * 0.86);
+      }
+    };
+    c.fillStyle = "rgba(14,2,48,0.3)";
+    blob(1.05, 8 * u);
+    c.fill();
+    c.fillStyle = i % 3 ? "rgba(168,96,255,0.13)" : "rgba(236,110,220,0.11)";
+    blob(1, 0);
+    c.fill();
+    // 위쪽 윤기 한 줄과 떨어진 방울
+    c.strokeStyle = "rgba(236,214,255,0.17)";
+    c.lineWidth = 7 * u;
+    c.beginPath();
+    c.ellipse(x, y, q * 0.84, q * 0.58, 0, Math.PI * 1.12, Math.PI * 1.5);
+    c.stroke();
+    c.fillStyle = "rgba(168,96,255,0.13)";
+    for (const [a, d, z] of [[0.7, 1.5, 0.13], [2.6, 1.42, 0.09], [4.4, 1.36, 0.11]] as const) {
+      c.beginPath();
+      c.arc(x + Math.cos(a + i) * q * d, y + Math.sin(a + i) * q * d * 0.8, q * z, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+}
+
+/** 11스테이지 안개 젤리 정원: 반듯한 꽃밭 두둑과 줄지어 돋은 싹 */
+function paintGarden(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(6,76,74,0.24)";
+  c.fillRect(0, 0, w, h);
+  const step = 300 * u;
+  for (let y = step * 0.5, row = 0; y < h; y += step, row++)
+    for (let x = step * (row % 2 ? 0.95 : 0.5); x < w; x += step * 1.3) {
+      c.fillStyle = "rgba(4,26,46,0.3)";
+      c.beginPath();
+      c.roundRect(x - 118 * u, y - 72 * u, 236 * u, 144 * u, 30 * u);
+      c.fill();
+      c.strokeStyle = "rgba(150,240,212,0.13)";
+      c.lineWidth = 6 * u;
+      c.stroke();
+      // 두둑 위의 싹: 잎 두 장씩
+      c.fillStyle = "rgba(140,236,190,0.17)";
+      c.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const sx = x + ((i % 4) - 1.5) * 52 * u;
+        const sy = y + (i < 4 ? -26 : 34) * u;
+        for (const s of [-1, 1]) {
+          c.moveTo(sx, sy + 8 * u);
+          c.quadraticCurveTo(sx + s * 3 * u, sy - 12 * u, sx + s * 19 * u, sy - 12 * u);
+          c.quadraticCurveTo(sx + s * 17 * u, sy + 6 * u, sx, sy + 8 * u);
+        }
+      }
+      c.fill();
+    }
+}
+
+/** 14스테이지 꽃안개 미로: 꽃을 줄지어 심은 미로. 울타리 띠를 두르면 막힌 벽으로 보여 꽃줄만 둔다 */
+function paintMaze(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(112,24,96,0.24)";
+  c.fillRect(0, 0, w, h);
+  const cx = w / 2;
+  const cy = h / 2;
+  c.lineCap = "round";
+  // 네모난 고리를 겹치고 한 군데씩 트인 곳을 둔다
+  const path = (): void => {
+    c.beginPath();
+    for (let k = 1; k * 116 * u < Math.max(w, h) / 2 + 200 * u; k++) {
+      const a = k * 132 * u;
+      const b = k * 104 * u;
+      const gap = 58 * u;
+      const at = ((k * 0.37) % 1) * 1.2 - 0.6;
+      for (const s of [-1, 1]) {
+        c.moveTo(cx - a, cy + s * b);
+        c.lineTo(cx + a * at * s - gap, cy + s * b);
+        c.moveTo(cx + a * at * s + gap, cy + s * b);
+        c.lineTo(cx + a, cy + s * b);
+        c.moveTo(cx + s * a, cy - b);
+        c.lineTo(cx + s * a, cy + (k % 2 ? b : b * at - gap));
+        if (k % 2 === 0) {
+          c.moveTo(cx + s * a, cy + b * at + gap);
+          c.lineTo(cx + s * a, cy + b);
+        }
+      }
+    }
+  };
+  for (const [lw, col] of [[54, "rgba(255,190,226,0.035)"], [26, "rgba(140,220,186,0.05)"]] as const) {
+    c.strokeStyle = col;
+    c.lineWidth = lw * u;
+    path();
+    c.stroke();
+  }
+  // 줄지어 핀 잔꽃: 가운데가 노란 분홍 점
+  c.strokeStyle = "rgba(255,186,222,0.2)";
+  c.lineWidth = 17 * u;
+  c.setLineDash([0.01, 44 * u]);
+  path();
+  c.stroke();
+  c.strokeStyle = "rgba(255,226,140,0.22)";
+  c.lineWidth = 6 * u;
+  path();
+  c.stroke();
+  c.setLineDash([]);
+}
+
 function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
   if (n < 1 || n > 15) return;
   c.save();
@@ -1936,7 +2118,11 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
     }
     c.lineCap = c.lineJoin = "round";
     if (n === 3) paintMeadow(c, w, h, u);
+    if (n === 6) paintPinball(c, w, h, u);
     if (n === 7) paintBlocks(c, w, h, u);
+    if (n === 9) paintJellyYard(c, w, h, u);
+    if (n === 11) paintGarden(c, w, h, u);
+    if (n === 14) paintMaze(c, w, h, u);
     if (n === 1) paintPlaza(c, w, h, u);
     if (n === 8) paintPlayground(c, w, h, u);
     if (n === 12) paintForest(c, w, h, u);
@@ -3030,7 +3216,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 쓰러진 순간 (age: 지난 초). 주인공만 남기고 둘레가 어두워지며, 주인공은 톡 튀어 올랐다 옆으로 눕는다. 0.6초 안에 끝난다.
  * calm이면 움직임 없이 끝 모습. label은 이미 옮긴 글
  */
-export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string, dim = 1): void {
+export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string, dim = 1, between?: () => void): void {
   const [x, y] = toScreen(v, g.player.x, g.player.y);
   const u = v.scale;
   const k = calm ? 1 : Math.min(1, age / 0.45);
@@ -3043,6 +3229,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
   dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease * dim).toFixed(3)})`);
   ctx.fillStyle = dark;
   ctx.fillRect(0, 0, w, h);
+  between?.();
   const r = g.player.radius * u * (1 + 0.45 * ease);
   const hop = calm ? 0 : Math.sin(Math.min(1, age / 0.42) * Math.PI) * 74 * u;
   groundShadow(ctx, x, y + r * 0.98, r * 1.1, r * 0.32);
@@ -3081,6 +3268,52 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
     ctx.fillText(label, tx, ty);
     ctx.restore();
   }
+}
+
+/**
+ * 마지막에 닿은 방울: 쓰러지는 동안 '이것에 맞았다'가 보이게 테를 두른다. 주변의 어둠 위로 방울도 다시 그린다.
+ * 누운 주인공이 그 방울을 덮으므로, 닿은 쪽으로 톡 튕겨 나와 옆에 선다 (그림만. 자리는 그대로).
+ */
+export function drawCulprit(ctx: CanvasRenderingContext2D, g: Game, v: View, e: Enemy, age: number, calm: boolean, time: number): void {
+  const p = g.player;
+  const d = Math.hypot(e.x - p.x, e.y - p.y);
+  const need = p.radius * 1.95 + e.radius + 14;
+  const go = calm ? 1 : 1 - (1 - Math.min(1, age / 0.24)) ** 3;
+  const [dx, dy] = d > 1 ? [(e.x - p.x) / d, (e.y - p.y) / d] : [1, 0];
+  const far = Math.max(d, d + (need - d) * go);
+  const at = { ...e, x: p.x + dx * far, y: p.y + dy * far };
+  const [x, y] = toScreen(v, at.x, at.y);
+  const u = v.scale;
+  const k = calm ? 1 : Math.min(1, age / 0.16);
+  const fade = Math.max(0, Math.min(1, (0.95 - age) / 0.2));
+  drawEnemy(ctx, v, at, time);
+  if (fade <= 0 && !calm) return;
+  ctx.save();
+  ctx.globalAlpha = calm ? 1 : fade;
+  const r = (e.radius + 9) * u * (1 + 0.9 * (1 - k) ** 2);
+  for (const [lw, col] of [[10, INK], [5.5, "#ff5a6e"], [2, "#ffd9de"]] as const) {
+    ctx.strokeStyle = col;
+    ctx.lineWidth = lw * u;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // 바깥에서 안을 가리키는 세모 셋 (색에만 기대지 않는다)
+  for (let q = 0; q < 3; q++) {
+    const a = -Math.PI / 2 + (q / 3) * Math.PI * 2;
+    const at = (d: number, b: number): [number, number] => [x + Math.cos(a) * d - Math.sin(a) * b, y + Math.sin(a) * d + Math.cos(a) * b];
+    ctx.beginPath();
+    ctx.moveTo(...at(r + 6 * u, 0));
+    ctx.lineTo(...at(r + 20 * u, 9 * u));
+    ctx.lineTo(...at(r + 20 * u, -9 * u));
+    ctx.closePath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 5 * u;
+    ctx.stroke();
+    ctx.fillStyle = "#ff5a6e";
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** 주인공 발밑의 옅은 빛: 어두운 바닥과 색 줄기 속에서도 눈이 먼저 가게 */
@@ -4076,6 +4309,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 안개 (맵 기믹, 화면 전용): 플레이어 둘레만 밝다
   if (g.stage?.fog) {
     const fr = RULES.terrain.fogRadius * v.scale;
+    const mist = MISTS[stageNo(g)] ?? MIST;
     // 솜구름 테: 불빛의 가장자리가 아니라 뭉게뭉게 둘러싼 안개로 보이게. 이미 짙은 자리에만 얹고, 겹치는 만큼 바탕(0.9 → 0.87)을 덜어 안개 너머가 비치는 정도는 전과 같다
     // 효과를 줄이면 안쪽 한 겹만
     const rings = ([[13, 1.13, 0.17, 0.03, 0.13], [17, 1.42, 0.2, -0.022, 0.12]] as const).filter(([n]) => !(lowFx && n > 13));
@@ -4087,21 +4321,21 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     const by0 = clampY(Math.floor(py - reach));
     const bw = clampX(Math.ceil(px + reach)) - bx0;
     const bh = clampY(Math.ceil(py + reach)) - by0;
-    const [r, gg, b, a] = flatten([[30, 32, 82, 0.87], ...rings.map(([, , , , op]) => [150, 160, 232, op] as const)]);
+    const [r, gg, b, a] = flatten([[...mist.base, 0.87], ...rings.map(([, , , , op]) => [...mist.puff, op] as const)]);
     ctx.fillStyle = `rgba(${r},${gg},${b},${a})`;
     for (const rect of [[0, 0, cw, by0], [0, by0 + bh, cw, ch - by0 - bh], [0, by0, bx0, bh], [bx0 + bw, by0, cw - bx0 - bw, bh]] as Rect[]) {
       if (rect[2] > 0 && rect[3] > 0) ctx.fillRect(...rect);
     }
     // 네모 안: 바탕(그러데이션)과 테. 그러데이션은 구워 둔 그림을 정수 자리에 옮긴다 (매 프레임 계산하면 옮기기의 다섯 배였다)
-    const glow = fogGlow(fr);
+    const glow = fogGlow(fr, mist);
     const half = glow.width / 2;
     const ox = Math.round(px - half);
     const oy = Math.round(py - half);
-    ctx.fillStyle = `rgba(${FOG},0.87)`;
+    ctx.fillStyle = `rgba(${mist.base},0.87)`;
     for (const [x, y, w, h] of fogRects(ox + half - bx0, oy + half - by0, half, 0, bw, bh).solid) ctx.fillRect(x + bx0, y + by0, w, h);
     ctx.drawImage(glow, ox, oy);
     for (const [n, dist, puff, turn, op] of rings) {
-      ctx.fillStyle = `rgba(150,160,232,${op})`;
+      ctx.fillStyle = `rgba(${mist.puff},${op})`;
       ctx.beginPath();
       ctx.rect(bx0, by0, bw, bh);
       const roll = lowFx ? 0 : time * turn;

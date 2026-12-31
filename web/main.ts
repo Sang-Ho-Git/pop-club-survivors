@@ -3,7 +3,7 @@ import { rebuildGrid, step } from "../src/core/game.ts";
 import { spawnEnemy } from "../src/combat/spawner.ts";
 import { launch } from "../src/world/physics.ts";
 import { RULES } from "../src/core/rules.ts";
-import type { Card, CharacterStats, Game, Input, MatchColor, PrismId } from "../src/core/types.ts";
+import type { Card, CharacterStats, Enemy, Game, Input, MatchColor, PrismId } from "../src/core/types.ts";
 import { NO_INPUT } from "../src/core/types.ts";
 import { CAMPAIGN, CHARACTERS, ENEMIES, META, PASSIVES, SHOP, stage, WEAPONS } from "../src/data/index.ts";
 import type { MetaNode } from "../src/data/index.ts";
@@ -87,7 +87,7 @@ import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawDowned, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
@@ -726,6 +726,21 @@ let slowMo = 0;
 let deathHold = 0;
 /** 쓰러진 뒤 흐른 시간 (연출용) */
 let downAge = 0;
+/** 마지막으로 닿은 방울 (쓰러지는 동안 테를 두른다) */
+let culprit: Enemy | null = null;
+/** 이번 틱에 맞은 공격의 이름 (몸에 닿은 것이면 없음) */
+let struckBy = "";
+/**
+ * 무엇에 맞아 쓰러졌는가 (화면 전용이라 시뮬은 그대로 두고 자리로 찾는다).
+ * 닿아서면 몸이 겹친 방울 가운데 가장 아픈 것, 공격이면 그것을 쓴 대장·엘리트나 물총 방울 가운데 가까운 것.
+ */
+function findCulprit(game: Game): Enemy | null {
+  const p = game.player;
+  const gap = (e: Enemy): number => Math.hypot(e.x - p.x, e.y - p.y) - e.radius - p.radius;
+  const live = game.enemies.filter((e) => !e.dead);
+  if (struckBy) return live.filter((e) => e.boss || (struckBy === "fan" && e.trait === "sniper")).sort((a, b) => gap(a) - gap(b))[0] ?? null;
+  return live.filter((e) => e.state === "walk" && gap(e) < 6).sort((a, b) => b.contactDamage - a.contactDamage || gap(a) - gap(b))[0] ?? null;
+}
 /** 결과 창 뒤의 어둠이 옅어진 정도 (0~1) */
 let downFade = 0;
 let bossDown = "";
@@ -1215,6 +1230,8 @@ function resetStageView(): void {
   paused = false;
   slowMo = 0;
   deathHold = 0;
+  culprit = null;
+  hideEnemy(null);
   chainRun = null;
   chainSummary = null;
   choiceShown = false;
@@ -3294,6 +3311,19 @@ function waitingForChain(game: Game): boolean {
       fx.push({ kind: "star", x: game.player.x, y: game.player.y, t: 0, life: 0.8, color: k % 2 ? "#ffe14d" : "#7ee8ff", radius: 9, vx: Math.cos(a) * 130, vy: Math.sin(a) * 130 - 30 });
     }
     sfx.levelUp();
+    // 주인공 둘레로 빛 고리가 한 번 퍼지고 무기 칩이 차례로 튄다 (0.4초. 효과 줄이기에서는 생략)
+    if (!stillMenu()) {
+      const at = { x: game.player.x, y: game.player.y, t: 0 };
+      fx.push({ kind: "flash", ...at, life: 0.3, color: "#7ee8ff", radius: 92 });
+      fx.push({ kind: "ring", ...at, life: 0.4, color: "#fff8e7", radius: 128 });
+      fx.push({ kind: "ring", ...at, t: -0.07, life: 0.4, color: "#7ee8ff", radius: 156 });
+      const ws = hudRefs?.whistle.parentElement;
+      if (ws) {
+        ws.classList.remove("hop");
+        void ws.offsetWidth;
+        ws.classList.add("hop");
+      }
+    }
     if (hudRefs) {
       hudRefs.lv.root.classList.remove("flash");
       void hudRefs.lv.root.offsetWidth;
@@ -4637,6 +4667,8 @@ function foldStart(): void {
 let guestRule = false;
 function handleEvents(game: Game): void {
   if (auto) autoLog(game);
+  struckBy = "";
+  for (const e of game.events) if (e.type === "hazard-hit") struckBy = e.act;
   for (const e of game.events) {
     // 점검 도구용: 마지막으로 일어난 사건의 판 시각
     if (auto) (dbg.seen ??= {})[e.type] = game.time;
@@ -5448,6 +5480,8 @@ function handleEvents(game: Game): void {
         hitStop = Math.max(hitStop, 0.18);
         deathHold = botOnly() ? 0.3 : 0.75;
         downAge = 0;
+        culprit = findCulprit(game);
+        hideEnemy(culprit);
         // 쓰러지는 순간에는 떠 있던 배너를 지운다 (연출 위에 엘리트 배너가 겹쳤다)
         banner = null;
         slowMo = deathHold;
@@ -6009,12 +6043,12 @@ function frame(now: number): void {
       // 결과 창 뒤에서도 쓰러진 자리의 어둠이 이어지고, 천천히 옅어진다 (창이 뜨는 순간 판이 갑자기 밝아졌다)
       downAge += dt;
       downFade = calm ? 1 : Math.min(1, downFade + dt / 0.6);
-      drawDowned(ctx, g, v, downAge, calm, "", 1 - 0.4 * downFade);
+      drawDowned(ctx, g, v, downAge, calm, "", 1 - 0.4 * downFade, () => culprit && drawCulprit(ctx, g!, v, culprit, downAge, false, clock));
     }
     if (screen === "play" && g.player.dead) {
       downAge += dt;
       downFade = 0;
-      drawDowned(ctx, g, v, downAge, calm, currentLang() === "en" ? translate("쓰러졌다!") : "쓰러졌다!");
+      drawDowned(ctx, g, v, downAge, calm, currentLang() === "en" ? translate("쓰러졌다!") : "쓰러졌다!", 1, () => culprit && drawCulprit(ctx, g!, v, culprit, downAge, calm, clock));
     }
     if (wipe !== null) {
       // 막은 첫 프레임이 늦어도(바닥 칠하기) 건너뛰지 않게 조금씩 걷는다
