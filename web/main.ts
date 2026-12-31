@@ -1252,6 +1252,9 @@ function resetStageView(): void {
   hud.classList.toggle("odd", !hud.classList.contains("odd"));
 }
 
+/** 스테이지를 깨는 조건 한 줄 (시작 띠와 일시정지) */
+const stageGoal = (st: NonNullable<Game["stage"]>): string => (st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration));
+
 function beginStage(): void {
   if (!run) return;
   setHeroStars(starCount(save, run.character));
@@ -1266,7 +1269,7 @@ function beginStage(): void {
   screen = "play";
   hideOverlay();
   const st = g.stage!;
-  const goal = st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration);
+  const goal = stageGoal(st);
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
@@ -1813,7 +1816,6 @@ function finishDaily(won: boolean): null {
       ], "stat-row"),
       ...(res.best && rec.reached > 0 ? [el("p", "unlock-new", week ? "이번 주 최고 기록!" : "오늘의 최고 기록!")] : []),
       ...(rec.assist ? [el("p", "small", "조준 도움을 켠 기록")] : []),
-      ...storyNodes(r0.story ?? emptyStory(), []),
       ...(res.gained.length > 0
         ? [row(res.gained.map((i) => {
             const p = el("p", "unlock-new stamp-new", `${STAMPS[i]!.name}을 받았다!`);
@@ -1821,12 +1823,13 @@ function finishDaily(won: boolean): null {
             return p;
           }), "row stamp-gain")]
         : []),
-      ...(res.bonus > 0 ? [countCoins(res.bonus, (n) => `코인 +${n}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
+      ...(res.bonus > 0 ? [row([countCoins(res.bonus, (n) => `코인 +${n}`), row([...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)]), el("p", "small", `가진 코인 ${num(save.coins)}`)], "coin-side")], "coin-box")] : []),
       // 이미 받은 날에 다시 하면 왜 코인이 없는지
       ...(!week && res.bonus === 0 && rec.reached > 0 && !botOnly() ? [el("p", "small", "오늘의 코인은 이미 받았다. 기록은 더 좋은 쪽이 남는다")] : []),
+      ...storyNodes(r0.story ?? emptyStory(), []),
       ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
       ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map((id, i) => unlockedCard(id, i)), "row unlock-row")] : []),
-      row([button("다시 도전", () => startDaily(week, rec.date)), button("처음으로", () => renderTitle(), "btn ghost", "back")]),
+      row([button("다시 도전", () => startDaily(week, rec.date)), button("처음으로", () => renderTitle(), "btn ghost", "back")], "row daily-foot"),
     ], botOnly() ? "panel" : "panel result-in");
     // 도장 셋·업적·새 친구·한마디가 한꺼번에 오면 작은 창에서 넘칠 수 있다
     fitResultScreen();
@@ -2100,6 +2103,11 @@ function finishRun(won: boolean): RunNews | null {
   const firsts = run.dev ? [] : [...(won && beforeRun.wins === 0 ? ["15스테이지를 완주했다"] : []), ...(reached >= 5 && beforeRun.bestStage < 5 ? ["솜사탕 거인을 쓰러뜨렸다"] : []), ...(reached >= 10 && beforeRun.bestStage < 10 ? ["보름달 방울을 쓰러뜨렸다"] : [])];
   const r0 = run;
   const g0 = g;
+  // 첫걸음이 남은 처음 판들: 받은 것과 다음에 누를 것이 먼저 보이게, 나머지는 작은 글로 모은다 (일곱 줄이 같은 크기라 무엇부터 읽을지 몰랐다)
+  const simple = !r0.dev && (beforeRun.runs < 3 || stepsLeft(save).length > 0);
+  // 받은 코인은 한 수로. 선물·첫걸음까지 모두 더한 값이라 '코인 +0' 옆에 '첫걸음 +30'이 따로 놓이지 않는다
+  const gotAll = save.coins - beforeRun.coins;
+  const stepCoins = FIRST_STEPS.filter((x) => save.firstSteps?.includes(x.id) && !beforeRun.firstSteps?.includes(x.id)).reduce((a, x) => a + x.coins, 0);
   const reveal = (): void => {
     // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
     const coinLine = r0.dev ? el("p", "coins coins-count", "시험 판이라 기록과 코인에 넣지 않았다") : countCoins(coins, (n) => `코인 +${num(n)}`);
@@ -2108,17 +2116,32 @@ function finishRun(won: boolean): RunNews | null {
     const runValues = { ...r0.extras, level: g0.player.level, maxChain: r0.bestChain, poppedEnemies: r0.popped, cushionPops: r0.cushionPops, threeCushions: r0.threeCushions, weaponHits: r0.weaponHits ?? 0, weaponFires: r0.weaponFires ?? 0, reached, ...(endless ? { endless: reached } : {}) };
     const hard = r0.hard === true;
     const pranks = r0.pranks ?? [];
+    const foundLine = found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 3).join(", ")}${found.length > 3 ? ` 외 ${found.length - 3}개` : ""}`)] : [];
+    // 처음 판들의 받은 코인: 큰 알약 하나와 작은 내역
+    const parts: [string, number][] = [[`이번 판 ${coins}`, coins], [`첫 판 선물 ${gift}`, gift], [`첫걸음 ${stepCoins}`, stepCoins], [`처음 몇 판 덤 ${early}`, early], [`응원 ${cheer}`, cheer]];
+    const more = gotAll - parts.reduce((a, [, n]) => a + n, 0);
+    if (more > 0) parts.push([`그 밖의 보상 ${more}`, more]);
+    const listed = parts.filter(([, n]) => n > 0);
+    const detail = el("p", "small coin-parts");
+    detail.append(...listed.map(([t]) => el("span", "", t)));
+    const firstCoins = [row([
+      row([
+        gotAll === gift && gift > 0 ? countCoins(gift, (n) => `첫 판 선물 +${n} 코인`) : countCoins(gotAll, (n) => `받은 코인 +${num(n)}`),
+        row([...(listed.length > 1 ? [detail] : []), el("p", "small", nextUpgradeText(played))], "coin-side"),
+      ], "coin-box"),
+    ], "result-coins")];
     show([
       resultHead(played, `${r0.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${r0.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !r0.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined, g0.player.cardRerolls < RULES.cards.rerolls ? ` · 카드 다시 뽑기 ${RULES.cards.rerolls - g0.player.cardRerolls}번` : ""),
       row([
         countStat("level", "레벨", g0.player.level),
         broken.has("reached") ? markRecord(stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`)) : stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`),
         countStat("bubble", "터뜨린 방울", r0.popped, broken.has("popped")),
-        ...(r0.bestChain > 0 ? [countStat("chain", "가장 긴 연쇄", r0.bestChain, broken.has("chain")), ...(g0.ball ? [countStat("bank", "쿠션 팡", r0.cushionPops), countStat("bank", "3쿠션 이상", r0.threeCushions, broken.has("three"))] : [])] : []),
+        ...(r0.bestChain > 0 ? [countStat("chain", "가장 긴 연쇄", r0.bestChain, broken.has("chain")), ...(g0.ball && !(simple && r0.cushionPops === 0) ? [countStat("bank", "쿠션 팡", r0.cushionPops), countStat("bank", "3쿠션 이상", r0.threeCushions, broken.has("three"))] : [])] : []),
       ], "stat-row"),
       // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
       ...(fresh.length > 0 ? [row(fresh.map((id, i) => unlockedCard(id, i)), "row unlock-row")] : []),
       // 넓은 화면에서는 두 칸: 왼쪽에 이번 판의 소식, 오른쪽에 코인과 다음 목표 (다 한 줄씩 쌓여 무엇이 중요한지 안 보였다)
+      ...(simple ? firstCoins : []),
       ...bundle([
         // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 친구 미션 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
         ...weaponNews(extras.weapons),
@@ -2128,15 +2151,16 @@ function finishRun(won: boolean): RunNews | null {
           ...(!r0.dev && !isWeeklyUnlocked(beforeRun) && isWeeklyUnlocked(save) ? ["주간 도전"] : []),
         ]),
         ...questNews(beforeRun, save, r0.character),
-        ...stepNews(beforeRun, save),
+        ...(simple ? [] : stepNews(beforeRun, save)),
         ...(desktop ? achievementNews(achievedNow) : []),
         // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
         ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(r0.thrown ?? 0, r0.popped, "touch"))] : byInput(rookieTip(r0.thrown ?? 0, r0.popped, "key"), rookieTip(r0.thrown ?? 0, r0.popped, "pad"))))] : storyNodes(r0.story ?? emptyStory(), firsts)),
         ...(endless && !r0.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
-        ...(found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 3).join(", ")}${found.length > 3 ? ` 외 ${found.length - 3}개` : ""}`)] : []),
+        ...(simple ? [] : foundLine),
         ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
       ], "result-news"),
-      ...bundle([
+      ...(simple ? bundle([...nextStepLine(), ...nextUnlockLine(), ...stepNews(beforeRun, save), ...foundLine], "result-more") : []),
+      ...(simple ? [] : bundle([
         // 코인은 한 묶음: 왼쪽에 받은 코인, 오른쪽에 내역과 가진 코인 (작은 줄이 넷까지 늘어져 어수선했다)
         row([
           // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
@@ -2152,14 +2176,14 @@ function finishRun(won: boolean): RunNews | null {
         ...(early > 0 ? [newsLine(uiIcon("coin"), `처음 몇 판 덤 +${early} 코인`)] : []),
         ...prankPay.map((r) => newsLine(uiIcon("coin"), `장난 ${r.count}개 완주 보상 +${r.coins}`)),
         ...(cheer > 0 ? [newsLine(uiIcon("coin"), `첫 완주까지 응원 +${cheer} 코인`)] : []),
-      ], "result-coins"),
-      // 처음 세 판은 한 줄만(간단 화면), 그 뒤로는 가까운 목표 셋
+      ], "result-coins")),
+      // 처음 판들은 위의 작은 글로, 그 뒤로는 가까운 목표 셋
       // 다음 목표와 단추는 한 덩이로 아래에 붙는다
       row([
-        ...(r0.dev ? [] : stepsLeft(save).length > 0 ? [...nextStepLine(), ...nextUnlockLine()] : beforeRun.runs < 3 ? nextUnlockLine() : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
+        ...(r0.dev || simple ? [] : targetBox(nextTargets(beforeRun, save, played, runValues, weekKey(new Date())), played)),
         resultButtons(played, hard, r0.dev === true, fresh.length > 0, endless, pranks, !r0.dev && beforeRun.runs < 3),
       ], "result-foot"),
-    ], botOnly() ? "panel" : `panel result-in result-cols${won ? " result-won" : ""}`);
+    ], botOnly() ? "panel" : `panel result-in result-cols${won ? " result-won" : ""}${simple ? " result-first" : ""}`);
     fitResultScreen();
     if (document.activeElement?.classList.contains("news-more")) [...overlay.querySelectorAll<HTMLButtonElement>("button:not(.news-more):not(:disabled)")][0]?.focus({ preventScroll: true });
     if (!botOnly()) {
@@ -3314,13 +3338,21 @@ function renderMeta(characterId?: string): void {
     }),
     "tree",
   );
+  const tabsHead = el("p", "tabs-head");
+  tabsHead.append(
+    el("strong", "", "누구를 키울까?"),
+    el("span", "", "산 강화는 고른 친구에게만 붙는다"),
+    el("span", "", "%는 그 친구가 익힌 만큼"),
+    ...(rookie || (cheapest === null && total === 0) ? [] : [el("span", "", `다른 친구가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다`)]),
+  );
   show([
-    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
-    ...(rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
+    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "코인은 모든 친구가 함께 쓴다"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
     ...refundNotice(),
-    ...(rookie && open.length === 1 ? [] : [tabs]),
+    // 친구 탭: 누구를 키우는지와 퍼센트의 뜻을 바로 위에 (설명 없이 얼굴과 0%만 있어 무엇인지 몰랐다)
+    ...(rookie && open.length === 1 ? [] : [tabsHead, tabs]),
+    ...(rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     // 다 익힌 뒤에는 남은 코인을 쓸 곳을 알린다 (쓸 곳이 모두 화면 아래나 다른 화면이라 안 보였다)
-    ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
+    ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : []),
     cols,
     ...(!rookie && decorOpen(save) ? [sparkleRow(ch, chName)] : []),
     row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")], "row meta-foot"),
@@ -3705,7 +3737,17 @@ function renderPause(): void {
       ...(run?.pranks ?? []).map((id) => chip(icon("prank"), PRANK_TEXT[id].name, "장난", "prank-on")),
       ...(stageNews ? [chip(uiIcon("lang"), stageNews.name, stageNews.text, "news")] : []),
     ];
+    const st = game.stage;
+    const secs = st ? Math.max(0, Math.ceil(st.duration - game.time)) : 0;
+    const elites = st?.elites?.length ?? 0;
+    // 지금 무엇을 하면 되는지가 맨 위. 시작 띠는 몇 초 뒤에 사라져, 멈춰 놓고 볼 곳이 없었다
+    const aims: HTMLElement[] = st ? [
+      chip(uiIcon("flag"), stageGoal(st), st.clear === "boss" ? "" : st.clear === "elites" ? `${Math.min(game.stats.elitesKilled, elites)}/${elites}` : `남은 시간 ${clockText(secs)}`),
+      ...(mission ? [chip(uiIcon("chain"), `도전: ${missionGoal()}`, mission.done ? "✔" : `${mission.got}/${mission.need} · 골드 +${MISSION.gold}`, mission.done ? "evo" : "")] : []),
+      ...(stageDare ? [chip(uiIcon("skull"), `도전 카드: ${DARES[stageDare].name}`, DARES[stageDare].risk)] : []),
+    ] : [];
     const left = [
+      ...(aims.length > 0 ? [group(uiIcon("flag"), "이번 목표", aims, "aims")] : []),
       group(icon("power"), "무기", game.weapons.map((w) => chip(icon(w.def.id, w.level.lv === "evo"), weaponName(w.def.id), [w.level.branch ? branchName(w.def.id, w.level.branch) : "", w.level.lv === "evo" ? evoName(w.def.id) : lvText(w.level.lv)].filter(Boolean).join(" · "), w.level.lv === "evo" ? "evo" : "")), "weapons-now"),
       ...(Object.keys(game.player.passives).length > 0 ? [group(icon("vigor"), "패시브", Object.entries(game.player.passives).map(([id, lv]) => chip(icon(id), PASSIVES[id]?.name ?? id, `Lv${lv}`)))] : []),
       ...(extra.length > 0 ? [group(icon("boon"), "덤", extra, "extras")] : []),
@@ -3738,8 +3780,20 @@ function renderPause(): void {
   show([
     title,
     ...build,
-    row([button("계속", () => resume(), "btn", "resume"), button("설정", () => renderSettings(() => renderPause()), "btn ghost", "settings"), ...(run && !run.dev ? [button("접고 다시 하기", () => restartRun(), "btn ghost")] : []), button("포기하고 결과로", () => finishRun(false), "btn ghost", "give-up")]),
+    row([button("계속", () => resume(), "btn", "resume"), button("설정", () => renderSettings(() => renderPause()), "btn ghost", "settings"), ...(run && !run.dev ? [button("접고 다시 하기", () => renderQuit(true), "btn ghost", "restart")] : []), button("포기하고 결과로", () => (run && !run.dev ? renderQuit(false) : finishRun(false)), "btn ghost", "give-up")]),
   ], "panel pause");
+}
+
+/** 판을 끝내는 두 단추는 한 번 더 묻는다: '설정' 바로 옆이라 잘못 누르면 오래 온 판이 그대로 끝났다. Esc와 '돌아가기'는 일시정지로 */
+function renderQuit(again: boolean): void {
+  if (!run) return;
+  const yes = button(again ? "접고 다시 하기" : "포기하고 결과로", () => (again ? restartRun() : void finishRun(false)), "btn ghost danger", "quit-yes");
+  show([
+    el("h2", "", again ? "처음부터 다시 할까?" : "이 판을 끝낼까?"),
+    el("p", "", `STAGE ${run.stageIndex + 1}까지 온 판이 여기서 끝난다. 이어 할 수 없다.`),
+    el("p", "small", "지금까지의 코인과 기록은 남는다."),
+    row([button("돌아가기", () => renderPause(), "btn", "back"), yes]),
+  ], "panel quit");
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */

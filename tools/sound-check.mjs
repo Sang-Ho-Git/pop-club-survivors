@@ -148,6 +148,7 @@ for (const [name, v] of [["기본 볼륨 (효과음 0.7, 음악 0.5)", [0.7, 0.5
   const pause = await p.evaluate(() => __hear(1500));
   check(pause.peak < 0.001, "일시정지하면 1.3초 뒤에는 효과음이 남지 않는다", `판 중 ${show(play)} → ${show(pause)}`);
   await p.locator('#overlay button[data-act="give-up"]').click();
+  await p.locator('#overlay button[data-act="quit-yes"]').click();
   await p.waitForTimeout(4000);
   const end = await p.evaluate(() => __hear(1500));
   check(end.peak < 0.001, "결과 화면에서 4초 뒤에는 효과음이 남지 않는다", show(end));

@@ -164,6 +164,7 @@ for (const [name, opt] of [["효과 줄이기", { fx: "on" }], ["색약 보조",
   for (; done < 20; done++) {
     await p.keyboard.press("Escape");
     await press("give-up");
+  await press("quit-yes");
     await p.waitForTimeout(600);
     await press("select");
     await pick();
