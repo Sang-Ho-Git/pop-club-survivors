@@ -2,7 +2,11 @@
  * 판 이어 하기를 브라우저에서: 첫 스테이지를 깨고 상점에서 산 뒤 닫았다 열어 이어 한다.
  *   npm run build:web && node tools/resume-check.mjs [--shots 폴더]
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
- * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋도 본다.
+ * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
+ * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
+ * 마지막 준비: 고르기 전·상점·15스테이지 도중에 닫았다 열기.
+ * 완주의 축하 장면 도중에 다시 읽어도 완주 기록·코인이 남고 이어 할 판이 없는지도 본다.
+ * 보통 화면에는 판을 바꾸는 점검 함수가 없고, ?dev에서 쓰면 기록에 남지 않는 것도 본다.
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -309,9 +313,24 @@ for (const stage of [13, 14, 15]) {
   await press("next-stage");
   await p.waitForTimeout(800);
   const time = () => p.evaluate(() => window.__pop.sight().time);
+  // 시험은 제자리에 서서 던지기만 해서 13~15스테이지에서는 쓰러질 수 있다(결과 화면이 뜨면 판 시각이 멈춘다): 기다리는 동안 체력을 채운다.
+  // 그 사이에 뜬 선택 창은 1번으로 넘기고, 그래도 시각이 안 가면 화면 상태를 남긴다
   const later = async (sec) => {
     const from = await time();
-    await p.waitForFunction(([t, s]) => window.__pop.sight().time >= t + s, [from, sec], { timeout: 30000 });
+    const until = Date.now() + 30000;
+    for (;;) {
+      const at = await p.evaluate(() => {
+        window.__pop.heal();
+        return { time: window.__pop.sight().time, cards: document.querySelectorAll("#overlay button.card").length };
+      });
+      if (at.time >= from + sec) return;
+      if (at.cards) await p.keyboard.press("Digit1");
+      if (Date.now() > until) {
+        const state = await p.evaluate(() => ({ peek: window.__pop.peek(), focus: document.hasFocus(), overlay: document.querySelector("#overlay").hidden ? "" : document.querySelector("#overlay").innerText.replace(/\s+/g, " ").slice(0, 300) }));
+        throw new Error(`STAGE ${stage} 판 시각이 ${from}에서 ${sec}초를 못 갔다: ${JSON.stringify({ ...state, errs })}`);
+      }
+      await p.waitForTimeout(50);
+    }
   };
   const n = (k) => p.evaluate((key) => window.__pop[key] ?? 0, k);
   /** 선택 창이 뜨면 1번으로 넘긴다 */
@@ -365,6 +384,254 @@ for (const stage of [13, 14, 15]) {
   console.log(`  누르고 있기 3.6초 던진 수 ${before.held} → ${after.held}`);
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
+}
+// 완주한 순간: 축하 장면이 뜬 때에 닫아도 완주가 한 번만 적혀 있고, 키 하나로 결과 창으로 넘어간다
+for (const how of ["reload", "key", "wait"]) {
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, JSON.stringify({ ...JSON.parse(base), wins: 0 }));
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  /** 창을 1번 단추로 넘기며 기다린다 */
+  const until = async (ok) => {
+    for (let i = 0; i < 120; i++) {
+      if (await p.evaluate(ok)) return true;
+      await p.evaluate(() => !document.querySelector("#overlay").hidden && !document.querySelector(".panel.shop .later") && [...document.querySelectorAll("#overlay button")].find((x) => !x.disabled)?.click());
+      await p.waitForTimeout(150);
+    }
+    return false;
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  await p.evaluate(() => window.__pop.win());
+  await until(() => !!document.querySelector(".panel.shop .later"));
+  await press("later");
+  const crown = how === "key";
+  await p.evaluate(([carry, prep]) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = 13;
+    s.resume.carry = carry;
+    if (prep) s.resume.run.prep = prep;
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, [builds.olly["15"], crown ? "crown" : ""]);
+  await p.reload();
+  await p.waitForTimeout(600);
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(1200);
+  const was = await read();
+  await p.evaluate(() => window.__pop.win());
+  check(`완주(${how}): 축하 장면이 뜬다`, await until(() => window.__pop.peek().ending));
+  const mid = await read();
+  check(`완주(${how}): 장면이 뜰 때 이미 적혀 있다`, mid.wins === was.wins + 1 && mid.runs === was.runs + 1 && mid.coins > was.coins && !mid.live && !mid.resume, JSON.stringify([was.wins, mid.wins, was.coins, mid.coins, !!mid.live, !!mid.resume]));
+  if (how === "reload") {
+    await p.waitForTimeout(700);
+    await p.reload();
+    await p.waitForTimeout(600);
+    check("다시 읽으면 제목이고 이어 할 판이 없다", (await p.locator("#overlay h1.logo").count()) === 1 && (await p.locator("#overlay .btn.resume").count()) === 0);
+  } else {
+    if (how === "key") {
+      await p.keyboard.press("Space");
+      await p.waitForTimeout(100);
+      check("장면이 뜨자마자 누른 키로는 안 넘어간다", await p.evaluate(() => window.__pop.peek().ending));
+      await p.waitForTimeout(700);
+      await p.keyboard.press("Enter");
+    } else await p.waitForTimeout(4300);
+    await p.waitForTimeout(500);
+    check(`완주(${how}): 결과 창이 뜨고 단추는 눌리지 않았다`, (await p.locator("#overlay .result-head.won").count()) === 1 && !(await p.evaluate(() => window.__pop.peek().ending)));
+    // 왕관 내기로 이긴 완주는 코인 내역에 한 줄이 더 있다
+    check(`완주(${how}): 왕관 내기 줄${crown ? "이 있다" : "은 없다"}`, /왕관 내기 \+\d+/.test(await p.locator("#overlay").innerText()) === crown);
+  }
+  const end = await read();
+  check(`완주(${how}): 기록과 코인이 그대로다`, end.wins === mid.wins && end.runs === mid.runs && end.coins === mid.coins && !end.live && !end.resume, JSON.stringify([mid.coins, end.coins]));
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 손님이 와 있을 때 다시 읽기: 친구와 선물 방울이 그대로 있고, 이어 하면 때가 되어 떠난다
+{
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const guests = () => p.evaluate(() => { const s = window.__pop.sight(); return { t: s.time, friend: s.friend, gift: s.gift }; });
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => {
+    window.__pop.guest("friend", "frost");
+    window.__pop.guest("gift");
+  });
+  await p.waitForTimeout(1500);
+  const was = await guests();
+  check("손님 둘이 와 있다", was.friend === true && was.gift === true, JSON.stringify(was));
+  await p.reload();
+  await p.waitForTimeout(600);
+  await press("continue");
+  await p.waitForTimeout(300);
+  const back = await guests();
+  check("다시 읽어도 손님 둘이 그대로", back.friend === true && back.gift === true && Math.abs(back.t - was.t) < 0.6, `${JSON.stringify(was)} → ${JSON.stringify(back)}`);
+  await press("resume");
+  // 머무는 시간(친구 10초, 선물 방울 18초)이 지나면 떠난다. 그 사이 죽지 않게 체력을 채운다
+  for (let i = 0; i < 100 && (await guests()).t < back.t + 21; i++) {
+    await p.evaluate(() => {
+      for (let k = 0; k < 40 && document.querySelector("#overlay button.card"); k++) document.querySelector("#overlay button.card").click();
+    });
+    await p.waitForTimeout(500);
+  }
+  const gone = await guests();
+  check("이어 하면 때가 되어 떠난다", gone.friend === false && gone.gift === false && gone.t >= back.t + 21, JSON.stringify(gone));
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 마지막 준비(14스테이지 뒤): 고르기 전에 닫아도 다시 묻고, 고른 뒤에는 상점·15스테이지 도중 어디서 닫아도 남는다
+{
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const reload = async () => {
+    await p.reload();
+    await p.waitForTimeout(600);
+  };
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  /** 지금 스테이지를 깨고 want가 보일 때까지 (상자 창은 넘긴다) */
+  const clearTo = async (want) => {
+    await p.evaluate(() => window.__pop.win());
+    for (let i = 0; i < 60 && !(await p.locator(want).count()); i++) {
+      await p.waitForTimeout(500);
+      await p.evaluate(() => !document.querySelector("#overlay").hidden && !document.querySelector(".panel.shop") && [...document.querySelectorAll("#overlay button")].find((x) => !x.disabled)?.click());
+    }
+    return (await p.locator(want).count()) > 0;
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  check("마지막 준비: 1스테이지 상점", await clearTo(".panel.shop .later"));
+  await press("later");
+  await p.evaluate((carry) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = 12;
+    s.resume.carry = carry;
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, builds.olly["14"]);
+  await reload();
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(800);
+  check("14스테이지를 깨면 마지막 준비가 뜬다", await clearTo("button[data-prep]"));
+  await reload();
+  await p.locator("#overlay .btn.resume").click().catch(() => {});
+  await p.waitForTimeout(600);
+  // 고르기 전에 닫았으면 다시 물어야 한다 (안 고른 채 15스테이지로 넘어가면 안 된다)
+  for (let i = 0; i < 40 && !(await p.locator("button[data-prep]").count()); i++) {
+    await p.waitForTimeout(500);
+    if (await p.locator('#overlay button[data-act="resume"]').count()) await press("resume");
+  }
+  check("고르기 전에 닫아도 다시 묻는다", (await p.locator("button[data-prep]").count()) === 3, (await p.locator("#overlay").innerText()).replace(/\s+/g, " ").slice(0, 200));
+  await p.waitForTimeout(500);
+  await p.locator('button[data-prep="bombs"]').click();
+  await p.waitForTimeout(500);
+  check("고르면 정비 상점", (await p.locator(".panel.shop .later").count()) > 0 && (await stored()).resume?.run.prep === "bombs", JSON.stringify((await stored()).resume?.run.prep));
+  await reload();
+  await press("continue");
+  check("상점에서 닫았다 열어도 다시 묻지 않고 남는다", (await p.locator("button[data-prep]").count()) === 0 && (await p.locator(".panel.shop").count()) > 0 && (await stored()).resume?.run.prep === "bombs");
+  await press("next-stage");
+  await p.waitForTimeout(1500);
+  const was = await p.evaluate(() => window.__pop.sight().time);
+  await reload();
+  const live = (await stored()).live;
+  check("15스테이지 도중 저장에 고른 것이 실린다", live?.run.prep === "bombs" && JSON.stringify(live.snap).includes('"bombs"'), JSON.stringify(live?.run.prep));
+  await press("continue");
+  const back = await p.evaluate(() => window.__pop.sight().time);
+  check("15스테이지 하던 자리 그대로", Math.abs(back - was) < 0.6, `${was} → ${back}`);
+  await press("resume");
+  await p.waitForTimeout(800);
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 판을 바꾸는 점검 함수: 자동화 표시를 끈 브라우저(사람의 보통 화면)에는 없고, ?dev에서 쓴 판은 기록에 남지 않는다
+{
+  const plain = await chromium.launch({ args: ["--disable-blink-features=AutomationControlled"] });
+  const run = async (query) => {
+    const ctx = await plain.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+    await ctx.addInitScript((s) => {
+      if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+      localStorage.setItem("pop-club-survivors-hints-seen", "3");
+    }, base);
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on("pageerror", (e) => errs.push(e.message));
+    await p.goto(url + query);
+    await p.waitForTimeout(600);
+    const hooks = await p.evaluate(() => ({ webdriver: navigator.webdriver, mutators: ["win", "heal", "guest", "prism", "seek", "xp", "give", "start", "tick", "pin"].filter((k) => typeof window.__pop[k] === "function"), read: ["sight", "peek", "perf", "perfReset"].filter((k) => k in window.__pop) }));
+    return { p, ctx, errs, hooks };
+  };
+  const normal = await run("");
+  check("보통 화면: 판을 바꾸는 함수가 없고 읽기용은 있다", normal.hooks.webdriver === false && normal.hooks.mutators.length === 0 && normal.hooks.read.length === 4, JSON.stringify(normal.hooks));
+  check("화면 오류 없음", normal.errs.length === 0, normal.errs.join("; "));
+  await normal.ctx.close();
+  const dev = await run("?dev");
+  check("?dev: 함수가 있다", dev.hooks.mutators.includes("win"), JSON.stringify(dev.hooks));
+  const record = () => dev.p.evaluate(() => { const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")); return JSON.stringify([s.runs, s.coins, s.achievements, s.characters, s.resume ?? null]); });
+  const before = await record();
+  await dev.p.locator('#overlay button[data-act="start"]').first().click();
+  await dev.p.waitForTimeout(400);
+  await dev.p.locator(".char:not(.locked)").first().click();
+  await dev.p.waitForTimeout(800);
+  await dev.p.evaluate(() => window.__pop.fall());
+  await dev.p.locator("#overlay .result-in").waitFor({ timeout: 30000 }).catch(() => {});
+  await dev.p.waitForTimeout(800);
+  const after = await record();
+  // 판을 시작하며 적은 이어 하기는 점검 함수를 부르기 전의 것이라 남는다: 나머지는 그대로여야 한다
+  const same = JSON.stringify(JSON.parse(before).slice(0, 4)) === JSON.stringify(JSON.parse(after).slice(0, 4));
+  check("?dev에서 함수를 쓴 판은 기록·코인·업적에 남지 않는다", same && /시험 판/.test(await dev.p.locator("#overlay").innerText()), `${before.slice(0, 120)} → ${after.slice(0, 120)}`);
+  check("화면 오류 없음", dev.errs.length === 0, dev.errs.join("; "));
+  await dev.ctx.close();
+  // 주소의 #auto: 보통 화면에서는 봇이 붙지 않고, ?dev에서는 rec를 붙여도 시험 판이다
+  const typed = await run("#auto-olly-rec-x8");
+  await typed.p.waitForTimeout(4000);
+  check("보통 화면: #auto를 무시한다", (await typed.p.locator('#overlay button[data-act="start"]').count()) === 1 && (await typed.p.evaluate(() => window.__pop.screen)) !== "play", await typed.p.evaluate(() => window.__pop.screen));
+  await typed.ctx.close();
+  const bot = await run("?dev#auto-olly-rec-x8");
+  const base0 = JSON.parse(base);
+  await bot.p.waitForFunction(() => window.__pop.screen === "play", null, { timeout: 30000 });
+  await bot.p.waitForTimeout(1500);
+  const kept = await bot.p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  check("?dev의 #auto 봇은 시험 판이다", kept.runs === base0.runs && kept.coins === base0.coins && (kept.resume ?? null) === null, JSON.stringify([kept.runs, kept.coins, !!kept.resume]));
+  check("화면 오류 없음", typed.errs.length + bot.errs.length === 0, [...typed.errs, ...bot.errs].join("; "));
+  await bot.ctx.close();
+  await plain.close();
 }
 await b.close();
 server.close();

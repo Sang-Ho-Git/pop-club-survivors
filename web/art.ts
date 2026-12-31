@@ -1,36 +1,36 @@
-// 그림 파일 불러오기. 그림은 web/art/*.webp (tools/build-art.mjs가 굽는다. 같은 이름의 다른 그림으로 바꿔 넣어도 된다).
+// 그림 파일 불러오기. 그림은 web/art/*.avif (tools/build-art.mjs가 굽는다. 같은 이름의 다른 그림으로 바꿔 넣어도 된다).
 // 빌드할 때 한 파일(html) 안에 같이 들어간다.
-import block from "./art/block.webp";
-import bomb from "./art/bomb.webp";
-import bossMoon from "./art/boss-moon_bubble.webp";
-import bossRainbow from "./art/boss-rainbow_king.webp";
-import bossWoolGiant from "./art/boss-wool_giant.webp";
-import bumper from "./art/bumper.webp";
-import cherry from "./art/cherry.webp";
-import chestBoss from "./art/chest-boss.webp";
-import chest from "./art/chest.webp";
-import coin from "./art/coin.webp";
-import eliteArmored from "./art/elite-armored.webp";
-import eliteChameleon from "./art/elite-chameleon.webp";
-import eliteChief from "./art/elite-chief_jelly.webp";
-import floor1 from "./art/floor1.webp";
-import floor2 from "./art/floor2.webp";
-import floor3 from "./art/floor3.webp";
-import heroFizzy from "./art/hero-fizzy.webp";
-import heroCue from "./art/hero-cue.webp";
-import heroOlly from "./art/hero-olly.webp";
-import heroPale from "./art/hero-pale.webp";
+import block from "./art/block.avif";
+import bomb from "./art/bomb.avif";
+import bossMoon from "./art/boss-moon_bubble.avif";
+import bossRainbow from "./art/boss-rainbow_king.avif";
+import bossWoolGiant from "./art/boss-wool_giant.avif";
+import bumper from "./art/bumper.avif";
+import cherry from "./art/cherry.avif";
+import chestBoss from "./art/chest-boss.avif";
+import chest from "./art/chest.avif";
+import coin from "./art/coin.avif";
+import eliteArmored from "./art/elite-armored.avif";
+import eliteChameleon from "./art/elite-chameleon.avif";
+import eliteChief from "./art/elite-chief_jelly.avif";
+import floor1 from "./art/floor1.avif";
+import floor2 from "./art/floor2.avif";
+import floor3 from "./art/floor3.avif";
+import heroFizzy from "./art/hero-fizzy.avif";
+import heroCue from "./art/hero-cue.avif";
+import heroOlly from "./art/hero-olly.avif";
+import heroPale from "./art/hero-pale.avif";
 import icons from "./art/icons.avif";
 import { watchSheet } from "./sheets.ts";
-import heroFrost from "./art/hero-frost.webp";
-import heroBoomer from "./art/hero-boomer.webp";
-import heroBreeze from "./art/hero-breeze.webp";
-import heroSpark from "./art/hero-spark.webp";
-import heroSprout from "./art/hero-sprout.webp";
-import heroYoyo from "./art/hero-yoyo.webp";
-import ice from "./art/ice.webp";
-import keg from "./art/keg.webp";
-import menu from "./art/menu.webp";
+import heroFrost from "./art/hero-frost.avif";
+import heroBoomer from "./art/hero-boomer.avif";
+import heroBreeze from "./art/hero-breeze.avif";
+import heroSpark from "./art/hero-spark.avif";
+import heroSprout from "./art/hero-sprout.avif";
+import heroYoyo from "./art/hero-yoyo.avif";
+import ice from "./art/ice.avif";
+import keg from "./art/keg.avif";
+import menu from "./art/menu.avif";
 import portraitFizzy from "./art/portrait-fizzy.avif";
 import portraitCue from "./art/portrait-cue.avif";
 import portraitOlly from "./art/portrait-olly.avif";
@@ -41,18 +41,18 @@ import portraitBreeze from "./art/portrait-breeze.avif";
 import portraitSpark from "./art/portrait-spark.avif";
 import portraitSprout from "./art/portrait-sprout.avif";
 import portraitYoyo from "./art/portrait-yoyo.avif";
-import heroTwinkle from "./art/hero-twinkle.webp";
-import heroPrank from "./art/hero-prank.webp";
-import heroGulp from "./art/hero-gulp.webp";
-import heroEcho from "./art/hero-echo.webp";
-import heroStack from "./art/hero-stack.webp";
-import heroThump from "./art/hero-thump.webp";
-import heroString from "./art/hero-string.webp";
-import heroWave from "./art/hero-wave.webp";
+import heroTwinkle from "./art/hero-twinkle.avif";
+import heroPrank from "./art/hero-prank.avif";
+import heroGulp from "./art/hero-gulp.avif";
+import heroEcho from "./art/hero-echo.avif";
+import heroStack from "./art/hero-stack.avif";
+import heroThump from "./art/hero-thump.avif";
+import heroString from "./art/hero-string.avif";
+import heroWave from "./art/hero-wave.avif";
 import portraitString from "./art/portrait-string.avif";
 import portraitWave from "./art/portrait-wave.avif";
-import heroClap from "./art/hero-clap.webp";
-import heroSand from "./art/hero-sand.webp";
+import heroClap from "./art/hero-clap.avif";
+import heroSand from "./art/hero-sand.avif";
 import portraitClap from "./art/portrait-clap.avif";
 import portraitSand from "./art/portrait-sand.avif";
 import portraitThump from "./art/portrait-thump.avif";
@@ -61,21 +61,22 @@ import portraitGulp from "./art/portrait-gulp.avif";
 import portraitEcho from "./art/portrait-echo.avif";
 import portraitTwinkle from "./art/portrait-twinkle.avif";
 import portraitPrank from "./art/portrait-prank.avif";
-import glove from "./art/glove.webp";
-import post from "./art/post.webp";
-import shadow from "./art/shadow.webp";
-import floor4 from "./art/floor4.webp";
-import charmStone from "./art/charm-stone.webp";
-import charmTwin from "./art/charm-twin.webp";
-import charmBaby from "./art/charm-baby.webp";
-import charmUmbrella from "./art/charm-umbrella.webp";
-import charmBroken from "./art/charm-umbrella-broken.webp";
-import charmSquirt from "./art/charm-squirt.webp";
-import charmDrum from "./art/charm-drum.webp";
-import altar from "./art/altar.webp";
-import blade from "./art/blade.webp";
-import cotton from "./art/cotton.webp";
-import drop from "./art/drop.webp";
+import glove from "./art/glove.avif";
+import post from "./art/post.avif";
+import shadow from "./art/shadow.avif";
+import floor4 from "./art/floor4.avif";
+import charmStone from "./art/charm-stone.avif";
+import charmTwin from "./art/charm-twin.avif";
+import charmBaby from "./art/charm-baby.avif";
+import charmUmbrella from "./art/charm-umbrella.avif";
+import charmBroken from "./art/charm-umbrella-broken.avif";
+import charmSquirt from "./art/charm-squirt.avif";
+import charmDrum from "./art/charm-drum.avif";
+import charmGift from "./art/charm-gift.avif";
+import altar from "./art/altar.avif";
+import blade from "./art/blade.avif";
+import cotton from "./art/cotton.avif";
+import drop from "./art/drop.avif";
 
 function load(src: string): HTMLImageElement | null {
   if (typeof Image === "undefined") return null;
@@ -102,7 +103,7 @@ export const ART = {
   keg: load(keg),
   ice: load(ice),
   /** 색 방울에 얹는 장식 (적 종류별). 우산은 접힌 모습이 따로 있다 */
-  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt), drum: load(charmDrum) } as Record<string, HTMLImageElement | null>,
+  charms: { stone: load(charmStone), twin: load(charmTwin), baby: load(charmBaby), umbrella: load(charmUmbrella), "umbrella-broken": load(charmBroken), squirt: load(charmSquirt), drum: load(charmDrum), gift: load(charmGift) } as Record<string, HTMLImageElement | null>,
   /** 위험 제단, 회오리 칼날, 보스의 솜사탕 뭉치, 물총알 */
   altar: load(altar),
   blade: load(blade),
@@ -119,7 +120,7 @@ export const PORTRAITS: Record<string, string> = { fizzy: portraitFizzy, cue: po
 
 /**
  * 아직 그림이 없는 주인공의 임시 표시: 다른 주인공 그림에 색만 돌려 쓴다.
- * 그림(web/art/hero-<id>.webp, portrait-<id>.avif)을 넣고 위 heroes·PORTRAITS에 연결하면 이 표는 쓰이지 않는다.
+ * 그림(web/art/hero-<id>.avif, portrait-<id>.avif)을 넣고 위 heroes·PORTRAITS에 연결하면 이 표는 쓰이지 않는다.
  */
 export const PLACEHOLDER: Record<string, { base: string; filter: string }> = {
   frost: { base: "cue", filter: "hue-rotate(170deg) saturate(0.8) brightness(1.15)" },

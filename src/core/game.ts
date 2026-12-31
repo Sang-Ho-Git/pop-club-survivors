@@ -15,6 +15,7 @@ import { commonColors, paintNear, tickPrisms } from "../combat/prism.ts";
 import { tickCommotion } from "../combat/commotion.ts";
 import { tickIncident } from "../combat/incidents.ts";
 import { tickVisits } from "../combat/visits.ts";
+import { tickPrep } from "../progression/lastprep.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
 import { checkLevelUp } from "../progression/levelup.ts";
@@ -261,7 +262,8 @@ function chase(g: Game): void {
     const sniper = e.trait === "sniper";
     if (sniper && d < RULES.traits.sniperStay) away = d < RULES.traits.sniperBack ? -0.6 : 0;
     const slowK = e.slowT ? 1 - (e.slowMul ?? 0) : 1;
-    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK * drumHaste(g, e);
+    const drift = e.driftUntil !== undefined && g.time < e.driftUntil ? RULES.spawn.driftMul : 1;
+    const sp = e.speed * drift * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK * drumHaste(g, e);
     // 무리로 걷기: 무리 중심에서 플레이어 쪽 방향을 다 같이 쓴다 (대형이 그대로 옮겨 간다)
     const gc = groups && e.groupId !== undefined ? groups.get(e.groupId) : undefined;
     if (gc && gc.n > 1) {
@@ -606,6 +608,7 @@ export function step(g: Game, input: Input): void {
   tickIncident(g);
   tickCommotion(g);
   tickVisits(g);
+  tickPrep(g);
   chase(g);
   tickBosses(g);
   tickSnipers(g);

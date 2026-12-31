@@ -39,6 +39,8 @@ export interface DexUi {
   back: () => void;
   /** 캐릭터 카드 차례 (선택 화면과 같게) */
   order: string[];
+  /** 그 캐릭터는 이렇게 논다 (한두 줄) */
+  tip: (id: string) => string;
 }
 
 const num = (n: number): string => n.toLocaleString("ko-KR");
@@ -160,7 +162,8 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
       ui.charTitle(ui.charName(id), got >= FULL_STARS),
       ...(open
         ? [
-            // 읽는 차례: 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
+            ui.el("span", "dex-tip", ui.tip(id)),
+            // 읽는 차례: 요령 → 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
             ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
             ui.starRow(got),
             marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
@@ -348,9 +351,14 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const head = ui.el("div", "dex-head");
   const whole = ui.row([ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), meter(ui, percent(save), 100)], "dex-title");
   head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
+  // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
+  const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
+    card(ui, "", [ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
+    card(ui, "", [ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
+  ], "dex-grid dex-duos")] : [];
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
-  const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : duos;
+  const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [...duos, ...guests];
   ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });

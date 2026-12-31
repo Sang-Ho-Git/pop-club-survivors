@@ -1223,6 +1223,15 @@ function charm(id) {
     // 접힌 우산: 묶인 채 머리 위에 비스듬히 얹혀 있다
     return `${defs}<g transform="translate(4 -112) rotate(-14)">${line("M70 0H112Q126 0 124 -16", 13)}<path d="M-118 0L74 -34Q88 0 74 34Z" fill="url(#cr)" ${ink}/><path d="M-118 0L74 -34Q78 -24 79 -12ZM-118 0L79 12Q78 24 74 34Z" fill="url(#pk)"/><path d="M-118 0L74 -34Q88 0 74 34Z" fill="none" ${ink}/><path d="M18 -26Q26 0 18 26" fill="none" stroke="#ffd43b" stroke-width="13"/><circle cx="-122" cy="1" r="12" fill="#ffd43b" ${ink}/></g>`;
   }
+  if (id === "gift") {
+    // 선물 상자에서 쏙 나온 방울: 아래는 리본 두른 상자, 머리에는 큰 나비매듭 뚜껑 (얼굴과 입 표식은 비운다)
+    const loop = (s) => `<path d="M${s * 6} -128C${s * 14} -178 ${s * 78} -190 ${s * 84} -154C${s * 88} -122 ${s * 40} -112 ${s * 6} -122Z" fill="url(#gd)" ${ink}/><path d="M${s * 26} -134Q${s * 44} -156 ${s * 64} -152" fill="none" stroke="#c9841a" stroke-width="8" stroke-linecap="round"/>`;
+    return `${defs}<linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe988"/><stop offset="1" stop-color="#ffb52e"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a7bff"/><stop offset="1" stop-color="#6a45e0"/></linearGradient>
+      <g transform="translate(0 -118) scale(1.25) translate(0 118)">${loop(-1)}${loop(1)}</g>
+      <path d="M-94 -78L-88 -114Q0 -134 88 -114L94 -78Q0 -100 -94 -78Z" fill="url(#cr)" ${ink}/><path d="M-19 -91L-17 -123Q0 -125 17 -123L19 -91Q0 -93 -19 -91Z" fill="url(#gv)" ${ink}/><circle cx="0" cy="-130" r="25" fill="url(#gd)" ${ink}/>
+      <path d="M-98 84L-84 162Q0 184 84 162L98 84Q0 112 -98 84Z" fill="url(#cr)" ${ink}/><path d="M-21 97L-19 172Q0 174 19 172L21 97Q0 99 -21 97Z" fill="url(#gv)" ${ink}/>
+      <path d="M-74 110L-66 146" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M50 110L46 136M70 104L65 130" stroke="#ff9ac0" stroke-width="9" stroke-linecap="round"/>`;
+  }
   if (id === "drum") {
     // 고적대 모자와 앞에 멘 큰북 (북채와 손은 render.ts가 박자에 맞춰 그린다). 북은 입 표식 아래에서 시작한다
     const zig = "M-74 104L-50 142L-25 106L0 146L25 106L50 142L74 104";
@@ -1238,7 +1247,7 @@ function charm(id) {
     <path d="M154 -18H184V6H154Z" fill="#fff3d6" ${ink}/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="url(#tk)" ${ink}/><path d="M66 -42Q82 -50 100 -42T136 -42V-28H66Z" fill="#42a5ff"/><path d="M74 -64H128Q138 -64 138 -54V-26H64V-54Q64 -64 74 -64Z" fill="none" ${ink}/><path d="M76 -10H120" stroke="#fff" stroke-opacity="0.85" stroke-width="9" stroke-linecap="round"/>`;
 }
 /** 160×160, 몸 가운데 (80, 102), 몸 반지름 48 (render.ts의 CHARM_ART와 맞물린다). 물총은 몸 가운데가 (-34, 60)이고 반지름 98 */
-const charmSvg = (id) => (id === "drum" ? svg(160, 208, `<g transform="translate(80 114) scale(0.48)">${charm(id)}</g>`) : id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
+const charmSvg = (id) => (id === "gift" ? svg(160, 208, `<g transform="translate(80 108) scale(0.48)">${charm(id)}</g>`) : id === "drum" ? svg(160, 208, `<g transform="translate(80 114) scale(0.48)">${charm(id)}</g>`) : id === "squirt" ? svg(160, 132, `<g transform="translate(-34 60) scale(0.98)">${charm(id)}</g>`) : svg(160, 160, `<g transform="translate(80 102) scale(0.48)">${charm(id)}</g>`));
 
 /** 위험 제단: 바닥에 놓인 둥근 돌판. 별 문양과 룬, 둘레의 초 다섯 (불꽃은 render.ts가 그린다: 반지름 0.8 자리) */
 function altarSvg() {
@@ -1604,39 +1613,40 @@ function iconsSvg() {
   );
 }
 
-/** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
+/** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림. avif로 담는다)] */
 const ASSETS = [
-  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.65],
-  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.65],
-  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.65],
-  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.65],
-  ["menu", menuSvg(), 1920, 1080, 0.63],
-  ["block", blockSvg(), 300, 300, 0.8],
-  ["bumper", bumperSvg(), 300, 300, 0.78],
-  ["cherry", cherrySvg(), 160, 160, 0.78],
-  ["coin", coinSvg(), 128, 128, 0.78],
-  ["bomb", bombSvg(), 160, 160, 0.78],
-  ["chest", chestSvg(false), 260, 210, 0.78],
-  ["chest-boss", chestSvg(true), 260, 210, 0.78],
-  ["post", postSvg(), 128, 128, 0.78],
-  ["shadow", shadowSvg(), 128, 64, 0.74],
-  ["keg", kegSvg(), 144, 144, 0.78],
-  ["ice", iceSvg(), 128, 128, 0.82],
+  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.4],
+  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.4],
+  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.4],
+  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.4],
+  ["menu", menuSvg(), 1920, 1080, 0.4],
+  ["block", blockSvg(), 300, 300, 0.46],
+  ["bumper", bumperSvg(), 300, 300, 0.43],
+  ["cherry", cherrySvg(), 160, 160, 0.4],
+  ["coin", coinSvg(), 128, 128, 0.4],
+  ["bomb", bombSvg(), 160, 160, 0.46],
+  ["chest", chestSvg(false), 260, 210, 0.4],
+  ["chest-boss", chestSvg(true), 260, 210, 0.4],
+  ["post", postSvg(), 128, 128, 0.4],
+  ["shadow", shadowSvg(), 128, 64, 0.4],
+  ["keg", kegSvg(), 144, 144, 0.4],
+  ["ice", iceSvg(), 128, 128, 0.6],
   ...Object.keys(HEROES).flatMap((id) => [
-    [`hero-${id}`, heroSvg(id), 176, 176, 0.78],
-    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.35, "web/art", "avif"],
+    [`hero-${id}`, heroSvg(id), 176, 176, 0.46],
+    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.35],
   ]),
-  ...["wool_giant", "moon_bubble", "rainbow_king"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.78]),
-  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.78]),
-  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.78]),
-  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.78],
-  ["charm-drum", charmSvg("drum"), 128, 166, 0.78],
-  ["altar", altarSvg(), 240, 240, 0.77],
-  ["blade", bladeSvg(), 128, 128, 0.82],
-  ["cotton", cottonSvg(), 96, 96, 0.78],
-  ["glove", gloveSvg(), 96, 96, 0.78],
-  ["drop", dropSvg(), 108, 72, 0.78],
-  ["icons", iconsSvg(), 640, 1440, 0.55, "web/art", "avif"],
+  ...["wool_giant", "moon_bubble", "rainbow_king"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.48]),
+  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.56]),
+  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.52]),
+  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.4],
+  ["charm-drum", charmSvg("drum"), 128, 166, 0.4],
+  ["charm-gift", charmSvg("gift"), 128, 166, 0.4],
+  ["altar", altarSvg(), 240, 240, 0.46],
+  ["blade", bladeSvg(), 128, 128, 0.55],
+  ["cotton", cottonSvg(), 96, 96, 0.43],
+  ["glove", gloveSvg(), 96, 96, 0.46],
+  ["drop", dropSvg(), 108, 72, 0.4],
+  ["icons", iconsSvg(), 640, 1440, 0.55],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
@@ -1669,7 +1679,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const browser = await chromium.launch();
   const page = await browser.newPage();
   let total = 0;
-  for (const [name, src, w, h, q, dir = "web/art", ext = "webp"] of ASSETS) {
+  for (const [name, src, w, h, q, dir = "web/art", ext = dir === "web/art" ? "avif" : "webp"] of ASSETS) {
     if (only.length && !only.includes(name)) continue;
     // 게임 그림은 용량이 빠듯해 png로 구운 뒤 따로 압축한다
     const buf = dir === "web/art" ? toWebp(await bake(page, src, w, h, 1, "image/png"), q, ext) : await bake(page, src, w, h, q);

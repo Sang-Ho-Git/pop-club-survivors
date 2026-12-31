@@ -1,13 +1,13 @@
 /**
- * 포도 젤리 길 (맵 기믹 streams): 바닥에 두툼하게 깔린 끈적한 젤리. 안에서는 걸음이 느려진다 (규칙은 src/core/game.ts inStream).
- * 블록·꽃 범퍼와 같은 그림체: 먹선 + 평면 색 + 윤기. 보라는 방울 색(빨강·노랑·초록·파랑)도, 붉은 예고도 아니다.
+ * 포도 젤리 길 (맵 기믹 streams): 바닥에 깔린 끈적한 젤리. 안에서는 걸음이 느려진다 (규칙은 src/core/game.ts inStream).
+ * 네모난 젤리 방석을 줄 맞춰 깐 길이다. 블록·꽃 범퍼와 같은 그림체: 먹선 + 평면 색 + 윤기. 보라는 방울 색(빨강·노랑·초록·파랑)도, 붉은 예고도 아니다.
  * 모양은 한 번만 구워 두고 매 프레임은 그대로 옮긴다. 움직이는 것은 출렁임과 발밑 눌림뿐이다.
  */
 const INK = "#170f3a";
 /** 띠 밖으로 나가는 여백 (흘러내린 끝과 두께, 그림자) */
 const PAD = 40;
 /** 옆면의 두께 */
-const THICK = 6;
+const THICK = 4;
 /** 울타리 안쪽에서 시작하는 자리 */
 const SIDE = 9;
 
@@ -53,7 +53,7 @@ function endInset(x: number, w: number): number {
 
 /** 젤리 한 덩이의 둘레 */
 function outline(w: number, h: number, up: readonly [number, number, number][]): [number, number][] {
-  const down = lobes(w, 4, 19, 22);
+  const down = lobes(w, 4, 8);
   const top = (x: number): number => topEdge(up, x);
   const bottom = (x: number): number => h - 3 + lobeAt(down, x);
   const p: [number, number][] = [];
@@ -83,7 +83,7 @@ function bake(w: number, b: Band, k: number, id: string): Baked | null {
   };
   // 바닥 그림자 → 먹선 → 옆면 → 윗면
   c.fillStyle = "rgba(6,4,26,0.34)";
-  at(THICK + 6, () => c.fill(body));
+  at(THICK + 3, () => c.fill(body));
   c.strokeStyle = INK;
   c.lineWidth = 7;
   at(THICK, () => c.stroke(body));
@@ -97,77 +97,59 @@ function bake(w: number, b: Band, k: number, id: string): Baked | null {
   c.fill(body);
   c.save();
   c.clip(body);
-  // 속: 두께가 다른 자리의 옅은 얼룩
-  for (let i = 0; i < w / 170; i++) {
-    const x = (i + 0.2 + rnd(i, 5) * 0.6) * 170;
-    const y = PAD + (0.4 + rnd(i, 6) * 0.3) * b.h;
-    const q = 24 + rnd(i, 7) * 20;
-    c.fillStyle = i % 2 ? "rgba(188,132,255,0.1)" : "rgba(30,10,72,0.16)";
-    c.beginPath();
-    for (let t = 0; t <= 40; t++) {
-      const a = (t / 40) * Math.PI * 2;
-      const d = q * (1 + 0.16 * Math.sin(a * 3 + i) + 0.1 * Math.sin(a * 5 - i * 2));
-      c.lineTo(x + Math.cos(a) * d * 1.9, y + Math.sin(a) * d * 0.8);
-    }
-    c.fill();
-  }
-  // 갇힌 공기와 설탕 조각: 방울로 보이지 않게 작고 옅게
-  for (let i = 0; i < w / 34; i++) {
-    const x = ((i * 0.6180339) % 1) * w;
-    const y = PAD + (0.24 + rnd(i, 11) * 0.62) * b.h;
-    if (i % 9 === 4) {
-      // 별 모양 젤리 조각
-      c.fillStyle = "rgba(226,190,255,0.4)";
+  // 속: 네모난 젤리 방석을 줄 맞춰 두 줄로 깐다. 위에서 내려다본 '밟는 길'로 보이게 (어긋나게 쌓으면 벽돌담처럼 보인다)
+  // (줄눈 없이 매끈하고 아래만 흘러내리던 모양은 강둑이나 턱처럼 보였다)
+  c.fillStyle = "#472479";
+  c.fill(body);
+  const rows = Math.max(2, Math.round(b.h / 75));
+  const rh = b.h / rows;
+  const cw = rh;
+  for (let r = 0; r < rows; r++) {
+    for (let q = -1; q * cw < w + cw; q++) {
+      const x = q * cw + 3;
+      const y = PAD + r * rh + 3;
+      const tw = cw - 6;
+      const th = rh - 6;
+      const tone = rnd(q * 7 + r, 31);
+      c.fillStyle = "rgba(22,8,56,0.4)";
       c.beginPath();
-      for (let q = 0; q < 10; q++) {
-        const a = (q / 10) * Math.PI * 2 + rnd(i, 16) * 2;
-        const d = q % 2 ? 4.6 : 9.4;
-        c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-      }
-      c.closePath();
+      c.roundRect(x, y + 3, tw, th, 20);
       c.fill();
-    } else if (i % 5 < 2) {
-      const q = 2.4 + rnd(i, 12) * 3.2;
-      c.strokeStyle = "rgba(236,214,255,0.5)";
-      c.lineWidth = 1.6;
+      c.fillStyle = tone < 0.34 ? "#6a3da6" : tone < 0.7 ? "#613699" : "#5a318f";
       c.beginPath();
-      c.arc(x, y, q, 0, Math.PI * 2);
-      c.stroke();
-    } else {
-      const a = rnd(i, 13) * Math.PI;
-      c.strokeStyle = i % 2 ? "rgba(255,196,240,0.42)" : "rgba(255,244,214,0.38)";
-      c.lineWidth = 3.6;
+      c.roundRect(x, y, tw, th - 1, 20);
+      c.fill();
+      // 윗면의 밝은 테와 모서리 윤기
+      c.strokeStyle = "rgba(204,160,250,0.24)";
+      c.lineWidth = 3;
       c.beginPath();
-      c.moveTo(x - Math.cos(a) * 4.5, y - Math.sin(a) * 4.5);
-      c.lineTo(x + Math.cos(a) * 4.5, y + Math.sin(a) * 4.5);
+      c.roundRect(x + 6, y + 6, tw - 12, th - 13, 15);
       c.stroke();
+      c.strokeStyle = "rgba(255,255,255,0.42)";
+      c.lineWidth = 4.5;
+      c.beginPath();
+      c.moveTo(x + 14, y + 27);
+      c.quadraticCurveTo(x + 14, y + 14, x + 27 + tone * 9, y + 14);
+      c.stroke();
+      // 군데군데 별 사탕이 박혀 있다
+      if (rnd(q * 5 + r, 41) < 0.3) {
+        c.fillStyle = "rgba(232,200,255,0.36)";
+        c.beginPath();
+        for (let p = 0; p < 10; p++) {
+          const a = (p / 10) * Math.PI * 2 - Math.PI / 2;
+          const d = p % 2 ? 6.5 : 13;
+          c.lineTo(x + tw / 2 + Math.cos(a) * d, y + th / 2 + 1 + Math.sin(a) * d);
+        }
+        c.closePath();
+        c.fill();
+      }
     }
   }
-  // 가장자리 안쪽: 아래는 그늘, 위는 밝은 테
-  c.strokeStyle = "rgba(24,8,60,0.4)";
-  c.lineWidth = 16;
-  at(-2, () => c.stroke(body));
-  c.strokeStyle = "rgba(200,152,250,0.75)";
-  c.lineWidth = 5;
-  c.beginPath();
-  for (let x = SIDE + 4; x < w - SIDE - 4; x += 4) c.lineTo(x, PAD + topEdge(up, x) + 6 + endInset(x, w));
-  c.stroke();
+  // 둘레의 밝은 테: 위아래가 같다
+  c.strokeStyle = "rgba(200,152,250,0.6)";
+  c.lineWidth = 7;
+  c.stroke(body);
   c.restore();
-  // 윤기: 위쪽 혀마다 어깨를 따라 휜 짧은 줄과 점
-  c.strokeStyle = "rgba(255,255,255,0.82)";
-  up.forEach(([cx, half, d], i) => {
-    if (d < 5 && i % 3 || cx < 70 || cx > w - 70) return;
-    const from = cx - half * 0.66;
-    const len = half * (0.4 + rnd(i, 14) * 0.5);
-    c.lineWidth = 5.5;
-    c.beginPath();
-    for (let q = 0; q <= len; q += 4) c.lineTo(from + q, PAD + topEdge(up, from + q) + 17);
-    c.stroke();
-    c.beginPath();
-    c.lineTo(from + len + 13, PAD + topEdge(up, from + len + 13) + 17);
-    c.lineTo(from + len + 14, PAD + topEdge(up, from + len + 14) + 17);
-    c.stroke();
-  });
   return { canvas, id, k };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adapt, backdropScale, floorBlit, fogRects, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality, newRefresh, observeGap, refreshMs } from "../web/quality.ts";
+import { adapt, backdropScale, flatten, floorBlit, fogRects, frameDt, lowEffects, MAX_FRAME_DT, MIN_SCALE, newQuality, newRefresh, observeGap, refreshMs } from "../web/quality.ts";
 import type { FxMode, Quality } from "../web/quality.ts";
 
 const feed = (q: Quality, gap: number, n: number, mode: FxMode = "auto", max = 1): void => {
@@ -100,6 +100,19 @@ describe("그리기 값", () => {
         }
       // 단색 칸은 바깥 원 밖 (원래도 끝 색)
       for (const [x, y, w, h] of solid) expect(Math.hypot(Math.max(x - px, 0, px - x - w), Math.max(y - py, 0, py - y - h))).toBeGreaterThanOrEqual(outer - 1);
+    }
+  });
+});
+
+describe("안개 겹 합치기", () => {
+  it("합친 한 번의 칠은 차례로 덮은 것과 같은 색이다", () => {
+    const layers = [[30, 32, 82, 0.87], [150, 160, 232, 0.13], [150, 160, 232, 0.12]] as const;
+    const [r, g, b, a] = flatten(layers);
+    for (const under of [[0, 0, 0], [255, 255, 255], [200, 40, 90]]) {
+      let c = under;
+      for (const [lr, lg, lb, la] of layers) c = [lr * la + c[0]! * (1 - la), lg * la + c[1]! * (1 - la), lb * la + c[2]! * (1 - la)];
+      const once = [r * a + under[0]! * (1 - a), g * a + under[1]! * (1 - a), b * a + under[2]! * (1 - a)];
+      once.forEach((v, i) => expect(v).toBeCloseTo(c[i]!, 6));
     }
   });
 });

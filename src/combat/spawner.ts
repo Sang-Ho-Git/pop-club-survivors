@@ -246,6 +246,29 @@ export function spawnGroup(g: Game, stage: StageDef): void {
   }
 }
 
+/**
+ * 첫 무리 (stage.opening): 화면 밖에서 걸어오면 첫 4초가 비어 첫인상이 심심했다. 주인공 양옆에 짝을 놓는다.
+ * 게임 난수를 쓰지 않아 뒤의 물결은 그대로다.
+ */
+function spawnOpening(g: Game, stage: StageDef, dt: number): void {
+  const o = stage.opening;
+  if (!o || g.time < o.at || g.time - dt >= o.at) return;
+  const colors = spawnColors(stage, g.time);
+  for (let k = 0; k < o.pairs; k++) {
+    // 오른쪽·왼쪽을 번갈아, 조금 위아래로
+    const side = k % 2 === 0 ? 1 : -1;
+    const x = g.player.x + side * o.dist;
+    const y = g.player.y + (k % 2 === 0 ? -70 : 70) + Math.floor(k / 2) * 90;
+    let group: number | undefined;
+    for (const s of [-1, 1]) {
+      const e = spawnEnemy(g, "jelly", colors[k % colors.length] as MatchColor, x, y + s * 14);
+      group ??= e.id;
+      e.groupId = group;
+      e.driftUntil = o.wake;
+    }
+  }
+}
+
 /** 스테이지 출현표에 따라 매 틱 소환 타이머를 진행한다. */
 /**
  * 생존형은 duration까지 소환한다. 처치형(보스·엘리트)은 목표를 다 쓰러뜨릴 때까지 마지막 구간으로 계속 소환한다.
@@ -255,6 +278,7 @@ export function tickSpawner(g: Game, dt: number): void {
   const stage = g.stage;
   if (!stage || g.phase !== "play") return;
   if ((stage.clear ?? "survive") === "survive" && g.time >= stage.duration) return;
+  spawnOpening(g, stage, dt);
   g.spawnTimer -= dt;
   const bossAlive = g.enemies.some((e) => e.rank === "boss" && !e.dead);
   while (g.spawnTimer <= 0) {

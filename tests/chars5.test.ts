@@ -8,6 +8,7 @@ import { newSave } from "../src/progression/save.ts";
 import { earnedUnlocks } from "../src/progression/unlocks.ts";
 import { makeWeapon } from "../src/weapons/weapons.ts";
 import { put, run } from "./helpers.ts";
+import { DT } from "../src/core/rules.ts";
 
 function game(charId: string, lv: number | "evo" = 1, branch: string | null = null) {
   const w = makeWeapon(weapon(CHARACTERS[charId]!.startWeapon), lv, branch);
@@ -86,6 +87,26 @@ describe("두근", () => {
     w.charge = 0;
     for (let i = 0; i < 200; i++) chargeOnPop(g, 3, 0);
     expect(w.charge).toBe(0); // 연쇄가 아닌 팝은 안 센다
+  });
+
+  it("두근: 시간마다 뛰고, 안 맞고 버틸수록 커진다. 맞으면 다시 작아진다", () => {
+    const { g, w } = game("thump");
+    const every = w.level.params.beatEvery!;
+    const radius = w.level.params.beatRadius!;
+    const beats: number[] = [];
+    const watch = (s: number): void => {
+      for (let i = 0; i < Math.round(s / DT); i++) {
+        g.enemies.length = 0;
+        for (const e of run(g, 1)) if (e.type === "beat") beats.push(e.radius);
+      }
+    };
+    watch(every + 0.1);
+    expect(beats).toHaveLength(1);
+    watch(w.level.params.beatGrow! + every);
+    expect(beats.at(-1)).toBeCloseTo(radius * g.player.stats.area * 1.5);
+    g.player.iframes = 0;
+    hurtPlayer(g, 10); // 갑옷이 대신 맞아도 버틴 시간은 처음부터
+    expect(w.calm).toBe(0);
   });
 
   it("해금: 넘긴 스테이지 누적 360", () => {

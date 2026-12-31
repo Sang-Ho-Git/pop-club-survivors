@@ -46,12 +46,12 @@
 | `FIRST_EVOLVE` | 반짝 진화 | 무기를 진화시킨다 | `feats.evolved` (web/main.ts `liveFeats`) | `FIRST_EVOLVE.png`, `FIRST_EVOLVE_locked.png` | 빛나며 모양이 바뀌는 무기 방울 |
 | `FIRST_BOSS` | 첫 보스 처치 | 5스테이지 보스를 쓰러뜨린다 | `feats.boss` 또는 `bestStage ≥ 5` | `FIRST_BOSS.png`, `FIRST_BOSS_locked.png` | 왕관을 떨어뜨린 큰 솜뭉치 보스 |
 | `MISSION_3` | 도전왕 | 한 판에서 도전에 3번 성공한다 | `feats.missions` (web/main.ts `missionWin`) | `MISSION_3.png`, `MISSION_3_locked.png` | 과녁에 꽂힌 별 세 개 |
-| `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000마리 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
+| `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000개 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
 | `ALL_EVOLVE` | 진화 도감 | 무기 27종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 27종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
 | `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
-| `ALL_WIN` | 스무 친구의 밤 | 스무 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 스무 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (그림은 열여덟 명) 열여덟 친구가 나란히 선 모습 |
-| `ALL_HARD_WIN` | 스무 친구의 매운 밤 | 스무 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 스무 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (그림은 열여덟 명) 열여덟 친구와 불꽃 왕관 |
+| `ALL_WIN` | 스무 친구의 밤 | 스무 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 스무 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 별 아래 화면 가득 모인 친구들 (일곱을 크게. 스무 명을 다 넣으면 64px에서 뭉개진다) |
+| `ALL_HARD_WIN` | 스무 친구의 매운 밤 | 스무 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 스무 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 불꽃과 왕관 앞의 친구 셋 |
 | `STAR_FIVE` | 별 다섯 친구 | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (있음) 몽글 머리 위에 금색 별 다섯 |
 | `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (있음) 세 친구 머리 위의 별 셋 |
 | `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 눈 뜬 초승달과 별 |
