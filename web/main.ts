@@ -360,6 +360,8 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const keep = shownScreen === screen && !overlay.hidden;
   // 판 위로 처음 뜨는 창(카드·상자·상점)은 톡 튀어나온다. 창에서 창으로 넘어갈 때는 그대로
   const fresh = overlay.hidden && !!g && (screen === "play" || screen === "shop");
+  // 결과 창은 크기를 재어 맞추므로(result-fit.ts) 키우지 않고 떠오르기만 한다
+  const rise = screen === "result" && shownScreen !== "result";
   const y = keep ? window.scrollY : 0;
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? koText(document.activeElement) : null;
@@ -367,7 +369,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const before = [...overlay.querySelectorAll("button")] as Element[];
   const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
-  const p = el("div", fresh ? `${cls} arrive` : cls);
+  const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : cls);
   for (const n of nodes) p.append(n);
   overlay.append(p);
   overlay.hidden = false;
@@ -677,7 +679,7 @@ let paused = false;
 /** 점검용(__pop.chainScene): 시뮬을 멈추고 __pop.tick으로만 한 틱씩 진행한다 */
 let freeze = false;
 let fx: Fx[] = [];
-let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 보스의 종류: 등장 연출과 띠의 색 (boss-intro.ts) */ boss?: string; /** 판을 덜 가리는 작은 알림(시계 아래의 알약)의 테두리 색 */ small?: string; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
+let banner: { text: string; sub: string; t: number; /** 뜬 지 (초): 띠가 펼쳐지고 글이 내려앉는 데 쓴다 */ age?: number; /** 스테이지 시작 띠 */ start?: boolean; /** 대장·엘리트의 얼굴 */ pic?: HTMLCanvasElement; mood?: "boss" | "evolve"; /** 보스의 종류: 등장 연출과 띠의 색 (boss-intro.ts) */ boss?: string; /** 판을 덜 가리는 작은 알림(시계 아래의 알약)의 테두리 색 */ small?: string; /** 소동 예고: 종류의 그림과 색 */ uproar?: { id: CommotionId; tint: string } } | null = null;
 /** 방금 끝난 소동의 보상 (위쪽 쪽지에 잠깐 띄운다: 판 위의 글로 띄우니 상자·도전 글과 겹쳤다) */
 let uproarGold: { gold: number; until: number } | null = null;
 /** 클리어 뒤 상점으로 넘어가기 전 잠깐 (s): 마무리 시간이 없어져 0:00에서 곧바로 상점이 덮이던 것을 클리어 배너·흩어지는 연출로 받친다 */
@@ -699,6 +701,8 @@ let slowMo = 0;
 let deathHold = 0;
 /** 쓰러진 뒤 흐른 시간 (연출용) */
 let downAge = 0;
+/** 결과 창 뒤의 어둠이 옅어진 정도 (0~1) */
+let downFade = 0;
 let bossDown = "";
 /** 보스가 쓰러진 뒤 부풀다가 터지기까지 (s). 효과·움직임 줄이기면 바로 터진다 */
 const BOSS_BOOM = 0.62;
@@ -1166,7 +1170,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}${run.prep && run.stageIndex === CAMPAIGN.length - 1 ? ` · 마지막 준비: ${PREP_NAME[run.prep]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3 };
+  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}${run.prep && run.stageIndex === CAMPAIGN.length - 1 ? ` · 마지막 준비: ${PREP_NAME[run.prep]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3, start: true };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -3059,6 +3063,7 @@ function waitingForChain(game: Game): boolean {
   if (!ch || ch.kind !== "levelup" || game.phase !== "play") return false;
   if (levelWait === null) {
     levelWait = game.time;
+    foldStart();
     fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 1.6, color: "#7ee8ff", text: "LEVEL UP!", size: 1.5 });
     // 레벨업 별: 머리 위로 별 여덟 개가 퍼진다
     for (let k = 0; k < 8; k++) {
@@ -3268,6 +3273,7 @@ function renderChoice(): void {
   const ch = g.choices[0];
   if (!ch) return;
   choiceShown = true;
+  foldStart();
   sfx.levelUp();
   const pick = (i: number): void => {
     const c = ch.cards[i]!;
@@ -4365,6 +4371,8 @@ const BIG_CHAIN = 6;
 /** 레벨업 카드를 고른 직후: 플레이어 둘레에 고리 두 겹과 별, LEVEL 글자 */
 function levelUpFx(game: Game, level: number): void {
   const p = game.player;
+  // 고르기 전에 뜬 "LEVEL UP!"은 숫자 글에 자리를 내준다 (둘이 위아래로 쌓였다)
+  for (const f of fx) if (f.kind === "text" && f.text === "LEVEL UP!") f.life = Math.min(f.life, f.t + 0.12);
   fx.push({ kind: "ring", x: p.x, y: p.y, t: 0, life: 0.6, color: "#ffe14d", radius: 150 });
   fx.push({ kind: "ring", x: p.x, y: p.y, t: -0.12, life: 0.6, color: "#fff8e7", radius: 210 });
   fx.push({ kind: "flash", x: p.x, y: p.y, t: 0, life: 0.25, color: "#ffe14d", radius: 70 });
@@ -4386,6 +4394,10 @@ function drumSounds(game: Game): void {
   }
 }
 
+/** 스테이지 시작 띠가 떠 있는데 레벨업이 오면 띠를 얼른 접는다 (띠 위로 글과 카드 창이 겹쳤다) */
+function foldStart(): void {
+  if (banner?.start) banner.t = Math.min(banner.t, 0.18);
+}
 /** 점검용(촬영): 친구 알림에 합류 조건을 늘 보인다 (__pop.guest의 rule) */
 let guestRule = false;
 function handleEvents(game: Game): void {
@@ -4768,7 +4780,7 @@ function handleEvents(game: Game): void {
           for (let k = 0; k < 44; k++) {
             fx.push({ kind: "shard", x: hx + (Math.random() - 0.5) * vw, y: hy - vh * (0.15 + Math.random() * 0.4), t: -Math.random() * 0.35, life: 1.2 + Math.random() * 0.5, color: PALETTE[(["red", "blue", "yellow", "green"] as const)[k % 4]!], radius: 11 + Math.random() * 7, vx: (Math.random() - 0.5) * 160, vy: 60 + Math.random() * 140 });
           }
-          if (wait === 0) fx.push({ kind: "rays", x: hx, y: hy, t: 0, life: 1.2, color: "#ffd84a", radius: 170 });
+          if (game.stage?.clear !== "boss") fx.push({ kind: "rays", x: hx, y: hy, t: 0, life: 1.2, color: "#ffd84a", radius: 170 });
           fx.push({ kind: "ring", x: hx, y: hy, t: 0, life: 0.5, color: "#ffe14d", radius: 130 });
           for (let k = 0; k < 26; k++) {
             const side = k % 2 ? 1 : -1;
@@ -5619,9 +5631,9 @@ function frame(now: number): void {
     checkQuests();
   }
   if (g && screen === "play") stepHeroDrop(g, dt);
-  // 그리지 않을 장식은 아예 버린다 (느린 기기에서 세고 옮기는 일도 줄인다). 움직임 줄이기면 날아가는 조각만
+  // 그리지 않을 장식은 아예 버린다 (느린 기기에서 세고 옮기는 일도 줄인다). 움직임 줄이기면 날아가는 것만 (조각, 빠른 별·불똥·비눗방울)
   if (lowEffects(quality, fxMode)) fx = fx.filter((f) => !SHOWY.has(f.kind));
-  else if (REDUCED_MOTION?.matches) fx = fx.filter((f) => f.kind !== "shard");
+  else if (REDUCED_MOTION?.matches) fx = fx.filter((f) => f.kind !== "shard" && !((f.kind === "star" || f.kind === "spark" || f.kind === "bubble") && Math.hypot(f.vx ?? 0, f.vy ?? 0) > 100));
   if (later.length > 0) {
     const due = later.filter((x) => (x.t -= dt) <= 0);
     later = later.filter((x) => x.t > 0);
@@ -5742,8 +5754,15 @@ function frame(now: number): void {
       // 체력 경고(붉은 가장자리)와 겹치면 경고가 먼저다
       else if (!calm && screen === "play" && g.player.hp >= g.player.maxHp * 0.3) drawEdgeLight(ctx, edgeLight.colors, edgeLight.power * (1 - edgeLight.t / EDGE_LIFE));
     }
+    if (screen === "result" && g.player.dead) {
+      // 결과 창 뒤에서도 쓰러진 자리의 어둠이 이어지고, 천천히 옅어진다 (창이 뜨는 순간 판이 갑자기 밝아졌다)
+      downAge += dt;
+      downFade = calm ? 1 : Math.min(1, downFade + dt / 0.6);
+      drawDowned(ctx, g, v, downAge, calm, "", 1 - 0.4 * downFade);
+    }
     if (screen === "play" && g.player.dead) {
       downAge += dt;
+      downFade = 0;
       drawDowned(ctx, g, v, downAge, calm, currentLang() === "en" ? translate("쓰러졌다!") : "쓰러졌다!");
     }
     if (wipe !== null) {
@@ -5844,7 +5863,8 @@ function frame(now: number): void {
     }
     if (chainSummary) {
       chainSummary.t -= dt;
-      if (chainSummary.t <= 0) chainSummary = null;
+      // 쓰러지면 바로 지운다 ("쓰러졌다!"와 결과 창 위에 남았다)
+      if (chainSummary.t <= 0 || g.player.dead) chainSummary = null;
       else {
         // 화면 위쪽 고정 자리 (시계 아래): 처음에 크게 떴다가 자리 잡고, 끝에 옅어진다
         const age = 1.8 - chainSummary.t;
@@ -5890,11 +5910,13 @@ function frame(now: number): void {
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;
+    // 움직임 줄이기면 아주 느리게
+    const drift = clock * (REDUCED_MOTION?.matches ? 0.15 : 1);
     for (let i = 0; i < 28; i++) {
       const r = (18 + (i % 3) * 7) * ms;
       const span = canvas.height + r * 4;
-      const y = canvas.height + r * 2 - ((i * 97 * ms + clock * (22 + (i % 5) * 8) * ms) % span);
-      const x = ((i * 173 * ms) % canvas.width) + Math.sin(clock * 0.8 + i) * 14 * ms;
+      const y = canvas.height + r * 2 - ((i * 97 * ms + drift * (22 + (i % 5) * 8) * ms) % span);
+      const x = ((i * 173 * ms) % canvas.width) + Math.sin(drift * 0.8 + i) * 14 * ms;
       if (!drawBubble(ctx, colors[i % 4]!, x, y, r, true)) {
         ctx.fillStyle = PALETTE[colors[i % 4]!];
         ctx.beginPath();
@@ -6250,7 +6272,8 @@ let fpsN = 0;
 
 function parseAuto(): AutoState | null {
   const m = /^#auto(.*)$/.exec(location.hash);
-  if (!m) return null;
+  // 보통 화면에서는 주소의 #auto를 무시한다 (봇이 대신 한 판이 기록·코인에 남지 않게)
+  if (!m || !(checkRun || devByUrl)) return null;
   const st: AutoState = { character: "olly", stage: 1, speed: 1, wait: 0.5, runs: 0, rec: false };
   for (const t of (m[1] ?? "").split("-").filter(Boolean)) {
     if (CHARACTERS[t]) st.character = t;
@@ -6274,6 +6297,8 @@ function parseAuto(): AutoState | null {
     // 11/25 응집 가다듬기 전 동작 (전후 화면 비교용)
     else if (t === "cohold") (RULES.cohesion as { smooth: boolean }).smooth = false;
   }
+  // ?dev로만 붙은 봇은 늘 시험 판이다
+  if (!checkRun) st.rec = st.human = false;
   return st;
 }
 
