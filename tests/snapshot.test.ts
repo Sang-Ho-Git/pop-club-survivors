@@ -83,6 +83,15 @@ describe("하던 자리와 규칙 변경", () => {
     }
   });
 
+  it("게임 상태를 손으로 고쳤거나 깨졌으면 스테이지를 처음부터 (되살린 뒤 화면을 그리다 죽던 것)", () => {
+    const { live } = save();
+    const nodes = live.snap.nodes.map((n) => (n[0] === "o" ? (["o", n[1].map(([k, v]) => [k, k === "color" ? "constructor" : v])] as typeof n) : n));
+    for (const bad of [{ ...live, snap: { ...live.snap, nodes } }, { ...live, sum: undefined as unknown as string }, { ...live, mission: { kind: "toString" } }]) {
+      const back = liveGame(readLive(bad)!)!;
+      expect([back.restored, back.g.tick]).toEqual([false, 0]);
+    }
+  });
+
   it("수치가 바뀌면 지문이 바뀌고, 보이는 글만 바뀌면 그대로", () => {
     const g = startStage(1, "olly", "stage01", null, null, false, true);
     const mark = rulesMark(g);
