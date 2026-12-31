@@ -83,8 +83,10 @@ async function after({ how = "mouse", cut = "none", aim = "off", wait = 0.45 }) 
       for (let i = 0; i < 1800; i++) {
         await frame();
         const at = peek().screen;
-        if (at !== "play" && !left) { left = true; fired = 0; }
-        else if (left) break;
+        if (at !== "play") {
+          // 판을 처음 벗어난 때부터 센다. 상점에 머무는 동안은 단추를 누를 때까지 돈다
+          if (!left) { left = true; fired = 0; }
+        } else if (left) break;
         if (i % 30 === 29) {
           const list = [...document.querySelectorAll("#overlay:not([hidden]) button")].filter((b) => !b.disabled && !b.classList.contains("later"));
           (list.find((b) => b.dataset.act === "next-stage") ?? list[0])?.click();
