@@ -99,7 +99,7 @@ for (const [name, limit] of [["하던 자리만 못 넣는 만큼", "live"], ["�
   const warned = (await p.locator(".save-failed").count()) === 1;
   if (limit === "live") check(s1.runs === s0.runs + 1, `${name}: 판 기록이 남는다`, `${s0.runs}→${s1.runs}`);
   else check(warned && s1.runs === s0.runs, `${name}: 저장 못 함을 알린다`, `알림 ${warned}`);
-  await click(p, '#overlay button[data-act="again"], #overlay .panel button.btn').catch(() => {});
+  await click(p, "#overlay .result-in button.btn").catch(() => {});
   check(errs.length === 0, `${name}: 화면 오류 없음`, errs.join(" "));
   await ctx.close();
 }
