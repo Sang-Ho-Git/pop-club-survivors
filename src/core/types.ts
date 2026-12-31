@@ -504,6 +504,9 @@ export interface WeaponInstance {
   chained?: number;
   /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
   beatDue?: boolean;
+  /** 볼주머니: 뱉어서 아직 안 내려앉은 방울, 지금까지 뱉은/내려놓은 번수 */
+  spat?: { id: number; t: number }[];
+  turns?: number;
   /** 방울 갑옷: 마지막으로 맞은 뒤 지난 시간, 다음 두근까지 지난 시간 (s) */
   calm?: number;
   beatT?: number;

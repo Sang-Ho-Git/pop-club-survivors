@@ -811,6 +811,7 @@ export function fireWeapons(g: Game): void {
       continue;
     }
     if (w.level.params.thread) tickStrand(g, w);
+    if (w.spat?.length) tickSpat(g, w);
     if (w.level.params.beatEvery) {
       w.calm = (w.calm ?? 0) + DT;
       w.beatT = (w.beatT ?? 0) + DT;
@@ -1870,6 +1871,34 @@ function fireEcho(g: Game, w: WeaponInstance): number {
   return n;
 }
 
+/** every번마다 한 번 참 (없으면 늘 참) */
+function turn(w: WeaponInstance, every: number | undefined): boolean {
+  w.turns = (w.turns ?? 0) + 1;
+  return !every || w.turns % every === 0;
+}
+
+/** seeds에 닿아 이어진 같은 색 보통 방울이 min마리 이상이면 터뜨린다 */
+function popGroup(g: Game, w: WeaponInstance, seeds: Enemy[], min: number): void {
+  const color = seeds[0]!.color;
+  const same = g.enemies.filter((e) => !e.dead && e.color === color && matchable(e) && e.rank === "normal" && !guarded(g, e));
+  const group = touchingGroup(same, seeds.filter((e) => same.includes(e)), RULES.physics.contactSlack);
+  if (group.length < min) return;
+  popCluster(g, group.map((o) => g.enemies.indexOf(o)), group[0]!, color as MatchColor, { by: w.def.id });
+}
+
+/** 뱉은 방울이 내려앉으면 닿은 무리를 본다 (내 공에 다시 날아간 것은 놓아 준다) */
+const SPIT_MIN_FLIGHT = 0.2;
+const SPIT_WAIT = 2;
+function tickSpat(g: Game, w: WeaponInstance): void {
+  w.spat = w.spat!.filter((s) => {
+    const e = g.enemies.find((o) => o.id === s.id && !o.dead);
+    if (!e || g.time - s.t > SPIT_WAIT || (e.state === "launched" && e.cause === "ball")) return false;
+    if (g.time - s.t < SPIT_MIN_FLIGHT || e.state !== "walk") return true;
+    popGroup(g, w, [e], w.level.params.spitPop!);
+    return false;
+  });
+}
+
 /** 볼주머니가 뿜은 방울이 겨눈 자리에 닿을 때의 빠르기, 한 마리씩 벌려 놓는 간격 */
 const SPIT_ARRIVE = 90;
 /** 삼킨 몫이 대장에게 들어가는 배수 */
@@ -1930,6 +1959,7 @@ function fireGulp(g: Game, w: WeaponInstance, buf: number[]): number {
   // 대장이 범위 안에 있으면 삼킨 몫만큼 한 입 맞힌다 (뿜은 방울만으로는 엘리트·보스를 못 건드린다)
   const boss = enemiesWithin(g, p.x, p.y, range, []).filter((e) => e.rank !== "normal").sort((a, b) => dist(a) - dist(b) || a.id - b.id)[0];
   if (boss) damage(g, boss, lv.damage * food.length * GULP_BOSS);
+  if (lv.params.spitPop && turn(w, lv.params.spitEvery)) w.spat = ids.map((id) => ({ id, t: g.time }));
   g.events.push({ type: "gulp", from, x: at.x, y: at.y, ...(boss ? { boss: { x: boss.x, y: boss.y } } : {}) });
   firedIds = ids;
   return ids.length;
@@ -2077,9 +2107,12 @@ function tickStrand(g: Game, w: WeaponInstance): void {
   });
   w.strand = [];
   g.events.push({ type: "thread", x: cx, y: cy, n: beads.length });
-  if (param(w.level, "snap") && beads.length >= 3 && beads.every((e) => e.color === beads[0]!.color)) {
-    popCluster(g, beads.map((e) => g.enemies.indexOf(e)), beads[0]!, beads[0]!.color as MatchColor, { by: w.def.id });
-  }
+  if (!beads.every((e) => e.color === beads[0]!.color)) return;
+  const due = turn(w, w.level.params.snapEvery);
+  // 내려놓은 자리에 닿은 같은 색까지 합쳐 snapMin 이상이면 함께 터진다
+  const min = w.level.params.snapMin;
+  if (min && due) popGroup(g, w, beads, min);
+  else if (param(w.level, "snap") && beads.length >= 3) popCluster(g, beads.map((e) => g.enemies.indexOf(e)), beads[0]!, beads[0]!.color as MatchColor, { by: w.def.id });
 }
 
 /** 잔물결: 큰 같은 색 무리 위에 물결 하나 (팝으로 생기는 것은 combat/charge.ts) */
