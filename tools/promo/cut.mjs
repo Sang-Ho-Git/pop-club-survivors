@@ -112,6 +112,10 @@ lap(`소리 ${m.i} → ${m2.i} LUFS, 봉우리 ${m2.tp}dB`);
 /* 4. 묶기 */
 if (only !== "sound" && b - a === frames) {
   mkdirSync(out.replace(/[^/]+$/, ""), { recursive: true });
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/f%05d.jpg`, "-i", wav, "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M", "-g", "60", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "320k", "-shortest", "-movflags", "+faststart", out]);
+  // 두 번 훑어 크기를 맞춘다: 스팀 권장(5,000kbps)보다 넉넉하고 저장소에 부담 없는 크기 (35초에 약 28MB)
+  const v = ["-framerate", "60", "-i", `${dir}/f%05d.jpg`];
+  const enc = ["-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-b:v", "6200k", "-maxrate", "12M", "-bufsize", "18M", "-g", "120", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-passlogfile", `${dir}-pass`];
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...v, ...enc, "-pass", "1", "-an", "-f", "null", "-"]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...v, "-i", wav, ...enc, "-pass", "2", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", out]);
   lap(`${out} ${(statSync(out).size / 1e6).toFixed(1)}MB · ${(frames / 60).toFixed(2)}초`);
 }
