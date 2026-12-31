@@ -64,9 +64,9 @@ const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
-  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 800) },
+  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 5200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 3, sec: 3.2, save: shotWeak, prep: exact(2, 108.5) },
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 106.2) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
   { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3, save: shotWeak, prep: exact(3, 61.6) },
   {
@@ -90,9 +90,9 @@ const SCENES = [
   { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 2.8, save: shotWeak, prep: exact(2, 56.5) },
   // 도우러 온 친구가 비눗방울을 타고 나타나 색 공을 던진다 (선물 방울도 함께. 05-friend와 같은 판)
   {
-    name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 3, sec: 3.5, save: shotWeak,
+    name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 2, sec: 3.5, save: shotWeak,
     prep: async (p) => {
-      await exact(2, 55)(p);
+      await exact(2, 85)(p);
       await p.evaluate(() => window.__pop.guest("gift"));
       await skip100(p, 1800);
       await p.evaluate(() => window.__pop.guest("gift"));
