@@ -121,7 +121,7 @@ const still = async (p, shot) => {
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3, run: exact(2, 109.7) },
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 1, run: exact(2, 107.4) },
   { name: "cushion", extra: true, show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 7, run: exact(3, 63.5) },
   // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
@@ -134,18 +134,18 @@ const SCENES = [
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고 연쇄가 터지는 때
   {
-    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3,
+    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2,
     run: async (p, shot) => {
       await skip(p, 1000);
       await p.evaluate(() => window.__pop.keep(2));
-      await skip(p, 55000);
+      await skip(p, 85000);
       await p.evaluate(() => window.__pop.guest("gift"));
       await skip(p, 300);
       await p.evaluate(() => window.__pop.guest("friend", "pale"));
       await skip(p, 1500);
       await p.evaluate(() => window.__pop.guest("gift"));
       // 연쇄가 가장 크게 터지는 때 (영어는 글 폭이 달라 '고르기'가 다른 순간을 잡아서 시각을 정했다)
-      await skip(p, 3200);
+      await skip(p, 1600);
       await shot();
     },
   },
