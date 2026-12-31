@@ -1,0 +1,75 @@
+Pop Club Survivors (팡클럽) - 이야기 영상의 제3자 저작물 고지
+Third-party notices for the story video (story-*.mp4, sound-samples/)
+
+이 음원들은 영상의 소리에만 쓰였다. 게임에는 들어 있지 않다 (게임의 고지는 assets/THIRD-PARTY-NOTICES.txt).
+
+======================================================================
+1. 악기 소리: MuseScore_General (HQ) SoundFont - MIT, 일부 CC0 / Public Domain
+   Debian/Ubuntu 꾸러미 musescore-general-soundfont-lossless 0.2.1-1. 아래는 그 꾸러미의 라이선스 원문이다.
+======================================================================
+
+Licence:
+
+MuseScore_General_HQ SoundFont (MIT, parts PD or CC0):
+
+MuseScore Drumline (MDL) samples (CC0) by S. Christian Collins & Amir Oosman
+Splendid Grand piano from AKAI S5000 (verified Public Domain)
+
+Marching Cymbals: open crash samples from Versilian Community Sample Library
+https://github.com/sgossner/VCSL (CC0) by Sam Gossner
+
+Ensemble strings from Versilian Studios Chamber Orchestra (VSCO) 2.1.1
+Community Edition (CC0) by Sam Gossner, Simon Dalzell, Elan Hickler/Soundemote
+
+Adaptation for MuseScore_General Copyright © 2018-2021 S. Christian Collins
+Debian packaging, Metronome/documentation © 2018-2021 mirabilos <m@mirbsd.org>
+
+Fluid (R3) Mono GM soundfont (MIT):
+
+Mono version Copyright © 2014-2017 Michael Cowgill
+Temple Blocks instrument Copyright © 2002 Ethan Winer
+Drumline Cymbals Copyright © 2016 Michael Schorsch
+
+(Original Stereo version) Fluid (R3) GM SoundFont (MIT):
+
+Copyright © 2000-2002, 2008 Frank Wen <getfrank@gmail.com>
+Inclusion into Debian derivatives © 2008 Toby Smithe
+
+Fluid was constructed in part from samples found in the public
+domain that I [Frank Wen] edited/cleaned/remixed/programmed and
+largely from recordings of my own and in conjunction with the
+people below who helped along the way: Suren M. Seron,
+Scott Hanan, Steve Aupperle, Chris Gillman, Alex Taubr,
+Chris Prola, Andrew Klenk, Winfried Hubbe, Dylan, Tim, Gort,
+Uros Katic, Ethan Winer (http://www.ethanwiner.com)
+
+Permission is hereby granted, free of charge, to any person
+obtaining a copy of this software and associated documentation
+files (the "Software"), to deal in the Software without
+restriction, including without limitation the rights to use,
+copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the
+Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+======================================================================
+2. 효과음의 짧은 녹음 36개: Kenney (https://kenney.nl) - CC0 1.0 Universal
+   Impact Sounds, RPG Audio 꾸러미. npm 꾸러미 game-sound-effects 0.2.6에서 받았다
+   (그 README: "Sounds: CC0 1.0. 606 are by Kenney"). 같은 꾸러미의 다른 출처 파일은 쓰지 않았다.
+   CC0라 표시할 의무는 없지만 고맙게 적는다: Sound effects by Kenney (www.kenney.nl)
+   https://creativecommons.org/publicdomain/zero/1.0/
+======================================================================
+
+나머지 효과음(팡의 물기와 잡음, 떼의 우르르, 바람, 폭죽, 새소리 등)은 tools/story/sound/foley.py가 만든 것이다.

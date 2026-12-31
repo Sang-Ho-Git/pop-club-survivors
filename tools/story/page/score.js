@@ -239,7 +239,7 @@ export async function mixdown(shots, secs, gameJs, brief = false, log = null) {
       if (!FX[name]) throw new Error(`없는 소리 ${name}`);
       const t = s.at + s.outer(u);
       if (u >= s.skip - 0.05 && u < s.end) {
-        if (log) log.cues.push([t, (log.at = name)]);
+        if (log) log.cues.push([t, (log.at = name), args]);
         FX[name](Math.max(0, t), ...args);
       }
     }

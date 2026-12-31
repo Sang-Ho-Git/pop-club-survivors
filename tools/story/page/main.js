@@ -154,6 +154,12 @@ export function motion(from, to, fps) {
   return out;
 }
 
+/** 새 소리(tools/story/sound)가 읽는 시각표: 컷과 warp, 효과음의 때와 인자 */
+export const timing = () => {
+  const cues = [];
+  for (const s of SHOTS) for (const [u, name, ...args] of s.cues ?? []) if (u >= s.skip - 0.05 && u < s.end) cues.push([Math.max(0, s.at + s.outer(u)), name, args, s.name]);
+  return JSON.stringify({ secs: LENGTH, short: SHOTS !== FULL, cuts: SHOTS.map((s) => ({ name: s.name, at: s.at, warp: s.warp })), cues });
+};
 /** 소리의 악보: 음표·효과음·컷 경계 (소리 그림과 화음 점검에 쓴다) */
 export async function sheetmusic(game) {
   const log = { notes: [], tones: [], cues: [], at: "" };

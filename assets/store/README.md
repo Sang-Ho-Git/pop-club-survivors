@@ -177,6 +177,7 @@
 - 다시 만들기 (4코어에서 긴 것은 한 편에 약 6분, 줄임판은 약 1분):
   - `node tools/story/make.mjs --lang ko --out assets/store/trailer/story-ko.mp4` (영어는 `--lang en`)
   - `node tools/story/make.mjs --short --lang ko --out assets/store/trailer/story-15-ko.mp4`
+- 소리에는 다른 이의 음원이 들어 있다: MuseScore_General 사운드폰트(MIT)와 Kenney의 효과음(CC0). 원문은 `trailer/THIRD-PARTY-NOTICES.txt`. 굽기 전에 `apt install fluidsynth musescore-general-soundfont-lossless`와 `pip install numpy scipy pyfluidsynth`가 필요하다.
 - **다시 구울 때 mp4는 한 번만 올린다.** 구울 때마다 네 파일 약 120MB가 저장소 역사에 그대로 쌓인다. 다듬는 동안에는 도구와 문서만 커밋하고, `--sheet`·`--draft`로 확인을 끝낸 뒤 네 파일을 한 커밋으로 올린다. 파일 하나는 50MB 미만.
 - 소리 그림과 음표: `docs/2026-12-31-이야기-영상-소리.md`. 스팀에 쓸 제목·설명·표지 그림: `docs/2026-12-31-이야기-영상-스팀-글.md`.
 - 도구에는 있고 12/31 mp4에는 아직 없는 것: 효과음 셋의 음 높이, 9컷에서 빨간 공이 손을 떠나는 자리.

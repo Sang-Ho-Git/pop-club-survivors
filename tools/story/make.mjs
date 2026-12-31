@@ -52,9 +52,21 @@ const ready = async () => {
 const shot = (p, t, type = "image/jpeg", q = 0.96) => p.evaluate(([t, type, q]) => window.STORY.frame(t, type, q), [t, type, q]).then((s) => Buffer.from(s, "base64"));
 const save = (f, buf) => { mkdirSync(dirname(f) || ".", { recursive: true }); writeFileSync(f, buf); };
 
+/** 소리: 화면에서 시각표를 받아 tools/story/sound/mix.py가 굽는다. --oldsound면 게임 합성기로 만든 옛 소리 */
 async function sound(file) {
   const p = await open();
-  save(file, Buffer.from(await p.evaluate((g) => window.STORY.sound(g), gameAudio), "base64"));
+  if (has("oldsound")) save(file, Buffer.from(await p.evaluate((g) => window.STORY.sound(g), gameAudio), "base64"));
+  else {
+    save(`${file}.json`, await p.evaluate(() => window.STORY.timing()));
+    const said = await new Promise((ok, no) => {
+      const c = spawn("python3", [join(root, "tools/story/sound/mix.py"), `${file}.json`, file], { stdio: ["ignore", "pipe", "inherit"] });
+      let t = "";
+      c.stdout.on("data", (d) => (t += d));
+      c.on("close", (n) => (n ? no(new Error("소리를 굽지 못했다")) : ok(t)));
+    });
+    rmSync(`${file}.json`);
+    console.log(said.trim());
+  }
   await p.close();
 }
 const total = await (async () => { const p = await open(); const v = await p.evaluate(() => (window.STORY.setCut)(false)); if (has("shots")) console.log(await p.evaluate(() => window.STORY.table())); await p.close(); return v; })();
