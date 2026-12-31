@@ -6,6 +6,7 @@
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { onEnding, serveGame, toPrep } from "./to-final.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const save = { ...JSON.parse(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8")), runs: 20, wins: 5, coins: 3000, lang: "ko" };
 const browser = await chromium.launch();
@@ -98,6 +99,51 @@ await p.keyboard.down("KeyG");
 await p.waitForTimeout(1200);
 await p.keyboard.up("KeyG");
 check((await p.evaluate(() => __pop.throws)) > before, "바꾼 키 G로 던지기");
+// 마지막 준비 → 15스테이지 → 완주 장면 → 결과를 키보드로만
+const q = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" })).newPage();
+q.on("pageerror", (e) => check(false, "화면 오류", e.message));
+await q.addInitScript((s) => {
+  if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+  localStorage.setItem("pop-club-survivors-hints-seen", "3");
+}, JSON.stringify({ ...save, wins: 0 }));
+await q.goto(await serveGame());
+await q.waitForTimeout(700);
+await toPrep(q);
+const focused = () => q.evaluate(() => document.activeElement?.dataset?.prep ?? document.activeElement?.dataset?.act ?? document.activeElement?.tagName);
+check((await focused()) === "lunch", "마지막 준비: 첫 카드에 초점");
+await q.waitForTimeout(500);
+await q.keyboard.press("Escape");
+await q.waitForTimeout(300);
+check((await q.locator("#overlay [data-prep]").count()) === 3, "마지막 준비: Esc로 건너뛰지 않는다");
+await q.keyboard.press("ArrowRight");
+await q.keyboard.press("ArrowRight");
+check((await focused()) === "crown", "마지막 준비: 방향키로 세 번째 카드", await focused());
+await q.keyboard.press("Enter");
+await q.waitForTimeout(700);
+// 정비 상점 → 다음 스테이지 → 깨기 → 상자가 있으면 Enter로 넘긴다
+for (let i = 0; i < 60 && !(await q.evaluate(() => window.__pop.peek().screen === "play" && document.querySelector("#overlay").hidden)); i++) {
+  await q.evaluate(() => (document.querySelector('#overlay button[data-act="next-stage"]') ?? document.querySelector("#overlay button:not(:disabled)"))?.focus());
+  await q.keyboard.press("Enter");
+  await q.waitForTimeout(400);
+}
+await q.waitForTimeout(600);
+await q.evaluate(() => window.__pop.win());
+for (let i = 0; i < 60 && !(await q.evaluate(() => window.__pop.peek().screen === "result")); i++) {
+  if (await q.evaluate(() => !document.querySelector("#overlay").hidden)) await q.keyboard.press("Enter");
+  await q.waitForTimeout(400);
+}
+check(await q.evaluate(onEnding), "완주 장면이 뜬다", await q.evaluate(() => `${window.__pop.peek().screen} ${window.__pop.stage} ${document.querySelector("#overlay").innerText.slice(0, 80)}`));
+await q.keyboard.press("Space");
+await q.waitForTimeout(100);
+check(await q.evaluate(onEnding), "완주 장면: 0.6초 안의 누름은 넘기지 않는다");
+await q.waitForTimeout(800);
+await q.keyboard.press("Space");
+await q.waitForTimeout(900);
+const after = await q.evaluate(() => ({ result: !!document.querySelector("#overlay .result-in"), tag: document.activeElement?.tagName }));
+check(after.result && after.tag === "BUTTON", "완주 장면: 누르면 결과 창이 열리고 단추에 초점 (그 누름이 단추를 누르지 않는다)", JSON.stringify(after));
+await q.keyboard.press("Escape");
+await q.waitForTimeout(500);
+check((await q.locator('#overlay button[data-act="start"]').count()) + (await q.locator("#overlay h1").count()) > 0 || (await q.locator("#overlay .result-in").count()) === 1, "결과에서 Esc가 막다른 곳을 만들지 않는다");
 await browser.close();
 console.log(bad ? `막힘 ${bad}개` : "모두 통과");
 process.exit(bad ? 1 : 0);

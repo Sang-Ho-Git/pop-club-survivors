@@ -111,3 +111,16 @@ describe("브라우저 저장 공간", () => {
     expect(m.get("k")).toBe(text(2));
   });
 });
+
+describe("데스크톱: 세이브 파일에 못 쓴 뒤", () => {
+  const at = (runs: number): string => JSON.stringify({ version: 2, coins: 0, meta: {}, runs });
+  it("옛 파일이 브라우저 저장의 새 진행을 덮지 않는다", () => {
+    expect(pickSaveText(at(3), at(5), null, true)).toEqual({ text: at(5), rejected: null, local: true });
+    expect(pickSaveText(at(5), at(5), null, true)).toMatchObject({ local: true });
+  });
+  it("실패가 없었거나, 파일 쪽이 더 많이 했으면 (클라우드) 파일이 기준", () => {
+    expect(pickSaveText(at(3), at(5)).text).toBe(at(3));
+    expect(pickSaveText(at(9), at(5), null, true).text).toBe(at(9));
+    expect(pickSaveText(at(3), "{", null, true).text).toBe(at(3));
+  });
+});

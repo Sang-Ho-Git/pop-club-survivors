@@ -190,7 +190,11 @@ const spriteCache = new Map<string, { canvas: HTMLCanvasElement; r: number }>();
 
 /** 기본 색과 색약 보조 색 (tools/cvd-check.mjs: 가장 헷갈리는 쌍의 구별 정도 11 → 29) */
 const PALETTE_DEFAULT = { ...PALETTE };
-const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#e6004c", green: "#79ec9f", blue: "#1a8cff" };
+/**
+ * 색약 보조 색. 세 가지 색각 모두에서 다섯 색의 거리(ΔE)가 30 이상이고, 어두운 바닥과의 밝기 차이도 2.2배 이상이다.
+ * 전의 짙은 빨강(#e6004c)은 색끼리는 갈렸지만 적색약 눈에 숲·젤리 길 바닥과 1.2~1.9배뿐이라 가라앉았다 (tools/cvd-check.mjs --assist).
+ */
+const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#ff6a59", green: "#66ffb2" };
 /** 색약 보조 색을 켜거나 끈다 (그려 둔 방울 그림은 버린다) */
 /** 효과 줄이기 (web/quality.ts): 넓은 반투명 칠·점선·입자를 뺀다. 예고·적·공처럼 판단에 필요한 것은 그대로 */
 let lowFx = false;
@@ -2380,13 +2384,13 @@ function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
     const knots = w.level.params.knots ?? 0;
     const [tx, ty] = pts[pts.length - 1]!;
     if (knots > 0 && pts.length > 1) {
-      ctx.font = `${Math.round(15 * u)}px "Jua", sans-serif`;
+      ctx.font = `${Math.round(20 * u)}px "Jua", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const label = `${w.strand.length}/${knots}`;
-      const ly = ty - 17 * u;
+      const ly = ty - 20 * u;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 4 * u;
+      ctx.lineWidth = 5 * u;
       ctx.strokeText(label, tx, ly);
       ctx.fillStyle = "#ffd6f6";
       ctx.fillText(label, tx, ly);
@@ -4470,7 +4474,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.globalAlpha = 1;
     } else if (f.text) {
       // 톡 튀어나와 잠깐 또렷이 머물다가 끝의 1/3에서 스러진다
-      const size = f.size ?? 1;
+      const size = f.size ?? 1.18; // 따로 정하지 않은 글도 멀리서 읽히게 (720 기준 26px)
       const pop = f.t < 0.09 ? 0.55 + 7.2 * f.t : f.t < 0.18 ? 1.2 - 2.2 * (f.t - 0.09) : 1;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.8);
       // 떠오르는 글은 작고 외곽선이 굵어, 뚱뚱한 제목 글꼴이면 속공간이 메워져 B가 8처럼 보인다

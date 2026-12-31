@@ -495,7 +495,7 @@ for (const how of ["reload", "key", "wait"]) {
   check("다시 읽어도 손님 둘이 그대로", back.friend === true && back.gift === true && Math.abs(back.t - was.t) < 0.6, `${JSON.stringify(was)} → ${JSON.stringify(back)}`);
   await press("resume");
   // 머무는 시간(친구 10초, 선물 방울 18초)이 지나면 떠난다. 그 사이 죽지 않게 체력을 채운다
-  for (let i = 0; i < 100 && (await guests()).t < back.t + 21; i++) {
+  for (let i = 0; i < 400 && (await guests()).t < back.t + 21; i++) {
     await p.evaluate(() => {
       for (let k = 0; k < 40 && document.querySelector("#overlay button.card"); k++) document.querySelector("#overlay button.card").click();
     });

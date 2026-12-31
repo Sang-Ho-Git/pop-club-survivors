@@ -550,9 +550,17 @@ export function loadSave(store: SaveStore, onCorrupt?: (text: string, error: str
  * 데스크톱판: 세이브 파일과 브라우저 저장 중 어느 쪽으로 시작할지. 파일이 읽히면 파일이 기준이다.
  * 파일이 깨져 있으면 브라우저 저장을 그대로 두고, 깨진 내용은 rejected로 돌려준다 (따로 보관한다).
  * 둘 다 못 읽으면 한 번 전에 저장한 파일(backup)로 되돌린다.
+ * unsynced: 지난번에 파일 쓰기가 실패했다(읽기 전용·디스크 가득). 파일은 옛것이고 브라우저 저장이 새것이라,
+ * 판 수가 파일보다 적지 않으면 브라우저 저장으로 시작한다 (파일을 고집하면 그 사이의 진행이 지워졌다).
  */
-export function pickSaveText(fileText: string | null | undefined, localText: string | null, backup: string | null = null): { text: string | null; rejected: string | null; recovered?: true } {
-  if (fileText && parseSave(fileText).ok) return { text: fileText, rejected: null };
+export function pickSaveText(fileText: string | null | undefined, localText: string | null, backup: string | null = null, unsynced = false): { text: string | null; rejected: string | null; recovered?: true; local?: true } {
+  const file = fileText ? parseSave(fileText) : null;
+  if (unsynced && localText !== null) {
+    const local = parseSave(localText);
+    // 클라우드가 다른 기기의 더 많이 한 파일을 받아 왔으면 파일이 이긴다
+    if (local.ok && (!file?.ok || local.save.runs >= file.save.runs)) return { text: localText, rejected: null, local: true };
+  }
+  if (file?.ok) return { text: fileText!, rejected: null };
   const rejected = fileText || null;
   if (localText !== null && parseSave(localText).ok) return { text: localText, rejected };
   if (backup !== null && parseSave(backup).ok) return { text: backup, rejected, recovered: true };

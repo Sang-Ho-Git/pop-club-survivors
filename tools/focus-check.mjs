@@ -7,8 +7,9 @@ import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { onEnding, serveGame, toEnding, toPrep } from "./to-final.mjs";
 
-const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
+const url = await serveGame();
 const sizeArg = process.argv.indexOf("--size");
 const [W, H] = (sizeArg >= 0 ? process.argv[sizeArg + 1] : "1280x720").split("x").map(Number);
 const save = JSON.parse(readFileSync(fileURLToPath(new URL("./saves/meta2500.json", import.meta.url)), "utf8"));
@@ -37,6 +38,20 @@ const giveUp = async (p) => {
 };
 const dex = (tab) => [click("dex"), async (p) => { await p.locator(`[data-dex-tab="${tab}"]`).click(); await p.waitForTimeout(200); }];
 
+const finale = async (p) => {
+  await toPrep(p);
+  await toEnding(p);
+  if (!(await p.evaluate(onEnding))) throw new Error("완주 장면이 없다");
+  await p.waitForTimeout(800); // 0.6초 안의 누름은 받지 않는다
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(1200);
+};
+/** 접힌 소식을 편다 (없으면 그대로) */
+const unfold = async (p) => {
+  await p.evaluate(() => document.querySelector("#overlay .news-more")?.click());
+  await p.waitForTimeout(300);
+};
+
 /** [화면 이름, 가는 길] */
 const SCREENS = [
   ["제목", []],
@@ -53,6 +68,9 @@ const SCREENS = [
   ["꾸미기", [click("decor")]],
   ["일시정지", [start, async (p) => { await p.keyboard.press("Escape"); await p.waitForTimeout(200); }]],
   ["결과", [giveUp]],
+  ["마지막 준비", [toPrep]],
+  ["완주 결과", [finale]],
+  ["완주 결과 소식 펼침", [finale, unfold]],
 ];
 
 const browser = await chromium.launch();
@@ -74,7 +92,8 @@ const probe = (p) =>
 async function open(steps, pad) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, locale: "ko-KR" });
   await ctx.addInitScript((s) => {
-    localStorage.setItem("pop-club-survivors-save-v1", s);
+    if (!sessionStorage.getItem("put")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    sessionStorage.setItem("put", "1");
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, JSON.stringify(save));
   if (pad) {
@@ -86,7 +105,7 @@ async function open(steps, pad) {
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e)));
-  await p.goto(`file://${page}`);
+  await p.goto(url);
   await p.waitForTimeout(500);
   for (const step of steps) await step(p);
   return { ctx, p, errors };
@@ -159,6 +178,25 @@ async function worker() {
   }
 }
 await Promise.all([1, 2, 3, 4].map(worker));
+// 완주 장면: 패드의 A·B는 0.6초 안에는 먹지 않고, 그 뒤 누르면 결과 창만 열린다 (그 누름이 결과의 단추까지 누르지 않는다)
+for (const [name, button] of [["A", 0], ["B", 1]]) {
+  const { ctx, p, errors } = await open([], true);
+  await p.evaluate(() => (window.__pad.connected = true));
+  // 다시 읽는 길이라 읽은 뒤에 패드를 다시 잇는다
+  await toPrep(p);
+  await p.evaluate(() => (window.__pad.connected = true));
+  await toEnding(p);
+  await press(p, button);
+  const early = await p.evaluate(onEnding);
+  await p.waitForTimeout(800);
+  await press(p, button);
+  await p.waitForTimeout(600);
+  const after = await p.evaluate(() => ({ screen: window.__pop.peek().screen, open: !document.querySelector("#overlay").hidden, result: !!document.querySelector("#overlay .result-in"), focus: document.activeElement?.tagName }));
+  const ok = early && after.screen === "result" && after.open && after.result && after.focus === "BUTTON" && errors.length === 0;
+  if (!ok) problems++;
+  console.log(`${ok ? "✓" : "✗"} 완주 장면 넘기기 (패드 ${name}) ${JSON.stringify({ early, ...after })} ${errors.join(" ")}`);
+  await ctx.close();
+}
 // 패드 A로 옷을 갈아입으면 초점이 그 단추에 남는다
 {
   const { ctx, p, errors } = await open([click("start")], true);

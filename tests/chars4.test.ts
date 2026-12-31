@@ -40,6 +40,28 @@ describe("후룩·야호", () => {
     expect(near.x).toBeGreaterThan(x + 200);
   });
 
+  it("볼주머니: 뱉은 곳에 같은 색이 다섯 이상 모이면 터진다", () => {
+    const { g, w } = game("gulp");
+    const { x, y } = g.player;
+    put(g, "red", x - 90, y);
+    for (const [dx, dy] of [[320, 0], [346, 0], [333, 23], [333, -23]]) put(g, "red", x + dx!, y + dy!);
+    const events = run(g, 1);
+    w.cd = 999;
+    events.push(...run(g, 120));
+    expect(events.some((e) => e.type === "pop" && e.by === "cheek_pouch" && e.size >= 5)).toBe(true);
+  });
+
+  it("실타래: 다섯 이상 뭉친 곳을 묶으면 바로 터지고, 넷이면 실에 건다", () => {
+    for (const n of [4, 5]) {
+      const { g, w } = game("string");
+      const { x, y } = g.player;
+      for (const [dx, dy] of [[100, 0], [126, 0], [113, 23], [113, -23], [139, 23]].slice(0, n)) put(g, "red", x + dx!, y + dy!);
+      const events = run(g, 1);
+      expect(events.some((e) => e.type === "pop" && e.by === "thread_spool")).toBe(n === 5);
+      expect(w.strand?.length ?? 0).toBe(n === 5 ? 0 : 1);
+    }
+  });
+
   it("볼주머니: 삼킬 것이 없으면 쿨다운을 쓰지 않는다", () => {
     const { g, w } = game("gulp");
     put(g, "red", g.player.x + 320, g.player.y);
