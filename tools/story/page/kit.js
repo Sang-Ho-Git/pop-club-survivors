@@ -302,7 +302,7 @@ export const PAL = { r: 37, x: 26, y: -127 };
  * 한 명. p = { x, y(발밑), r, flip, rot, spin, sq, lean, face, hands: [[dx, dy], …], prop: [dx, dy, rot], hat: [dx, dy, rot], feet: [dx1, dy1, dx2, dy2], back: rot, buddy: {…}|false, shadow }
  */
 /** 움직임 재기(--motion)용 기록: 누가 화면 어디에 얼마나 눌린 채 있나 */
-const note = (ctx, id, x, y, sq) => {
+export const note = (ctx, id, x, y, sq) => {
   if (!globalThis.__log) return;
   const m = ctx.getTransform();
   globalThis.__log.push([id, m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, sq, x, y]);
@@ -458,6 +458,7 @@ const MARK = {
 };
 /** (x, y)는 몸 가운데. b = { color, x, y, r, sq, rot, look, lid, eyes, charm, wide } */
 export function bubble(ctx, b, t = 0) {
+  if (b.tag) note(ctx, b.tag, b.x, b.y, b.sq ?? 0);
   const { color, x, y, r, sq = 0, rot = 0, look = [0, 0], lid = 0, eyes = "open", wide = 1 } = b;
   const [sx, sy] = squash(sq);
   if (b.shadow !== undefined) groundShadow(ctx, x, b.shadow, r * 0.95 * clamp(1 - (b.shadow - y - r) / (r * 9), 0.4, 1), 0.42 * clamp(1 - (b.shadow - y - r) / (r * 12), 0.3, 1));

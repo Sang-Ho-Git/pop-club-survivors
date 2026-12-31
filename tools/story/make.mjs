@@ -5,6 +5,8 @@
  *   node tools/story/make.mjs --still 31.4 --out 한장.png                        한 장
  *   node tools/story/make.mjs --wav 소리.wav                                     소리만
  *   node tools/story/make.mjs --motion 움직임.json                               프레임마다 인물의 자리 (tools/story/motion.py가 읽는다)
+ *   node tools/story/make.mjs --soundmap 소리.png                                 소리를 그림과 수로 (멜 스펙트로그램·음표·불협 셈)
+ *   --still에 --bare: 자막 없이 (표지 그림)
  *   --short: 15초 줄임판
  *   --rate 5150: 화면 비트레이트(kbps, 스팀 권장은 5000 이상). --keep 중간본.mkv: 압축 전 중간본을 남긴다
  *   --draft: 960×540, 30fps로 빨리
@@ -58,8 +60,19 @@ async function sound(file) {
 const total = await (async () => { const p = await open(); const v = await p.evaluate(() => (window.STORY.setCut)(false)); if (has("shots")) console.log(await p.evaluate(() => window.STORY.table())); await p.close(); return v; })();
 
 if (has("wav")) await sound(arg("wav"));
-else if (has("still")) {
+else if (has("soundmap")) {
+  // 악보를 뽑고 파이썬으로 멜 스펙트로그램과 셈을 한 뒤 그림으로 엮는다
+  const work = mkdtempSync(join(tmpdir(), "story-"));
+  const p = await open();
+  const [score] = await Promise.all([p.evaluate((g) => window.STORY.sheetmusic(g), gameAudio), sound(join(work, "s.wav"))]);
+  save(join(work, "score.json"), score);
+  console.log(execFileSync("python3", [join(root, "tools/story/sound.py"), work], { encoding: "utf8" }));
+  const png = `data:image/png;base64,${readFileSync(join(work, "mel.png")).toString("base64")}`;
+  save(arg("soundmap"), Buffer.from(await p.evaluate(([a, b]) => window.STORY.soundmap(a, JSON.parse(b), 9000), [png, score]), "base64"));
+  rmSync(work, { recursive: true, force: true });
+} else if (has("still")) {
   const p = await ready();
+  if (has("bare")) await p.evaluate(() => void window.STORY.setBare());
   save(arg("out", "still.png"), await shot(p, Number(arg("still")), "image/png"));
 } else if (has("motion")) {
   const n = 4;
