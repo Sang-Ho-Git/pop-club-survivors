@@ -2,8 +2,8 @@
   "_note": "캐릭터 해금 (src/progression/unlocks.ts). start는 처음부터 열림, 나머지는 any 중 하나를 채우면 열린다. kind best = 한 판 최고, total = 모든 판 누적. 근거와 측정: docs/2026-11-24-해금.md, 11/24 기본 난이도 재조정은 docs/2026-11-24-영구강화.md (첫 판에 스테이지 11~15까지 가는 일이 많아 '스테이지 N 클리어'는 알록(pale)에 너무 일찍 열림)",
   "_noteFlow": "12/26 해금 흐름: 조건을 캐릭터 성격과 이어지는 과제로 (tools/unlock-flow.ts, docs/2026-12-26-주말-작업.md)",
   "_noteOrder": "order: 캐릭터를 늘어놓는 차례 = 해금이 쉬운 순서. measured는 [보통 봇, 서툰 봇]이 연 판 수의 중앙값 (tools/unlock-flow.ts 3시드 70판, CLUMSY=1은 서툰 봇, 안 열리면 71). 문턱을 바꾸면 다시 재고 order도 맞춘다 (tests/char-order.test.ts)",
-  "order": ["olly", "fizzy", "cue", "pale", "frost", "spark", "breeze", "gulp", "string", "echo", "sprout", "boomer", "yoyo", "thump", "sand", "clap", "stack", "twinkle", "wave", "prank"],
-  "measured": {"fizzy": [1, 5], "cue": [6, 18], "frost": [8, 28], "pale": [7, 25], "boomer": [16, 52], "breeze": [12, 33], "spark": [9, 28], "sprout": [18, 44], "yoyo": [23, 48], "stack": [27, 57], "thump": [15, 57], "string": [17, 40], "wave": [30, 64], "clap": [20, 59], "sand": [25, 52], "gulp": [13, 33], "echo": [16, 45], "twinkle": [31, 61], "prank": [31, 64]},
+  "order": ["olly", "fizzy", "cue", "pale", "frost", "gulp", "spark", "echo", "breeze", "string", "boomer", "sprout", "twinkle", "yoyo", "thump", "clap", "sand", "stack", "wave", "prank"],
+  "measured": {"fizzy": [1, 5], "cue": [6, 18], "frost": [9, 28], "pale": [9, 25], "boomer": [13, 48], "breeze": [12, 33], "spark": [11, 32], "sprout": [20, 49], "yoyo": [23, 56], "stack": [25, 67], "thump": [12, 67], "string": [15, 44], "wave": [30, 71], "clap": [21, 63], "sand": [25, 60], "gulp": [12, 28], "echo": [7, 37], "twinkle": [29, 45], "prank": [30, 71]},
   "start": [
     "olly"
   ],
