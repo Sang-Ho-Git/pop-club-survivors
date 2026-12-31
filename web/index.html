@@ -1436,6 +1436,8 @@
     .panel.meta .ctabs.ctabs .ctab:disabled::after { top: 9px; left: 22px; }
     .panel.meta .ctabs.ctabs .ctab-rest { font-size: 14.5px !important; }
     :lang(en) .panel.meta .ctabs.ctabs .ctab strong { font-size: 14.5px; letter-spacing: -0.04em; }
+    /* 기록의 수 칸: 넓은 창에서 칸이 늘며 좁아져 일곱 자리 수가 잘렸다 */
+    .panel.dex .dex-grid.dex-records { grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); }
     /* 판 밖 글의 하한 14px (720p). ui-fit이 지킨다 */
     .panel .small { font-size: 14px; }
     .panel.settings .set-help { font-size: 14px; line-height: 15px; }
