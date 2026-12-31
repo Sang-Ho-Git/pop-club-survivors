@@ -15,6 +15,7 @@ import { commonColors, paintNear, tickPrisms } from "../combat/prism.ts";
 import { tickCommotion } from "../combat/commotion.ts";
 import { tickIncident } from "../combat/incidents.ts";
 import { tickVisits } from "../combat/visits.ts";
+import { tickLull } from "../combat/lull.ts";
 import { tickPrep } from "../progression/lastprep.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
@@ -608,6 +609,7 @@ export function step(g: Game, input: Input): void {
   tickIncident(g);
   tickCommotion(g);
   tickVisits(g);
+  tickLull(g);
   tickPrep(g);
   chase(g);
   tickBosses(g);

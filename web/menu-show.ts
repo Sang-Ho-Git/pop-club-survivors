@@ -8,10 +8,11 @@ import type { MatchColor } from "../src/core/types.ts";
 const INK = "#170f3a";
 const LOOP = 5.2;
 const PAIRS: readonly (readonly [MatchColor, MatchColor])[] = [["red", "blue"], ["yellow", "green"], ["blue", "yellow"], ["green", "red"]];
-/** 때: 방울이 모여든다 → 공이 날아온다 → 첫 팡 → 튕긴 방울이 옆 짝에 닿아 둘째 팡 */
+/** 때: 방울이 모여든다 → 친구가 겨눠 공을 던진다 → 붙어서 셋이 된다 → 첫 팡 → 튕긴 방울이 옆 짝에 닿아 둘째 팡 */
 const THROW = 1.1;
-const POP1 = 1.65;
-const POP2 = 2.15;
+const STICK = 1.6;
+const POP1 = 1.86;
+const POP2 = 2.36;
 
 type Bubble = (color: MatchColor, x: number, y: number, r: number, face: boolean) => void;
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
@@ -43,14 +44,28 @@ export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: 
     for (const s of [-1, 1]) bubble(c, x + s * (r * 0.98 + (1 - come) * 90 * u), y + s * 5 * u + bob + (1 - come) * out * u, r, true);
   };
   ctx.globalAlpha = come;
-  if (t < POP1) pair(a, A, 70);
+  if (t < STICK) pair(a, A, 70);
   if (t < POP2) pair(b, B, -70);
   ctx.globalAlpha = 1;
-  // 날아오는 색 공: 아래쪽 친구가 던진 것처럼 포물선으로
-  if (t >= THROW && t < POP1) {
-    const k = (t - THROW) / (POP1 - THROW);
-    const from: [number, number] = [cx - dir * wide * 0.34, h * 0.86];
-    const at = (q: number): [number, number] => [from[0] + (A[0] - from[0]) * q, from[1] + (A[1] - from[1]) * q - Math.sin(q * Math.PI) * 70 * u];
+  // 날아오는 색 공: 아래쪽 친구가 던진 것처럼 포물선으로. 던지기 전에는 겨누는 점선
+  const from: [number, number] = [cx - dir * wide * 0.34, h * 0.86];
+  const land: [number, number] = [A[0] - dir * r * 0.1, A[1] + r * 1.62];
+  const at = (q: number): [number, number] => [from[0] + (land[0] - from[0]) * q, from[1] + (land[1] - from[1]) * q - Math.sin(q * Math.PI) * 70 * u];
+  if (t >= 0.55 && t < STICK) {
+    ctx.fillStyle = "#fff8e7";
+    const gone = t < THROW ? 0 : (t - THROW) / (STICK - THROW);
+    for (let q = 1; q < 9; q++) {
+      if (q / 9 <= gone) continue;
+      const [x, y] = at(q / 9);
+      ctx.globalAlpha = 0.75 * Math.min(1, (t - 0.55) * 4) * (t < THROW ? 1 : 0.6);
+      ctx.beginPath();
+      ctx.arc(x, y, 3.4 * u, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (t >= THROW && t < STICK) {
+    const k = (t - THROW) / (STICK - THROW);
     const [x, y] = at(k);
     const [px, py] = at(Math.max(0, k - 0.16));
     ctx.globalAlpha = 0.45;
@@ -61,7 +76,22 @@ export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: 
     ctx.lineTo(x, y);
     ctx.stroke();
     ctx.globalAlpha = 1;
-    bubble(a, x, y, r * 0.74, false);
+    bubble(a, x, y, r * 0.8, false);
+  }
+  // 붙었다: 셋이 한 덩이로 부풀고 흰 테가 둘러진다 (붙자마자 터지면 '셋이 모였다'가 안 보였다)
+  if (t >= STICK && t < POP1) {
+    const k = (t - STICK) / (POP1 - STICK);
+    const swell = 1 + 0.16 * k;
+    const three: [number, number][] = [[A[0] - r * 0.98, A[1] - 5 * u + bob], [A[0] + r * 0.98, A[1] + 5 * u + bob], [land[0], land[1] + bob]];
+    ctx.strokeStyle = "#fff8e7";
+    ctx.lineWidth = r * 2 * swell + 12 * u;
+    ctx.globalAlpha = 0.55 + 0.45 * k;
+    ctx.beginPath();
+    for (const [x, y] of three) ctx.lineTo(x, y);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    for (const [x, y] of three) bubble(a, x, y, r * swell, true);
   }
   // 첫 팡에서 튕겨 나가 옆 짝에 부딪히는 방울
   if (t >= POP1 && t < POP2) {

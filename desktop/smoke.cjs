@@ -115,6 +115,19 @@ const fileOnly = launch("세이브 파일만으로 이어 하기", { SMOKE_USER_
 check("save.json만으로도 이어 하기가 된다", fileOnly.shop === true, JSON.stringify(fileOnly));
 fs.rmSync(rdir, { recursive: true, force: true });
 
+// 세이브 파일에 못 쓰는 동안(읽기 전용·디스크 가득: 임시 파일 자리에 폴더를 두어 만든다) 한 것이 다음에 켤 때 남는다
+const wdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-nowrite-"));
+const wfile = path.join(wdir, "save.json");
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), wfile);
+fs.mkdirSync(`${wfile}.tmp`);
+const stale = fs.readFileSync(wfile, "utf8");
+const blocked = launch("파일에 못 쓰는 채 정비 상점에서 닫기", { SMOKE_USER_DATA: wdir, SMOKE_RESUME: "make" });
+check("파일에 못 써도 게임은 돌고 옛 파일은 그대로", blocked.shop === true && blocked.errors?.length === 0 && fs.readFileSync(wfile, "utf8") === stale, JSON.stringify(blocked));
+fs.rmdirSync(`${wfile}.tmp`);
+const healed = launch("다시 켜기", { SMOKE_USER_DATA: wdir, SMOKE_RESUME: "read" });
+check("다시 켜면 못 쓴 동안의 판이 남아 있고 파일에도 적힌다", healed.shop === true && !!JSON.parse(fs.readFileSync(wfile, "utf8")).resume, JSON.stringify(healed));
+fs.rmSync(wdir, { recursive: true, force: true });
+
 // 판 도중에 닫아도(창 닫기·Alt+F4) 마지막 정비 상점의 판이 남는다
 const mdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-mid-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(mdir, "save.json"));
@@ -122,6 +135,23 @@ const mid = launch("판 도중에 창 닫기", { SMOKE_USER_DATA: mdir, SMOKE_RE
 const left = JSON.parse(fs.readFileSync(path.join(mdir, "save.json"), "utf8")).resume;
 check("판 도중에 닫아도 이어 할 판이 남는다", mid.playing === true && left?.run?.stageIndex === 0, JSON.stringify({ mid, stage: left?.run?.stageIndex }));
 fs.rmSync(mdir, { recursive: true, force: true });
+
+// 첫 실행 → 설정 바꿈(언어·소리·전체 화면) → 끔 → 다시 켬: 설정과 세이브가 남는다
+const sdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-settings-"));
+const changed = launch("설정 바꾸고 닫기", { SMOKE_USER_DATA: sdir, SMOKE_SETTINGS: "change" });
+const kept = launch("설정 바꾼 뒤 다시 켜기", { SMOKE_USER_DATA: sdir, SMOKE_SETTINGS: "read" });
+const want0 = (v) => v.lang === "English" && v.mute === "1" && Math.abs(v.sfx - 0.5) < 0.001 && v.fullScreen === true && v.errors?.length === 0;
+check("처음 실행에서 언어·소리·전체 화면을 바꾼다", want0(changed), JSON.stringify(changed));
+check("다시 켜면 설정과 세이브가 그대로다", want0(kept) && kept.fullLabel === "On" && kept.runs === changed.runs, JSON.stringify({ changed, kept }));
+fs.rmSync(sdir, { recursive: true, force: true });
+
+// 판 도중의 전체 화면 전환과 최소화
+const pdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-play-"));
+const play = launch("판 도중에 창 바꾸기", { SMOKE_USER_DATA: pdir, SMOKE_PLAY: "1" });
+check("판 도중에 전체 화면을 켜고 꺼도 판이 이어진다", play.switched?.length === 2 && play.switched.every((v) => v.is === v.on && !v.after.paused && v.after.time > v.before.time + 0.3), JSON.stringify(play.switched));
+check("최소화했다 돌아오면 일시정지이고 판 시각이 그대로다", play.away?.paused === true && play.back?.paused === true && Math.abs(play.back.time - play.away.time) < 0.05, JSON.stringify(play));
+check("이어 하면 판이 다시 흐른다", play.resumed?.paused === false && play.resumed.time > play.back?.time + 0.3 && play.errors?.length === 0, JSON.stringify(play));
+fs.rmSync(pdir, { recursive: true, force: true });
 
 // 고장 대비: 오류 기록, 폴더 단추, 절전, 모니터 분리, 화면 프로세스 죽음
 const fdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-fault-"));
