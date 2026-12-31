@@ -3287,6 +3287,8 @@ function renderMeta(characterId?: string): void {
  */
 const LEVEL_WAIT_MAX = 2;
 const LEVEL_WAIT_QUIET = 0.7;
+/** 카드 창보다 빛 고리를 먼저 보이는 시간 */
+const LEVEL_PEEK = 0.15;
 let levelWait: number | null = null;
 let lastPopAt = -9;
 function waitingForChain(game: Game): boolean {
@@ -3304,6 +3306,9 @@ function waitingForChain(game: Game): boolean {
     sfx.levelUp();
     // 주인공 둘레로 빛 고리가 한 번 퍼지고 무기 칩이 차례로 튄다 (0.4초. 효과 줄이기에서는 생략)
     if (!stillMenu()) {
+      // 연쇄가 없으면 카드 창이 바로 떠서 고리가 가려졌다: 판을 멈춘 채 고리만 잠깐 먼저 보인다.
+      // 연쇄를 기다리는 동안에도 이 시간은 함께 흐르고, 잇달아 오른 레벨은 다시 기다리지 않는다 (levelWait은 다 고른 뒤에 지워진다)
+      choiceHold = Math.max(choiceHold, LEVEL_PEEK);
       const at = { x: game.player.x, y: game.player.y, t: 0 };
       fx.push({ kind: "flash", ...at, life: 0.3, color: "#7ee8ff", radius: 92 });
       fx.push({ kind: "ring", ...at, life: 0.4, color: "#fff8e7", radius: 128 });
@@ -6555,6 +6560,8 @@ Object.assign(dbg, {
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
+  // 마지막에 닿은 것: 등급과 공격 이름 (몸에 닿은 것이면 공격 이름이 비어 있다)
+  downBy: () => (g?.player.dead && culprit ? [culprit.rank, struckBy] : null),
   // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도, ink면 무기 줄은 바탕을 빼고 글자와 아이콘만) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
   covered: (solid = false, ink = false) => {
     if (!g) return null;
