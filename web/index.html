@@ -67,6 +67,10 @@
     /* 남색 굵은 외곽 + 안쪽 윗줄 윤기 + 바닥 그림자 */
     box-shadow: 0 0 0 4px var(--ink), inset 0 3px 0 rgba(255,255,255,0.22), 0 12px 0 4px rgba(4,4,20,0.55);
   }
+  /* 울트라와이드(21:9): 도감만 창을 넓혀 업적·무기를 한 번에 더 본다. 영구 강화는 넓혀도 거의 그대로라 두었다 */
+  @media (min-aspect-ratio: 2/1) and (min-width: 1800px) {
+    #overlay .panel.dex { width: min(100%, 1500px); }
+  }
   /* 캐릭터 7장: 넓은 화면에서는 4+3 두 줄, 초상을 왼쪽에 작게 둔 낮은 카드 (1280×720에 한 화면) */
   @media (min-width: 900px) {
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
@@ -1381,7 +1385,9 @@
     .panel.meta .branch .node .pips i.tail { height: 5px; }
     .panel.meta .branch .node .nfoot { margin: 0; padding: 0; }
     .panel.meta .branch .node .nfoot .price.price { font-size: 16px !important; }
-    .panel.meta .branch .node:is(.shut, .done) .nfoot .price.price { padding: 0; font-size: 0 !important; }
+    .panel.meta .branch .node:is(.shut, .done) .nfoot .price.price { padding: 0; }
+    .panel.meta .branch .node .nfoot .why { display: none; }
+    .panel.meta .branch .node .nfoot .price span { font-size: inherit !important; color: inherit; }
     .panel.meta .branch .node.pick.short { padding-bottom: 15px; }
     .panel.meta .node-open { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 6px 18px; border-radius: 16px; background: rgba(8,8,40,0.5); }
     .node-open .ico { --ico: 46px; flex: none; }

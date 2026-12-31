@@ -115,7 +115,7 @@ async function run([lang, [w, h]]) {
           const e = n.parentElement;
           if (!n.textContent.trim() || !e.getClientRects().length || e.closest(".stars, .new-count")) continue;
           const px = parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1);
-          if (px > 0 && px < 13.95) out[`${Math.round(px * 10) / 10}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
+          if (px < 13.95) out[`${Math.round(px * 10) / 10}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
         }
         return Object.entries(out).map(([k, v]) => `${k} "${v}"`);
       });

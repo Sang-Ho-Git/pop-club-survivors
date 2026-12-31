@@ -98,9 +98,9 @@ async function one(prep, win, cut) {
   await reload();
   const again = await read();
   const num = (s) => Number(s.replace(/,/g, ""));
-  const lines = [...text.matchAll(/(?:친구 미션(?: \d+개)? 완료|첫걸음 완료):[^\n]*\+([\d,]+) 코인/g)].reduce((a, m) => a + num(m[1]), 0);
+  // 결과의 '코인 +N'(첫 판들은 '받은 코인 +N')은 선물·첫걸음·친구 미션까지 모두 더한 한 수다 (그 아래 '완료 · +30 코인' 줄은 내역)
   const main = /코인 \+([\d,]+)/.exec(text);
-  const shown = main ? num(main[1]) + lines : -1;
+  const shown = main ? num(main[1]) : -1;
   const got = end.coins - start.coins;
   const crownShown = text.includes(`왕관 내기 +${rules.crown}`);
   const problems = [
