@@ -2602,6 +2602,12 @@ function renderSelect(endless = false): void {
       pool.append(chip);
     }
     pool.title = "나오는 무기";
+    // PC에서는 카드에 시작 무기가 없다: 여기 맨 앞에 (휴대폰·첫 세 판은 카드에 있어 CSS가 감춘다)
+    const own = el("span", "pw own", weaponName(ch.startWeapon));
+    own.title = "시작 무기";
+    const ownPic = icon(ch.startWeapon);
+    if (ownPic) own.prepend(ownPic);
+    pool.prepend(own);
     const kit = el("div", "kit");
     if (ch.weaponPool && !firstPick) kit.append(pool);
     if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
@@ -4649,7 +4655,7 @@ function handleEvents(game: Game): void {
               fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: ["#ff8fcf", "#ffe14d", "#7ee8ff", "#8dffb0"][k % 4]!, radius: 12, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
             }
           }
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: CHAIN_COLOR[Math.min(CHAIN_COLOR.length - 1, e.chainDepth)]!, text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.75, 2.2 + (e.chainDepth - 5) * 0.12) : [1, 1.2, 1.4, 1.65, 2][e.chainDepth] ?? 2, gala: big });
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: CHAIN_COLOR[Math.min(CHAIN_COLOR.length - 1, e.chainDepth)]!, text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.75, 2.2 + (e.chainDepth - 5) * 0.12) : [1.2, 1.32, 1.46, 1.68, 2][e.chainDepth] ?? 2, gala: big });
           // 다섯부터는 화면 가장자리도 잠깐 빛난다. 단계가 오를수록 세고, 여섯부터는 두 색 (노랑·주황은 보라 바닥에서 탁해진다)
           if (e.chainDepth + 1 >= 5) lightEdge(big ? ["#ff4fb0", "#3fd0ff"] : ["#ff4fb0"], Math.min(0.9, 0.45 + (e.chainDepth - 4) * 0.09));
           shake = Math.min(18, shake + 2 + e.chainDepth);
@@ -4677,7 +4683,7 @@ function handleEvents(game: Game): void {
         if (missAt.size > 300) for (const [k, t] of missAt) if (game.time - t > 1.2) missAt.delete(k);
         const label = `${e.size}/${e.need}`;
         if (fx.some((f) => f.kind === "text" && f.text === label && f.t < 0.8 && Math.hypot(f.x - e.x, f.y - (e.y - MISS_UP)) < 60)) break;
-        fx.push({ kind: "text", x: e.x, y: e.y - MISS_UP, t: 0, life: 0.9, color: col, text: label, size: 0.85 });
+        fx.push({ kind: "text", x: e.x, y: e.y - MISS_UP, t: 0, life: 0.9, color: col, text: label, size: 1.08 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: col, radius: 30 });
         break;
       }
@@ -4749,7 +4755,7 @@ function handleEvents(game: Game): void {
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
         // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
-        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 60, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {
@@ -4806,7 +4812,7 @@ function handleEvents(game: Game): void {
         }
         // 삼킨 수는 매번 보여 준다 (처음 몇 번은 이름과 함께)
         const first = (weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5;
-        if (first || e.from.length > 1) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: first ? 1 : 0.6, color: "#ffb08a", text: first ? `후룩! ×${e.from.length}` : `×${e.from.length}`, size: first ? 1 : 1.1 });
+        if (first || e.from.length > 1) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: first ? 1 : 0.6, color: "#ffb08a", text: first ? `후룩! ×${e.from.length}` : `×${e.from.length}`, size: 1.2 });
         break;
       }
       case "echo": {
@@ -4914,7 +4920,7 @@ function handleEvents(game: Game): void {
         sfx.chest();
         const p = game.player;
         const lines = [...e.evolved.map((id) => `${weaponName(id)} 진화!`), ...e.picked.map(rewardName)];
-        lines.forEach((text, k) => fx.push({ kind: "text", x: p.x, y: p.y + 70 + k * 28, t: 0, life: 2.8, color: k < e.evolved.length ? "#ffcf5a" : "#fff3c4", text: `상자: ${text}` }));
+        lines.forEach((text, k) => fx.push({ kind: "text", x: p.x, y: p.y + 70 + k * 32, t: 0, life: 2.8, color: k < e.evolved.length ? "#ffcf5a" : "#fff3c4", text: `상자: ${text}` }));
         break;
       }
       case "stage-clear": {
@@ -5168,7 +5174,7 @@ function handleEvents(game: Game): void {
           const sp = 90 + Math.random() * 160;
           fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.3 + Math.random() * 0.2, color: k % 2 ? hot : "#fff8e7", radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: hot, text: String(e.n), size: Math.min(1.5, 0.9 + e.n * 0.15) });
+        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: hot, text: String(e.n), size: Math.min(1.6, 1.1 + e.n * 0.12) });
         break;
       }
       case "ball-miss":
@@ -5470,6 +5476,8 @@ function renderHud(game: Game): void {
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
+    // 스테이지 첫 프레임에는 아직 숨어 있어 폭이 0으로 재어졌다: 자리가 남는데도 무기 이름을 뺐다
+    hud.hidden = false;
     const top = el("div", "top");
     const hp = bar("HP", p.hp / p.maxHp, "#ff5470", hpText);
     const goalEl = el("div", "goal", goal);
@@ -5668,6 +5676,8 @@ watchScale();
 new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
 addEventListener("resize", () => (hudRefs = null));
+// 글꼴이 늦게 읽히면 글 폭이 바뀐다: 한 줄에 드는지 다시 잰다
+document.fonts?.addEventListener("loadingdone", () => (hudRefs = null));
 // 게임패드가 빠지면(배터리·케이블) 판을 멈추고 눌린 것으로 남은 던지기를 푼다
 addEventListener("gamepaddisconnected", () => {
   if (!readPad()) useInput("key");
@@ -6445,12 +6455,19 @@ Object.assign(dbg, {
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
-  // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
-  covered: (solid = false) => {
+  // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도, ink면 무기 줄은 바탕을 빼고 글자와 아이콘만) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
+  covered: (solid = false, ink = false) => {
     if (!g) return null;
     const v = computeView(g, canvas.width, canvas.height);
     const k = canvas.getBoundingClientRect();
-    const boxes = [...hud.querySelectorAll(`.bottom .bar:not(.xp), .bottom .weapons > .w${solid ? ", .bottom .bar.xp" : ""}`)].map((e) => e.getBoundingClientRect());
+    const boxes = [...hud.querySelectorAll(`.bottom .bar:not(.xp), .bottom .weapons > .w${solid ? ", .bottom .bar.xp" : ""}`)].flatMap((e) => {
+      if (!ink || !e.classList.contains("w")) return [e.getBoundingClientRect()];
+      const r = document.createRange();
+      return [...(e.children.length > 0 ? e.childNodes : [e])].filter((n) => n.textContent || (n instanceof Element && n.getBoundingClientRect().width > 0)).flatMap((n) => {
+        r.selectNodeContents(n);
+        return n.textContent ? [...r.getClientRects()] : [(n as Element).getBoundingClientRect()];
+      });
+    });
     const at = (x: number, y: number): [number, number] => [k.left + ((v.ox + (x - v.camX) * v.scale) * k.width) / canvas.width, k.top + ((v.oy + (y - v.camY) * v.scale) * k.height) / canvas.height];
     const under = ([x, y]: [number, number]): boolean => boxes.some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom);
     const live = g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, p: at(e.x, e.y) })).filter(({ p: [x, y] }) => x > k.left && x < k.right && y > k.top && y < k.bottom);
