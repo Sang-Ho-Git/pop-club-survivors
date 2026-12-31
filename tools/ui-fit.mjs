@@ -221,8 +221,20 @@ async function run([lang, [w, h]]) {
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");
-    await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click());
-    await p.waitForTimeout(400);
+    // 상점에서 넘어온 스테이지의 첫 그림: 표시가 숨은 채 폭을 재면 자리가 남아도 무기 이름을 뺀다. 첫 0.6초에 보인 이름을 창 크기 신호로 다시 잰 것과 견준다
+    const names = () => p.evaluate(() => [...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
+    const seen = await p.evaluate(async () => {
+      document.querySelector("#hud .weapons")?.remove();
+      [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click();
+      const out = new Set();
+      for (const end = performance.now() + 600; performance.now() < end; await new Promise((r) => requestAnimationFrame(r)))
+        if (!document.querySelector("#hud").hidden && document.querySelector("#hud .weapons")) out.add([...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
+      return [...out];
+    });
+    await p.evaluate(() => dispatchEvent(new Event("resize")));
+    await p.waitForTimeout(300);
+    const again = await names();
+    if (!again.replaceAll("|", "") || !seen.length || seen.some((x) => x !== again)) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지 첫머리의 무기 이름 "${seen.join('" → "')}", 다시 재면 "${again}"`));
     if (await until("[data-fork]")) await measure(p, "fork");
     await jump(13);
     await p.locator("#overlay .resume").click();
