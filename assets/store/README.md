@@ -169,12 +169,16 @@
 
 | 파일 | 언어 | 길이 | 규격 | 소리 |
 | --- | --- | --- | --- | --- |
-| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High (yuv420p, bt709) · 52.5MB | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
+| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High 약 5.2Mbps (yuv420p, bt709) · 약 50MB | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
 | `trailer/story-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
+| `trailer/story-15-ko.mp4` | 한국어 자막 | 15.0초 줄임판 (SNS·스팀 소식) | 위와 같음 · 약 10MB | 약 -16 LUFS, 최고 -1dB |
+| `trailer/story-15-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
 
-- 다시 만들기 (4코어에서 한 편에 약 5분):
-  - `node tools/story/make.mjs --lang ko --out assets/store/trailer/story-ko.mp4`
-  - `node tools/story/make.mjs --lang en --out assets/store/trailer/story-en.mp4`
+- 다시 만들기 (4코어에서 긴 것은 한 편에 약 6분, 줄임판은 약 1분):
+  - `node tools/story/make.mjs --lang ko --out assets/store/trailer/story-ko.mp4` (영어는 `--lang en`)
+  - `node tools/story/make.mjs --short --lang ko --out assets/store/trailer/story-15-ko.mp4`
+- 크기: 30MB(3,000kbps)로 줄이면 윤곽선이 거칠어지고(중간본과 견준 SSIM 0.989 → 0.983) 스팀 권장 5,000kbps에도 못 미쳐 5,150kbps로 두었다. 더 줄이려면 `--rate`.
+- 움직임 점검: `--motion m.json` 다음에 `python3 tools/story/motion.py m.json` (약 15초).
 - 빨리 보기: `--draft` (540p 30fps), `--sheet 시트.jpg --from 12 --to 20 --step 0.5` (프레임 시트, 몇 초), `--still 31.4 --out 한장.png`, `--wav 소리.wav`, `--shots` (컷마다 시작과 길이).
 - 그림은 `tools/build-art.mjs`의 벡터 원화를 부위별로 나눠 움직인 것이고, 소리는 `web/audio.ts`의 효과음과 같은 재료의 합성음이다. 화면을 녹화하지 않고 프레임마다 시각을 넣어 그리므로 어느 기기에서 만들어도 끊김이 없다. 게임 빌드에는 들어가지 않는다.
 - 자막은 `tools/story/page/shots-*.js`의 `caps`, 로고는 `logo.png`·`en/logo.png`.

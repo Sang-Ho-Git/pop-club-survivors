@@ -25,12 +25,12 @@ function lay(list) {
 /** 15초판: 모은다 → 휩쓸린다 → 모아 놓았다 → 팡 → 로고. [컷, 앞, 뒤, 자막] */
 const part = (name, from, to, caps = [], warp = null) => ({ name, draw: FULL.find((s) => s.name === name).draw, cues: FULL.find((s) => s.name === name).cues, caps, warp: warp ?? [[0, from], [to - from, to]] });
 const brief = () => [
-  part("1 밤 언덕", 3.0, 6.3, [[3.05, 6.1, { ko: ["짝꿍은 같은 색만 보면 모은다."], en: ["Buddy gathers matching colors."] }]]),
+  part("1 밤 언덕", 3.18, 6.29, [[3.2, 6.1, { ko: ["짝꿍은 같은 색만 보면 모은다."], en: ["Buddy gathers matching colors."] }]]),
   part("3 떼", 0.95, 2.0, [[1.0, 2.0, { ko: ["떼가 와도."], en: ["Even in a stampede."] }]]),
   part("3 떼", 2.66, 4.3),
   part("8 무지개 대왕", 3.42, 4.12),
   part("8 무지개 대왕", 5.95, 6.95),
-  part("8 무지개 대왕", 8.05, 9.7, [[8.55, 9.66, { ko: ["밤새 모았다."], en: ["All night long."] }]]),
+  part("8 무지개 대왕", 7.86, 9.7, [[8.55, 9.66, { ko: ["밤새 모았다."], en: ["All night long."] }]]),
   part("9 공 하나", 1.12, 3.95, [], [[0, 1.12], [0.55, 1.67], [0.85, 2.3], [2.5, 3.95]]),
   part("9 공 하나", 4.86, 5.3),
   part("11 팡", 0, 3.25, FULL.at(-1).caps, [[0, 0], [2.72, 3.25]]),
