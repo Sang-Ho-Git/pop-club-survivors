@@ -90,7 +90,7 @@ import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -1741,6 +1741,34 @@ function renderDaily(week = false, turned = false): void {
   ], `panel title daily${week ? " weekly" : ""}`);
 }
 
+/** 받은 코인이 0에서 올라가는 줄: 창이 뜨고 0.35초 뒤부터 0.6초, 셀 때마다 딸깍. 움직임·효과 줄이기와 자동 판은 바로 끝값 */
+const COUNT_WAIT = 350;
+const COUNT_SPAN = 600;
+function countCoins(total: number, text: (n: number) => string): HTMLElement {
+  const quick = botOnly() || stillMenu() || total <= 0;
+  const line = el("p", "coins coins-count", text(quick ? total : 0));
+  if (quick) return line;
+  const t0 = performance.now();
+  let shown = 0;
+  const tick = (now: number): void => {
+    // 다른 화면으로 넘어갔으면 그만 센다 (소리가 따라가지 않게)
+    if (!line.isConnected && now - t0 > 100) return;
+    const k = Math.min(1, Math.max(0, (now - t0 - COUNT_WAIT) / COUNT_SPAN));
+    const n = Math.round(total * (1 - (1 - k) ** 3));
+    if (n !== shown) {
+      line.textContent = text((shown = n));
+      if (k < 1) sfx.tally(k);
+    }
+    if (k < 1) requestAnimationFrame(tick);
+    else {
+      sfx.tallyEnd();
+      line.classList.add("coins-done");
+    }
+  };
+  requestAnimationFrame(tick);
+  return line;
+}
+
 /** 방금 끝난 판의 결과 (자동 플레이 점검이 읽는다. 화면 글자에서 뽑으면 결과 화면을 바꿀 때 어긋난다) */
 let lastOutcome = { won: false, reached: 0, level: 0 };
 
@@ -1785,7 +1813,7 @@ function finishDaily(won: boolean): null {
             return p;
           }), "row stamp-gain")]
         : []),
-      ...(res.bonus > 0 ? [el("p", "coins coins-count", `코인 +${res.bonus}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
+      ...(res.bonus > 0 ? [countCoins(res.bonus, (n) => `코인 +${n}`), ...(week ? [] : [el("p", "small", `오늘 첫 완료 덤 ${DAILY_BONUS.base} + 스테이지당 ${DAILY_BONUS.perStage}`)])] : []),
       // 이미 받은 날에 다시 하면 왜 코인이 없는지
       ...(!week && res.bonus === 0 && rec.reached > 0 && !botOnly() ? [el("p", "small", "오늘의 코인은 이미 받았다. 기록은 더 좋은 쪽이 남는다")] : []),
       ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
@@ -2066,19 +2094,7 @@ function finishRun(won: boolean): RunNews | null {
   const g0 = g;
   const reveal = (): void => {
     // 코인은 0에서 세어 올라간다 (결과 창이 멈춘 그림 같았다). 자동 판은 바로 최종 값.
-    const coinLine = el("p", "coins coins-count", r0.dev ? "시험 판이라 기록과 코인에 넣지 않았다" : `코인 +${num(botOnly() || stillMenu() ? coins : 0)}`);
-    if (!r0.dev && !botOnly() && !stillMenu() && coins > 0) {
-      const t0 = performance.now();
-      const span = Math.min(1400, 500 + coins * 4);
-      const tick = (now: number): void => {
-        if (!coinLine.isConnected && now - t0 > 100) return;
-        const k = Math.min(1, (now - t0 - 350) / span);
-        coinLine.textContent = `코인 +${num(Math.round(coins * Math.max(0, 1 - (1 - k) ** 3)))}`;
-        if (k < 1) requestAnimationFrame(tick);
-        else coinLine.classList.add("coins-done");
-      };
-      requestAnimationFrame(tick);
-    }
+    const coinLine = r0.dev ? el("p", "coins coins-count", "시험 판이라 기록과 코인에 넣지 않았다") : countCoins(coins, (n) => `코인 +${num(n)}`);
     const played = r0.character;
     // 최고 기록형 목표에 보일 이번 판의 값
     const runValues = { ...r0.extras, level: g0.player.level, maxChain: r0.bestChain, poppedEnemies: r0.popped, cushionPops: r0.cushionPops, threeCushions: r0.threeCushions, weaponHits: r0.weaponHits ?? 0, weaponFires: r0.weaponFires ?? 0, reached, ...(endless ? { endless: reached } : {}) };
@@ -2116,7 +2132,7 @@ function finishRun(won: boolean): RunNews | null {
         // 코인은 한 묶음: 왼쪽에 받은 코인, 오른쪽에 내역과 가진 코인 (작은 줄이 넷까지 늘어져 어수선했다)
         row([
           // 선물만 받은 첫 판에 '코인 +0'을 먼저 보여 주지 않는다
-          coins === 0 && gift > 0 ? el("p", "coins coins-count", `첫 판 선물 +${gift} 코인`) : coinLine,
+          coins === 0 && gift > 0 ? countCoins(gift, (n) => `첫 판 선물 +${n} 코인`) : coinLine,
           row([
             // 스테이지 보상(뒤 스테이지일수록 큼) · 완주 덤 · 남은 골드(깊이 간 만큼 비율이 오름)
             ...(r0.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(r0.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), ...(crownCoins > 0 ? [`왕관 내기 +${crownCoins}`] : [])].join(" · "))]),
@@ -2700,7 +2716,7 @@ function renderSelect(endless = false): void {
   const nope = (id: string, card: HTMLElement): void => {
     unlock();
     showDetail(id);
-    sfx.toggle(0);
+    sfx.nope();
     card.classList.remove("nope");
     void card.offsetWidth; // 잇달아 눌러도 다시 흔들리게
     card.classList.add("nope");
@@ -3158,6 +3174,20 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
   return box;
 }
 
+/** 처음 세 판: 살 것이 여럿일 때 하나를 콕 집어 이름·효과·값으로 (추천을 정하는 것은 suggestNode 하나) */
+function adviceLine(ch: string, id: string, cost: number): HTMLElement {
+  const n = nodesFor(ch).find((x: MetaNode) => x.id === id)!;
+  const p = el("p", "notice first advice");
+  const ic = icon(NODE_ICON[id] ?? id);
+  if (ic) p.append(ic);
+  const words = el("span", "advice-words");
+  const top = el("span", "advice-top");
+  top.append(el("b", "", "이것부터"), el("strong", "", n.name), el("span", "", stepNote(n, profileOf(save, ch)[id] ?? 0)), el("em", "", `${cost} 코인`));
+  words.append(top, el("small", "", "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다."));
+  p.append(words);
+  return p;
+}
+
 function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
@@ -3191,7 +3221,7 @@ function renderMeta(characterId?: string): void {
     "ctabs",
   );
   if (hidden > 0) tabs.append(el("span", "ctab-rest", `잠긴 친구 ${hidden}명`));
-  const branches: [string, string][] = [["own", `${chName} 전용`], ["survival", "생존"], ["power", "화력"], ["cue", "솜씨"], ["economy", "경제"]];
+  const branches: [string, string][] = [["survival", "생존"], ["power", "화력"], ["own", `${chName} 전용`], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
   const canBuy = (id: string): boolean => {
     const c = costFor(save.meta, ch, id);
@@ -3277,7 +3307,7 @@ function renderMeta(characterId?: string): void {
   );
   show([
     row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "모든 캐릭터 공용"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
-    ...(save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
+    ...(rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     ...refundNotice(),
     ...(rookie && open.length === 1 ? [] : [tabs]),
     ...(rookie ? [] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
@@ -3646,6 +3676,7 @@ function choiceFx(): void {
 }
 
 function renderPause(): void {
+  if (!paused && !botOnly()) sfx.pause(0);
   paused = true;
   saveLive();
   // 지금 빌드: 폰에서는 HUD의 무기 목록을 짧게 줄였으므로 갈래와 패시브는 여기서 본다
@@ -4120,6 +4151,7 @@ function renderSettings(back: () => void): void {
 
 function resume(): void {
   paused = false;
+  sfx.pause(1);
   hideOverlay();
   if (g && g.choices.length > 0) renderChoice();
 }
@@ -4163,6 +4195,25 @@ const saveBinds = (): void => {
 const keyLabel = (code: string): string => code.replace(/^Key/, "").replace(/^Shift(Left|Right)$/, (_m, s: string) => `${s === "Left" ? "왼쪽" : "오른쪽"} Shift`).replace(/^Digit/, "");
 /** 키 설정 화면에서 다음에 누르는 키를 받는 중인 동작 */
 let rebinding: { action: Action; done: () => void } | null = null;
+/**
+ * 메뉴 단추의 소리를 한곳에서: 누른 단추가 제 소리(사기, 갈림길, 안 됨 …)를 냈으면 그대로 두고, 아무 소리도 없었으면 종류에 맞는 짧은 소리를 낸다.
+ * 화면이 다시 그려져 단추가 사라져도 되게 누르는 순간에 종류를 적어 둔다. 키보드·패드로 눌러도 click이라 같다.
+ */
+let pressed: { kind: "tap" | "back" | "pick" | "start" | "nope"; at: number } | null = null;
+document.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement | null)?.closest?.<HTMLElement>("#overlay button, #overlay summary");
+  if (!b || botOnly()) return void (pressed = null);
+  const act = b.dataset.act ?? "";
+  const kind = b.getAttribute("aria-disabled") === "true" ? "nope"
+    : act === "back" || act === "later" || act === "settings-back" ? "back"
+    : act === "next-stage" || act === "daily-start" || act === "continue" || b.matches(".char") ? "start"
+    : b.matches(".card") ? "pick" : "tap";
+  pressed = { kind, at: soundCount() };
+}, { capture: true });
+document.addEventListener("click", () => {
+  if (pressed && soundCount() === pressed.at) sfx[pressed.kind]();
+  pressed = null;
+});
 addEventListener("pointerdown", (e) => {
   unlock();
   if (e.pointerType === "mouse") useInput("key");
@@ -4368,6 +4419,7 @@ function focusMenu(next: HTMLElement | undefined): void {
   // 마우스를 쓰다가 패드나 방향키를 잡아도 포커스 테두리가 보이게 한다. 갈 곳이 없어 제자리면 한 번 뗐다 다시 잡아야
   // 테두리가 생긴다 (코드가 잡아 둔 첫 초점에는 테두리가 없어, 눌러도 어디가 골라졌는지 안 보였다)
   if (next && next === document.activeElement) next.blur();
+  if (next && next !== document.activeElement) sfx.move();
   next?.focus({ focusVisible: true } as FocusOptions);
 }
 /** 방향키·이동 키로 메뉴를 옮겨 다닌다 (전에는 Tab만 들었다). 메뉴가 뜬 뒤에 누른 키만 듣는다: 달리며 누르고 있던 키가 카드를 옮기지 않게 */

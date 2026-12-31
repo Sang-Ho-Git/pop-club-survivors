@@ -129,13 +129,18 @@ export const SOUND_GAP: Record<string, number> = {
   death: 1000, revive: 1000, unlock: 600, win: 2000, buy: 80, frost: 250, gust: 250,
   moon: 800, eclipse: 1000, eclipseEnd: 1000, beam: 300, altar: 600, parade: 600,
   dailyStart: 600, dailyDone: 2000, toggle: 80, star: 800, found: 800, zap: 200, starfall: 150, swap: 250, gulp: 300, echo: 150, bank: 400, armorBreak: 150, thread: 250, clap: 250, sand: 400, drum: 450, drumCome: 1000,
+  tap: 40, back: 60, move: 35, pick: 120, start: 300, nope: 180, tally: 45, tallyEnd: 400, pause: 150,
   forkOpen: 800, forkPick: 400, coin: 110, bankFull: 600, armorUp: 300, stamp: 800, milestone: 1500, achieve: 800, card: 800,
 };
 const lastPlayed: Record<string, number> = {};
+let started = 0;
+/** 지금까지 낸 효과음 수: 단추를 누른 뒤 그대로면 '제 소리가 없는 단추'라 기본 "톡"을 낸다 */
+export const soundCount = (): number => started;
 function gate(name: string): boolean {
   const now = performance.now();
   if (now - (lastPlayed[name] ?? -1e9) < (SOUND_GAP[name] ?? 0)) return false;
   lastPlayed[name] = now;
+  started++;
   return true;
 }
 
@@ -493,6 +498,48 @@ export const sfx = {
   /** 부채 바람: 낮은 "휙" */
   gust(): void {
     noise(0.18, 0.14, 500, 1500, 0, 0.8);
+  },
+
+  /* ── 메뉴: 판 안의 소리보다 작고 짧게 ── */
+  /** 단추: 말랑한 "톡" */
+  tap(): void {
+    blip(620, 0.05, 0.13, 0, 1.4);
+  },
+  /** 뒤로·닫기: 톡보다 낮게 내려간다 */
+  back(): void {
+    blip(560, 0.06, 0.12, 0, 0.68);
+  },
+  /** 방향키·패드로 초점을 옮김: 거의 숨소리만큼 */
+  move(): void {
+    blip(880, 0.025, 0.05, 0, 1.15);
+  },
+  /** 카드 고르기: 두 방울이 겹쳐 오른다 */
+  pick(): void {
+    blip(comboPitch(1), 0.07, 0.16, 0, 1.3);
+    blip(comboPitch(3), 0.1, 0.15, 0.06, 1.25);
+  },
+  /** 판으로 들어감: 세 방울이 도르르 */
+  start(): void {
+    [0, 2, 4].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.09, 0.16, i * 0.055, 1.35));
+  },
+  /** 안 됨 (잠긴 카드): 낮은 두 번 "두둑" */
+  nope(): void {
+    tone(233, 0.07, "triangle", 0.17, 196);
+    tone(196, 0.1, "triangle", 0.17, 165, 0.085);
+  },
+  /** 코인을 세는 동안의 "딸깍". k는 0~1로, 다 셀수록 높아진다 */
+  tally(k: number): void {
+    tone(1180 + 620 * k, 0.03, "sine", 0.09, 1400 + 700 * k);
+    noise(0.012, 0.05, 5200, undefined, 0, 2);
+  },
+  /** 다 셌다: 동전 하나가 "챙" */
+  tallyEnd(): void {
+    tone(comboPitch(9), 0.09, "sine", 0.12);
+    tone(comboPitch(12), 0.24, "sine", 0.12, undefined, 0.06);
+  },
+  /** 일시정지(0)와 계속하기(1) */
+  pause(on: number): void {
+    blip(on ? 440 : 660, 0.08, 0.15, 0, on ? 1.5 : 0.66);
   },
 };
 
