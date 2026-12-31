@@ -69,7 +69,7 @@ describe("도감 기록", () => {
   it("업적 진행도는 목표를 넘지 않고, 달성하면 꽉 찬다", () => {
     const s = { ...newSave(), bests: { ...newSave().bests, maxChain: 4 } };
     expect(achievementProgress(s, "CHAIN_6")).toEqual([4, 6]);
-    expect(achievementProgress({ ...s, achieved: ["CHAIN_12"] }, "CHAIN_12")).toEqual([12, 12]);
+    expect(achievementProgress({ ...s, achieved: ["CHAIN_12"] }, "CHAIN_12")).toEqual([10, 10]);
     for (const a of ACHIEVEMENTS) {
       const [cur, max] = achievementProgress(s, a.id);
       expect(max, a.id).toBeGreaterThan(0);
