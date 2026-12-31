@@ -2,7 +2,8 @@
  * 첫 한 시간 점검: 새 세이브로 제목 → 첫 판 → 결과 → 영구 강화 구매 → 둘째 판 → … 첫 완주까지 이어서 돈다.
  * 판 안(카드·상점·갈림길)은 봇이, 메뉴는 실제 단추를 눌러 넘긴다 (처음 켠 사람처럼 첫 안내·알림·연출이 모두 나온다).
  * 화면이 바뀔 때마다 캡처하고, 콘솔 오류·경고·페이지 오류와 멈춤(화면과 판 시각이 45초 그대로)을 적는다.
- *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--out 폴더]
+ *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--clumsy] [--out 폴더]
+ * --clumsy: 서툰 사람 봇(늦고 빗나가며 아무거나 고른다). 보통 봇은 첫 판에 깨기도 해서 강화 → 다음 판의 길은 이쪽이 밟는다.
  * 결과: <out>/report.md (판마다 표), events.jsonl, shots/*.jpg. 완주하지 못하고 끝나거나 오류·멈춤이 있으면 종료 코드 1.
  */
 import { createRequire } from "node:module";
@@ -47,7 +48,7 @@ p.on("pageerror", (e) => void problem("화면오류", e.message));
 p.on("console", (m) => {
   if (m.type() === "error" || m.type() === "warning") void problem(m.type() === "error" ? "콘솔오류" : "콘솔경고", m.text());
 });
-await p.goto(`${url}#auto-rec-human-x${SPEED}`);
+await p.goto(`${url}#auto-rec-human-x${SPEED}${process.argv.includes("--clumsy") ? "-clumsy" : ""}`);
 await p.waitForTimeout(1500);
 
 const state = () =>
@@ -79,12 +80,13 @@ const startRow = () => {
   row = { run, at: mins(), stage: 0, result: "", minutes: 0, coins: 0, bought: 0, unlocked: [] };
 };
 const report = () => {
-  const lines = [`# 첫 한 시간 점검 (x${SPEED})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 |", "|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
+  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 |", "|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
   writeFileSync(`${OUT}/report.md`, `${lines.join("\n")}\n`);
 };
 
 let won = false;
-let known = [];
+/** 처음부터 열려 있는 친구는 '새로 열림'이 아니다 */
+let known = ["olly", "fizzy"];
 while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
   await p.waitForTimeout(1000);
   const s = await state();
@@ -117,9 +119,11 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
   else if (s.screen === "result") {
     if (!s.panel) {
       // 완주 장면: 다 보고 넘긴다
-      await p.waitForTimeout(4500);
+      await p.waitForTimeout(1500);
       await shot("ending");
-      await p.keyboard.press("Enter");
+      await p.waitForTimeout(3500);
+      // 장면은 몇 초 뒤 저절로 끝난다: 아직일 때만 누른다 (결과 창의 단추를 누르지 않게)
+      if (!(await state()).panel) await p.keyboard.press("Enter");
       await p.waitForTimeout(1500);
     }
     await p.waitForTimeout(2500);
