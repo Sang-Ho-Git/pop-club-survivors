@@ -45,7 +45,6 @@ const getRocks = () =>
 const storm = {
   name: "5 돌방울 사태",
   end: 5.65,
-  caps: [[2.55, 4.5, { ko: ["뽀글은 막는다."], en: ["Fizzy blocks."] }]],
   get cues() {
     const hits = getRocks().hits.filter((h) => h[3] === "wall" && h[0] < 3.7).filter((h, i, a) => i === 0 || h[0] - a[i - 1][0] > 0.07).slice(0, 12).map((h, i) => [h[0], "clang", i, clamp(h[2] / 1100, 0.35, 1)]);
     const falls = getRocks().hits.filter((h) => h[3] === "ground" && h[0] < 3.6 && h[2] > 260).filter((h, i, a) => i === 0 || h[0] - a[i - 1][0] > 0.05).slice(0, 26).map((h) => [h[0], "stone", clamp(h[2] / 1400, 0.2, 1)]);
@@ -352,7 +351,7 @@ const BANG = 3.05;
 const keg = {
   name: "7 폭죽 통",
   end: 3.3,
-  caps: [[0.95, 2.95, { ko: ["펑펑은 날린다."], en: ["Boomy sends things flying."] }]],
+  caps: [[1.75, 3.02, { ko: ["그리고 펑펑은", [0.75, "…"]], en: ["And then there's Boomy", [0.75, "…"]] }]],
   cues: [[0.42, "kegdown"], [0.75, "fuse", 2.3], [1.2, "turn", 0], [1.72, "turn", 1], [2.2, "turn", 2], [BANG, "bang"]],
   draw(ctx, u) {
     const cam = { x: kf(u, [[0, 900], [3, 860]]), y: 590, z: kf(u, [[0, 1.2], [2.4, 1.3], [BANG, 1.42, E.in]]), ...shake(u, [[0.42, 7], [BANG, 44]]) };
@@ -382,6 +381,12 @@ const keg = {
         put(ctx, `cloud.${c}`, -200, -80, 0.9);
         ctx.restore();
       }
+      // 구름의 평평한 밑을 안개로 묻는다
+      const g = ctx.createLinearGradient(0, 740, 0, 860);
+      g.addColorStop(0, "rgba(92,58,150,0)");
+      g.addColorStop(1, "rgba(92,58,150,1)");
+      ctx.fillStyle = g;
+      ctx.fillRect(-600, 740, 3200, 900);
     });
     layer(ctx, cam, 1, () => {
       land(ctx, cliff, "night", { x1: 1420, seed: 5, sprinkle: 30 });

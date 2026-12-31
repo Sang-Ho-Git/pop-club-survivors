@@ -146,6 +146,12 @@ export function artwork() {
   out["cloud.pink"] = cloudSvg("cl1");
   out["cloud.blue"] = cloudSvg("cl2");
   out.palace = palace();
+  // 떼가 덮는 작은 집 (메뉴 배경의 성과 같은 탑 셋)
+  const { tower } = sceneKit(rng(5), 400, 460);
+  const wall = `<defs>${lin("wall", [[0, "#48379a"], [0.55, "#6450b8"], [1, "#8a74da"]], 0, 0, 1, 0)}</defs>`;
+  const home = `${tower(110, 400, 34, 120, "#6a70dc")}${tower(292, 400, 34, 142, "#c25fae")}${tower(200, 400, 48, 200, "#e86ab2")}`;
+  out.house = svg(400, 460, wall + home);
+  out.housedark = svg(400, 460, wall + home.replaceAll("#ffe08a", "#1c1450"));
   return out;
 }
 export { INK, spark, rad };

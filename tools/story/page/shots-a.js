@@ -1,5 +1,5 @@
 /** 컷 1~4: 밤 언덕, 방울 하나, 떼, 젤리 길 */
-import { W, H, TAU, HEX, COLORS, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, pal, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, PAL, star4 } from "./kit.js";
+import { W, H, TAU, HEX, COLORS, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, pal, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, PAL, star4, put } from "./kit.js";
 import { backdrop, land, jelly, vignette } from "./sets.js";
 
 /** 언덕의 땅 */
@@ -88,7 +88,7 @@ const night = {
 const one = {
   name: "2 방울 하나",
   end: 4.02,
-  cues: [[0.2, "step", 0], [0.55, "step", 1], [0.95, "step", 2], [1.75, "tinywave"], [2.36, "step", 3], [2.8, "far", 0.5], [3.35, "far", 0.75], [3.78, "far", 1], [3.98, "far", 1.1]],
+  cues: [[0.2, "step", 0], [0.55, "step", 1], [0.95, "step", 2], [1.75, "tinywave"], [2.8, "far", 0.5], [3.35, "far", 0.75], [3.78, "far", 1], [3.98, "far", 1.1]],
   draw(ctx, u) {
     const quake = shake(u, [[2.8, 5], [3.35, 9], [3.78, 13], [3.98, 14]]);
     const cam = { x: 900, y: 660, z: 1.62, ...quake };
@@ -107,7 +107,7 @@ const one = {
         buddy: { look: pick(u, [[0, [-1, 0.6]], [2.2, [-0.6, 0.8]], [3.0, [-1, 0]]]), sq: thump * 1.6, lid: blink(u, 5), wide: fear ? 1.2 : 1, mouth: fear ? "o" : "smile" },
         face: { eyes: "open", look, turn: -0.75, mouth: pick(u, [[0, "w"], [1.6, "smile"], [2.85, "flat"], [3.45, "o"]]), lid: Math.max(blink(u + 0.4, 8), pick(u, [[0, 0], [1.28, 1], [1.38, 0]])), wide: fear ? 1.14 : 1 },
       }, u);
-      const h = hop(u, [300, hill(300)], [[0, 0.3, 450, hill(450), 60], [0.36, 0.3, 590, hill(590), 52, 0.06], [0.74, 0.28, bx, hill(bx), 40, 0.08], [2.36, 0.24, bx, hill(bx), 34, 0.12]]);
+      const h = hop(u, [300, hill(300)], [[0, 0.3, 450, hill(450), 60], [0.36, 0.3, 590, hill(590), 52, 0.06], [0.74, 0.28, bx, hill(bx), 40, 0.08]]);
       const back = u > 3.02;
       bubble(ctx, { color: "blue", x: h.x, y: h.y - 52, r: 52, sq: h.sq + thump, shadow: hill(h.x), look: back ? [-1, u > 3.5 ? -0.3 : 0.1] : [1, u > 1.1 ? -0.2 : 0.1], lid: Math.max(pick(u, [[0, 0], [1.48, 1], [1.58, 0], [1.68, 1], [1.76, 0]]), 0), wide: u > 3.5 ? 1.2 : 1 }, u);
     });
@@ -161,6 +161,7 @@ function ride(F, t, x) {
   return s / w;
 }
 const PX = 1120;
+const HOUSE = 690;
 const JUMP = 3.35;
 const swarm = {
   name: "3 떼",
@@ -175,10 +176,18 @@ const swarm = {
     const y0 = ride(F, u, PX);
     const float = u < 4.9;
     const py = float ? Math.min(valley(PX), y0 + 26) : valley(PX);
-    const cam = { x: lerp(kf(u, [[0, 900], [2.2, 960], [4.6, 1080], [5.4, 1120], [7.5, 1130]]), PX + kf(u, [[2.6, 60], [3.1, 90], [3.7, 190], [4.3, 215]]), close), y: lerp(kf(u, [[0, 500], [2.2, 560], [4.6, 600], [5.4, 690], [8, 690]]), py - kf(u, [[2.6, 190], [3.2, 170]]), close), z: lerp(kf(u, [[0, 0.86], [2.2, 1.06], [4.4, 1.1], [5.5, 1.62], [7.2, 1.66]]), kf(u, [[2.6, 2.35], [3.2, 2.2], [3.6, 1.72], [4.4, 1.66]]), close), sx: rumble * Math.sin(u * 61), sy: rumble * Math.cos(u * 53) };
+    const cam = { x: lerp(kf(u, [[0, 800], [1.3, 860], [2.2, 960], [4.6, 1080], [5.4, 1120], [7.5, 1130]]), PX + kf(u, [[2.6, 60], [3.1, 90], [3.7, 190], [4.3, 215]]), close), y: lerp(kf(u, [[0, 500], [2.2, 560], [4.6, 600], [5.4, 690], [8, 690]]), py - kf(u, [[2.6, 190], [3.2, 170]]), close), z: lerp(kf(u, [[0, 0.86], [2.2, 1.06], [4.4, 1.1], [5.5, 1.62], [7.2, 1.66]]), kf(u, [[2.6, 2.35], [3.2, 2.2], [3.6, 1.72], [4.4, 1.66]]), close), sx: rumble * Math.sin(u * 61), sy: rumble * Math.cos(u * 53) };
     backdrop(ctx, "night", cam, u + 12, { moon: [1500, 20, 1.05] });
     layer(ctx, cam, 1, () => {
+      // 떼가 지나가며 집을 덮는다. 창의 불이 꺼지고, 지나간 뒤에도 어둡다
+      put(ctx, "house", HOUSE - 200, valley(HOUSE) - 372);
+      put(ctx, "housedark", HOUSE - 200, valley(HOUSE) - 372, ramp(u, 1.0, 1.35));
       land(ctx, valley, "night", { x0: -900, x1: 3000 });
+      if (u > 4.6) {
+        // 지붕에 걸린 채 못 내려오는 하나
+        const left = { color: "green", x: HOUSE + 4 + 3 * Math.sin(u * 4), y: valley(HOUSE) - 312, r: 40, rot: 0.12 * Math.sin(u * 4), look: [u < 6.6 ? -1 : 1, 0.7], lid: blink(u, 88), wide: 1.1 };
+        bubble(ctx, left, u);
+      }
       const many = (front) => {
         for (let i = 0; i < FLOOD; i++) {
           if ((rnd(i + 77) < 0.36) !== front) continue;
