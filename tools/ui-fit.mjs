@@ -36,6 +36,8 @@ const LONG = /^(meta|dex|decor|about)/;
 const browser = await chromium.launch();
 let bad = 0;
 const jobs = [];
+/** [언어, 창, 14px보다 작은 글의 가짓수] */
+const lowSeen = [];
 /** 판 안의 창 (글자 크기를 따로 정한다) */
 const IN_RUN = /^(hud|levelup|shop|chest|fork|ending|prep|branch)/;
 for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
@@ -104,19 +106,20 @@ async function run([lang, [w, h]]) {
       }
       return { tiny: [...new Set(tiny)].slice(0, 6), smallest, clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
-    // 판 밖 화면의 글은 1280×720에서 14px 밑으로 내려가지 않는다 (별 그림의 자리 글자와, 넘칠 때 창째 줄이는 결과 화면은 뺀다)
-    if (w === 1280 && h === 720 && !IN_RUN.test(name)) {
+    // 판 밖 화면의 글은 1280×720 이상에서 (글자 배율을 곱해) 14px 밑으로 내려가지 않는다 (별 그림의 자리 글자와, 넘칠 때 창째 줄이는 결과 화면은 뺀다)
+    if (w >= 1280 && h >= 720 && !IN_RUN.test(name)) {
       const low = await page.evaluate(() => {
         const out = {};
         const walk = document.createTreeWalker(document.querySelector("#overlay"), NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const e = n.parentElement;
           if (!n.textContent.trim() || !e.getClientRects().length || e.closest(".stars, .new-count")) continue;
-          const px = parseFloat(getComputedStyle(e).fontSize);
-          if (px < 14) out[`${px}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
+          const px = parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1);
+          if (px < 13.95) out[`${Math.round(px * 10) / 10}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
         }
         return Object.entries(out).map(([k, v]) => `${k} "${v}"`);
       });
+      lowSeen.push([lang, `${w}×${h}`, low.length]);
       if (low.length) (bad++, console.log(`✗ 14px보다 작은 글 ${lang} ${name}: ${low.slice(0, 8).join(" / ")}`));
     }
     if (m.tiny.length) console.log(`작은 글 ${lang} ${w}×${h} ${name}: ${m.tiny.join(" / ")}`);
@@ -146,6 +149,10 @@ async function run([lang, [w, h]]) {
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
   await menu(p, "settings", byAct("settings"));
+  for (const [i, t] of [[1, "view"], [2, "keys"], [3, "ease"]]) {
+    await p.locator(".set-tab").nth(i).click();
+    await measure(p, `settings-${t}`);
+  }
   await p.locator(byAct("about")).first().click();
   await measure(p, "about");
   await menu(p, "meta", byAct("meta"));
@@ -344,6 +351,9 @@ async function run([lang, [w, h]]) {
 }
 for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(run));
 await browser.close();
+const lowSum = {};
+for (const [l, z, n] of lowSeen) lowSum[`${l} ${z}`] = (lowSum[`${l} ${z}`] ?? 0) + n;
+if (lowSeen.length) console.log(`14px보다 작은 글(판 밖, 가짓수): ${Object.entries(lowSum).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
 for (const lang of langs) {
   console.log(`\n[${lang}] 화면 너비를 채우는 비율 % (↓ 아래로 넘친 px, → 옆으로 넘친 px)`);
   const names = [...new Set(rows.map((r) => r.name))];
