@@ -66,7 +66,7 @@ const SCENES = [
   // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
   { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 800) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 3, sec: 3.2, save: shotWeak, prep: exact(2, 108.5) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
   { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3, save: shotWeak, prep: exact(3, 61.6) },
   {
@@ -90,9 +90,9 @@ const SCENES = [
   { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 2.8, save: shotWeak, prep: exact(2, 56.5) },
   // 도우러 온 친구가 비눗방울을 타고 나타나 색 공을 던진다 (선물 방울도 함께. 05-friend와 같은 판)
   {
-    name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 2, sec: 3.5, save: shotWeak,
+    name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 3, sec: 3.5, save: shotWeak,
     prep: async (p) => {
-      await exact(2, 70)(p);
+      await exact(2, 55)(p);
       await p.evaluate(() => window.__pop.guest("gift"));
       await skip100(p, 1800);
       await p.evaluate(() => window.__pop.guest("gift"));
@@ -124,6 +124,36 @@ const SCENES = [
   },
   { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
   { name: "boss", hash: "auto-olly-s10-god-hard", seed: 8, sec: 2.5, save: shotWeak, prep: exact(1, 136.8) },
+  {
+    // 새 친구 카드가 뒤집히는 결과 창: 시험 함수 없이 실제 판을 한다 (마우스로 던지다 1스테이지에서 쓰러진다).
+    // 쿠션 팡 149번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
+    name: "newfriend", hash: "", seed: 8, sec: 2.6, css: true,
+    save: { ...shotWeak, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 149, reached: 8 } },
+    prep: async (p) => {
+      await skip100(p, 600);
+      await click(p, "start");
+      await skip100(p, 400);
+      for (let k = 0; k < 3 && (await p.locator(".char").count()); k++) {
+        await p.locator(".char:not(.locked)").first().click();
+        await skip100(p, 500);
+        if (await p.locator(".char").count()) await p.keyboard.press("Enter");
+        await skip100(p, 500);
+      }
+      // 레벨업 카드는 첫 장을 고른다
+      const pick = () => p.evaluate(() => document.querySelector("#overlay:not([hidden]) button.card")?.click());
+      for (let i = 0; i < 80 && !(await p.locator(".result-head").count()); i++) {
+        await p.mouse.click(960 + Math.cos(i * 0.7) * 500, 540 + Math.sin(i * 0.7) * 400);
+        await skip100(p, 500);
+        await pick();
+      }
+      await p.mouse.move(2, 2);
+      for (let i = 0; i < 700 && !(await p.locator(".result-head").count()); i++) {
+        await skip100(p, 500);
+        await pick();
+      }
+      if (!(await p.locator(".unlock-card").count())) throw new Error("새 친구가 열리지 않았다: " + (await p.evaluate(() => JSON.stringify(window.__pop.peek()) + " " + document.querySelector("#overlay")?.innerText.slice(0, 300))));
+    },
+  },
   {
     name: "select", hash: "", seed: 3, sec: 2,
     prep: async (p) => {
@@ -173,6 +203,8 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
     if (s.during && i === Math.round(s.during[0] * FPS)) await s.during[1](p);
     // 1/30초 = 33·33·34ms
     await p.clock.runFor(i % 3 === 2 ? 34 : 33);
+    // CSS 움직임은 가짜 시계를 따르지 않는다: 창의 카드 연출은 프레임의 시각에 직접 맞춘다
+    if (s.css) await p.evaluate((t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }), (i * 1000) / FPS);
     await p.screenshot({ path: join(work, `f${String(frame++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 90 });
   }
   console.log(`${s.name}: ${frame - start}장${errors.length ? ` · 오류 ${errors[0]}` : ""}`);
