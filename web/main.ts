@@ -90,7 +90,7 @@ import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -4593,6 +4593,8 @@ function screenToWorld(v: View, sx: number, sy: number): { x: number; y: number 
 }
 
 let view: View | null = null;
+/** 소리의 좌우: 화면 가운데 0, 가장자리 ±0.6 */
+const sideOf = (x: number): number => (view ? Math.max(-1, Math.min(1, (x - view.camX) / Math.max(1, view.ox / view.scale))) * 0.6 : 0);
 
 function aimPoint(): { x: number; y: number } | null {
   if (!g || !view) return null;
@@ -5016,7 +5018,7 @@ function handleEvents(game: Game): void {
             fx.push({ kind: "text", x: near(e.x, game.player.x, 260), y: near(e.y - 40, game.player.y - 40, 140), t: 0, life: 1.7, color: "#ffe14d", text: "첫 팡!", size: 2.1, gala: true });
           }
         }
-        sfx.pop(e.size, e.chainDepth);
+        sfx.pop(e.size, e.chainDepth, sideOf(e.x));
         if (e.chainDepth >= 1 || e.size >= 5) hitStop = Math.max(hitStop, Math.min(0.09, 0.04 + e.chainDepth * 0.015 + Math.max(0, e.size - 4) * 0.01));
         // 연쇄 총합: 이어지는 동안 단계와 터뜨린 수를 모아, 끊기면 화면 위쪽에 한 번 크게 보여 준다
         if (e.chainDepth >= 1) {
@@ -5103,7 +5105,7 @@ function handleEvents(game: Game): void {
         break;
       }
       case "blast":
-        sfx.boom();
+        sfx.boom(sideOf(e.x));
         shake = Math.min(14, shake + 4);
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.4, color: "#ffd43b", radius: e.radius });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: "#ff5d8f", radius: e.radius * 0.6 });
@@ -5486,7 +5488,7 @@ function handleEvents(game: Game): void {
       case "guard-break":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.5, color: "#fff8e7", radius: RULES.traits.guardRadius });
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1, color: "#fff8e7", text: "우산 접힘!" });
-        sfx.stick();
+        sfx.stick(sideOf(e.x));
         break;
       case "split":
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: PALETTE[e.color === "rainbow" ? "yellow" : e.color], radius: 40 });
@@ -5544,7 +5546,7 @@ function handleEvents(game: Game): void {
         break;
       case "ball-cushion": {
         // 쿠션: 튕긴 자리에 번쩍·불꽃, 쿠션 수가 늘수록 크고 음이 올라간다 (전에는 작은 고리와 숫자뿐이었다)
-        sfx.cushion(e.n);
+        sfx.cushion(e.n, sideOf(e.x));
         const hot = e.n >= 3 ? "#ffcf5a" : "#9fe3ff";
         const quick = fx.some((f) => f.kind === "flash" && f.life === 0.18 && Math.hypot(f.x - e.x, f.y - e.y) < 90);
         fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.18, color: hot, radius: 34 + Math.min(4, e.n) * 10 });
@@ -5571,7 +5573,7 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.25, color: "rgba(244,239,225,0.6)", radius: 20 });
         break;
       case "ball-stick":
-        sfx.stick();
+        sfx.stick(sideOf(e.x));
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.3, color: "#fff3c4", radius: 30 });
         break;
       case "boss-spawn": {
@@ -5618,7 +5620,7 @@ function handleEvents(game: Game): void {
         fx.push({ kind: "text", x: e.x, y: e.y - 30, t: 0, life: 1.1, color: "#ffcf5a", text: e.cushions > 0 ? `약점! ${e.cushions}쿠션` : "약점!" });
         shake = Math.min(16, shake + 6);
         hitStop = Math.max(hitStop, 0.06);
-        sfx.pop(4, 1);
+        sfx.pop(4, 1, sideOf(e.x));
         break;
       case "groggy": {
         const t = game.enemies.find((x) => x.id === e.id);
@@ -5662,7 +5664,7 @@ function handleEvents(game: Game): void {
                 fx.push({ kind: "ring", x: px, y: py, t: 0, life: 0.3, color, radius: 66 });
                 for (let q = 0; q < 4; q++) fx.push({ kind: "shard", x: px, y: py, t: 0, life: 0.45, color, radius: 11, ang: a + q, vx: Math.cos(a + q * 0.7 - 1) * 230, vy: Math.sin(a + q * 0.7 - 1) * 230 - 60 });
                 shake = Math.min(12, shake + 4);
-                sfx.pop(3 + k, 0);
+                sfx.pop(3 + k, 0, sideOf(px));
               });
             }
           }
@@ -6110,6 +6112,7 @@ function frame(now: number): void {
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   setMusicMood(screen === "play" && !paused ? "play" : "menu");
+  if (run && screen === "play") setMusicStage(run.stageIndex + 1);
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);

@@ -1,11 +1,13 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { highDrops, melody, musicPlace } from "../web/music.ts";
+import { celesta, drip, glass, kalimba, marimba, Tape, thump, wood } from "../web/synth.ts";
 
 /** 만든 소리 노드를 세는 가짜 WebAudio */
 const made: { type: string; onended: null | (() => void) }[] = [];
 const gains: { gain: { value: number } }[] = [];
-const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
+const param = () => ({ value: 0 });
 const node = () => {
-  const n = { type: "", onended: null, frequency: param(), Q: param(), gain: param(), buffer: null, connect: (x: unknown) => x, start() {}, stop() {} };
+  const n = { type: "", onended: null, gain: param(), pan: param(), playbackRate: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), buffer: null, connect: (x: unknown) => x, start() {}, stop() {} };
   return n;
 };
 class FakeContext {
@@ -14,9 +16,10 @@ class FakeContext {
   state = "running";
   destination = {};
   createGain() { const g = node(); gains.push(g); return g; }
-  createOscillator() { const o = node(); made.push(o); return o; }
   createBufferSource() { const s = node(); made.push(s); return s; }
-  createBiquadFilter() { return node(); }
+  createStereoPanner() { return node(); }
+  createConvolver() { return node(); }
+  createDynamicsCompressor() { return node(); }
   createWaveShaper() { return node(); }
   createBuffer(_c: number, len: number) { return { getChannelData: () => new Float32Array(len) }; }
   resume() { return Promise.resolve(); }
@@ -73,6 +76,16 @@ describe("효과음", () => {
     audio.setVolume("sfx", 0);
     expect(gains[0]!.gain.value).toBe(0);
   });
+
+  it("한 번 난 소리의 노드는 넷을 넘지 않는다 (버퍼·크기·좌우·울림)", () => {
+    endAll();
+    now += 10_000;
+    audio.setVolume("sfx", 0.7);
+    const before = gains.length;
+    audio.sfx.hit();
+    expect(made.length).toBe(1);
+    expect(gains.length - before).toBeLessThanOrEqual(2);
+  });
 });
 
 describe("넘치는 소리 누르기", () => {
@@ -87,5 +100,35 @@ describe("넘치는 소리 누르기", () => {
       last = y;
     }
     expect(audio.softClip(9)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe("배경 음악", () => {
+  it("한 마디의 가락이 그 마디의 화음과 다투지 않고, 다장조를 벗어나지 않는다 (라 마디의 도#)", () => {
+    const scale = new Set([0, 2, 4, 5, 7, 9, 11]);
+    for (let bar = 0; bar < 16; bar++) {
+      const notes = [...melody(bar), ...(highDrops(bar) ?? [])].filter((n): n is number => n !== null);
+      expect(notes.length).toBeGreaterThan(2);
+      for (const n of notes) expect(scale.has(((n % 12) + 12) % 12), `${bar}마디 ${n}`).toBe(true);
+    }
+  });
+  it("모든 스테이지에 제 음색이 있고, 끝없는 밤은 열다섯마다 되풀이한다", () => {
+    const kinds = new Set(Array.from({ length: 15 }, (_, i) => musicPlace(i + 1)));
+    expect(kinds.size).toBe(4);
+    expect(musicPlace(16)).toBe(musicPlace(1));
+    expect(musicPlace(150)).toBe(musicPlace(15));
+  });
+});
+
+describe("소리 재료", () => {
+  it("구운 소리는 끝이 0으로 접히고 가장 큰 값이 1이며, 숫자가 아닌 값이 없다", () => {
+    for (const voice of [marimba, kalimba, glass, celesta, wood, drip, thump]) {
+      const t = new Tape(0.5);
+      voice(t, 0, 440, 0.8);
+      const d = t.bake();
+      expect(d.every(Number.isFinite), voice.name).toBe(true);
+      expect(Math.max(...d.map(Math.abs))).toBeCloseTo(1, 5);
+      expect(Math.abs(d[d.length - 1]!)).toBe(0);
+    }
   });
 });
