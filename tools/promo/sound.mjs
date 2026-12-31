@@ -16,6 +16,7 @@ export async function renderSound(browser, plan, out) {
   const p = await browser.newPage();
   await p.setContent("<title>sound</title>");
   await p.addScriptTag({ content: readFileSync(new URL("./instruments.js", import.meta.url), "utf8") });
+  await p.addScriptTag({ content: readFileSync(new URL("./sfx.js", import.meta.url), "utf8") });
   await p.addScriptTag({ content: readFileSync(new URL("./music.js", import.meta.url), "utf8") });
   const b64 = await p.evaluate(async ([js, plan]) => {
     const rate = 48000;
@@ -38,12 +39,19 @@ export async function renderSound(browser, plan, out) {
     top.connect(room).connect(wet).connect(mix);
 
     // 장면마다 합성기를 따로 띄운다: 겹침 상한과 소리 간격이 게임에서처럼 장면 안에서만 걸린다
+    // 새 음색(plan.voice가 "new")이면 같은 사건을 악기로 낸다
+    if (plan.voice === "new") { ease.gain.value = 0; top.gain.value = 0; wet.gain.value = 0.11; }
     for (const c of plan.clips) {
       const bus = ctx.createGain();
       bus.connect(sfxBus);
       bus.gain.setValueAtTime(c.gain ?? 1, 0);
       bus.gain.setValueAtTime(c.gain ?? 1, c.end + (c.ring ?? 0.12));
       bus.gain.linearRampToValueAtTime(0, c.end + (c.ring ?? 0.12) + 0.3);
+      if (plan.voice === "new") {
+        const none = window.promoSfx(ctx, bus, room, I, Math.random)(c.events);
+        if (none.length) throw new Error(`새 음색이 없는 소리: ${none.join(", ")}`);
+        continue;
+      }
       const live = [];
       const track = (node, end) => live.push({ node, end });
       const ac = {

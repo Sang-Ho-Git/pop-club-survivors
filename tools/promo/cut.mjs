@@ -87,10 +87,13 @@ if (only !== "sound" && only !== "mux") {
 }
 
 /* 3. 소리 */
+// 팡·쿠션이 난 자리(화면 가로)를 찾아 좌우로 놓는다. 같은 프레임에 여럿이면 처음 것 (게임도 한 프레임에 한 번만 울린다)
+const panOf = (log, f, name) => { const e = name === "pop" || name === "cushion" ? log.events.find((x) => x[0] === f && x[1] === name) : null; return e ? ((name === "pop" ? e[2][4] : e[2][1]) - 960) / 960 * 0.55 : 0; };
 const plan = {
+  voice: arg("voice", cut.voice ?? "game"),
   secs: frames / 60 + 0.05,
-  sfx: cut.sfx ?? 1.8,
-  clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.filter(([f, name]) => f >= c.first && f < c.first + c.len && !(c.mute ?? []).includes(name)).map(([f, name, args]) => [(c.at + f - c.first) / 60, name, args]) })),
+  sfx: arg("voice", cut.voice ?? "game") === "new" ? 0.5 : 1.8,
+  clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.filter(([f, name]) => f >= c.first && f < c.first + c.len && !(c.mute ?? []).includes(name)).map(([f, name, args]) => [(c.at + f - c.first) / 60, name, args, panOf(logs[c.shot], f, name)]) })),
   music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, fx: (cut.music.fx ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]), ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
 };
 for (const c of plan.clips) for (const [t, name, args] of c.events) if (name === "pop") plan.music.ducks.push([t, Math.min(0.62, 0.4 + (args[1] ?? 0) * 0.05), 0.24]);

@@ -147,7 +147,7 @@ window.promoInstruments = (rate, rnd) => {
     /** 물방울 '폭': 물속 공기방울이 오그라들며 음이 오른다. 뒤에 잔방울 둘 */
     plop(semi, v) {
       const o = buf(0.5);
-      const one = (f, at, a, d) => { let p = 0; const s = Math.round(at * rate); for (let i = 0; i + s < o.length; i++) { const t = i / rate; p += (TAU * f * (1 + 2.6 * t / d * 0.12 + 0.5 * (1 - Math.exp(-t * 16)))) / rate; o[i + s] += a * Math.sin(p) * Math.exp(-t / d) * Math.min(1, t / 0.0025); } };
+      const one = (f, at, a, d) => { let p = 0; const s = Math.round(at * rate); for (let i = 0; i + s < o.length; i++) { const t = i / rate; p += (TAU * f * (1 + 0.05 * t / d + 0.34 * (1 - Math.exp(-t * 24)))) / rate; o[i + s] += a * Math.sin(p) * Math.exp(-t / d) * Math.min(1, t / 0.0025); } };
       const f = hz(semi);
       one(f, 0, 0.8 * v, 0.055); one(f * 0.5, 0, 0.35 * v, 0.07); one(f * 1.68, 0.052 + rnd() * 0.02, 0.2 * v, 0.03); one(f * 2.2, 0.1 + rnd() * 0.03, 0.11 * v, 0.022);
       const m = lp(noise(0.03), 1800); for (let i = 0; i < m.length; i++) m[i] *= (1 - i / m.length) ** 2;
