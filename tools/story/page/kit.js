@@ -101,17 +101,24 @@ const canvas = (w, h) => {
 /** 빛: 밤이면 오른쪽 위 달빛과 왼쪽 아래 보랏빛 그늘, 낮이면 햇살. 그림마다 처음 쓸 때 입혀 둔다 */
 let LIGHT = "night";
 export const setLight = (l) => (LIGHT = l);
-const GLOW = { night: ["rgba(196,232,255,0.4)", "rgba(196,232,255,0)", "rgba(44,20,120,0)", "rgba(60,24,140,0.27)"], day: ["rgba(255,244,204,0.42)", "rgba(255,244,204,0)", "rgba(170,80,190,0)", "rgba(190,90,190,0.18)"] };
+// [밝은 쪽 (soft-light), 그늘 (multiply)]. 덧칠하면 먹선이 뿌예지므로 먹선은 먹선대로 남는 방식으로 섞는다
+const GLOW = { night: ["rgba(205,236,255,0.75)", "rgb(224,206,250)"], day: ["rgba(255,244,190,0.7)", "rgb(250,220,238)"] };
 function lit(c, kind) {
   const o = canvas(c.width, c.height);
   const x = o.getContext("2d");
   x.drawImage(c, 0, 0);
-  x.globalCompositeOperation = "source-atop";
   const [w, h] = [c.width, c.height];
-  const g = x.createLinearGradient(w * 0.72, h * 0.12, w * 0.3, h * 0.92);
-  GLOW[kind].forEach((col, i) => g.addColorStop([0.08, 0.4, 0.5, 0.95][i], col));
-  x.fillStyle = g;
-  x.fillRect(0, 0, w, h);
+  const wash = (mode, stops) => {
+    const g = x.createLinearGradient(w * 0.72, h * 0.1, w * 0.3, h * 0.95);
+    stops.forEach(([at, col]) => g.addColorStop(at, col));
+    x.globalCompositeOperation = mode;
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+  };
+  wash("soft-light", [[0.05, GLOW[kind][0]], [0.5, "rgba(255,255,255,0)"]]);
+  wash("multiply", [[0.45, "#fff"], [1, GLOW[kind][1]]]);
+  x.globalCompositeOperation = "destination-in";
+  x.drawImage(c, 0, 0);
   return o;
 }
 /** 카메라의 숨결: 멈춘 화면이 없게 아주 조금 떠다니며 천천히 다가간다 */

@@ -273,7 +273,7 @@ const swarm = {
         // 발이 먼저 들리고 몸이 떨어진다: 처음엔 살짝 떴다가 점점 빨라진다
         pyy = u < SIT ? lerp(valley(PX) - 98, seat, slip * slip) - 26 * Math.sin(slip * Math.PI) : stand.y - bounce;
         spin = u < SIT ? lerp(0.3 * Math.sin((SLIP - 4.12) ** 1.35 * 19), -0.52, E.out(slip)) : run2 ? 0 : -0.52 * Math.exp(-(u - SIT) * 9) - 0.07 * (1 - ramp(u, 7.2, 7.42)) + 0.05 * wob(u, SIT, 2.4, 4);
-        sq = u < SIT ? -0.13 * slip : u < SIT + 0.27 ? (u < SIT + 0.045 ? 0.26 : lerp(0.26, -0.1, ramp(u, SIT + 0.045, SIT + 0.11))) : u < 7.1 ? 0.2 * ring(u, SIT + 0.27, 3.4, 7) + 0.05 : stand.sq;
+        sq = u < SIT ? -0.13 * slip : u < SIT + 0.27 ? (u < SIT + 0.045 ? 0.17 : lerp(0.17, -0.1, ramp(u, SIT + 0.045, SIT + 0.11))) : u < 7.1 ? 0.2 * ring(u, SIT + 0.27, 3.4, 7) + 0.05 : stand.sq;
       }
       // 고개를 부르르 턴다: 얼굴이 먼저, 머리털이 뒤늦게
       const shakeK = u > 5.6 && u < 6.05 ? Math.sin(((u - 5.6) / 0.45) * Math.PI) : 0;
@@ -295,7 +295,7 @@ const swarm = {
       who(ctx, "olly", {
         x: px, y: pyy, r: R, shadow: float ? undefined : valley(px), spin, sq: sq + 0.09 * pat, lean: run2 ? 0.16 : reach * 0.1, still: u < 5.4,
         buddy: gone ? false : { look: pick(u, [[0, [-1, 0]], [2.62, [0.2, 0]], [2.75, [1, 0.35]]]), wide: pick(u, [[0, 1.25], [2.3, 1.1], [2.75, 1.5]]), sq: kf(u, [[2.7, 0], [2.78, 0.14], [2.9, -0.2], [3.1, 0]]) + (u > JUMP - 0.2 ? 0.24 * ramp(u, JUMP - 0.2, JUMP) : 0) + 0.06 * Math.sin(u * 11), mouth: u > 2.75 ? "smile" : "o", rot: 0.08 * Math.sin(u * 8) },
-        hat: [-9 * totter - 11 * shookLag, pat * 20 - 24 * kick + (u > SIT ? 24 * Math.exp(-(u - SIT) * 5) * Math.cos((u - SIT - 0.03) * 24) : 0), (gone ? wob(u, JUMP, 2.5, 4) * 0.12 : 0) - 0.12 * totter - 0.08 * shookLag + (u > SIT ? 0.1 * wob(u, SIT, 3, 4) : 0)],
+        hat: [-9 * totter - 11 * shookLag, pat * 20 - 24 * kick + (u > SIT ? 12 * Math.exp(-(u - SIT) * 5) * Math.cos((u - SIT - 0.03) * 24) : 0), (gone ? wob(u, JUMP, 2.5, 4) * 0.12 : 0) - 0.12 * totter - 0.08 * shookLag + (u > SIT ? 0.1 * wob(u, SIT, 3, 4) : 0)],
         hands,
         // 미끄러질 때 두 발이 앞으로 치솟고, 앉으면 앞으로 뻗는다
         feet: run2 && stand.air ? [18, -14, -22, -4] : kick ? [40 * kick, -34 * kick, 62 * kick, -52 * kick] : sitting ? [30, -20 - 10 * Math.max(0, ring(u, SIT, 4, 6)), 34, -12 - 10 * Math.max(0, ring(u, SIT + 0.05, 4, 6))] : tot ? [-14 * totter, -16 * Math.max(0, totter), 14 * totter, -16 * Math.max(0, -totter)] : undefined,
