@@ -124,7 +124,7 @@ else if (has("soundmap")) {
   const rate = arg("rate", draft ? "2000" : "5150");
   const video = ["-c:v", "libx264", "-preset", draft ? "veryfast" : "slow", "-b:v", `${rate}k`, "-maxrate", "12M", "-bufsize", "20M", "-profile:v", "high", "-pix_fmt", "yuv420p", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-passlogfile", join(work, "pass")];
   execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mid, ...video, "-pass", "1", "-an", "-f", "null", "-"], { stdio: "inherit" });
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mid, "-ss", String(from), "-i", join(work, "s.wav"), "-map", "0:v", "-map", "1:a", ...video, "-pass", "2", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", mid, "-ss", String(from), "-i", join(work, "s.wav"), "-map", "0:v", "-map", "1:a", ...video, "-pass", "2", "-c:a", "aac", "-b:a", "176k", "-shortest", "-movflags", "+faststart", out], { stdio: "inherit" });
   rmSync(work, { recursive: true, force: true });
   console.log(`${out} ${(statSync(out).size / 1e6).toFixed(1)}MB · ${((n / FPS)).toFixed(1)}초 · 만드는 데 ${((Date.now() - t0) / 1000).toFixed(0)}초`);
 }
