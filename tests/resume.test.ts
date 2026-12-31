@@ -148,6 +148,8 @@ describe("판 이어 하기", () => {
     expect(bad((x) => (x.carry.passives.없음 = 1))).toBeNull();
     expect(bad((x) => (x.profile.없는강화 = 1))).toBeNull();
     expect(bad((x) => x.shop.items.push({ card: { kind: "newWeapon", id: "x" }, price: 1 }))).toBeNull();
+    // 산 물건의 글이 깨진 것은 판을 버리지 않고 글만 버린다
+    expect(bad((x) => (x.sold = [0.5, { title: "a" }, { title: "a", body: "b", tag: "c" }]))!.sold).toEqual([null, null, { title: "a", body: "b", tag: "c" }]);
     expect(bad((x) => (x.rng = [1]))).toBeNull();
     // 옛 세이브에는 필드가 없다
     const old = parseSave('{"version":2}');
