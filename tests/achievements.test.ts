@@ -5,6 +5,9 @@ import { ACHIEVEMENTS, earned, grant, THRESHOLD, withLive } from "../src/progres
 import { DECOR } from "../src/progression/decor.ts";
 import { nodesFor } from "../src/progression/meta.ts";
 import { emptyRunStats } from "../src/progression/unlocks.ts";
+import { achievementProgress } from "../src/progression/dex.ts";
+import { EN } from "../src/i18n/en.ts";
+import { translate } from "../src/i18n/translate.ts";
 import { newSave, parseSave, recordRun, serializeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 
@@ -156,5 +159,47 @@ describe("업적을 받은 날", () => {
     const b = grant(a, { level: 40 }, "2027-01-02").save;
     expect(b.achievedOn).toEqual({ CHAIN_6: "2026-12-31", LEVEL_40: "2027-01-02" });
     expect(grant(newSave(), { maxChain: 6 }).save.achievedOn).toBeUndefined();
+  });
+});
+
+describe("업적의 진행 표시(n/목표)는 판정·설명과 같은 값이다", () => {
+  /** 목표를 수가 아니라 말로 적은 설명 */
+  const WORDS: Record<string, string> = { ALL_WIN: "스무", ALL_HARD_WIN: "스무", STAR_FIVE: "다섯", STAR_ALL: "모든", PRANK_ALL: "모두" };
+  const percentOnly = (id: string): boolean => id.startsWith("UNLOCK_") || id === "META_FULL";
+
+  it.each(Object.entries(CASES))("%s: 채운 세이브는 꽉 차고, 모자란 세이브는 덜 찬다", (id, [yes, no]) => {
+    const [full, goal] = achievementProgress(yes, id);
+    expect(full).toBe(goal);
+    const [cur, same] = achievementProgress(no, id);
+    expect(same).toBe(goal);
+    expect(cur).toBeLessThan(goal);
+    // CASES의 모자란 쪽은 딱 하나가 모자란다: 목표가 판정보다 크거나 작으면 여기서 걸린다
+    if (goal > 1 && !percentOnly(id)) expect(cur).toBe(goal - 1);
+  });
+
+  it.each(ACHIEVEMENTS.map((a) => [a.id, a] as const))("%s: 설명에 적힌 수가 목표와 같다 (한국어·영어)", (id, a) => {
+    const [, goal] = achievementProgress(newSave(), id);
+    if (goal <= 1 || percentOnly(id)) return;
+    if (WORDS[id]) return expect(a.desc).toContain(WORDS[id]);
+    const numbers = (t: string): number[] => (t.replace(/,/g, "").match(/\d+/g) ?? []).map(Number);
+    expect(numbers(a.desc)).toContain(goal);
+    expect(numbers(EN[a.desc] ?? translate(a.desc))).toContain(goal);
+  });
+});
+
+describe("받은 날이 이상한 세이브", () => {
+  const read = (achievedOn: unknown): SaveData => {
+    const r = parseSave(JSON.stringify({ ...newSave(), achieved: ["CHAIN_6"], achievedOn }));
+    if (!r.ok) throw new Error("읽지 못했다");
+    return r.save;
+  };
+  it("깨진 값만 버리고 나머지는 남긴다", () => {
+    expect(read({ CHAIN_6: "2026-12-31", A: "2026-13-01", B: "2026-02-30", C: "어제", D: 5, E: null, F: "2026-12-31T00:00:00Z" }).achievedOn).toEqual({ CHAIN_6: "2026-12-31" });
+    for (const bad of [null, 3, "2026-12-31", [], ["2026-12-31x"], true]) expect(read(bad).achievedOn).toEqual({});
+  });
+  it("시계가 뒤로 가도 먼저 적은 날은 바뀌지 않는다", () => {
+    const a = grant(newSave(), { maxChain: 6 }, "2027-05-01").save;
+    const b = grant(a, { maxChain: 6, level: 40 }, "2001-01-01").save;
+    expect(b.achievedOn).toEqual({ CHAIN_6: "2027-05-01", LEVEL_40: "2001-01-01" });
   });
 });
