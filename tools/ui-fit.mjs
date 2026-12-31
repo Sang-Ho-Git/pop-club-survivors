@@ -36,6 +36,8 @@ const LONG = /^(meta|dex|decor|about)/;
 const browser = await chromium.launch();
 let bad = 0;
 const jobs = [];
+/** 판 안의 창 (글자 크기를 따로 정한다) */
+const IN_RUN = /^(hud|levelup|shop|chest|fork|ending|prep|branch)/;
 for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
 const rows = [];
 async function run([lang, [w, h]]) {
@@ -102,6 +104,21 @@ async function run([lang, [w, h]]) {
       }
       return { tiny: [...new Set(tiny)].slice(0, 6), smallest, clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
+    // 판 밖 화면의 글은 1280×720에서 14px 밑으로 내려가지 않는다 (별 그림의 자리 글자와, 넘칠 때 창째 줄이는 결과 화면은 뺀다)
+    if (w === 1280 && h === 720 && !IN_RUN.test(name)) {
+      const low = await page.evaluate(() => {
+        const out = {};
+        const walk = document.createTreeWalker(document.querySelector("#overlay"), NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          const e = n.parentElement;
+          if (!n.textContent.trim() || !e.getClientRects().length || e.closest(".stars, .new-count")) continue;
+          const px = parseFloat(getComputedStyle(e).fontSize);
+          if (px < 14) out[`${px}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
+        }
+        return Object.entries(out).map(([k, v]) => `${k} "${v}"`);
+      });
+      if (low.length) (bad++, console.log(`✗ 14px보다 작은 글 ${lang} ${name}: ${low.slice(0, 8).join(" / ")}`));
+    }
     if (m.tiny.length) console.log(`작은 글 ${lang} ${w}×${h} ${name}: ${m.tiny.join(" / ")}`);
     const fail = m.wide > 0 || m.tiny.length > 0 || m.clip.length > 0 || (m.tall > 0 && !LONG.test(name));
     if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);

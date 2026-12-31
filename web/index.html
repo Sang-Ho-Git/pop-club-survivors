@@ -426,7 +426,6 @@
   html.narrow #hud .weapons .w { gap: 4px; padding: 0 7px; }
   .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
   .dex-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px; text-align: center; font-size: 13px; line-height: 1.35; word-break: keep-all; border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
-  .dex-card .dex-tip { color: #cfe8ff; line-height: 1.3; }
   .dex-card strong { font-family: var(--display-sm); font-weight: 400; font-size: 17px; color: var(--cream); }
   .dex-card.locked { border-style: dashed; opacity: 0.75; }
   .dex-card.done { border-color: #ffe14d; }
@@ -448,16 +447,49 @@
   .star-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; font-size: 13px; color: var(--mute); word-break: keep-all; }
   .star-list .done { color: #ffe14d; }
   .dex-card .marks { color: var(--sky); font-size: 13px; }
-  .dex-card .quest { display: block; padding-left: 9px; text-indent: -9px; text-wrap: pretty !important; font-size: 13px; line-height: 1.3; color: var(--mute); }
-  .quests { display: flex; flex-direction: column; gap: 3px; align-self: stretch; margin-top: auto; padding: 6px 8px; text-align: left; border-radius: 9px; background: rgba(8,8,40,0.42); }
-  .dex-characters .mks { margin-top: 0; }
   .dex-enemies .marks { margin-top: auto; }
-  .dex-card .quest.done { color: var(--gold); }
   .dex-card .tbar { display: block; align-self: stretch; height: 6px; margin-top: auto; border-radius: 3px; background: linear-gradient(to right, var(--gold) var(--p), rgba(8,8,40,0.6) var(--p)); }
   .dex-card .ico { --ico: 52px; }
   .dex-card.stat { justify-content: center; }
   .dex-card.stat strong { font-size: 26px; }
-  .dex-pic { width: 100px; height: 75px; object-fit: cover; border-radius: 12px; border: 3px solid var(--ink); box-sizing: border-box; }
+  /* 도감의 캐릭터 탭: 작은 카드 스무 장과 펼친 한 명 */
+  .dex-tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
+  .dex-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 6px 4px 6px; font: inherit; color: var(--cream); border: 2.5px solid #6562c4; border-radius: 15px; background: linear-gradient(180deg, rgba(64,60,160,0.55), rgba(11,13,42,0.5)); box-shadow: 0 0 0 2px var(--ink); cursor: pointer; }
+  .dex-tile strong { font-family: var(--display-sm); font-weight: 400; font-size: 17px; line-height: 1.15; white-space: nowrap; letter-spacing: -0.02em; }
+  .dex-tile .stars { font-size: 14px; line-height: 16px; }
+  .dex-tile .tbar { display: block; width: 76%; height: 7px; margin-block: 5px 4px; border-radius: 4px; background: linear-gradient(to right, #7ee8ff var(--p), rgba(8,8,40,0.6) var(--p)); box-shadow: 0 0 0 1.5px var(--ink); }
+  .dex-tile.locked { border-style: dashed; background: rgba(11,13,42,0.5); }
+  .dex-tile.locked strong { color: #b9b4ea; }
+  .dex-tile.locked .tile-face, .dex-open.locked .open-face { filter: brightness(0.42) saturate(0.5) !important; }
+  .dex-tile.mastered { border-color: #ffd43b; }
+  .dex-tile.on { border-color: #ffe14d; border-style: solid; background: #403dab; }
+  .dex-tile .new-tag { left: -5px; top: -9px; }
+  .tile-face { width: 64px; height: 50px; object-fit: cover; border-radius: 12px; border: 2.5px solid var(--ink); box-sizing: border-box; }
+  .dex-open { display: grid; grid-template-columns: 116px minmax(0, 1.5fr) minmax(0, 1.12fr) minmax(0, 1.12fr); gap: 6px 18px; align-items: start; min-height: 196px; box-sizing: border-box; padding: 10px 18px; border: 2.5px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.42); font-size: 15.5px; line-height: 1.35; word-break: keep-all; }
+  .dex-open.locked { grid-template-columns: 116px minmax(0, 1fr); }
+  :lang(en) .dex-open { font-size: 14.5px; line-height: 1.28; }
+  .open-face { width: 116px; height: 96px; object-fit: cover; border-radius: 17px; border: 3px solid var(--ink); box-sizing: border-box; }
+  .dex-open p { margin: 0; }
+  .open-who { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .open-who > strong { font-family: var(--display); font-weight: 400; font-size: 25px; line-height: 1.1; color: #ffe14d; }
+  .open-who .dex-tip { color: #cfe8ff; }
+  .open-who .open-rule { font-size: 18px; color: #ffe9a6; }
+  .open-who .open-stats { font-size: 14px; color: #b9b4ea; }
+  .open-who .mks { justify-content: flex-start; margin: 0; }
+  .open-who .tbar { display: block; width: min(100%, 420px); height: 9px; border-radius: 5px; background: linear-gradient(to right, #7ee8ff var(--p), rgba(8,8,40,0.6) var(--p)); }
+  .open-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .open-col h3 { margin: 0 0 2px; font-family: var(--display-sm); font-weight: 400; font-size: 17px; color: var(--sky); }
+  .open-col .task { display: flex; justify-content: space-between; gap: 10px; }
+  .open-col .task b { flex: none; font-weight: 400; color: #8fd8f0; font-variant-numeric: tabular-nums; }
+  .open-col .task.done { color: var(--gold); justify-content: flex-start; }
+  .open-col .task.done::before { content: ""; flex: none; width: 17px; height: 17px; margin: 2px -4px 0 0; background: var(--ui-check) center / contain no-repeat; }
+  @media (max-width: 900px) { .dex-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } .dex-open, .dex-open.locked { grid-template-columns: 84px minmax(0, 1fr); } .open-face { width: 84px; height: 70px; } .open-col { grid-column: 1 / -1; } }
+  /* 정보: 게임 이름을 가운데 크게, 고지는 접는 줄로 */
+  .panel.about { align-items: center; text-align: center; }
+  .panel.about > :is(.eyebrow, h2) { align-self: flex-start; }
+  .panel.about .about-line { margin: 0; font-family: var(--display-sm); font-size: 19px; color: var(--cream); }
+  .panel.about .license { align-self: stretch; margin-top: 12px; padding: 10px 16px; border-radius: 14px; background: rgba(11,13,42,0.42); }
+  .panel.about .license summary { font-family: var(--display-sm); font-size: 17px; color: var(--sky); cursor: pointer; }
   .dex-foe { display: block; width: 72px; height: 72px; }
   .unseen { filter: brightness(0) opacity(0.6) !important; }
   .badge { border-radius: 20%; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; font-style: normal; font-size: 34px; color: #ffe14d; }
@@ -732,7 +764,9 @@
   .dex-tabs .ctab strong { font-size: 17px; }
   .dex-tabs .ctab .tbar { grid-column: 1 / -1; margin: 0; box-shadow: 0 0 0 1.5px var(--ink); }
   .dex-tabs .ctab.on { background: linear-gradient(180deg, #5f5bd6, #403dab); }
-  .btn.dex-sort { align-self: flex-start; margin: -2px 0; padding: 4px 16px; font-size: 15px; }
+  .dex-count-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; }
+  .dex-count-row p { margin: 0; }
+  .btn.dex-sort { flex: none; margin: -3px 0; padding: 4px 16px; font-size: 15px; }
   .dex-card.locked > .marks + .tbar { margin-top: 2px; }
   .dex-card.locked:not(.ach) > .marks { margin-top: auto; }
   .rec-face { width: 40px; height: 40px; object-fit: cover; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 0 0 1.5px #7f7cc9; box-sizing: border-box; }
@@ -756,9 +790,6 @@
   .dex-card { border-color: #6562c4; background: linear-gradient(180deg, rgba(64,60,160,0.55), rgba(11,13,42,0.5)); box-shadow: 0 0 0 2px var(--ink); }
   .dex-card.locked { opacity: 1; border-color: #57549e; background: rgba(9,9,40,0.5); }
   .dex-card.locked strong, .dex-card.locked > span:not(.tbar):not(.ico) { color: #a9a6d8; }
-  .dex-card.locked .dex-pic { filter: brightness(0.32) saturate(0.4) !important; }
-  .dex-characters .dex-card.locked { position: relative; }
-  .dex-characters .dex-card.locked::before { content: ""; position: absolute; top: 30px; width: 36px; height: 36px; z-index: 1; background: var(--ui-lock) center / contain no-repeat; }
   .dex-card.done, .dex-card.mastered { border-color: #ffd43b; }
   .dex-card.done { background: linear-gradient(180deg, rgba(120,86,30,0.6), rgba(30,20,60,0.55)); }
   .dex-card .got { color: #9ff0c4; font-family: var(--display-sm); font-size: 14px; }
@@ -1205,9 +1236,9 @@
     .panel.pause .stat-tile span, .panel.pause .keycol, .panel.pause .keycol kbd { font-size: 15px; }
     .panel.result-in:not(.fit-plain) .stat-tile span { font-size: 15px; }
     .panel.result-in:not(.fit-plain) .coin-side p { font-size: 15.5px; color: #cfcbf3; }
-    .panel.result-in:not(.fit-plain) .next-targets { font-size: 16.5px; }
-    .panel.result-in:not(.fit-plain) .next-targets .head { font-size: 17px; }
-    .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 15px; opacity: .9; }
+    .panel.result-in:not(.fit-plain) .next-targets { font-size: 18px; }
+    .panel.result-in:not(.fit-plain) .next-targets .head { font-size: 19px; }
+    .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 16.5px; opacity: .9; }
     /* 고르기 카드는 얼굴·이름·별·한 줄 특징만. 시작 무기는 아래 고른 친구 칸 맨 앞에 */
     .panel.select:not(.rookie) .char .weapon.weapon { display: none; }
     .panel.select:not(.rookie) .char:not(.locked) { grid-template-columns: 40px minmax(0, 1fr); padding-inline: 3px; }
@@ -1283,6 +1314,48 @@
     :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .star-list, .pw) { font-size: 14px; }
     :lang(en) .panel.select:not(.rookie) .char .trait { font-size: 14px; line-height: 1.22; }
     :lang(en) .panel.select:not(.rookie) .char .cond-progress { font-size: 13.5px; }
+    /* 고르기 카드: 얼굴·이름·별만 (잠긴 친구는 막대). 특징과 조건은 아래에 고른 한 명 것만 크게 */
+    .panel.select:not(.rookie) .char.char.char { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 4px; padding: 8px 4px 9px; text-align: center; min-height: 0; }
+    .panel.select:not(.rookie) .char.char.char .portrait { width: 74px; height: 62px; aspect-ratio: auto; border-radius: 14px; align-self: center; }
+    .panel.select:not(.rookie) .char.char.char strong { align-self: center; font-size: 19px; line-height: 1.15; letter-spacing: -0.02em; }
+    .panel.select:not(.rookie) .char.char.char .stars { align-self: center; font-size: 15px !important; line-height: 17px; }
+    .panel.select:not(.rookie) .char.char.char :is(.trait, .cond, .cond-progress) { display: none; }
+    .panel.select:not(.rookie) .char.char.locked .near-bar { position: static; width: 74%; height: 8px; margin-top: 5px; flex: none; }
+    .panel.select:not(.rookie) .char.char.locked strong { font-size: 17px; opacity: .85; }
+    .panel.select:not(.rookie) .char.char.locked .portrait { opacity: .9; filter: brightness(0.5) saturate(0.6); }
+    .panel.select:not(.rookie) .char.char.char .prank-mark { top: 52px; bottom: auto; font-size: 14px !important; line-height: 15px; }
+    .panel.select:has(.prank-list) .char.char.char .portrait { width: 68px; height: 56px; }
+    .panel.select:has(.prank-list) .char.char.char .prank-mark { top: 47px; }
+    .panel.select:not(.rookie):has(.prank-list) .char-detail .intro.intro { font-size: 17px; }
+    .panel.select:not(.rookie):has(.prank-list) .char-detail :is(.pw.pw, .next-star, .cond-all, .way, .rec), .panel.select:not(.rookie):has(.prank-list) .char-detail .mine .quest { font-size: 15.5px; color: #ffe9a6; }
+    .panel.select:has(.prank-list) .char.char.char { gap: 2px; padding-block: 6px 7px; }
+    :lang(en) .panel.select:not(.rookie) .char.char.char strong { font-size: 17px; }
+    :lang(en) .panel.select:not(.rookie) .char.char.locked strong { font-size: 15.5px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail { min-height: 158px; gap: 9px; margin-top: 10px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro.intro { font-size: 20px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro b { font-size: 26px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .pw.pw { font-size: 16.5px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .pw .ico { --ico: 24px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine { gap: 4px; padding: 6px 22px 7px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.next-star, .quest, .rec) { font-size: 17px !important; color: #ffe9a6; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine .quest { border-top: 0; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .cond-all { font-size: 19px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .way { font-size: 16.5px; line-height: 25px; }
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro.intro { font-size: 18px; }
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.pw.pw, .way) { font-size: 15.5px; }
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.next-star, .quest, .rec) { font-size: 16px !important; }
+    @media (max-height: 600px) { .panel.select:not(.rookie, :has(.prank-list)) .char-detail { min-height: 140px; gap: 6px; margin-top: 6px; } }
+    /* 판 밖 글의 하한 14px (720p). ui-fit이 지킨다 */
+    .panel .small { font-size: 14px; }
+    .panel.settings .set-help { font-size: 14px; line-height: 15px; }
+    .panel.meta .ctabs .ctab span:not(.tbar), .panel.meta .ctab-rest, .panel.dex .mk, .stamp span, .contrib, .contrib :is(summary, span), .prank span, .panel.decor-panel .node.decor span, .notices, .new-tag, .char .near-tag, .node .near-tag, .rec-tag, .skin-btn { font-size: 14px !important; }
+    .panel.fit-tight .next-targets, .panel.fit-tight .next-targets small { font-size: 14px; }
+    .panel.dex .dex-card.stat.night .night-title, .panel.result-in .stat-tile span, .panel.result-in small { font-size: 14px; }
+    .panel.result-in:not(.fit-plain) .stat-tile span { font-size: 15px; }
+    .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 16.5px; }
+    :lang(en) .panel.meta.meta .ctabs { gap: 3px; }
+    :lang(en) .panel.meta.meta .ctabs .ctab { padding-inline: 0; }
+    :lang(en) .panel.meta.meta .ctabs .ctab strong { font-size: 14px; letter-spacing: -0.06em; }
   }
   .toggle { font-family: var(--display-sm); font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }
@@ -1350,10 +1423,6 @@
   }
   /* 끝없는 밤 기록: 그때 든 무기 */
   .dex-card.stat.night .night-build { grid-column: 1 / -1; margin-top: 7px; }
-  .dex-card .bits { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 9px; }
-  .dex-card .bits i { font-style: normal; }
-  .dex-card .bits.lines { flex-direction: column; row-gap: 2px; }
-  .dex-card .bits:not(.lines) i { white-space: nowrap; }
   .dex-card.stat.night .night-title { grid-column: 1 / -1; font-style: normal; font-size: 13px; color: #c9b8ff; }
   .night-line { margin: 0; font-size: 19px; color: #c9b8ff; }
   .night-ranks { display: flex; flex-wrap: wrap; gap: 8px; }
