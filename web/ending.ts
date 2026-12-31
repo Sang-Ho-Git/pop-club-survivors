@@ -51,7 +51,8 @@ function slots(n: number, w: number, h: number, u: number): Slot[] {
   const out: Slot[] = [];
   const foot = h - 58 * u;
   const gap = 90 * u;
-  const each = Math.max(1, Math.floor((w / 2 - 118 * u) / gap) + 1);
+  // 끝에 선 친구도 몸이 다 들어오게 (16:10에서 양 끝이 반쯤 잘렸다)
+  const each = Math.max(1, Math.floor((w / 2 - 142 * u) / gap) + 1);
   for (let k = 0; k < Math.min(n, each * 2); k++) {
     const side = k % 2 ? 1 : -1;
     out.push({ x: w / 2 + side * (100 * u + (k >> 1) * gap), y: foot - 4 * u, r: 31 * u });

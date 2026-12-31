@@ -398,6 +398,8 @@ function smoke(win) {
             const ico = document.createElement("span"); ico.className = "ico"; document.body.append(ico);
             const out = { icons: await opaque(ico), badges: await opaque(document.querySelector("#overlay .badge")), failed: [...document.documentElement.classList].filter((k) => k.startsWith("no-")) };
             ico.remove();
+            // 판 그림(바닥·보스·기믹)도 모두 풀려 그려지는가
+            out.art = await window.__pop.art();
             return out;
           } catch (e) { return { error: String(e.message || e) }; }`);
       }
