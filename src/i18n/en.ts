@@ -1826,7 +1826,7 @@ export const EN: Record<string, string> = {
   "가장 넓게 치고, 가장 멀리 당긴다": "Widest reach, longest hops",
   "더 넓게, 더 아프게": "Bigger, more damage",
   "두 번 쳐서 촘촘하게 붙인다": "Two claps pack them tight",
-  "온 동네 박수 (탄성으로 진화): 두 번 치고, 7개 이상 모인 무리는 그 자리에서 터진다": "Town Applause (with Elasticity): claps twice; groups of seven or more pop on the spot",
+  "온 동네 박수 (탄성으로 진화): 두 번 치고, 6개 이상 모인 무리는 그 자리에서 터진다": "Town Applause (with Elasticity): claps twice; groups of six or more pop on the spot",
   "모래시계": "Hourglass",
   "큰 무리 곁에 모래 자리를 깐다. 안에서는 시간이 느리게 가서 뒤따라온 방울이 겹쳐 모인다": "Lays sand by a big group. Time crawls on it, so followers pile up.",
   "더 자주 뒤집는다": "Flips more often",
