@@ -115,6 +115,8 @@ export interface SaveData {
   /** 업적 판정용 기록과 이미 달성한 업적 id (achievements.ts. 나중에 붙인 필드라 옛 세이브는 빈 값) */
   feats: Feats;
   achieved: string[];
+  /** 업적 id → 받은 날(YYYY-MM-DD, 기기 시각). 날짜를 적기 전에 받은 것에는 없다 */
+  achievedOn?: Record<string, string>;
   /** 도감 기록 (dex.ts. 옛 세이브는 빈 값) */
   dex: Dex;
   /** 고른 화면 언어. 없으면 기기 언어 */
@@ -408,6 +410,7 @@ export function parseSave(text: string): ParseResult {
     bests: { ...record(o.bests), ...readStats(o.bests) },
     feats: readFeats(o.feats),
     achieved: strings(o.achieved),
+    achievedOn: o.achievedOn === undefined ? undefined : Object.fromEntries(Object.entries(record(o.achievedOn)).filter((x): x is [string, string] => typeof x[1] === "string" && /^\d{4}-\d\d-\d\d$/.test(x[1]))),
     dex: readDex(o.dex),
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),

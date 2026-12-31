@@ -1408,7 +1408,7 @@ function checkQuests(): void {
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
   if (!counts()) return;
-  const r = grant(save, liveFeats(stageClosed));
+  const r = grant(save, liveFeats(stageClosed), dailyKey(new Date()));
   if (r.fresh.length === 0) return;
   save = r.save;
   writeSave(store, save);
@@ -1804,7 +1804,7 @@ function finishDaily(won: boolean): null {
   const name = challengeName(run.daily);
   const res = botOnly() ? { save, bonus: 0, best: false, gained: [] as number[] } : week ? recordWeekly(save, rec) : { ...recordDaily(save, rec), gained: [] as number[] };
   save = res.save;
-  const got = botOnly() ? { save, fresh: [] } : grant(save);
+  const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
   save = got.save;
   if (!botOnly()) writeSave(store, save);
   if (desktop) for (const id of got.fresh) desktop.achieve(id);
@@ -2092,7 +2092,7 @@ function finishRun(won: boolean): RunNews | null {
       ...(botOnly() ? {} : { dex: run.dex }),
       ...(botOnly() ? {} : (({ elites, level, missions, noHit, boss, evolved, evoBranches }) => ({ elites, level, missions, noHit, boss, evolved, evoBranches }))(liveFeats(true))),
     });
-    const got = botOnly() ? { save, fresh: [] } : grant(save);
+    const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
     save = got.save;
     achievedNow = got.fresh;
     writeSave(store, save);
@@ -2309,6 +2309,7 @@ const dexUi: DexUi = {
     return e;
   },
   faceFilter: (id) => face(id)?.style.filter ?? "",
+  condition: (id) => UNLOCKS.characters[id]?.text ?? "",
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
     if (!rule) return "";
@@ -2357,6 +2358,37 @@ function setDevTools(on: boolean): void {
 }
 
 /**
+ * 제목의 '새로' 딱지: 새로 열렸는데 아직 눌러 보지 않은 단추. 눌러 본 것은 세이브가 아니라 이 기기에만 적는다 (설정과 같게).
+ * 이미 그 방식으로 놀아 본 기록이 있으면 붙이지 않는다.
+ */
+const TRIED_KEY = "pop-club-survivors-tried";
+type ModeId = "endless" | "hard" | "daily" | "weekly" | "decor";
+const tried = new Set<string>((() => {
+  try {
+    return (localStorage.getItem(TRIED_KEY) ?? "").split(",").filter(Boolean);
+  } catch {
+    return [];
+  }
+})());
+const playedMode = (id: ModeId): boolean =>
+  id === "endless" ? save.endlessBest > 0 : id === "hard" ? save.hardWins > 0 || save.hardBest > 0 || hardMode : id === "daily" ? save.daily.days > 0 : id === "weekly" ? save.weekly.stamps.some((n) => n > 0) : save.decor.owned.length > 0;
+/** 새로 열린 단추에 딱지를 달고, 누르면 뗀다 */
+function newMode(b: HTMLButtonElement, id: ModeId): HTMLButtonElement {
+  if (tried.has(id) || playedMode(id)) return b;
+  b.classList.add("is-new");
+  b.append(el("b", "new-tag", "새로"));
+  b.addEventListener("click", () => {
+    tried.add(id);
+    try {
+      localStorage.setItem(TRIED_KEY, [...tried].join(","));
+    } catch {
+      // 기억하지 못하면 다음에 다시 보인다
+    }
+  }, { capture: true });
+  return b;
+}
+
+/**
  * 제목 화면: 위에서부터 시작(가장 크게) → 다른 판 방식(끝없는 밤·하드) → 둘러보기(영구 강화·도감·설정).
  * 글은 지금 알아야 하는 한두 줄만. 조작은 설정 화면과 첫 판 안내, 기록은 도감의 기록 탭에 있다.
  */
@@ -2395,24 +2427,24 @@ function renderTitle(): void {
       currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
-      row([...(pending ? [resumeButton(pending)] : []), button("시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
+      row([...(pending ? [resumeButton(pending)] : []), button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
-        endlessOpen ? button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless") : locked("끝없는 밤"),
+        endlessOpen ? newMode(button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless"), "endless") : locked("끝없는 밤"),
         hardOpen
-          ? button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
+          ? newMode(button(`하드 모드: ${hardMode ? "켜짐" : "꺼짐"}`, () => {
               setHardMode(!hardMode);
               renderTitle();
-            }, "btn ghost hardmode")
+            }, "btn ghost hardmode"), "hard")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly") : locked("주간 도전")] : []),
+        isDailyUnlocked(save) ? newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily") : locked("오늘의 도전"),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly") : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
         ...(fresh ? [] : [button("영구 강화", () => renderMeta(), "btn ghost toggle", "meta")]),
         // 꾸미기: 한 판이라도 한 뒤에 (첫 화면은 단순하게)
         // 처음 몇 판에는 잠긴 단추가 늘 뿐이라, 강화를 절반쯤 찍은 뒤부터 보인다
-        ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor")] : []),
+        ...(decorOpen(save) || upgradeCount(save) >= DECOR_UNLOCK / 2 ? [decorOpen(save) ? newMode(button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor"), "decor") : button("꾸미기", () => renderDecor(), "btn ghost toggle deco", "decor")] : []),
         ...(fresh ? [] : [button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle", "dex")]),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle", "settings"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle", "quit")] : []),
@@ -2440,7 +2472,7 @@ function renderDecor(): void {
       if (owned) sfx.toggle(off ? 1 : 0);
       else if (save !== before) sfx.buy();
       // 마지막 장식을 사는 순간의 업적
-      const got = grant(save);
+      const got = grant(save, {}, dailyKey(new Date()));
       save = got.save;
       if (desktop) for (const id of got.fresh) desktop.achieve(id);
       writeSave(store, save);
@@ -2824,11 +2856,22 @@ function renderSelect(endless = false): void {
       return slot;
   };
   // 처음 세 판: 고를 수 있는 캐릭터를 크게 앞에, 잠긴 캐릭터는 그림자와 이름만 작게 (조건은 가장 가까운 하나만 아래 한 줄로)
+  const hush = row(rookieSelect() ? all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard) : [], "chars hush");
+  // 처음 판들의 잠긴 친구는 꺼진 단추라(방향키가 열아홉 칸을 돌지 않게) 눌러도 아무 일이 없어 고장 같았다: 줄이 대신 받아 여는 조건을 알려 준다
+  // 초점은 고를 친구에 그대로 둔다 (빈 곳을 누른 것처럼 초점이 사라지면 Enter로 시작하지 못한다)
+  hush.addEventListener("mousedown", (e) => e.preventDefault());
+  hush.addEventListener("click", (e) => {
+    const hit = [...hush.querySelectorAll<HTMLElement>(".char")].find((c) => {
+      const r = c.getBoundingClientRect();
+      return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    });
+    if (hit?.dataset.char) nope(hit.dataset.char, hit);
+  });
   const cards = rookieSelect()
     ? [
         row(all.filter((id) => isCharacterUnlocked(save, id)).map(makeCard), "chars"),
         ...(lockedFriends() > 0 ? [el("p", "small hush-head", `기다리는 친구 ${lockedFriends()}명`)] : []),
-        row(all.filter((id) => !isCharacterUnlocked(save, id)).map(makeCard), "chars hush"),
+        hush,
       ]
     : [row(all.map(makeCard), "chars")];
   const locked = CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;

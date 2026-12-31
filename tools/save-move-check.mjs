@@ -97,7 +97,7 @@ await b.waitForSelector("#overlay button");
 const moved = await data(b);
 check(same(origin, moved).length === 0, "가져온 세이브가 같다 (기록·해금·언어·이어 할 판)", same(origin, moved).join(", "));
 const title = (await b.locator("#overlay").innerText()).replace(/\s+/g, " ");
-check(/Continue/.test(title) && /Play/.test(title), "영어 제목 화면에 이어 하기가 있다", title.slice(0, 120));
+check(/Continue/.test(title) && /New run/.test(title), "영어 제목 화면에 이어 하기가 있다", title.slice(0, 120));
 check((await b.evaluate(() => localStorage.getItem("pop-club-survivors-mute"))) === null, "소리 설정은 옮겨 가지 않는다 (기기별)");
 await click(b, "continue");
 check((await b.locator('#overlay [data-act="next-stage"]').count()) === 1, "옮긴 판을 정비 상점에서 이어 한다");
