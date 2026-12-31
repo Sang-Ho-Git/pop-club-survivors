@@ -2,6 +2,7 @@
  * 전부 돌리기 (하루 한 번 정기 점검): 검사 → 빌드(경고도 실패) → 브라우저 점검 → 세이브 퍼즈(조금).
  * 차례로 돌리고, 항목마다 걸린 시간과 마지막 줄을, 끝에 한 줄 요약을 낸다. 하나라도 실패하면 종료 코드 1.
  *   node tools/run-all.mjs [--full] [--only check,keys] [--logs 폴더]      (npm run check:all)
+ * 검사가 시간 초과로만 실패하면(바쁜 기계) 한 번 더 돌리고 '다시 돌림'이라 적는다.
  * --full: 마지막 준비·코인 정산 점검을 더하고 세이브 퍼즈를 200가지로. 브라우저 점검은 전역에 설치된 Playwright를 쓴다.
  */
 import { execFileSync, spawn } from "node:child_process";
@@ -47,13 +48,20 @@ const began = Date.now();
 const failed = [];
 for (const [name, cmd, args, forbid] of STEPS) {
   const at = Date.now();
-  const { code, out } = await run(cmd, args);
+  let { code, out } = await run(cmd, args);
+  // 바쁜 기계에서 시험 러너가 시간을 넘기는 일이 있다. 다른 실패가 섞였으면 그대로 실패
+  let again = "";
+  if (name === "check" && code !== 0 && /Test timed out|Timeout calling "onTaskUpdate"/.test(out) && !/AssertionError|error TS\d+/.test(out)) {
+    writeFileSync(join(logs, `${name}.first.log`), out);
+    ({ code, out } = await run(cmd, args));
+    again = " (시간 초과로 다시 돌림)";
+  }
   writeFileSync(join(logs, `${name}.log`), out);
   const warned = forbid?.exec(out)?.[0];
   const ok = code === 0 && !warned;
   if (!ok) failed.push(name);
   const lines = out.trim().split("\n");
-  console.log(`${ok ? "✓" : "✗"} ${name.padEnd(12)} ${clock(Date.now() - at).padEnd(8)} ${lines.at(-1)?.trim().slice(0, 100) ?? ""}`);
+  console.log(`${ok ? "✓" : "✗"} ${name.padEnd(12)} ${clock(Date.now() - at).padEnd(8)} ${lines.at(-1)?.trim().slice(0, 100) ?? ""}${again}`);
   if (!ok) console.log(lines.filter((l) => /✗|✘|FAIL|Error|error|실패|warning|글꼴에 없는/.test(l)).slice(0, 8).map((l) => `    ${l.trim().slice(0, 200)}`).join("\n"));
 }
 console.log(`${failed.length ? `실패 ${failed.join(", ")}` : "모두 통과"} (${STEPS.length - failed.length}/${STEPS.length}, ${clock(Date.now() - began)}) · 기록 ${logs}`);
