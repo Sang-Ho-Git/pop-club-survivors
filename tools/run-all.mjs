@@ -28,7 +28,7 @@ const STEPS = [
   ["check", npm, ["run", "check"]],
   // 빌드는 경고를 내고도 0으로 끝난다 (글꼴에 없는 한글 등)
   ["build", npm, ["run", "build:web"], /글꼴에 없는|▲ \[WARNING\]|\bwarning\b/i],
-  ...["select-fit", "ui-fit", "input-check", "resume-check", "keys-check", "focus-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
+  ...["select-fit", "ui-fit", "input-check", "resume-check", "keys-check", "focus-check", "hud-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
   ["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", full ? "200" : "30"]],
   ...(full ? [["crown", process.execPath, ["tools/crown-check.mjs"]]] : []),
 ].filter(([name]) => !only || only.includes(name));
