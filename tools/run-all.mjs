@@ -2,7 +2,7 @@
  * 전부 돌리기 (하루 한 번 정기 점검): 검사 → 빌드(경고도 실패) → 브라우저 점검 → 세이브 퍼즈(조금).
  * 차례로 돌리고, 항목마다 걸린 시간과 마지막 줄을, 끝에 한 줄 요약을 낸다. 하나라도 실패하면 종료 코드 1.
  *   node tools/run-all.mjs [--full] [--only check,keys] [--logs 폴더]      (npm run check:all)
- * 검사가 시간 초과로만 실패하면(바쁜 기계) 한 번 더 돌리고 '다시 돌림'이라 적는다.
+ * 검사가 시간 초과로만 실패하면(바쁜 기계) 같은 검사를 시험 시간 제한만 늘려 한 번 더 돌리고 그렇게 적는다.
  * --full: 마지막 준비·코인 정산 점검을 더하고 세이브 퍼즈를 200가지로. 브라우저 점검은 전역에 설치된 Playwright를 쓴다.
  */
 import { execFileSync, spawn } from "node:child_process";
@@ -53,8 +53,11 @@ for (const [name, cmd, args, forbid] of STEPS) {
   let again = "";
   if (name === "check" && code !== 0 && /Test timed out|Timeout calling "onTaskUpdate"/.test(out) && !/AssertionError|error TS\d+/.test(out)) {
     writeFileSync(join(logs, `${name}.first.log`), out);
-    ({ code, out } = await run(cmd, args));
-    again = " (시간 초과로 다시 돌림)";
+    for (const [c, a] of [[npm, ["run", "typecheck"]], [npm, ["test", "--", "--testTimeout=60000", "--maxWorkers=2"]], [process.execPath, ["tools/i18n-missing.mjs"]]]) {
+      ({ code, out } = await run(c, a));
+      if (code !== 0) break;
+    }
+    again = " (시간 초과로 제한을 늘려 다시 돌림)";
   }
   writeFileSync(join(logs, `${name}.log`), out);
   const warned = forbid?.exec(out)?.[0];
