@@ -169,10 +169,10 @@
 
 | 파일 | 언어 | 길이 | 규격 | 소리 |
 | --- | --- | --- | --- | --- |
-| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High (yuv420p, bt709) | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
+| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High (yuv420p, bt709) · 52.5MB | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
 | `trailer/story-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
 
-- 다시 만들기 (4코어에서 한 편에 약 6분):
+- 다시 만들기 (4코어에서 한 편에 약 5분):
   - `node tools/story/make.mjs --lang ko --out assets/store/trailer/story-ko.mp4`
   - `node tools/story/make.mjs --lang en --out assets/store/trailer/story-en.mp4`
 - 빨리 보기: `--draft` (540p 30fps), `--sheet 시트.jpg --from 12 --to 20 --step 0.5` (프레임 시트, 몇 초), `--still 31.4 --out 한장.png`, `--wav 소리.wav`, `--shots` (컷마다 시작과 길이).
