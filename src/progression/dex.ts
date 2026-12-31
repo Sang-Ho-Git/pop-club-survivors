@@ -114,7 +114,7 @@ export function achievementProgress(save: SaveData, id: string): [number, number
     const rule = UNLOCKS.characters[id.slice(7).toLowerCase()];
     return at(Math.floor(100 * Math.max(0, ...(rule?.any ?? []).map((c) => conditionProgress(save, c)))), 100);
   }
-  if (id.startsWith("CHAIN_")) return at(save.bests.maxChain, Number(id.slice(6)));
+  if (id.startsWith("CHAIN_")) return at(save.bests.maxChain, Number(num ?? id.slice(6)));
   if (id.startsWith("LEVEL_")) return at(save.feats.level, Number(id.slice(6)));
   if (id.startsWith("POP_")) return at(save.totals.poppedEnemies, Number(id.slice(4)));
   if (id.startsWith("ELITE_")) return at(save.feats.elites, Number(id.slice(6)));

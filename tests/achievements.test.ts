@@ -148,3 +148,13 @@ describe("업적", () => {
     expect(r.save.achieved).toEqual([]);
   });
 });
+
+describe("업적을 받은 날", () => {
+  it("날짜를 주면 새로 받은 것에만 적고, 안 주면(옛 기록 소급) 적지 않는다", () => {
+    const a = grant(newSave(), { maxChain: 6 }, "2026-12-31").save;
+    expect(a.achievedOn).toEqual({ CHAIN_6: "2026-12-31" });
+    const b = grant(a, { level: 40 }, "2027-01-02").save;
+    expect(b.achievedOn).toEqual({ CHAIN_6: "2026-12-31", LEVEL_40: "2027-01-02" });
+    expect(grant(newSave(), { maxChain: 6 }).save.achievedOn).toBeUndefined();
+  });
+});
