@@ -99,6 +99,7 @@ for (let i = 0; i < 40 && (await act()) !== "back"; i++) await key("ArrowDown", 
 check((await act()) === "back", "긴 도감을 아래 키로 끝까지");
 await key("Enter", 500);
 await go('[data-act="settings"]');
+await go('[data-set-tab="조작"]');
 await go('[data-act="keys"]');
 await go(/^F$/, 200);
 await key("KeyG", 300);

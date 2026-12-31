@@ -959,6 +959,7 @@ export const EN: Record<string, string> = {
   "하드 완주 횟수": "Hard wins",
   "아직": "Not yet",
   "새 판": "New run",
+  "스타일 둘과 진화": "Two styles and evolution",
   "다음 별: {0} {1}/{2}": "Next star: {0} {1}/{2}",
   "모두 채움": "All earned",
   "라이선스와 제3자 저작물 고지": "Licenses and third-party notices",
@@ -1295,7 +1296,7 @@ export const EN: Record<string, string> = {
   "세이브와 기록이 있는 곳": "Where saves and logs are kept",
   "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다.": "Every upgrade is yours. Spend spare coins on the pop sparkles below or on decorating.",
   "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.": "This friend has every upgrade. Spend spare coins on the pop sparkles below, on decorating, or on another friend's upgrades.",
-  "글로 꺼내 다른 기기로 옮긴다": "Copy it as text to move to another device",
+  "글로 꺼내 다른 기기로 옮긴다": "Take it to another device",
   /* ── 오늘의 도전 ── */
   "오늘의 도전 한 날": "Daily Challenge days",
   "오늘의 도전 ·": "Daily · ",

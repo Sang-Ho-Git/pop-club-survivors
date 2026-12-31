@@ -152,7 +152,7 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
       row.taps = 1;
       for (let i = 0; i < 40; i++) {
         const before = (await save()).coins;
-        if (!(await press(RECOMMEND ? "#overlay .node.pick:not(:disabled)" : "#overlay [data-node]:not(:disabled)"))) break;
+        if (!(await press(RECOMMEND ? "#overlay .node.pick.buy" : "#overlay [data-node].buy"))) break;
         if ((await save()).coins >= before) break;
         row.bought++;
       }

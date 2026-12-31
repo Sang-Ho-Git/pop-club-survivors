@@ -87,7 +87,7 @@ import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
@@ -3274,12 +3274,15 @@ function adviceLine(ch: string, id: string, cost: number): HTMLElement {
   return p;
 }
 
+/** 강화 화면에서 마지막으로 본 칸 (산 뒤에 다시 그려도 그 칸의 설명이 남는다) */
+let metaNodeAt = "";
 function renderMeta(characterId?: string): void {
   screen = "meta";
   const open = CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id));
   if (characterId && open.includes(characterId)) metaChar = characterId;
   if (!open.includes(metaChar)) metaChar = open[0] ?? "fizzy";
   const ch = metaChar;
+  if (shownScreen !== "meta" || overlay.hidden) metaNodeAt = "";
   const profile = profileOf(save, ch);
   const chName = CHAR_NAME[ch] ?? ch;
   const entering = shownScreen !== "meta" || overlay.hidden;
@@ -3306,6 +3309,9 @@ function renderMeta(characterId?: string): void {
     }),
     "ctabs",
   );
+  // 열두 칸까지는 한 줄, 넘으면 열 칸씩 두 줄
+  const cells = shown.length + (hidden > 0 ? 1 : 0);
+  tabs.style.setProperty("--n", String(cells <= 12 ? Math.max(10, cells) : 10));
   if (hidden > 0) tabs.append(el("span", "ctab-rest", `잠긴 친구 ${hidden}명`));
   const branches: [string, string][] = [["survival", "생존"], ["power", "화력"], ["own", `${chName} 전용`], ["cue", "솜씨"], ["economy", "경제"]];
   const nodes = nodesFor(ch);
@@ -3317,6 +3323,9 @@ function renderMeta(characterId?: string): void {
   const openCosts = nodes.filter((n: MetaNode) => isUnlocked(profile, n.id)).map((n: MetaNode) => costFor(save.meta, ch, n.id)?.cost).filter((c): c is number => c !== undefined);
   const cheapest = openCosts.length > 0 ? Math.min(...openCosts) : null;
   const next = suggestNode(save.meta, ch, save.coins);
+  // 칸에는 이름·단계·값만, 하는 일은 초점(마우스)이 간 한 칸 것만 아래에 크게 (고르기와 같은 문법. 휴대폰은 칸 안에 그대로)
+  const about = el("div", "node-open");
+  const tell = new Map<string, () => void>();
   const cols = row(
     branches.map(([key, label]) => {
       const col = el("div", key === "own" ? "branch own" : "branch");
@@ -3337,6 +3346,14 @@ function renderMeta(characterId?: string): void {
         const c = costFor(save.meta, ch, n.id);
         const unlocked = isUnlocked(profile, n.id);
         const b = button("", () => {
+          // 못 사는 칸도 초점은 간다(무엇인지 읽으려고). 누르면 고개만 젓는다
+          if (!canBuy(n.id)) {
+            sfx.nope();
+            b.classList.remove("nope");
+            void b.offsetWidth;
+            b.classList.add("nope");
+            return;
+          }
           const was = save;
           save = spendOnMeta(save, ch, n.id);
           sfx.buy();
@@ -3344,7 +3361,7 @@ function renderMeta(characterId?: string): void {
           renderMeta(ch);
           boughtFx(was, ch, n.id);
         }, "node");
-        b.disabled = c === null || !unlocked || save.coins < c.cost;
+        if (!canBuy(n.id)) b.setAttribute("aria-disabled", "true");
         b.dataset.node = n.id;
         const head = el("div", "nhead");
         const ic = icon(NODE_ICON[n.id] ?? n.id);
@@ -3369,6 +3386,20 @@ function renderMeta(characterId?: string): void {
         // 깎인 까닭(익힌 기술)은 위의 한 줄이 말한다. 모자랄 때는 얼마나 모자란지가 먼저다
         if (c !== null && unlocked && (short || c.shared)) foot.append(el("span", "off", short ? `${c.cost - save.coins} 모자람` : `−${Math.round((META.shareDiscount ?? 0) * 100)}%`));
         b.append(foot);
+        const show1 = (): void => {
+          metaNodeAt = n.id;
+          const pic = icon(NODE_ICON[n.id] ?? n.id);
+          const words = el("div", "what");
+          const does = el("p", "does", lv >= n.maxLevel ? n.note : stepNote(n, lv));
+          if (total && n.maxLevel > 1) does.append(el("b", "sum", `지금 ${total}`));
+          words.append(el("strong", "", n.name), el("span", "lv", `${lv}/${n.maxLevel}`), does);
+          const state = el("p", c === null ? "state done" : !unlocked ? "state shut" : short ? "state short" : "state buy", c === null ? "완료" : !unlocked ? `${need} 필요` : `${c.cost} 코인`);
+          if (c !== null && unlocked && short) state.append(el("small", "", `${c.cost - save.coins} 모자람`));
+          about.replaceChildren(...(pic ? [pic] : []), words, state);
+        };
+        tell.set(n.id, show1);
+        b.addEventListener("focus", show1);
+        b.addEventListener("mouseenter", show1);
         if (c !== null && !unlocked) b.classList.add("shut");
         // 코인만 모자란 노드는 잠긴 노드와 다르게 보인다 (다음 판 목표)
         if (short) b.classList.add("short");
@@ -3391,6 +3422,7 @@ function renderMeta(characterId?: string): void {
     }),
     "tree",
   );
+  (tell.get(metaNodeAt) ?? tell.get(next?.id ?? "") ?? [...tell.values()][0])?.();
   const tabsHead = el("p", "tabs-head");
   tabsHead.append(
     el("strong", "", "누구를 키울까?"),
@@ -3408,7 +3440,7 @@ function renderMeta(characterId?: string): void {
     ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : []),
     cols,
     ...(!rookie && decorOpen(save) ? [sparkleRow(ch, chName)] : []),
-    row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")], "row meta-foot"),
+    row([about, row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")])], "meta-foot"),
   ], rookie ? "panel meta rookie" : "panel meta");
   // 처음 초점: 찾아 헤매지 않게 추천 칸에 (화면 밖이면 보이는 첫 단추에 그대로 둔다)
   const best = entering ? overlay.querySelector<HTMLElement>(".node.buy.pick") : null;
@@ -4119,6 +4151,29 @@ function noticeText(): HTMLElement {
   return pre;
 }
 
+const SET_TABS: [string, UiIcon][] = [["소리", "sound"], ["화면", "full"], ["조작", "key"], ["보기 편하게", "color"]];
+let settingsTab = "소리";
+/** 설정의 묶음 하나만 보인다 */
+function openSet(title: string): void {
+  settingsTab = title;
+  for (const g of overlay.querySelectorAll<HTMLElement>(".set-group")) g.hidden = g.dataset.set !== title;
+  const keysBox = overlay.querySelector<HTMLElement>(".panel.settings .keytable");
+  if (keysBox) keysBox.hidden = title !== "조작";
+  for (const b of overlay.querySelectorAll<HTMLElement>(".set-tab")) {
+    b.classList.toggle("on", b.dataset.setTab === title);
+    b.setAttribute("aria-pressed", String(b.dataset.setTab === title));
+  }
+}
+/** 패드 LB·RB: 옆 묶음으로 */
+function stepSet(dir: number): void {
+  const list = [...overlay.querySelectorAll<HTMLElement>(".set-tab")];
+  if (list.length === 0) return;
+  const i = list.findIndex((b) => b.classList.contains("on"));
+  const to = list[(i + dir + list.length) % list.length]!;
+  to.click();
+  focusMenu(to);
+}
+
 function renderSettings(back: () => void): void {
   const again = (): void => renderSettings(back);
   settingsAgain = again;
@@ -4156,6 +4211,7 @@ function renderSettings(back: () => void): void {
   /** 뜻이 같은 셋씩 제목 아래 묶는다 */
   const group = (title: string, ...lines: HTMLElement[]): HTMLElement => {
     const box = el("section", "set-group");
+    box.dataset.set = title;
     box.append(el("h3", "", title), ...lines);
     return box;
   };
@@ -4164,11 +4220,19 @@ function renderSettings(back: () => void): void {
     ...(paused ? [] : [button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle", "saves")]),
     ...(desktop?.openFolder ? [button("세이브 위치 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 위치 열기", () => desktop.openFolder!("logs"), "btn ghost toggle")] : []),
   ];
+  // 묶음 넷을 탭으로: 열세 줄을 두 단에 다 놓으면 글이 깨알이었다. 숨긴 묶음도 문서에는 남는다
+  const tabs = row(SET_TABS.map(([title, ic]) => {
+    const b = button(title, () => openSet(title), "btn ghost set-tab");
+    b.prepend(uiIcon(ic));
+    b.dataset.setTab = title;
+    return b;
+  }), "set-tabs");
   // 전체 화면이 바깥(F11·데스크톱 창)에서 바뀌면 이 이름표가 있는지 보고 다시 그린다
   const fullLabel = labelWith("전체 화면", "창 테두리 없이 꽉 채운다");
   fullLabel.classList.add("fullscreen-label");
   show([
     row([el("h2", "", "설정")], "set-head"),
+    tabs,
     row([
     group("소리",
     line("sound", labelWith("전체 소리", "효과음과 음악을 한꺼번에"),
@@ -4199,15 +4263,6 @@ function renderSettings(back: () => void): void {
         applyUiScale();
         again();
       }, "btn ghost toggle"),
-    ),
-    line("lang", languageLabel(),
-      button(LANG_LABEL[currentLang()], () => {
-        const next = LANGS[(LANGS.indexOf(currentLang()) + 1) % LANGS.length]!;
-        save = { ...save, lang: next };
-        writeSave(store, save);
-        setLang(next);
-        again();
-      }, "btn ghost toggle", "lang"),
     ),
     ),
     group("조작",
@@ -4268,9 +4323,21 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ),
     ),
-    ...(files.length > 0 ? [line("save", paused ? labelWith("세이브", "세이브와 기록이 있는 곳") : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
-    ], "set-grid"),
     keyTable(),
+    ], "set-grid"),
+    // 언어와 세이브는 어느 묶음에서나 보인다: 글을 못 읽는 말로 켜졌을 때 묶음 이름을 읽고 찾아갈 수는 없다
+    row([
+    line("lang", languageLabel(),
+      button(LANG_LABEL[currentLang()], () => {
+        const next = LANGS[(LANGS.indexOf(currentLang()) + 1) % LANGS.length]!;
+        save = { ...save, lang: next };
+        writeSave(store, save);
+        setLang(next);
+        again();
+      }, "btn ghost toggle", "lang"),
+    ),
+    ...(files.length > 0 ? [line("save", paused ? labelWith("세이브", "세이브와 기록이 있는 곳") : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
+    ], "set-always"),
     row([button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about"), button("뒤로", back, "btn ghost", "back")]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 주소에 ?dev를 붙였거나 이미 켠 사람에게만 보인다 (보통 화면에는 없다)
     ...(desktop || !(devByUrl || devTools) ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
@@ -4278,6 +4345,7 @@ function renderSettings(back: () => void): void {
       again();
     }, "btn ghost mini dev-toggle")])]),
   ], "panel settings");
+  openSet(settingsTab);
 }
 
 function resume(): void {
@@ -4651,6 +4719,7 @@ function padMenu(now: number): void {
       if (b && !tooSoon(b)) b.click();
     }
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
+    if (screen !== "dex" && (pressed(4) || pressed(5))) stepSet(pressed(4) ? -1 : 1);
     if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => x.dataset.act === "back" || x.dataset.act === "resume")?.click();
   }
@@ -5976,6 +6045,7 @@ function resize(): void {
 }
 // 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
 function onResize(): void {
+  noteResize();
   if (deviceScale() !== maxRenderScale) {
     maxRenderScale = deviceScale();
     resetQuality();
