@@ -62,7 +62,8 @@ export function hop(t, from, hops) {
     const t1 = t0 + dur;
     if (t < t0 - ant) break;
     if (t < t0) {
-      sq += 0.24 * soft * Math.sin(((t - t0 + ant) / ant) * Math.PI * 0.5);
+      // 내려앉은 출렁임에 움츠림이 겹치면 종잇장이 된다: 더 큰 쪽만
+      sq = Math.max(sq, 0.24 * soft * Math.sin(((t - t0 + ant) / ant) * Math.PI * 0.5));
       break;
     }
     if (t < t1) {
