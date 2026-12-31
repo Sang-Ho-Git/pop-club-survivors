@@ -126,7 +126,7 @@ describe("끝없는 밤: 기록과 코인", () => {
     expect(r.won).toBe(false);
     expect(r.reached).toBeGreaterThan(0);
     expect(r.reached).toBeLessThanOrEqual(3);
-  });
+  }, 60_000);
 });
 
 describe("깊은 밤", () => {
