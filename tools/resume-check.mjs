@@ -167,6 +167,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.waitForTimeout(500);
   await p.keyboard.press("Escape");
   await press("give-up");
+  await press("quit-yes");
   check("포기하면 하던 자리도 지워진다", await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).live === undefined));
   await open();
   await press("start");
@@ -226,6 +227,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.waitForTimeout(800);
   await p.keyboard.press("Escape");
   await press("give-up");
+  await press("quit-yes");
   check("포기하면 지워진다", (await saved()) === null);
   // 저장에 실린 판 누적이 판 끝에 한 번만 셈된다 (친구 미션): 값을 얹어 두고 이어서 바로 포기
   await p.evaluate(() => localStorage.removeItem("pop-club-survivors-save-v1"));
@@ -248,6 +250,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
   await p.waitForTimeout(500);
   await p.keyboard.press("Escape");
   await press("give-up");
+  await press("quit-yes");
   const quest = await p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).quests?.olly?.[0] ?? 0);
   check("두 번 이어 해도 판 누적은 한 번만 셈한다", quest >= 1500 && quest < 2000, String(quest));
   // 빈 세이브의 첫 판도 이어 할 수 있고, 데이터에 없는 무기가 든 저장은 버리고 알린다

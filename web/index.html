@@ -923,6 +923,36 @@
   .panel.fit-tight .next-step { font-size: 16px; padding-block: 2px; }
   .next-friend { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14.5px; color: #fff; padding: 2px 14px 2px 6px; border-radius: 999px; border: 2px solid #ffe14d; background: rgba(90,70,10,0.35); }
   .next-targets .target.unlock > b, .next-targets .target.unlock .what { color: #ffe14d; font-size: 1.08em; }
+  /* 처음 판들의 결과: 받은 코인과 첫 단추가 가장 크고, 도움말 하나, 나머지는 바탕 없는 작은 글 두 칸으로 */
+  .panel.result-first .coin-box { padding: 12px 16px; gap: 6px 20px; border-radius: 20px; border: 3px solid #ffd43b; background: linear-gradient(90deg, rgba(255,212,59,0.26), rgba(8,8,40,0.4) 75%); }
+  .panel.result-first .coins-count { padding: 4px 24px 5px 12px; font-size: 34px; }
+  .panel.result-first .coins-count::before { width: 40px; height: 40px; margin: -4px 9px -9px 0; }
+  .panel.result-first .coin-side p { font-size: 16px; color: #ffe9a6; }
+  /* 그 뒤의 결과(완주·끝없는 밤·도전)도 같은 눈으로: 받은 코인에 금테, 첫 단추가 가장 크게 */
+  .panel.result-in:not(.result-first) .coin-box { padding: 8px 14px; border-radius: 18px; border: 2.5px solid #ffd43b; background: linear-gradient(90deg, rgba(255,212,59,0.22), rgba(8,8,40,0.4) 75%); }
+  .panel.result-in:not(.result-first, .fit-plain) .coins-count { font-size: 28px; }
+  .panel.result-in:not(.result-first).fit-tight .coin-box { padding-block: 3px; }
+  .panel.result-in:not(.result-first, .fit-tight) :is(.result-foot > .row, .daily-foot) > .btn:first-child { padding: 11px 28px; font-size: 1.55em; }
+  .panel.fit-aside.result-first .coin-side > .coin-parts { display: block; }
+  .coin-parts > span + span::before { content: " · "; white-space: pre; }
+  .panel.result-first .stat-row .stat-tile { padding-block: 3px; opacity: 0.9; }
+  .panel.result-first .result-face { width: 120px; }
+  .result-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: center; gap: 3px 22px; padding: 0 6px; }
+  @media (min-width: 900px) { .result-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
+  .panel.result-first .result-more > p { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 26px; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; font-size: 14px; line-height: 1.25; color: #cfcbf3; text-align: left; text-shadow: none; word-break: keep-all; }
+  .result-more b { flex: none; font-size: 14px !important; }
+  .result-more .ui { --u: 20px; flex: none; }
+  .result-more .cface { width: 26px !important; height: 26px !important; flex: none; }
+  .panel.result-first .result-foot .btn:first-child { padding: 12px 30px; font-size: 1.62em; }
+  .panel.result-first.fit-tight .coin-box { padding-block: 5px; }
+  .panel.result-first.fit-tight .coins-count { font-size: 27px; padding-block: 1px; }
+  .panel.result-first.fit-tight .result-face { width: 92px; }
+  .panel.result-first.fit-tight .result-foot .btn:first-child { padding-block: 7px; }
+  .tabs-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0 0 -4px 2px; font-size: 14px; color: #cfcbf3; }
+  .tabs-head strong { margin-right: 6px; font-family: var(--display-sm); font-weight: 400; font-size: 17px; color: #ffe27a; }
+  .tabs-head span + span::before { content: "· "; }
+  .panel.quit { width: min(100%, 620px); }
+  .panel.quit p { margin: 0; }
   .next-friend .cface { width: 34px; height: 34px; filter: brightness(0.4) saturate(0.5); border-color: #ffe14d; }
   .next-friend b { font-family: var(--display-sm); font-weight: 400; color: #ffe27a; white-space: nowrap; }
   .panel.select.rookie > .next-friend { align-self: center; }
