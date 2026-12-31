@@ -3,14 +3,14 @@
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT } from "./commotion.ts";
 import { NIGHTS, nightRanks, nightStory } from "../src/progression/endless.ts";
-import { CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
+import { CAMPAIGN, CHARACTERS, ENEMIES, WEAPONS } from "../src/data/index.ts";
 import { COMBOS } from "../src/progression/combos.ts";
 import { BRANCH_LEVEL, weaponLevel } from "../src/weapons/weapons.ts";
 import { DECOR } from "../src/progression/decor.ts";
 import { FULL_STARS, starsOf } from "../src/progression/mastery.ts";
 import { ACHIEVEMENTS, earned, BADGE_STAND_IN } from "../src/progression/achievements.ts";
 import { questsOf } from "../src/progression/quests.ts";
-import { achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
+import { stageKinds, achievementProgress, branchesOf, canEvolve, collection, knownDex, obtainableEnemies, obtainableWeapons, percent } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { icon, portrait } from "./art.ts";
 import badgesUrl from "./art/badges.avif";
@@ -19,7 +19,7 @@ import { watchSheet } from "./sheets.ts";
 
 watchSheet(badgesUrl, "no-badges");
 import { freshCount, isFresh } from "./dex-new.ts";
-import { enemyPortrait } from "./render.ts";
+import { enemyPortrait, friendPortrait, thingPortrait, type Thing } from "./render.ts";
 import { uiIcon, type UiIcon } from "./ui-icons.ts";
 
 export interface DexUi {
@@ -179,6 +179,30 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
   });
 }
 
+/** 아직 안 들어 본 무기: 누가 들고 시작하는지, 아니면 카드에서 나온다고 */
+function owner(ui: DexUi, weapon: string): string {
+  const who = Object.keys(CHARACTERS).find((c) => CHARACTERS[c]!.startWeapon === weapon);
+  return who ? `${ui.charName(who)}의 시작 무기` : "레벨업과 상점에서 나온다";
+}
+/** 이 방울이 처음 나오는 캠페인 스테이지 (없으면 0) */
+const firstStage = (id: string): number => CAMPAIGN.findIndex((s) => stageKinds(s).includes(id)) + 1;
+const metAt = (n: number): string => (n > 0 ? `${n}스테이지에서 만난다` : "아직 만난 적 없다");
+
+/** 거의 비어 있는 탭의 한 줄: 무엇을 하면 차는지 */
+function emptyHint(ui: DexUi, save: SaveData): HTMLElement[] {
+  const d = knownDex(save);
+  const say = (text: string): HTMLElement[] => {
+    const p = ui.el("p", "notice first dex-hint");
+    p.append(uiIcon("guide"), ui.el("span", "", text));
+    return [p];
+  };
+  if (tab === "weapons" && d.used.length <= 1) return say("레벨업 카드와 상점에서 무기를 골라 들면 제 색으로 채워진다");
+  if (tab === "enemies" && d.seen.length === 0) return say("그림자는 앞으로 만날 방울이다. 만나면 이름과 상대하는 법이 적힌다");
+  if (tab === "achievements" && save.achieved.length === 0) return say("판을 하다 보면 저절로 달성된다. 막대가 찬 것이 가까운 업적이다");
+  if (tab === "records" && save.runs <= 1) return say("판을 할 때마다 쌓인다. 어두운 칸은 아직 0이다");
+  return [];
+}
+
 function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
   // 들어 본 무기가 먼저: 처음에는 물음표만 앞줄을 채웠다
@@ -191,7 +215,7 @@ function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
     return tagFresh(ui, "weapons", id, card(ui, used ? "" : "locked", [
       ic,
       ui.el("strong", "", used ? def.name : "?"),
-      ui.el("span", "", used ? (def.levels[0]?.note ?? "") : "아직 들어 본 적 없다"),
+      ui.el("span", "", used ? (def.levels[0]?.note ?? "") : owner(ui, id)),
       // 스타일 둘과 진화는 이름으로. 아직 안 들어 본 무기는 가린다
       marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), used ? (weaponLevel(def, BRANCH_LEVEL, b).note.split(":")[0] ?? b) : "?"]), ...(canEvolve(id) ? [[evolved, used ? (def.levels.find((l) => l.lv === "evo")?.note.split(" (")[0] ?? "") : "?", "evo"] as [boolean, string, string]] : [])]),
     ]));
@@ -233,9 +257,37 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
     return tagFresh(ui, "enemies", id, card(ui, seen ? "" : "locked", [
       pic,
       ui.el("strong", "", seen ? ENEMIES[id]!.name : "?"),
-      ui.el("span", "", seen ? enemyDesc(id) : "아직 만난 적 없다"),
-      ui.el("span", "marks", `쓰러뜨림 ${(d.defeated[id] ?? 0).toLocaleString("ko-KR")}`),
+      ui.el("span", "", seen ? enemyDesc(id) : metAt(firstStage(id))),
+      seen ? ui.el("span", "marks", `쓰러뜨림 ${(d.defeated[id] ?? 0).toLocaleString("ko-KR")}`) : null,
     ]));
+  });
+}
+
+/** 판에서 만나는 장치와 줍는 것: 이름, 하는 일, 처음 나오는 스테이지 (모으는 것이 아니라 알려 주기만) */
+const THINGS: [Thing, string, string, number][] = [
+  ["block", "블록", "공과 방울이 부딪혀 튕긴다", 1],
+  ["bomb", "색 폭탄", "주우면 화면 안의 그 색 방울이 모두 터진다", 1],
+  ["cherry", "체리", "주우면 체력이 찬다. 오래 두면 사라진다", 1],
+  ["stream", "젤리 길", "위에 있으면 방울도 주인공도 느려진다", 2],
+  ["bumper", "꽃 범퍼", "닿은 방울이 튕겨 다닌다", 3],
+  ["fog", "안개", "주인공 둘레만 환하다", 4],
+  ["chest", "보물 상자", "엘리트를 쓰러뜨리면 얻고, 스테이지가 끝나면 연다", 3],
+  ["wind", "돌풍", "날아가는 공과 방울이 바람에 휜다", 8],
+];
+
+/** 도감 칸의 그림 (읽어 주는 기기는 이름만 읽는다) */
+function pictured(c: HTMLCanvasElement, unseen = false): HTMLCanvasElement {
+  c.className = unseen ? "dex-foe unseen" : "dex-foe";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+
+function thingCards(ui: DexUi, save: SaveData): HTMLElement[] {
+  // 깬 다음 스테이지까지는 가 봤다
+  const been = save.runs > 0 ? save.bestStage + 1 : 0;
+  return THINGS.map(([id, name, does, from]) => {
+    const met = been >= from;
+    return card(ui, met ? "" : "locked", [pictured(thingPortrait(id, 144), !met), ui.el("strong", "", met ? name : "?"), ui.el("span", "", met ? does : metAt(from))]);
   });
 }
 
@@ -290,7 +342,7 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
     ["skull", "쓰러뜨린 엘리트", n(save.feats.elites)],
     ["level", "한 판 최고 레벨", n(save.feats.level)],
   ];
-  const stats = rows.map(([i, k, v]) => card(ui, "stat", [uiIcon(i), ui.el("span", "", k), typeof v === "string" ? ui.el("strong", "", v) : v]));
+  const stats = rows.map(([i, k, v]) => card(ui, v === "0" || v === "0분" ? "stat zero" : "stat", [uiIcon(i), ui.el("span", "", k), typeof v === "string" ? ui.el("strong", "", v) : v]));
   // 소동 칸에는 여섯 그림을 함께: 지나온 것은 제 색, 아직인 것은 어둡게
   const six = ui.el("div", "six");
   for (const id of COMMOTION_IDS) {
@@ -353,13 +405,13 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
   // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
   const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
-    card(ui, "", [ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
-    card(ui, "", [ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
-  ], "dex-grid dex-duos")] : [];
+    card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
+    card(ui, "", [pictured(enemyPortrait("jelly", "normal", "gift", 144)), ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
+  ], "dex-grid dex-duos"), ui.el("h3", "dex-sub", "판에서 만나는 것"), ui.row(thingCards(ui, save), "dex-grid dex-duos dex-things")] : [];
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [...duos, ...guests];
-  ui.show([head, ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
+  ui.show([head, ...emptyHint(ui, save), ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`), ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }

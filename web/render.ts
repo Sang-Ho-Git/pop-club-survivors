@@ -42,8 +42,9 @@ interface Mist {
   puff: readonly [number, number, number];
 }
 const MIST: Mist = { base: [30, 32, 82], puff: [150, 160, 232] };
-/** 안개 스테이지 셋(4·11·14)이 똑같은 푸른 안개라 같은 곳으로 보였다: 젤리 정원은 풀빛, 꽃안개 미로는 꽃빛 */
+/** 안개 스테이지 셋(4·11·14)이 똑같은 푸른 안개라 같은 곳으로 보였다: 솜구름 골짜기는 뽀얀 하늘빛, 젤리 정원은 풀빛, 꽃안개 미로는 꽃빛 */
 const MISTS: Record<number, Mist> = {
+  4: { base: [30, 48, 92], puff: [142, 176, 222] },
   11: { base: [13, 43, 60], puff: [98, 184, 176] },
   14: { base: [66, 28, 72], puff: [232, 150, 200] },
 };
@@ -381,6 +382,31 @@ const FOE_ART = { r: 80 / 288, cx: 0.5, cy: 0.56 };
 /** 색 표식(동그라미·네모·세모·마름모)을 놓는 높이와 크기 (몸 반지름에 대한 비율). 콧수염 있는 대왕은 더 아래 작게 */
 const FOE_MARK: Record<string, [number, number]> = { rainbow_king: [0.62, 0.55] };
 
+/** 방울 밑에 까는 그림자가 닿는 거리 (방울 반지름의 배) */
+const LIFT_REACH = 1.9;
+let liftCache: HTMLCanvasElement | null = null;
+/** 어두운 그림자 + 외곽선 바로 바깥의 가는 밝은 테 (한 번 구워 늘려 쓴다) */
+function liftArt(): HTMLCanvasElement {
+  if (liftCache) return liftCache;
+  const c = document.createElement("canvas");
+  const m = 96;
+  c.width = c.height = m * 2;
+  const x = c.getContext("2d")!;
+  const one = m / LIFT_REACH;
+  const g = x.createRadialGradient(m, m, one * 0.9, m, m, m);
+  g.addColorStop(0, "rgba(10,8,30,0.72)");
+  g.addColorStop(0.45, "rgba(10,8,30,0.5)");
+  g.addColorStop(1, "rgba(10,8,30,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, m * 2, m * 2);
+  x.strokeStyle = "rgba(255,246,226,0.62)";
+  x.lineWidth = one * 0.075;
+  x.beginPath();
+  x.arc(m, m, one * 1.12, 0, Math.PI * 2);
+  x.stroke();
+  return (liftCache = c);
+}
+
 /** 제자리에는 그리지 않을 방울 (마지막에 닿은 방울은 튕겨 나온 자리에 따로 그린다) */
 let hiddenEnemy: Enemy | null = null;
 export const hideEnemy = (e: Enemy | null): void => void (hiddenEnemy = e);
@@ -658,6 +684,77 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   };
   draw();
   for (const img of [ART.foes[kind], ART.charms[kind], ART.charms[trait ?? ""]]) if (img && !img.complete) void img.decode().then(draw, () => {});
+  return c;
+}
+
+export type Thing = "stream" | "bumper" | "fog" | "block" | "wind" | "bomb" | "cherry" | "chest";
+/** 도감용: 판에서 만나는 장치와 줍는 것. 새 그림 없이 판 안의 그림과 색으로 그린다 */
+export function thingPortrait(id: Thing, size: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const x = c.getContext("2d");
+  const m = size / 2;
+  const art = { bumper: ART.bumper, block: ART.block, bomb: ART.bomb, cherry: ART.cherry, chest: ART.chest }[id as string];
+  const draw = (): void => {
+    if (!x) return;
+    x.clearRect(0, 0, size, size);
+    x.lineCap = x.lineJoin = "round";
+    if (art) return void sprite(x, art, m, m, size * (id === "block" ? 0.96 : 0.88));
+    if (id === "stream") {
+      // 젤리 길 두 줄 두 칸
+      x.fillStyle = "#4b2391";
+      x.strokeStyle = INK;
+      x.lineWidth = size * 0.05;
+      x.beginPath();
+      x.roundRect(size * 0.05, size * 0.14, size * 0.9, size * 0.72, size * 0.14);
+      x.fill();
+      x.stroke();
+      for (const [cx, cy] of [[0.28, 0.33], [0.72, 0.33], [0.28, 0.67], [0.72, 0.67]] as const) {
+        x.fillStyle = "#7a46cf";
+        x.beginPath();
+        x.roundRect(size * (cx - 0.18), size * (cy - 0.14), size * 0.36, size * 0.28, size * 0.08);
+        x.fill();
+        x.strokeStyle = "rgba(236,214,255,0.75)";
+        x.lineWidth = size * 0.028;
+        x.beginPath();
+        x.arc(size * (cx - 0.08), size * (cy - 0.04), size * 0.05, Math.PI, Math.PI * 1.5);
+        x.stroke();
+      }
+    } else if (id === "fog") {
+      // 불빛 하나와 둘러싼 솜안개
+      x.fillStyle = `rgb(${MIST.base})`;
+      x.beginPath();
+      x.arc(m, m, size * 0.46, 0, Math.PI * 2);
+      x.fill();
+      const g = x.createRadialGradient(m, m, 0, m, m, size * 0.3);
+      g.addColorStop(0, "#fff3c4");
+      g.addColorStop(1, "rgba(255,243,196,0)");
+      x.fillStyle = g;
+      x.fillRect(0, 0, size, size);
+      for (let q = 0; q < 9; q++) {
+        const a = (q / 9) * Math.PI * 2;
+        x.fillStyle = q % 2 ? "#8b95d8" : "#a9b2ea";
+        x.beginPath();
+        x.arc(m + Math.cos(a) * size * 0.36, m + Math.sin(a) * size * 0.36, size * 0.13, 0, Math.PI * 2);
+        x.fill();
+      }
+    } else {
+      // 돌풍: 끝이 말린 바람 세 가닥
+      for (const [col, lw] of [[INK, 0.13], ["#bfeaff", 0.065]] as const) {
+        x.strokeStyle = col;
+        x.lineWidth = size * lw;
+        for (const [y, len, q] of [[0.34, 0.6, 0.1], [0.55, 0.72, 0.12], [0.76, 0.42, 0.08]] as const) {
+          x.beginPath();
+          x.moveTo(size * 0.1, size * y);
+          x.lineTo(size * len, size * y);
+          x.arc(size * len, size * (y - q), size * q, Math.PI / 2, -Math.PI * 0.85, true);
+          x.stroke();
+        }
+      }
+    }
+  };
+  draw();
+  if (art && !art.complete) void art.decode().then(draw, () => {});
   return c;
 }
 
@@ -1552,8 +1649,22 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
   };
   if (n === 5) {
     // 솜사탕 성: 뭉게뭉게 테두리를 두른 분홍 융단과 네 귀퉁이의 솜사탕
-    c.fillStyle = "rgba(120,60,200,0.10)";
+    c.fillStyle = "rgba(150,52,150,0.3)";
     c.fillRect(0, 0, w, h);
+    // 사탕 줄무늬 벽지처럼 비스듬한 띠와, 둘레를 두른 솜사탕 술
+    c.strokeStyle = "rgba(255,176,220,0.07)";
+    c.lineWidth = 64 * u;
+    c.beginPath();
+    for (let x = -h; x < w + h; x += 190 * u) {
+      c.moveTo(x, h + 40 * u);
+      c.lineTo(x + h * 0.7, -40 * u);
+    }
+    c.stroke();
+    c.fillStyle = "rgba(255,186,226,0.26)";
+    c.beginPath();
+    for (let x = 0; x <= w; x += 104 * u) for (const y of [0, h]) (c.moveTo(x + 62 * u, y), c.arc(x, y, 62 * u, 0, Math.PI * 2));
+    for (let y = 104 * u; y < h; y += 104 * u) for (const x of [0, w]) (c.moveTo(x + 62 * u, y), c.arc(x, y, 62 * u, 0, Math.PI * 2));
+    c.fill();
     const R = 360 * u;
     c.fillStyle = "rgba(226,170,255,0.12)";
     c.beginPath();
@@ -1565,7 +1676,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
       c.arc(x, y, 66 * u, 0, Math.PI * 2);
     }
     c.fill();
-    disc(R, [[0, "rgba(70,24,116,0.72)"], [0.8, "rgba(60,22,106,0.7)"], [1, "rgba(76,32,124,0.62)"]]);
+    disc(R, [[0, "rgba(116,26,104,0.72)"], [0.8, "rgba(98,22,98,0.72)"], [1, "rgba(120,36,116,0.64)"]]);
     ring(R * 0.9, 5, "rgba(255,196,232,0.32)");
     ring(R * 0.82, 2.5, "rgba(255,196,232,0.22)");
     // 돌돌 말린 사탕 무늬
@@ -1592,8 +1703,29 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
     }
   } else if (n === 10) {
     // 달빛 무도회: 바닥에 비친 큰 보름달, 달의 바다, 비스듬히 내려오는 달빛 줄기
-    c.fillStyle = "rgba(20,24,110,0.34)";
+    // 7스테이지의 보라 육각과 같아 보였다: 달빛이 식은 은청색 무도장. 가운데서 퍼지는 쪽마루와 둘레의 은빛 테
+    c.fillStyle = "rgba(6,44,92,0.8)";
     c.fillRect(0, 0, w, h);
+    for (let k = 1; k < 9; k++) {
+      const n2 = 24;
+      const a0 = (k % 2) * (Math.PI / n2);
+      c.fillStyle = "rgba(176,216,255,0.06)";
+      c.beginPath();
+      for (let i = 0; i < n2; i += 2) {
+        const a = a0 + (i / n2) * Math.PI * 2;
+        const b = a + (Math.PI * 2) / n2;
+        c.moveTo(cx + Math.cos(a) * (330 + k * 120) * u, cy + Math.sin(a) * (330 + k * 120) * u);
+        c.arc(cx, cy, (330 + k * 120) * u, a, b);
+        c.arc(cx, cy, (330 + (k - 1) * 120) * u, b, a, true);
+        c.closePath();
+      }
+      c.fill();
+    }
+    c.strokeStyle = "rgba(206,230,255,0.24)";
+    for (const [pad, lw] of [[40, 8], [62, 3]] as const) {
+      c.lineWidth = lw * u;
+      c.strokeRect(pad * u, pad * u, w - pad * 2 * u, h - pad * 2 * u);
+    }
     const R = 330 * u;
     c.save();
     c.translate(cx, cy);
@@ -1666,7 +1798,7 @@ function paintBossFloor(c: CanvasRenderingContext2D, n: number, w: number, h: nu
 
 /** 스테이지마다 바닥에 흩뿌리는 무늬: 그 스테이지의 이름에 맞춘 것 (젤리 길=젤리 조각, 꽃밭=꽃잎, 골짜기=구름, 블록=각진 사탕, 돌풍=바람결) */
 const FLOOR_MOTIF: Record<number, readonly ("jelly" | "petal" | "cloud" | "gem" | "wind")[]> = {
-  2: ["jelly"], 4: ["cloud"], 6: ["petal"], 14: ["petal"],
+  2: ["jelly"], 6: ["petal"], 14: ["petal"],
 };
 /** 구간이 저물어 가는 색: 구간 안에서 뒤로 갈수록 조금씩 짙게 덮는다 (남색→보라 기운, 보라→자주 기운, 청록→남색 기운) */
 const BAND_TINT = ["120,60,190", "190,40,130", "40,60,190"];
@@ -1901,7 +2033,8 @@ function paintForest(c: CanvasRenderingContext2D, w: number, h: number, u: numbe
 
 /** 13스테이지 블록 폭풍: 비스듬히 몰려가는 먹구름 띠와 번개, 빗줄기 */
 function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
-  c.fillStyle = "rgba(48,40,96,0.3)";
+  // 빛바랜 먹구름 회색: 남색이면 1·4스테이지의 밤과 같아 보였다
+  c.fillStyle = "rgba(58,60,74,0.6)";
   c.fillRect(0, 0, w, h);
   c.save();
   c.translate(w / 2, h / 2);
@@ -1910,7 +2043,7 @@ function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number
   // 구름 띠: 아래쪽이 몽글몽글하다. 띠마다 결이 다르게
   for (let k = -4; k <= 4; k++) {
     const y = k * 210;
-    c.fillStyle = k % 2 ? "rgba(168,176,232,0.075)" : "rgba(10,8,44,0.2)";
+    c.fillStyle = k % 2 ? "rgba(196,204,220,0.085)" : "rgba(10,12,28,0.3)";
     c.beginPath();
     c.rect(-1300, y - 60, 2600, 60);
     for (let i = 0; i < 20; i++) {
@@ -1934,7 +2067,7 @@ function paintStorm(c: CanvasRenderingContext2D, w: number, h: number, u: number
   c.stroke();
   c.restore();
   // 번개: 도톰한 만화 번개 (예고로 보이지 않게 옅은 크림색)
-  c.fillStyle = "rgba(255,238,170,0.12)";
+  c.fillStyle = "rgba(255,232,130,0.17)";
   for (const [fx, fy, q, t] of [[0.2, 0.28, 1.15, 0.15], [0.77, 0.24, 0.95, -0.2], [0.37, 0.78, 0.9, -0.1], [0.86, 0.76, 1.2, 0.2], [0.55, 0.14, 0.7, 0.1]] as const) {
     c.save();
     c.translate(w * fx, h * fy);
@@ -2103,6 +2236,30 @@ function paintMaze(c: CanvasRenderingContext2D, w: number, h: number, u: number)
   c.setLineDash([]);
 }
 
+/** 4스테이지 솜구름 골짜기: 발밑에 솜구름이 층층이 깔린 하늘 */
+function paintCotton(c: CanvasRenderingContext2D, w: number, h: number, u: number): void {
+  c.fillStyle = "rgba(30,72,128,0.3)";
+  c.fillRect(0, 0, w, h);
+  for (let row = 0; row * 230 * u < h + 200 * u; row++) {
+    const y = row * 230 * u + 60 * u;
+    const shift = ((row * 0.37) % 1) * 170 * u;
+    for (const [dy, col] of [[12, "rgba(14,22,66,0.13)"], [0, "rgba(196,222,255,0.085)"]] as const) {
+      c.fillStyle = col;
+      c.beginPath();
+      // 위는 몽글몽글, 아래는 평평한 구름 띠. 군데군데 끊어 골짜기를 낸다
+      for (let i = -1; i * 86 * u < w + 100 * u; i++) {
+        if ((i * 5 + row * 3) % 11 < 3) continue;
+        const x = i * 86 * u + shift;
+        const q = (46 + ((i * 0.618 + row * 0.29 + 3) % 1) * 34) * u;
+        c.moveTo(x + q, y + dy * u);
+        c.arc(x, y + dy * u, q, 0, Math.PI, true);
+        c.rect(x - q, y + dy * u - 1, q * 2, 26 * u);
+      }
+      c.fill();
+    }
+  }
+}
+
 function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number, u: number): void {
   if (n < 1 || n > 15) return;
   c.save();
@@ -2118,6 +2275,7 @@ function paintStage(c: CanvasRenderingContext2D, n: number, w: number, h: number
     }
     c.lineCap = c.lineJoin = "round";
     if (n === 3) paintMeadow(c, w, h, u);
+    if (n === 4) paintCotton(c, w, h, u);
     if (n === 6) paintPinball(c, w, h, u);
     if (n === 7) paintBlocks(c, w, h, u);
     if (n === 9) paintJellyYard(c, w, h, u);
@@ -2233,6 +2391,12 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
 
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 사탕 마루, 16~ 끝없는 밤) */
 const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
+/**
+ * 끝없는 밤(16스테이지부터)의 바닥에 얹는 캠페인 스테이지의 무늬. 16~29는 열네 판, 그 뒤로도 열 판씩 똑같은 바닥이 이어졌다.
+ * 옆 판과 색이 겹치지 않게 열 판을 한 바퀴로 돌고, 대장 판은 그날 오는 대장(endless.ts의 BOSS_CYCLE)의 방을 깐다.
+ */
+const DEEP_LOOK = [0, 13, 3, 9, 14, 0, 8, 12, 6, 11];
+const floorLook = (n: number): number => (n <= 15 ? n : n % 5 === 0 ? [15, 5, 10][(n / 5) % 3]! : DEEP_LOOK[n % 10]!);
 const floorTheme = (n: number): number => Math.min(ART.floors.length - 1, Math.max(0, Math.floor((n - 1) / 5)));
 
 /** 다 그린(또는 그리는 중인) 바닥 한 장. bands만큼 그렸다 */
@@ -2278,7 +2442,7 @@ function paintFloor(f: Floor, to: number): void {
   x.rect(0, y0, c.width, y1 - y0);
   x.clip();
   x.drawImage(f.img, 0, 0, c.width, c.height);
-  if (floorTheme(f.stage) < 3) paintStage(x, f.stage, c.width, c.height, f.rs);
+  paintStage(x, floorLook(f.stage), c.width, c.height, f.rs);
   if (f.night > 0) paintNight(x, Math.min(3, f.night), c.width, c.height, f.rs);
   x.restore();
   f.bands = to;
@@ -3282,6 +3446,18 @@ export function drawCulprit(ctx: CanvasRenderingContext2D, g: Game, v: View, e: 
   const [dx, dy] = d > 1 ? [(e.x - p.x) / d, (e.y - p.y) / d] : [1, 0];
   const far = Math.max(d, d + (need - d) * go);
   const at = { ...e, x: p.x + dx * far, y: p.y + dy * far };
+  // 화면 밖에서 공격한 대장: 그쪽 가장자리에 작게 세운다 (아래 표시와 위쪽 시계는 비킨다)
+  {
+    const hw = ctx.canvas.width / v.scale / 2;
+    const hh = ctx.canvas.height / v.scale / 2;
+    const out = Math.abs(at.x - v.camX) > hw - e.radius * 0.3 || Math.abs(at.y - v.camY) > hh - e.radius * 0.3;
+    if (out) {
+      at.radius = Math.min(e.radius, 30);
+      const m = at.radius + 34;
+      at.x = Math.max(v.camX - hw + m, Math.min(v.camX + hw - m, at.x));
+      at.y = Math.max(v.camY - hh + m + 46, Math.min(v.camY + hh - m - 96, at.y));
+    }
+  }
   const [x, y] = toScreen(v, at.x, at.y);
   const u = v.scale;
   const k = calm ? 1 : Math.min(1, age / 0.16);
@@ -3290,7 +3466,7 @@ export function drawCulprit(ctx: CanvasRenderingContext2D, g: Game, v: View, e: 
   if (fade <= 0 && !calm) return;
   ctx.save();
   ctx.globalAlpha = calm ? 1 : fade;
-  const r = (e.radius + 9) * u * (1 + 0.9 * (1 - k) ** 2);
+  const r = (at.radius + 9) * u * (1 + 0.9 * (1 - k) ** 2);
   for (const [lw, col] of [[10, INK], [5.5, "#ff5a6e"], [2, "#ffd9de"]] as const) {
     ctx.strokeStyle = col;
     ctx.lineWidth = lw * u;
@@ -3301,11 +3477,11 @@ export function drawCulprit(ctx: CanvasRenderingContext2D, g: Game, v: View, e: 
   // 바깥에서 안을 가리키는 세모 셋 (색에만 기대지 않는다)
   for (let q = 0; q < 3; q++) {
     const a = -Math.PI / 2 + (q / 3) * Math.PI * 2;
-    const at = (d: number, b: number): [number, number] => [x + Math.cos(a) * d - Math.sin(a) * b, y + Math.sin(a) * d + Math.cos(a) * b];
+    const tip = (d: number, b: number): [number, number] => [x + Math.cos(a) * d - Math.sin(a) * b, y + Math.sin(a) * d + Math.cos(a) * b];
     ctx.beginPath();
-    ctx.moveTo(...at(r + 6 * u, 0));
-    ctx.lineTo(...at(r + 20 * u, 9 * u));
-    ctx.lineTo(...at(r + 20 * u, -9 * u));
+    ctx.moveTo(...tip(r + 6 * u, 0));
+    ctx.lineTo(...tip(r + 20 * u, 9 * u));
+    ctx.lineTo(...tip(r + 20 * u, -9 * u));
     ctx.closePath();
     ctx.strokeStyle = INK;
     ctx.lineWidth = 5 * u;
@@ -3971,6 +4147,16 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   drawRipples(ctx, g, v, time);
   drawRays(ctx, v, fx);
   drawUnderFx(ctx, v, fx);
+  // 13스테이지의 회색 구름 바닥에서는 방울이 묻힌다: 밑에 어두운 그림자와 가는 밝은 테를 먼저 다 깐다 (옆 방울과 무리의 빛을 덮지 않게 그보다 먼저)
+  if (floorLook(stageNo(g)) === 13) {
+    const art = liftArt();
+    for (const e of g.enemies) {
+      if (e.dead || e.rank !== "normal" || e === hiddenEnemy) continue;
+      const [x, y] = toScreen(v, e.x, e.y);
+      const q = e.radius * v.scale * LIFT_REACH;
+      if (x > -q && y > -q && x < cw + q && y < ch + q) ctx.drawImage(art, x - q, y - q, q * 2, q * 2);
+    }
+  }
   // 지금 공으로 터뜨릴 수 있는 무리: 바닥에 빛
   if (aim && aim.ready.size > 0) {
     ctx.fillStyle = `rgba(255,243,196,${0.22 + 0.12 * Math.sin(time * 8)})`;
@@ -4309,7 +4495,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 안개 (맵 기믹, 화면 전용): 플레이어 둘레만 밝다
   if (g.stage?.fog) {
     const fr = RULES.terrain.fogRadius * v.scale;
-    const mist = MISTS[stageNo(g)] ?? MIST;
+    const mist = MISTS[floorLook(stageNo(g))] ?? MIST;
     // 솜구름 테: 불빛의 가장자리가 아니라 뭉게뭉게 둘러싼 안개로 보이게. 이미 짙은 자리에만 얹고, 겹치는 만큼 바탕(0.9 → 0.87)을 덜어 안개 너머가 비치는 정도는 전과 같다
     // 효과를 줄이면 안쪽 한 겹만
     const rings = ([[13, 1.13, 0.17, 0.03, 0.13], [17, 1.42, 0.2, -0.022, 0.12]] as const).filter(([n]) => !(lowFx && n > 13));
