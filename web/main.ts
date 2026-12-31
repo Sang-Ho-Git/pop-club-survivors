@@ -61,7 +61,7 @@ import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, is
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
-import { openDexSeen, startDexSeen } from "./dex-new.ts";
+import { markDexSeen, openDexSeen, startDexSeen } from "./dex-new.ts";
 import type { DexUi } from "./dex.ts";
 import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
@@ -3843,6 +3843,8 @@ function renderQuit(again: boolean): void {
     el("p", "small", "지금까지의 코인과 기록은 남는다."),
     row([button("돌아가기", () => renderPause(), "btn", "back"), yes]),
   ], "panel quit");
+  // show()는 글이 같은 단추에 초점을 돌려주는데, 일시정지의 단추와 빨간 단추의 글이 같아 Enter(패드 A) 두 번에 판이 끝났다
+  overlay.querySelector<HTMLButtonElement>('button[data-act="back"]')?.focus({ preventScroll: true });
 }
 
 /* ───────── 설정: 볼륨·UI 크기·전체 화면 ───────── */
@@ -3970,6 +3972,7 @@ function replaceSave(next: SaveData): void {
     // 남길 수 없어도 바꾸기는 한다
   }
   save = next;
+  markDexSeen(save);
   writeSave(store, save);
   setLang(save.lang ?? defaultLang(navigator.language));
   renderTitle();
