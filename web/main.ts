@@ -29,7 +29,7 @@ import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
 import { liveGame, readLive, readResume, RESUME_VERSION, resumeGame, resumeMeta, stageGame, takeLive, tallyResult } from "../src/sim/resume.ts";
-import type { Live as LiveSave, LiveRun, Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
+import type { PendingChests, Live as LiveSave, LiveRun, Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
@@ -664,6 +664,8 @@ interface Run extends RunTally {
   fork?: ForkState;
   /** 마지막 준비에서 고른 것 */
   prep?: PrepId;
+  /** 상자를 여는 화면의 상태 (닫았다 열어도 남게) */
+  chests?: PendingChests;
   /** 지금 스테이지를 시작할 때 걸려 있던 길 (판 이어 하기의 상점이 쓴다) */
   stageFork?: ForkState | null;
   forked?: number[];
@@ -816,6 +818,15 @@ function pendingChoice(): (() => void) | null {
   return null;
 }
 
+/** 상자 화면에서 닫아도 깬 스테이지와 상자를 잃지 않게, 빈 상점으로 지금을 적어 둔다 */
+function saveChests(): void {
+  if (!run || !g) return;
+  run.chests = { held: [...g.held], log: [...chestLog], icons: chestIcons.map((a) => [...a]), settled: chestSettled, choices: g.choices };
+  shop = { items: [], freeRerolls: 0, evolved: [] };
+  saveResume();
+  shop = null;
+}
+
 function saveResume(): void {
   if (!run || !g || !shop || run.dev || botOnly()) return;
   const { meta: _meta, carry: _carry, profile = {}, ...rest } = run;
@@ -877,13 +888,14 @@ function pendingRun(): Pending | null {
   }
   const shop = readResume<Run & ResumeRun>(save.resume);
   if (!shop) return null;
-  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
+  // 상자 화면에서 닫았으면 아직 그 스테이지의 일이 남았다
+  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + (shop.run.chests ? 1 : 2), level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
 }
 
 /** 이어 하기 단추의 글: 할 스테이지, 캐릭터, 레벨. 스테이지 도중이면 어디서부터인지도 */
 function resumeText(r: Pending): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
-  const from = !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
+  const from = r.shop?.run.chests ? " · 상자 열기" : !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
   return `${what}STAGE ${r.stage} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.level}${from}`;
 }
 
@@ -955,6 +967,23 @@ function resumeRun(): void {
   });
   screen = "shop";
   hideOverlay();
+  // 상자를 여는 화면에서 닫은 자리: 남은 상자와 받은 보상을 되살려 그 화면부터
+  const chests = run.chests;
+  if (chests) {
+    shop = null;
+    g.phase = "cleared";
+    g.held = [...chests.held];
+    chestLog = [...chests.log];
+    chestIcons = chests.icons.map((a) => [...a]);
+    chestSettled = chests.settled;
+    chestAck = false;
+    chestFresh = -1;
+    if (chests.choices.length === 0) return renderChestScreen();
+    g.choices = [...chests.choices];
+    afterChoice = renderChestScreen;
+    choiceHold = 0;
+    return renderChoice();
+  }
   // 고르기 전에 닫은 자리: 빈 상점을 그리지 않고 고르는 화면부터 (고르면 endStage가 상점을 연다)
   const choice = shop.items.length === 0 ? pendingChoice() : null;
   if (choice) {
@@ -1477,6 +1506,7 @@ function renderPrep(): void {
 function renderChestScreen(): void {
   if (!run || !g) return;
   screen = "shop";
+  saveChests();
   const gg = g;
   const last = isLastStage();
   const n = gg.held.length;
@@ -1497,6 +1527,7 @@ function renderChestScreen(): void {
     if (gg.choices.length > 0) {
       afterChoice = renderChestScreen;
       choiceHold = 0;
+      saveChests();
       renderChoice();
     } else renderChestScreen();
   };
@@ -1539,6 +1570,7 @@ function renderChestScreen(): void {
     row([n > 0 ? button(`상자 열기 (남은 ${n})`, open, "btn", "chest") : button(last ? "결과로" : "정비 상점으로", () => {
       chestAck = true;
       chestFresh = -1;
+      delete run!.chests;
       endStage();
     }, "btn", "chest-done")]),
   ]);

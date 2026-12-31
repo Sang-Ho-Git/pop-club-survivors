@@ -5,6 +5,7 @@
  * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
  * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
  * 마지막 준비: 고르기 전·상점·15스테이지 도중에 닫았다 열기.
+ * 상자를 여는 화면(대왕 뒤 포함)에서 닫았다 열기.
  * 완주의 축하 장면 도중에 다시 읽어도 완주 기록·코인이 남고 이어 할 판이 없는지도 본다.
  * 보통 화면에는 판을 바꾸는 점검 함수가 없고, ?dev에서 쓰면 기록에 남지 않는 것도 본다.
  */
@@ -577,6 +578,99 @@ for (const how of ["reload", "key", "wait"]) {
   check("15스테이지 하던 자리 그대로", Math.abs(back - was) < 0.6, `${was} → ${back}`);
   await press("resume");
   await p.waitForTimeout(800);
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 상자를 여는 화면: 열기 전·하나 연 뒤에 닫아도 깬 스테이지와 남은 상자·받은 보상이 남는다. 대왕 뒤의 상자에서 닫아도 완주가 남는다
+{
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const reload = async () => {
+    await p.reload();
+    await p.waitForTimeout(600);
+  };
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  const chestText = () => p.evaluate(() => [...document.querySelectorAll("#overlay h2, #overlay .reward, #overlay button[data-act^=chest]")].map((e) => e.innerText.replace(/\s+/g, " ")).join(" | "));
+  /** 고르는 창(갈래)이 뜨면 1번 */
+  const choose = async () => {
+    for (let k = 0; k < 20 && (await p.locator("#overlay button.card").count()); k++) {
+      await p.keyboard.press("Digit1");
+      await p.waitForTimeout(200);
+    }
+  };
+  /** 상자 둘(대왕 뒤에는 하나)을 들고 스테이지를 깬다 */
+  const clearWithChests = async (kinds) => {
+    await p.evaluate((ks) => {
+      for (const k of ks) window.__pop.hold(k);
+      window.__pop.win();
+    }, kinds);
+    for (let i = 0; i < 60 && !(await p.locator('#overlay button[data-act="chest"]').count()); i++) {
+      await p.waitForTimeout(500);
+      await choose();
+    }
+    return (await p.locator('#overlay button[data-act="chest"]').count()) === 1;
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  check("상자: 스테이지를 깨면 상자 화면", await clearWithChests(["elite", "boss"]));
+  const first = await chestText();
+  await reload();
+  const label = await p.locator("#overlay .btn.resume").innerText().catch(() => "");
+  check("상자 화면에서 닫으면 제목에 '상자 열기'", /STAGE 1/.test(label) && label.includes("상자 열기"), label);
+  await press("continue");
+  check("같은 상자 화면", (await chestText()) === first, `${first} → ${await chestText()}`);
+  await press("chest");
+  await choose();
+  await p.waitForTimeout(400);
+  const opened = await chestText();
+  await reload();
+  await press("continue");
+  await choose();
+  check("하나 연 뒤에 닫아도 받은 보상과 남은 상자가 그대로", (await chestText()) === opened, `${opened} → ${await chestText()}`);
+  for (let i = 0; i < 6 && (await p.locator('#overlay button[data-act="chest"]').count()); i++) {
+    await press("chest");
+    await choose();
+  }
+  await press("chest-done");
+  check("다 열면 정비 상점, 상자 기록은 지워진다", (await p.locator(".panel.shop .later").count()) === 1 && (await stored()).resume?.run.chests === undefined && (await stored()).resume?.run.stageIndex === 0);
+  // 대왕 뒤: 14스테이지 상점에서 15로
+  await press("later");
+  await p.evaluate((carry) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = 13;
+    s.resume.carry = carry;
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, builds.olly["15"]);
+  await reload();
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(800);
+  const wins = (await stored()).wins ?? 0;
+  check("대왕 뒤의 상자 화면", await clearWithChests(["boss"]));
+  await reload();
+  await press("continue");
+  check("대왕 뒤의 상자 화면에서 닫아도 다시 열린다", (await p.locator('#overlay button[data-act="chest"]').count()) === 1, (await p.locator("#overlay").innerText()).replace(/\s+/g, " ").slice(0, 200));
+  for (let i = 0; i < 6 && (await p.locator('#overlay button[data-act="chest"]').count()); i++) {
+    await press("chest");
+    await choose();
+  }
+  await press("chest-done");
+  await p.locator("#overlay .result-head").waitFor({ timeout: 30000 }).catch(() => {});
+  const end = await stored();
+  check("결과 화면과 완주 기록, 이어 할 판은 없다", (await p.locator("#overlay .result-head").count()) === 1 && end.wins === wins + 1 && end.resume === undefined && end.live === undefined, JSON.stringify([wins, end.wins, !!end.resume, !!end.live]));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }
