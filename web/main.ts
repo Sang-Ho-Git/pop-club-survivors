@@ -782,6 +782,8 @@ function dropResume(): boolean {
 
 /** 지금 스테이지 도중의 하던 자리를 적는 판인가 (시험·봇 판과 스테이지 밖에서는 안 적는다) */
 let liveOn = false;
+/** 깬 순간을 이미 적은 판 */
+let clearSaved: Game | null = null;
 /** 마지막으로 적은 스테이지 시각 (초) */
 let liveAt = 0;
 /** 판 시간으로 이만큼마다 적는다. 일시정지·창 숨김·새로고침 때도 적는다 */
@@ -795,8 +797,9 @@ function dropLive(): boolean {
 }
 
 function saveLive(): void {
-  // 카드를 고르는 중에도 적는다: 새로고침해도 같은 카드가 나온다
-  if (!liveOn || !run || !g || g.phase !== "play") return;
+  // 카드를 고르는 중에도 적는다: 새로고침해도 같은 카드가 나온다.
+  // 깬 뒤(cleared)·실패(failed)도 적는다: 그 순간에 닫아도 깬 것을 잃지 않고, 쓰러진 것은 되감기지 않는다
+  if (!liveOn || !run || !g) return;
   const { meta: _meta, profile = {}, ...rest } = run;
   liveAt = g.time;
   try {
@@ -884,7 +887,7 @@ function pendingRun(): Pending | null {
   const back = live ? liveGame(live, true, ballMode) : null;
   if (live && back) {
     const c = carryOf(back.g);
-    return { run: live.run, live, restored: back.restored, fallen: back.g.player.dead, shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
+    return { run: live.run, live, restored: back.restored, fallen: back.g.player.dead || back.g.phase === "failed", shop: null, stage: live.run.stageIndex + 1, level: c.level, gold: c.gold, weapons: c.weapons, passives: c.passives };
   }
   const shop = readResume<Run & ResumeRun>(save.resume);
   if (!shop) return null;
@@ -925,11 +928,17 @@ function resumeLive(live: LiveSave<Run & LiveRun>): void {
   liveAt = g.time;
   screen = "play";
   hideOverlay();
-  // 쓰러진 뒤에 닫았던 판은 결과로
-  if (g.player.dead) {
+  // 쓰러지거나 실패한 뒤에 닫았던 판은 결과로
+  if (g.player.dead || g.phase === "failed") {
     liveOn = false;
     finishRun(false);
     return;
+  }
+  // 깬 뒤에 닫았던 판은 이어서 정산으로 (고르다 만 카드가 있으면 그것부터)
+  if (g.phase === "cleared") {
+    clearSaved = g;
+    clearHold = 0;
+    if (g.choices.length === 0) return endStage();
   }
   renderPause();
 }
@@ -3424,6 +3433,8 @@ function renderChoice(): void {
     choiceFx();
     choiceShown = false;
     finishChoice();
+    // 고른 것을 바로 적는다: 강제로 꺼도 다시 뽑아 고를 수 없다
+    saveLive();
   };
   const cards = row(
     ch.cards.map((c, i) => {
@@ -3454,6 +3465,7 @@ function rerollRow(): HTMLElement[] {
   const b = button("", () => {
     if (!rerollChoice(g!)) return;
     renderChoice();
+    saveLive();
   }, "btn ghost later redraw");
   if (!COARSE) b.append(...byInput("R", "Y", "kbd"));
   b.append(el("span", "", "다시 뽑기"), el("small", "", `${g.player.cardRerolls}번 남음`));
@@ -5739,10 +5751,15 @@ function frame(now: number): void {
       tSim = performance.now() - s0;
       perf.steps += n;
       if (g.time - liveAt >= LIVE_EVERY) saveLive();
-      // 쓰러진 순간을 적어 둔다: 결과 전에 새로고침해도 되감기지 않고 결과로 간다
-      if (g.player.dead && liveOn) {
+      // 쓰러지거나 실패한 순간을 적어 둔다: 결과 전에 새로고침해도 되감기지 않고 결과로 간다
+      if ((g.player.dead || g.phase === "failed") && liveOn) {
         saveLive();
         liveOn = false;
+      }
+      // 깬 순간도 한 번 적는다: 보스 격파 연출·레벨업 창 사이에 닫아도 깬 스테이지가 남는다
+      if (g.phase === "cleared" && liveOn && clearSaved !== g) {
+        clearSaved = g;
+        saveLive();
       }
       if (n >= maxSteps) acc = 0;
     }
