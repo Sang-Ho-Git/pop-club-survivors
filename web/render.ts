@@ -3152,6 +3152,21 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   });
 }
 
+/** 땅에 선 캐릭터 하나 (축하 장면). jump 0~1이면 높이 rise만큼 뛰고, look의 부호가 보는 쪽 */
+export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boolean, x: number, foot: number, r: number, jump: number, look: number, rise: number): void {
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
+  groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
+  ctx.save();
+  ctx.translate(x, foot - jump * rise);
+  ctx.scale((1 - jump * 0.05) * (look < 0 ? -1 : 1), 1 + jump * 0.06);
+  const art = skin ? skinned(id, plain) : plain;
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  heroFace(ctx, r, 0.7, 0);
+  ctx.restore();
+}
+
 /**
  * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
