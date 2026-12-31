@@ -19,7 +19,7 @@ import { watchSheet } from "./sheets.ts";
 
 watchSheet(badgesUrl, "no-badges");
 import { freshCount, isFresh } from "./dex-new.ts";
-import { enemyPortrait } from "./render.ts";
+import { enemyPortrait, friendPortrait, thingPortrait, type Thing } from "./render.ts";
 import { uiIcon, type UiIcon } from "./ui-icons.ts";
 
 export interface DexUi {
@@ -239,6 +239,34 @@ function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
   });
 }
 
+/** 판에서 만나는 장치와 줍는 것: 이름, 하는 일, 처음 나오는 스테이지 (모으는 것이 아니라 알려 주기만) */
+const THINGS: [Thing, string, string, number][] = [
+  ["block", "블록", "공과 방울이 부딪혀 튕긴다", 1],
+  ["bomb", "색 폭탄", "주우면 화면 안의 그 색 방울이 모두 터진다", 1],
+  ["cherry", "체리", "주우면 체력이 찬다. 오래 두면 사라진다", 1],
+  ["stream", "젤리 길", "위에 있으면 방울도 주인공도 느려진다", 2],
+  ["bumper", "꽃 범퍼", "닿은 방울이 튕겨 다닌다", 3],
+  ["fog", "안개", "주인공 둘레만 환하다", 4],
+  ["chest", "보물 상자", "엘리트를 쓰러뜨리면 얻고, 스테이지가 끝나면 연다", 3],
+  ["wind", "돌풍", "날아가는 공과 방울이 바람에 휜다", 8],
+];
+
+/** 도감 칸의 그림 (읽어 주는 기기는 이름만 읽는다) */
+function pictured(c: HTMLCanvasElement, unseen = false): HTMLCanvasElement {
+  c.className = unseen ? "dex-foe unseen" : "dex-foe";
+  c.setAttribute("aria-hidden", "true");
+  return c;
+}
+
+function thingCards(ui: DexUi, save: SaveData): HTMLElement[] {
+  // 깬 다음 스테이지까지는 가 봤다
+  const been = save.runs > 0 ? save.bestStage + 1 : 0;
+  return THINGS.map(([id, name, does, from]) => {
+    const met = been >= from;
+    return card(ui, met ? "" : "locked", [pictured(thingPortrait(id, 144), !met), ui.el("strong", "", met ? name : "?"), ui.el("span", "", met ? does : "아직 만난 적 없다")]);
+  });
+}
+
 function achievementCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const got = new Set([...save.achieved, ...earned(save)]);
   // 캐릭터 합류 업적은 캐릭터를 늘어놓는 차례대로 (다른 업적의 자리는 그대로)
@@ -353,9 +381,9 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
   // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
   const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
-    card(ui, "", [ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
-    card(ui, "", [ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
-  ], "dex-grid dex-duos")] : [];
+    card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
+    card(ui, "", [pictured(enemyPortrait("jelly", "normal", "gift", 144)), ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
+  ], "dex-grid dex-duos"), ui.el("h3", "dex-sub", "판에서 만나는 것"), ui.row(thingCards(ui, save), "dex-grid dex-duos dex-things")] : [];
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [...duos, ...guests];

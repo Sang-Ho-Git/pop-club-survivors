@@ -3336,6 +3336,8 @@ const COUNTDOWN_FROM = 5;
 let lastCount = 0;
 /** 배너 부제의 줄 수 (그릴 때 정해진다) */
 let bannerLines = 1;
+/** 엘리트 알림을 펼쳐 두는 시간. 화면을 가로지르던 띠가 방울과 주인공 위쪽을 2.5초 덮어, 시계 아래의 알약으로 바꿨다 (보스는 띠 그대로) */
+const ELITE_NOTE = 1.6;
 /** 작은 알림의 설명이 한 줄 늘 때 커지는 높이 */
 const NOTE_LINE = 23;
 /**
@@ -5311,7 +5313,7 @@ function handleEvents(game: Game): void {
           chameleon: "물줄기를 피하고, 몸 색 공을 맞혀라 (색이 바뀐다)",
           armored: "돌진을 블록으로 유인해 기절시켜라",
         };
-        banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: 2.5, pic: enemyPortrait(e.kind, "elite", null, 180) };
+        banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: ELITE_NOTE + NOTE_FOLD, small: "#ff7ac3", pic: enemyPortrait(e.kind, "elite", null, 180) };
         break;
       }
       case "eclipse":
@@ -6560,6 +6562,12 @@ Object.assign(dbg, {
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
+  // 화면 안 보통 방울의 자리(캔버스 px)·반지름·색 (tools에서 바닥과의 대비를 잴 때)
+  spots: () => {
+    if (!g) return [];
+    const v = computeView(g, canvas.width, canvas.height);
+    return g.enemies.filter((e) => !e.dead && e.rank === "normal" && e.state === "walk").map((e) => [v.ox + (e.x - v.camX) * v.scale, v.oy + (e.y - v.camY) * v.scale, e.radius * v.scale, e.color]);
+  },
   // 마지막에 닿은 것: 등급과 공격 이름 (몸에 닿은 것이면 공격 이름이 비어 있다)
   downBy: () => (g?.player.dead && culprit ? [culprit.rank, struckBy] : null),
   // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도, ink면 무기 줄은 바탕을 빼고 글자와 아이콘만) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
