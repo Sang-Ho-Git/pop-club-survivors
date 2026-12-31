@@ -37,6 +37,8 @@ const T = {
  * 편집표. at·hit의 둘째 칸은 박자, in·hit의 첫째 칸은 장면의 프레임. hit이면 그 프레임(팡이 터지는 순간)이 그 박자에 온다.
  * cam은 [컷 안의 프레임, 가운데 x, 가운데 y, 배율]: 이만큼 당겨 본다. cursor면 게임 마우스 모양(십자)을 되살린다
  */
+/** 대왕이 터진 빛이 그대로 아침이 된다: 컷 앞뒤로 하얗게 번졌다 걷힌다 */
+const white = (at) => ({ at: at - 0.6, to: at + 2.2, color: "#fff9ec", alpha: 1, fade: 8, out: 27 });
 export const CUTS = {
   main: (lang) => ({
     clips: [
@@ -59,16 +61,17 @@ export const CUTS = {
       { shot: "endless", at: 120, in: 630 },
       { shot: "storm", at: 124, in: 3794, cam: [[0, 1080, 530, 1.2]] },
       { shot: "king", at: 132, hit: [7776, 140], cam: [[0, 960, 540, 1], [34, 960, 540, 1], [98, 950, 480, 1.4], [148, 950, 480, 1.4], [172, 960, 540, 1]] },
-      { shot: "ending", at: 146, in: 0, cam: [[0, 960, 680, 1.35], [60, 960, 680, 1.35], [150, 960, 580, 1.06]] },
+      // 237프레임부터는 완주 결과 창이 뜬다: 그 앞에서 끝낸다
+      { shot: "ending", at: 146, in: 22, cam: [[0, 960, 680, 1.35], [30, 960, 680, 1.35], [115, 960, 580, 1.06]] },
     ],
-    end: 165,
-    shades: [{ at: 58, to: 64, foot: 850, alpha: 1, fade: 1 }],
+    end: 163,
+    shades: [{ at: 58, to: 64, foot: 850, alpha: 1, fade: 1 }, white(146)],
     texts: [
       { kind: "logo", img: T[lang].logo, w: 1170, x: 960, y: 450, at: 12, to: 20 },
       { kind: "line", text: T[lang].rule, x: 620, y: 945, size: 104, at: 23, to: 35.5 },
       { kind: "line", text: T[lang].friends, x: 960, y: 988, size: 100, at: 58.4, to: 64 },
-      { kind: "logo", img: T[lang].logo, w: 1100, x: 960, y: 305, at: 150, to: 165, stay: true },
-      { kind: "line", text: T[lang].wish, x: 960, y: 655, size: 120, at: 154, to: 165, stay: true },
+      { kind: "logo", img: T[lang].logo, w: 1100, x: 960, y: 292, at: 150, to: 163, stay: true },
+      { kind: "line", text: T[lang].wish, x: 960, y: 612, size: 120, at: 154, to: 163, stay: true },
     ],
     music: {
       start: -4 * 0.21, gain: 0.4, end: 150,
@@ -87,13 +90,14 @@ export const CUTS = {
       { shot: "yoyo", at: 36, in: 1950, cam: [[0, 820, 500, 1.35]] },
       { shot: "wave", at: 39, hit: [2534, 40] },
       { shot: "king", at: 44, hit: [7776, 52], cam: [[0, 960, 540, 1], [34, 960, 540, 1], [98, 950, 480, 1.4], [148, 950, 480, 1.4], [172, 960, 540, 1]] },
-      { shot: "ending", at: 58, in: 34, cam: [[0, 960, 680, 1.35], [30, 960, 680, 1.35], [110, 960, 580, 1.06]] },
+      { shot: "ending", at: 58, in: 46, cam: [[0, 960, 680, 1.35], [12, 960, 680, 1.35], [70, 960, 580, 1.06]] },
     ],
     end: 69,
+    shades: [white(58)],
     texts: [
       { kind: "line", text: T[lang].rule, x: 620, y: 945, size: 104, at: 15, to: 27.5 },
-      { kind: "logo", img: T[lang].logo, w: 1100, x: 960, y: 305, at: 60, to: 69, stay: true },
-      { kind: "line", text: T[lang].wish, x: 960, y: 655, size: 120, at: 62, to: 69, stay: true },
+      { kind: "logo", img: T[lang].logo, w: 1100, x: 960, y: 292, at: 60, to: 69, stay: true },
+      { kind: "line", text: T[lang].wish, x: 960, y: 612, size: 120, at: 62, to: 69, stay: true },
     ],
     music: {
       start: -4 * 0.21, gain: 0.4, end: 60,

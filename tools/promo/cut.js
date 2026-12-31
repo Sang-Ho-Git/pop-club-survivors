@@ -77,7 +77,7 @@
       const left = t.len - u;
       const out = t.stay ? 1 : clamp(left / 7, 0, 1);
       const sc = (0.55 + 0.45 * inn) * (t.breathe ? 1 + 0.012 * Math.sin(u / 17) : 1) * (0.94 + 0.06 * out);
-      el.style.opacity = String(Math.min(1, (u + 1) / 4) * out);
+      el.style.opacity = String((t.stay ? 1 : Math.min(1, (u + 1) / 4)) * out);
       const w = el.offsetWidth, h = el.offsetHeight;
       el.style.left = `${t.x - w / 2}px`;
       el.style.top = `${t.y - h / 2}px`;

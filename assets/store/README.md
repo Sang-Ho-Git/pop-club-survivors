@@ -169,8 +169,8 @@
 
 | 파일 | 언어 | 길이 | 규격 |
 | --- | --- | --- | --- |
-| `trailer/promo-ko.mp4` | 한국어 | 34.7초 | 1920×1080, 60fps, H.264 High 약 6.3Mbps, AAC 256k 스테레오 48kHz, 약 28MB |
-| `trailer/promo-en.mp4` | 영어 | 34.7초 | 〃 |
+| `trailer/promo-ko.mp4` | 한국어 | 34.2초 | 1920×1080, 60fps, H.264 High 약 6.3Mbps, AAC 256k 스테레오 48kHz, 약 28MB |
+| `trailer/promo-en.mp4` | 영어 | 34.2초 | 〃 |
 | `trailer/promo-ko-short.mp4` | 한국어 | 14.5초 | 〃 |
 | `trailer/promo-en-short.mp4` | 영어 | 14.5초 | 〃 |
 
