@@ -8,7 +8,6 @@ import { createServer } from "node:http";
 
 const KEY = "pop-club-survivors-save-v1";
 
-<<<<<<< HEAD
 /**
  * stop()이 참이 될 때까지 열린 창의 첫 단추를 누른다. win이면 판이 도는 동안 5초마다 __pop.win()을 다시 부른다:
  * 느린 CI에서 한 번 부른 것이 먹지 않으면 90초짜리 스테이지를 그냥 돌다 시간 초과가 났다 (12/31, 원인은 그때 화면을 남기지 않아 못 가렸다).
@@ -17,12 +16,6 @@ async function skip(p, stop, what, win = false) {
   const until = Date.now() + 120_000;
   let called = 0;
   while (Date.now() < until) {
-=======
-/** stop()이 참이 될 때까지 열린 창의 첫 단추를 누른다 */
-async function skip(p, stop, what) {
-  // 다른 점검과 나란히 돌리면 판이 느리게 흘러 넉넉히 기다린다
-  for (let i = 0; i < 400; i++) {
->>>>>>> origin/claude/keen-fermi-kozt4p
     if (await p.evaluate(stop)) return;
     const again = win && Date.now() - called > 5000;
     const playing = await p.evaluate((again) => {
