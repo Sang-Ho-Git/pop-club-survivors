@@ -54,7 +54,7 @@ function heap(ctx, u, { dark = () => 0, look, gone = () => false, jig = 0, halo 
     if (gone(b) || !seen(b)) continue;
     const y = b.y + Math.sin(u * 3 + b.i) * 1.2 - jig * Math.abs(Math.sin(b.i * 1.7)) * 16;
     const red = b.c === 0 && halo > 0;
-    bubble(ctx, { ...b, y, r: b.r * (1 + (red ? 0.1 * halo * halo : 0)), sq: 0.03 * Math.sin(u * 2.4 + b.i * 1.3) + jig * 0.16, rot: 0.08 * Math.sin(b.i * 5), look: look ? look(b) : [-1, 0.1], lid: blink(u, b.i + 200), wide: red ? 1.18 : wide, dark: dark(b.x, b.y) }, u);
+    bubble(ctx, { ...b, tag: `산${b.i}`, y, r: b.r * (1 + (red ? 0.1 * halo * halo : 0)), sq: 0.03 * Math.sin(u * 2.4 + b.i * 1.3) + jig * 0.16, rot: 0.08 * Math.sin(b.i * 5), look: look ? look(b) : [-1, 0.1], lid: blink(u, b.i + 200), wide: red ? 1.18 : wide, dark: dark(b.x, b.y) }, u);
   }
 }
 /** 어둠 속에서 둘러싼 눈 */
@@ -156,7 +156,7 @@ const king = {
         }, u);
         if (id === "fizzy") {
           const b = hop(u, [x, y - r * 2.6], [[t0 + 0.02, 0.4, x, yard(x) - r * 2.6, 70, 0.01]]);
-          bubble(ctx, { color: "yellow", x: x + 2, y: b.y - 25, r: 27, sq: b.sq, look: [1, scared ? -0.8 : 0], wide: scared ? 1.25 : 1 }, u);
+          bubble(ctx, { tag: "투구노랑", color: "yellow", x: x + 2, y: b.y - 25, r: 27, sq: b.sq, look: [1, scared ? -0.8 : 0], wide: scared ? 1.25 : 1 }, u);
         }
         dust(ctx, x, yard(x), u - t0, 1.1, 8);
       }
@@ -194,7 +194,7 @@ function buddyAtWork(ctx, u) {
     heap(ctx, u, { dark: (x) => clamp((x - 760) / 160) * 0.6, seen: (b) => b.x < 1050 && b.i !== LAST.i, look: (b) => (u > 1.1 ? [-1, 0.4] : [-0.8, 0.6]), jig: bump * 0.35 });
     // 두 번 끙끙, 세 번째에 쏙
     const rx = kf(u, [[0, tx - 86], [0.16, tx - 86], [0.4, tx - 66, E.out], [0.52, tx - 72], [0.6, tx - 72], [0.82, tx - 42, E.out], [0.96, tx - 48], [1.12, tx, E.in]]);
-    bubble(ctx, { color: "red", x: rx, y: LAST.y, r: HR, sq: 0.13 * bump - (u < 1.1 ? 0.05 * Math.sin(u * 40) : 0), rot: (rx - tx) / 120, look: u > 1.5 ? [-1, 0.2] : [0.6, 0], lid: blink(u, 401), wide: 1.05, shadow: G }, u);
+    bubble(ctx, { tag: "마지막빨강", color: "red", x: rx, y: LAST.y, r: HR, sq: 0.13 * bump - (u < 1.1 ? 0.05 * Math.sin(u * 40) : 0), rot: (rx - tx) / 120, look: u > 1.5 ? [-1, 0.2] : [0.6, 0], lid: blink(u, 401), wide: 1.05, shadow: G }, u);
     const lean = clamp((tx - rx) / 90) * 0.35;
     const h = hop(u, [rx - 73, G], [[1.52, 0.24, tx - 92, G, 34, 0.12], [1.84, 0.24, tx - 92, G, 40, 0.06]]);
     const bx = u < 1.45 ? Math.min(rx, tx) - 73 + (u > 1.12 ? -14 * ramp(u, 1.16, 1.34) : 0) : lerp(h.x, tx - 92, 1);
@@ -232,7 +232,8 @@ const ball = {
     palaceBack(ctx, cam, u + 12, 1);
     layer(ctx, cam, 1, () => {
       land(ctx, yard, "palace", { seed: 21, x0: -900, x1: 3000 });
-      const from = [OX + 84, 690];
+      // 손을 떠나는 자리에서 그대로 이어진다
+      const from = [OX + 105, yard(OX) - 143];
       const to = [LAST.x - HR - 33, G - 74];
       const k = clamp((u - THROW) / (TOK - THROW));
       const bx = lerp(from[0], to[0], k);
@@ -256,7 +257,7 @@ const ball = {
       if (!near) pal(ctx, { x: pj.x, y: pj.y, r: 34, sq: pj.sq, look: [1, u > GO ? -0.4 : 0], eyes: u > GO ? "happy" : "dot", shadow: G, wide: 1.1 }, u);
       for (const [id, x, r] of CREW) who(ctx, id, { x, y: yard(x), r, shadow: yard(x), sq: 0.02 * Math.sin(u * 2 + x) + (u > GO ? 0.06 * Math.sin(u * 15 + x) : 0), hands: u > GO && id === "boomer" ? [[0, -70]] : [], face: { eyes: "open", look: u < THROW ? [x < OX ? 1 : -0.6, 0.1] : toward(x, 780, Math.max(bx, u > GO ? HX : 0), u > GO ? 500 : by), turn: near && x > OX ? -0.3 : 0.5, mouth: u > GO ? (id === "boomer" ? "yell" : "O") : "flat", lid: blink(u, x + 3), wide: u > GO ? 1.15 : 1 } }, u);
       const yb = yard(300) - 96 * 2.6 - 25;
-      bubble(ctx, { color: "yellow", x: 302, y: yb, r: 27, look: [1, -0.1], wide: u > GO + 0.5 ? 1.35 : 1 }, u);
+      bubble(ctx, { tag: "투구노랑", color: "yellow", x: 302, y: yb, r: 27, look: [1, -0.1], wide: u > GO + 0.5 ? 1.35 : 1 }, u);
       // 몽글의 한 번
       const wind = kf(u, [[0.25, 0], [0.7, 1], [0.86, 1.1], [THROW, -1, E.in3], [1.5, 0]]);
       const glad = u > GO + 0.1;
@@ -281,7 +282,7 @@ const ball = {
           ctx.lineTo(x, y);
           ctx.stroke();
         }
-        bubble(ctx, { color: "red", x, y, r: 33 * (1 + 0.1 * swell), plain: true, halo: 0.55, sq: 0.25 * ring(u, TOK, 4, 8) }, u);
+        bubble(ctx, { tag: "빨간공", color: "red", x, y, r: 33 * (1 + 0.1 * swell), plain: true, halo: 0.55, sq: 0.25 * ring(u, TOK, 4, 8) }, u);
       }
       if (!near) for (const b of HEAP) if (u > when(b)) pop(ctx, b.x, b.y, b.r * 1.5, b.color, u - when(b), b.i, 0.7);
       dust(ctx, HX, G, u - KFALL, 3.4, 14, "255,190,240");
@@ -371,7 +372,7 @@ const dawn = {
         const r = row ? 66 : 73;
         const fl = follow(h);
         who(pen, id, { x: x + shy, y: h.y - c * 52, r, flip: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? -1 : 1, shadow: pen === ctx ? y : undefined, sq, hat: fl.hat, face: { ...f, look: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? [-f.look[0], f.look[1]] : f.look, turn: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? -(f.turn ?? 0) : f.turn } }, u);
-        if (id === "fizzy") bubble(ctx, { color: "yellow", x: x + shy + 1, y: h.y - c * 52 - r * 2.62 * squash(sq)[1] - 17, r: 19, look: [1, 0.2], sq: 0.1 * c, lid: blink(u, 555) }, u);
+        if (id === "fizzy") bubble(ctx, { tag: "투구노랑", color: "yellow", x: x + shy + 1, y: h.y - c * 52 - r * 2.62 * squash(sq)[1] - 17, r: 19, look: [1, 0.2], sq: 0.1 * c, lid: blink(u, 555) }, u);
         if (id === "sand") snore(ctx, x + 26, h.y - 84, u, 5.32);
         return { x: x + shy, y: h.y - c * 52 - r * 1.1, r };
       };

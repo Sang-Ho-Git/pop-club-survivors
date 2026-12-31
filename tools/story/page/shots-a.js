@@ -67,9 +67,9 @@ const night = {
         ...REDS.map(([x, r], i) => {
           const idle = hop((u + i * 0.6) % 2.1, [x, hill(x)], [[0.5, 0.26, x, hill(x), 24]]);
           const y = u > 5.0 ? hill(x) : idle.y;
-          return { color: "red", x: x + (u > 5.28 ? 7 * ring(u, 5.28, 5, 8) : 0), y: y - r, r, sq: (u > 5.0 ? 0 : idle.sq) + (i === 0 ? 0.16 * ring(u, 5.28, 5, 8) : 0), look: u > 4.2 ? [-1, 0] : pick((u + i) % 2.4, [[0, [i ? -1 : 1, 0]], [1.3, [i ? 0.5 : -0.4, -0.6]]]), shadow: hill(x), lid: blink(u, 20 + i), wide: u > 5.35 ? 1.12 : 1 };
+          return { tag: `빨강${i}`, color: "red", x: x + (u > 5.28 ? 7 * ring(u, 5.28, 5, 8) : 0), y: y - r, r, sq: (u > 5.0 ? 0 : idle.sq) + (i === 0 ? 0.16 * ring(u, 5.28, 5, 8) : 0), look: u > 4.2 ? [-1, 0] : pick((u + i) % 2.4, [[0, [i ? -1 : 1, 0]], [1.3, [i ? 0.5 : -0.4, -0.6]]]), shadow: hill(x), lid: blink(u, 20 + i), wide: u > 5.35 ? 1.12 : 1 };
         }),
-        { color: "red", x: red.x, y: red.y - 45, r: 45, sq: red.sq, look: red.look, shadow: hill(red.x), lid: u < 3.8 ? blink(u, 31) : 0, wide: red.wide ?? 1 },
+        { tag: "빨강밀림", color: "red", x: red.x, y: red.y - 45, r: 45, sq: red.sq, look: red.look, shadow: hill(red.x), lid: u < 3.8 ? blink(u, 31) : 0, wide: red.wide ?? 1 },
       ];
       if (popped < 0) {
         const grow = trio.map((b) => ({ ...b, r: b.r * (1 + 0.13 * swell * swell), y: b.y - b.r * 0.13 * swell * swell }));
@@ -120,7 +120,7 @@ const one = {
       }, u);
       const h = hop(u, [300, hill(300)], [[0, 0.3, 450, hill(450), 60], [0.36, 0.3, 590, hill(590), 52, 0.06], [0.74, 0.28, bx, hill(bx), 40, 0.08]]);
       const back = u > 3.02;
-      bubble(ctx, { color: "blue", x: h.x, y: h.y - 52, r: 52, sq: h.sq + thump, shadow: hill(h.x), look: back ? [-1, u > 3.5 ? -0.3 : 0.1] : [1, u > 1.1 ? -0.2 : 0.1], lid: Math.max(pick(u, [[0, 0], [1.48, 1], [1.58, 0], [1.68, 1], [1.76, 0]]), 0), wide: u > 3.5 ? 1.2 : 1 }, u);
+      bubble(ctx, { tag: "파랑", color: "blue", x: h.x, y: h.y - 52, r: 52, sq: h.sq + thump, shadow: hill(h.x), look: back ? [-1, u > 3.5 ? -0.3 : 0.1] : [1, u > 1.1 ? -0.2 : 0.1], lid: Math.max(pick(u, [[0, 0], [1.48, 1], [1.58, 0], [1.68, 1], [1.76, 0]]), 0), wide: u > 3.5 ? 1.2 : 1 }, u);
     });
     vignette(ctx, 0.45);
   },
@@ -211,7 +211,7 @@ const swarm = {
           const q = F.get(u, i);
           if (q.x < -700 || q.x > 2700) continue;
           const r = 34 + rnd(i) * 30;
-          bubble(ctx, { color: colorOf(i), x: q.x, y: q.y + (front ? 26 : 0), r, sq: q.sq, rot: clamp(q.vx / 9000, -0.2, 0.2) + 0.12 * Math.sin(u * 7 + i), look: [0.8, clamp(q.vy / 900, -0.8, 0.8)], lid: blink(u, i), shadow: front ? undefined : valley(q.x) }, u);
+          bubble(ctx, { tag: `떼${i}`, color: colorOf(i), x: q.x, y: q.y + (front ? 26 : 0), r, sq: q.sq, rot: clamp(q.vx / 9000, -0.2, 0.2) + 0.12 * Math.sin(u * 7 + i), look: [0.8, clamp(q.vy / 900, -0.8, 0.8)], lid: blink(u, i), shadow: front ? undefined : valley(q.x) }, u);
         }
       };
       many(false);
@@ -228,12 +228,12 @@ const swarm = {
       }
       // 도망가는 파랑
       const run = hop(u, [820, valley(820)], [[0.1, 0.24, 930, valley(930), 60, 0.08], [0.38, 0.24, 1060, valley(1060), 66, 0.04], [0.64, 0.24, 1210, valley(1210), 70, 0.03], [0.9, 0.24, 1370, valley(1370), 72, 0.03], [1.16, 0.24, 1540, valley(1540), 74, 0.03], [1.42, 0.24, 1720, valley(1720), 74, 0.03], [1.68, 0.24, 1910, valley(1910), 74, 0.03]]);
-      if (u < 2) bubble(ctx, { color: "blue", x: run.x, y: run.y - 52, r: 52, sq: run.sq, look: [-0.7, -0.1], wide: 1.22, shadow: valley(run.x) }, u);
+      if (u < 2) bubble(ctx, { tag: "파랑", color: "blue", x: run.x, y: run.y - 52, r: 52, sq: run.sq, look: [-0.7, -0.1], wide: 1.22, shadow: valley(run.x) }, u);
 
       // 짝꿍이 노리는 빨강 둘
       const mark = [[PX + 215, 0], [PX + 330, 1]].map(([x, k]) => {
         const xx = x + (u > JUMP ? (u - JUMP) ** 1.5 * 420 : -Math.max(0, 2.9 - u) * 300);
-        return { color: "red", x: xx, y: ride(F, Math.min(u, 7), PX + 220) - 14 - k * 18 + Math.sin(u * 6 + k * 2) * 7, r: 47, look: [k ? -1 : 1, -0.1], lid: blink(u, k + 60) };
+        return { tag: `노린빨강${k}`, color: "red", x: xx, y: ride(F, Math.min(u, 7), PX + 220) - 14 - k * 18 + Math.sin(u * 6 + k * 2) * 7, r: 47, look: [k ? -1 : 1, -0.1], lid: blink(u, k + 60) };
       });
       const [hx, hy] = onHead(PX, py);
       const r1 = mark[0];
@@ -316,7 +316,7 @@ const jellyRoad = {
       ctx.restore();
       // 자면서 앞질러 가는 느긋 (노란 방울을 탄다)
       const ny = nap.y + (nap.air ? 0 : 24 * clamp(nap.sq * 3));
-      const nb = { color: "yellow", x: nap.x, y: ny - 62, r: 62, sq: nap.sq, look: [1, 0.1], lid: blink(u, 41), shadow: nap.x < JX ? 800 : undefined };
+      const nb = { tag: "느긋의노랑", color: "yellow", x: nap.x, y: ny - 62, r: 62, sq: nap.sq, look: [1, 0.1], lid: blink(u, 41), shadow: nap.x < JX ? 800 : undefined };
       bubble(ctx, nb, u);
       who(ctx, "sand", { x: nap.x - 4, y: ny - 112 * squash(nap.sq)[1] + 8, r: 74, sq: nap.sq * 0.6, rot: 0.1 * Math.sin(u * 2.6) + clamp(nap.vy / 9000, -0.08, 0.08), face: { eyes: "shut", mouth: "o" }, hat: follow(nap).hat }, u);
       snore(ctx, nap.x + 34, ny - 196, u, 5.0);

@@ -44,6 +44,9 @@ let lang = "ko";
 let cv;
 let ctx;
 let scale = 1;
+/** 표지 그림을 뽑을 때는 자막을 뺀다 */
+let bare = false;
+export const setBare = () => (bare = true);
 export async function init({ art, logo, lang: l, scale: k }) {
   lang = l;
   scale = k;
@@ -100,7 +103,7 @@ export function draw(t) {
   ctx.restore();
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.globalAlpha = 1;
-  for (const c of s.caps ?? []) caption(u, c);
+  if (!bare) for (const c of s.caps ?? []) caption(u, c);
 }
 const b64 = (buf) => {
   const a = new Uint8Array(buf);
@@ -149,4 +152,79 @@ export function motion(from, to, fps) {
   }
   globalThis.__log = null;
   return out;
+}
+
+/** 소리의 악보: 음표·효과음·컷 경계 (소리 그림과 화음 점검에 쓴다) */
+export async function sheetmusic(game) {
+  const log = { notes: [], tones: [], cues: [], at: "" };
+  await mixdown(SHOTS, LENGTH, game, SHOTS !== FULL, log);
+  return JSON.stringify({ ...log, cuts: SHOTS.map((s) => [s.at, s.name]), secs: LENGTH });
+}
+/** 소리 그림: 멜 스펙트로그램(png) 위에 컷 경계와 효과음, 아래에 음표 */
+export async function soundmap(png, score, melTop) {
+  await document.fonts.load("20px Jua", "가");
+  const img = new Image();
+  img.src = png;
+  await img.decode();
+  const [L, T, SW, SH] = [70, 190, 3000, 520];
+  const c = document.createElement("canvas");
+  c.width = L + SW + 30;
+  c.height = T + SH + 420;
+  const x = c.getContext("2d");
+  x.fillStyle = "#120c30";
+  x.fillRect(0, 0, c.width, c.height);
+  const X = (t) => L + (t / score.secs) * SW;
+  x.drawImage(img, L, T, SW, SH);
+  x.font = "18px Jua";
+  x.fillStyle = "#d9d2ff";
+  x.textAlign = "right";
+  const mel = (f) => 2595 * Math.log10(1 + f / 700);
+  for (const f of [100, 250, 500, 1000, 2000, 4000, 8000]) x.fillText(f < 1000 ? `${f}` : `${f / 1000}k`, L - 8, T + SH - (mel(f) / mel(melTop)) * SH + 6);
+  // 효과음: 이름을 비스듬히. 촘촘한 것은 점만
+  x.textAlign = "left";
+  let last = -99;
+  for (const [t, name] of [...score.cues].sort((a, b) => a[0] - b[0])) {
+    x.fillStyle = "#ffe14d";
+    x.fillRect(X(t) - 1, T - 10, 2, 10);
+    if (X(t) - last < 15) continue;
+    last = X(t);
+    x.save();
+    x.translate(X(t), T - 14);
+    x.rotate(-1.05);
+    x.font = "15px Jua";
+    x.fillText(name, 0, 0);
+    x.restore();
+  }
+  for (const [t, name] of score.cuts) {
+    x.fillStyle = "#7ee8ff";
+    x.fillRect(X(t) - 1, 34, 2, c.height - 70);
+    x.font = "20px Jua";
+    x.fillText(name, X(t) + 5, 30);
+  }
+  // 음표: 피아노 롤
+  const top = T + SH + 30;
+  const [lo, hi] = [-27, 43];
+  const Y = (s) => top + ((hi - s) / (hi - lo)) * 340;
+  x.textAlign = "right";
+  for (let s = -24; s <= 36; s += 12) {
+    x.fillStyle = "#3a2f78";
+    x.fillRect(L, Y(s), SW, 1);
+    x.fillStyle = "#d9d2ff";
+    x.font = "16px Jua";
+    x.fillText(`C${4 + s / 12}`, L - 8, Y(s) + 5);
+  }
+  for (const [t, s, d, v] of score.notes) {
+    if (t < 0 || t > score.secs) continue;
+    x.globalAlpha = Math.min(1, 0.35 + v * 3);
+    x.fillStyle = s < 0 ? "#42a5ff" : s >= 12 ? "#ff7ac3" : "#3ddc84";
+    x.fillRect(X(t), Y(s) - 3, Math.max(3, Math.min(d, 0.8) * (SW / score.secs) * 0.6), 6);
+  }
+  x.globalAlpha = 1;
+  x.textAlign = "center";
+  x.fillStyle = "#d9d2ff";
+  for (let t = 0; t <= score.secs; t += 5) {
+    x.fillRect(X(t), top + 350, 1, 8);
+    x.fillText(`${t}초`, X(t), top + 376);
+  }
+  return c.toDataURL("image/png").split(",")[1];
 }

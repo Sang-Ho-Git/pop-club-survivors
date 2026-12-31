@@ -14,8 +14,25 @@ const rnd = (n) => {
   return v - Math.floor(v);
 };
 
-export async function mixdown(shots, secs, gameJs, brief = false) {
+export async function mixdown(shots, secs, gameJs, brief = false, log = null) {
   const ctx = new OfflineAudioContext(2, Math.ceil(RATE * (secs + 0.05)), RATE);
+  if (log) {
+    // 발진기마다 높이와 때를 적는다 (효과음이 선율과 부딪치는지 셈하는 데 쓴다)
+    const make = ctx.createOscillator.bind(ctx);
+    ctx.createOscillator = () => {
+      const o = make();
+      const r = [0, 0, 0, 0, log.at];
+      const set = o.frequency.setValueAtTime.bind(o.frequency);
+      const slide = o.frequency.exponentialRampToValueAtTime.bind(o.frequency);
+      o.frequency.setValueAtTime = (f, t) => ((r[1] = r[2] = f), set(f, t));
+      o.frequency.exponentialRampToValueAtTime = (f, t) => ((r[2] = f), slide(f, t));
+      const start = o.start.bind(o);
+      const stop = o.stop.bind(o);
+      o.start = (t) => ((r[0] = t), log.tones.push(r), start(t));
+      o.stop = (t) => ((r[3] = t - r[0]), stop(t));
+      return o;
+    };
+  }
   // 바깥 칸: 효과음과 음악을 따로 모은다. 울림은 짧은 방 하나
   const out = ctx.createGain();
   out.gain.value = 1.0;
@@ -98,6 +115,7 @@ export async function mixdown(shots, secs, gameJs, brief = false) {
   /* ── 같은 재료의 새 소리 ── */
   const tone = (t, f, dur, type, v, to, { bus = fx, pan = 0, at = 0.008, vib = 0 } = {}) => {
     if (t < 0 || t > secs || v <= 0.0005) return;
+    if (log && bus === music && f > 62 && !(type === "sine" && to === 60)) log.notes.push([t, 12 * Math.log2(f / C4), dur, v]);
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = type;
@@ -210,8 +228,8 @@ export async function mixdown(shots, secs, gameJs, brief = false) {
     throwBall: (t) => (game("throwBall", t, [], 1.5), noise(t, 0.12, 0.14, 800, 2000)),
     kingthud: (t) => (tone(t, 120, 0.5, "sine", 0.9, 38), noise(t, 0.3, 0.42, 320, 90), tone(t + 0.12, 160, 0.4, "triangle", 0.14, 230, { vib: 11 })),
     kingpop: (t) => (game("bomb", t, [], 1.7), game("evolve", t, [], 1.1), [0, 0.05, 0.1, 0.15].forEach((d, i) => game("pop", t + d, [8, 5 + i * 2], 1.1, i * 0.4 - 0.6)), tone(t, 70, 1, "sine", 0.7, 30)),
-    home: (t) => (tone(t, 230, 0.13, "sine", 0.26, 130), tone(t + 0.02, hz(16), 0.5, "sine", 0.13), tone(t + 0.02, hz(19), 0.5, "sine", 0.1)),
-    crowndrop: (t) => [1319, 1976, 2637].forEach((f, i) => tone(t + i * 0.045, f, 0.4 - i * 0.08, "triangle", 0.15)),
+    home: (t) => (tone(t, 230, 0.13, "sine", 0.26, 130), tone(t + 0.02, hz(21), 0.5, "sine", 0.12), tone(t + 0.02, hz(24), 0.5, "sine", 0.1)),
+    crowndrop: (t) => [1397, 2093, 2794].forEach((f, i) => tone(t + i * 0.045, f, 0.4 - i * 0.08, "triangle", 0.15)),
     crownoff: (t) => (blip(t, 520, 0.14, 0.15, 1.8), [1319, 1568].forEach((f, i) => tone(t + 0.42 + i * 0.09, f, 0.2, "triangle", 0.06, undefined, { pan: -0.6 }))),
     scrape: (t) => noise(t - 0.3, 0.3, 0.11, 900, 500),
     finalpop: (t) => (game("pop", t, [8, 5], 1.6), game("bomb", t, [], 1.2), tone(t, 80, 0.7, "sine", 0.6, 34)),
@@ -220,9 +238,13 @@ export async function mixdown(shots, secs, gameJs, brief = false) {
     for (const [u, name, ...args] of s.cues ?? []) {
       if (!FX[name]) throw new Error(`없는 소리 ${name}`);
       const t = s.at + s.outer(u);
-      if (u >= s.skip - 0.05 && u < s.end) FX[name](Math.max(0, t), ...args);
+      if (u >= s.skip - 0.05 && u < s.end) {
+        if (log) log.cues.push([t, (log.at = name)]);
+        FX[name](Math.max(0, t), ...args);
+      }
     }
 
+  if (log) log.at = "음악";
   /* ── 음악 ── */
   // 컷 안의 시각 u가 영상의 어디인가. 줄임판처럼 한 컷이 여러 토막이면 그 토막에 든 음만 남는다
   const S = {};
@@ -252,7 +274,7 @@ export async function mixdown(shots, secs, gameJs, brief = false) {
       const swing = n % 2 ? step * 0.08 : 0;
       if (n % 4 === 0) N(t, key - 12, step * 3.6, 0.26 * full, "triangle");
       if (n % 4 === 2) for (const c of [4, 7]) N(t, key + (key === -3 && c === 4 ? 3 : c), step * 1.1, 0.075 * full, "triangle", 0.2);
-      N(t + swing, key + ARP[n % 8], step * 1.7, 0.075 * full, "sine", n % 2 ? 0.35 : -0.35);
+      N(t + swing, key + ARP[n % 8] - (key === -3 && ARP[n % 8] === 16 ? 1 : 0), step * 1.7, 0.075 * full, "sine", n % 2 ? 0.35 : -0.35);
       const s = SONG[n % 32];
       if (s !== null) {
         const long = SONG[(n + 1) % 32] === null ? 3 : 1.6;
