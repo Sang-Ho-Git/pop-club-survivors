@@ -10,7 +10,8 @@ const KEY = "pop-club-survivors-save-v1";
 
 /** stop()이 참이 될 때까지 열린 창의 첫 단추를 누른다 */
 async function skip(p, stop, what) {
-  for (let i = 0; i < 90; i++) {
+  // 다른 점검과 나란히 돌리면 판이 느리게 흘러 넉넉히 기다린다
+  for (let i = 0; i < 400; i++) {
     if (await p.evaluate(stop)) return;
     await p.evaluate(() => {
       const o = document.querySelector("#overlay");

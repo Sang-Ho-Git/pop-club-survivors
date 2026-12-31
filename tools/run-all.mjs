@@ -1,6 +1,6 @@
 /**
  * 전부 돌리기 (하루 한 번 정기 점검): 검사 → 빌드(경고도 실패) → 브라우저 점검 → 세이브 퍼즈(조금).
- * 차례로 돌리고, 항목마다 걸린 시간과 마지막 줄을, 끝에 한 줄 요약을 낸다. 하나라도 실패하면 종료 코드 1.
+ * 화면 배치·다시 읽기 점검은 셋씩 나란히(--jobs 1이면 차례로), 누르는 때를 재는 점검(input·keys)은 혼자 돌린다. 항목마다 걸린 시간과 마지막 줄을, 끝에 한 줄 요약을 낸다. 하나라도 실패하면 종료 코드 1.
  *   node tools/run-all.mjs [--full] [--only check,keys] [--logs 폴더]      (npm run check:all)
  * 검사가 시간 초과로만 실패하면(바쁜 기계) 같은 검사를 시험 시간 제한만 늘려 한 번 더 돌리고 그렇게 적는다.
  * --full: 마지막 준비·코인 정산 점검을 더하고 세이브 퍼즈를 200가지로. 브라우저 점검은 전역에 설치된 Playwright를 쓴다.
@@ -28,10 +28,14 @@ const STEPS = [
   ["check", npm, ["run", "check"]],
   // 빌드는 경고를 내고도 0으로 끝난다 (글꼴에 없는 한글 등)
   ["build", npm, ["run", "build:web"], /글꼴에 없는|▲ \[WARNING\]|\bwarning\b/i],
-  ...["select-fit", "ui-fit", "input-check", "resume-check", "keys-check", "focus-check", "hud-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
-  ["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", full ? "200" : "30"]],
-  ...(full ? [["crown", process.execPath, ["tools/crown-check.mjs"]]] : []),
+  // 나란히 돌려도 되는 것 (긴 것부터)
+  ...(full ? [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "200", "--workers", "2"], undefined, true]] : []),
+  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "save-safety"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
+  ...(full ? [] : [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "30"], undefined, true]]),
+  // 누른 것이 먹는지 시간을 재며 보는 것은 다른 것과 함께 돌리지 않는다
+  ...["input-check", "keys-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
 ].filter(([name]) => !only || only.includes(name));
+const jobs = Math.max(1, Number(arg("jobs") ?? 3));
 
 const clock = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)}초` : `${Math.floor(ms / 60000)}분 ${Math.round((ms % 60000) / 1000)}초`);
 const run = (cmd, args) =>
@@ -46,7 +50,7 @@ const run = (cmd, args) =>
 
 const began = Date.now();
 const failed = [];
-for (const [name, cmd, args, forbid] of STEPS) {
+const step = async ([name, cmd, args, forbid]) => {
   const at = Date.now();
   let { code, out } = await run(cmd, args);
   // 바쁜 기계에서 시험 러너가 시간을 넘기는 일이 있다. 다른 실패가 섞였으면 그대로 실패
@@ -66,6 +70,19 @@ for (const [name, cmd, args, forbid] of STEPS) {
   const lines = out.trim().split("\n");
   console.log(`${ok ? "✓" : "✗"} ${name.padEnd(12)} ${clock(Date.now() - at).padEnd(8)} ${lines.at(-1)?.trim().slice(0, 100) ?? ""}${again}`);
   if (!ok) console.log(lines.filter((l) => /✗|✘|FAIL|Error|error|실패|warning|글꼴에 없는/.test(l)).slice(0, 8).map((l) => `    ${l.trim().slice(0, 200)}`).join("\n"));
+};
+for (let i = 0; i < STEPS.length; ) {
+  if (!STEPS[i][4]) {
+    await step(STEPS[i++]);
+    continue;
+  }
+  const group = [];
+  while (i < STEPS.length && STEPS[i][4]) group.push(STEPS[i++]);
+  await Promise.all(
+    Array.from({ length: jobs }, async () => {
+      for (let next = group.shift(); next; next = group.shift()) await step(next);
+    }),
+  );
 }
 console.log(`${failed.length ? `실패 ${failed.join(", ")}` : "모두 통과"} (${STEPS.length - failed.length}/${STEPS.length}, ${clock(Date.now() - began)}) · 기록 ${logs}`);
 process.exit(failed.length ? 1 : 0);
