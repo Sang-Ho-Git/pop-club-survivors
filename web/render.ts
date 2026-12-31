@@ -3008,7 +3008,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 쓰러진 순간 (age: 지난 초). 주인공만 남기고 둘레가 어두워지며, 주인공은 톡 튀어 올랐다 옆으로 눕는다. 0.6초 안에 끝난다.
  * calm이면 움직임 없이 끝 모습. label은 이미 옮긴 글
  */
-export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string): void {
+export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string, dim = 1): void {
   const [x, y] = toScreen(v, g.player.x, g.player.y);
   const u = v.scale;
   const k = calm ? 1 : Math.min(1, age / 0.45);
@@ -3018,7 +3018,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
   const R = (900 - 730 * ease) * u;
   const dark = ctx.createRadialGradient(x, y, R * 0.55, x, y, R);
   dark.addColorStop(0, "rgba(16,10,46,0)");
-  dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease).toFixed(3)})`);
+  dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease * dim).toFixed(3)})`);
   ctx.fillStyle = dark;
   ctx.fillRect(0, 0, w, h);
   const r = g.player.radius * u * (1 + 0.45 * ease);
@@ -3041,7 +3041,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
       ctx.stroke();
     }
   const t = calm ? 1 : Math.max(0, Math.min(1, (age - 0.2) / 0.22));
-  if (t > 0) {
+  if (t > 0 && label) {
     ctx.save();
     ctx.globalAlpha = t;
     ctx.textAlign = "center";
@@ -3336,6 +3336,8 @@ export function drawEdgeLight(ctx: CanvasRenderingContext2D, colors: readonly st
 }
 
 /** 빛살(큰 연쇄·3쿠션·보스 처치): 바닥에 깔아 방울·예고·주인공·조준선이 그 위에 또렷하게 남는다 */
+/** 움직임 줄이기면 빛살이 돌지 않는다 */
+const STILL = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 function drawRays(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
   if (lowFx) return;
   for (const f of fx) {
@@ -3351,7 +3353,7 @@ function drawRays(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
     // 넓은 것은 판을 가리지 않게 옅게
     ctx.globalAlpha = Math.min(1, (1 - k) * 1.8) * ((f.radius ?? 160) > 250 ? 0.55 : 0.8);
     ctx.fillStyle = g2;
-    const turn = f.t * 0.9;
+    const turn = STILL?.matches ? 0 : f.t * 0.9;
     ctx.beginPath();
     for (let q = 0; q < 14; q++) {
       const a = turn + (q / 14) * Math.PI * 2;
