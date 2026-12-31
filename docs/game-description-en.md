@@ -1,6 +1,6 @@
 # Pop Club Survivors: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/30 build).
+Store and game text in English. Matches `docs/game-description.md` (12/31 build).
 
 ## Title
 **Pop Club Survivors** (decided by the owner, 12/28). The Korean title stays 팡클럽 ("pang" is the Korean popping sound). Trademarks and existing Steam titles have not been checked yet; the owner checks them before paying the app fee.
@@ -15,6 +15,8 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Three of a color go POP! Bank shots like billiards to build chains
 - Twenty characters who all play differently, 27 weapons that evolve
 - Crossroads after bosses, six kinds of commotion mid-stage
+- A friend who drops by to help, a runaway gift bubble, and a final prep before the King
+- Win, and the night turns to morning with every friend you have met
 - The Drum Bubble from stage 13, and a rainbow card at level 12
 - Fifteen stages in 30 to 40 minutes; close the window and continue right where you left off
 - Endless Night, Daily Challenge, Weekly Challenge
@@ -36,6 +38,9 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Between stages, spend gold at the Pit Stop Shop, or take a dare for a bigger reward.
 - Stages change the floor: sticky jelly paths, fog, flower bumpers, blocks, gusts.
 - From stage 13 the **Drum Bubble** joins in: its beat makes the bubbles around it walk faster. Pop it first and they stop for a moment.
+- Once per run each, on stages 4 and 6 to 9, another friend throws color balls by your side for ten seconds, or a runaway **Gift Bubble** appears. Pop it for gold, milk or color bombs.
+- Clear stage 14 for your **final prep**: a Hearty Lunch (max HP), a Color Bomb Bundle, or a Crown Wager (a tougher King for extra coins if you win).
+- Pop the Rainbow King and the night turns to morning: every friend you have met gathers to cheer.
 - At level 12 one of your three cards is a **rainbow card**: Rain Cloud, Soap Shield or Firecracker Bag. It stays with you to the end of the run.
 - Beat the bosses of stages 5 and 10 to reach a crossroads: the Busy road (more gold), the Costly road (give up health for a weapon level) or Keep going.
 - Commotions drop in mid-stage: a one-color shower, parade lines, lights out, a ring around you and more.
@@ -57,7 +62,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 - Cheeky (prank): swaps bubbles around to complete a group of three.
 - Gulpy (snack): swallows nearby bubbles and spits them into a distant group of the same color.
 - Stacky (saver): banks popped bubbles, then pops every group at once.
-- Thumpy (brave): bubble armor takes a hit for them; long chains bring it back sooner.
+- Thumpy (brave): bubble armor takes a hit for them; now and then their heart thumps and pops a touching group of three, bigger the longer they stay unhurt.
 - Echo (yodel): every so often your thrown ball echoes once more.
 - Stringy (knitter): ties same-color bubbles onto a thread and sets them down in one pile.
 - Wavy (splash): leaves ripples where bubbles pop; pops inside a ripple spread wider.
@@ -67,6 +72,7 @@ Colorful bubbles swarm Bubble Land at night. Throw color balls: three of a color
 **Between runs**
 - Spend coins on upgrades; meet goals to unlock characters and weapons. Not sure what to buy? A good next upgrade is marked "Try this".
 - You start with Puffy alone. Nineteen friends wait as shadows on the title screen until you meet them.
+- For your first runs, twelve **first steps** add coins, one per run.
 - Even a short first run buys one upgrade, and "Play again" starts the next one at once.
 - After your first win, a Daily Challenge: the same character and rules for everyone, each day. After your third, a Weekly Challenge: one fixed run all week, with bronze, silver and gold stamps to earn.
 - If the save file breaks, the previous save is restored; you can also export and import it from Settings.
