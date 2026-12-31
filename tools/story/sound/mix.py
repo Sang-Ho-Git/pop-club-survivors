@@ -566,7 +566,7 @@ def main():
     x += 0.35 * np.stack([sosfilt(butter(1, 6500, "high", fs=SR, output="sos"), c) for c in x])
     x -= 0.16 * np.stack([sosfilt(butter(1, [2900, 5200], "band", fs=SR, output="sos"), c) for c in x])
     # -16 LUFS로 올리고, 넘치는 순간만 5ms 앞서 누른다
-    CEIL = 10 ** (-1.3 / 20)
+    CEIL = 10 ** (-1.8 / 20)
     from scipy.ndimage import minimum_filter1d
     raw = x / (abs(x).max() + 1e-9)
     gain = 10 ** ((-16 - loud(raw)) / 20)

@@ -1,5 +1,5 @@
 /** 이야기 영상의 화면: 컷을 차례로 잇고, 자막을 얹고, 프레임과 소리를 내준다 */
-import { W, H, INK, E, kf, clamp, bakeAll } from "./kit.js";
+import { setLight, setAir, W, H, INK, E, kf, clamp, bakeAll } from "./kit.js";
 import { SHOTS_A } from "./shots-a.js";
 import { SHOTS_B } from "./shots-b.js";
 import { setLogo, SHOTS_C } from "./shots-c.js";
@@ -23,7 +23,7 @@ function lay(list) {
   return { shots: list, secs: at };
 }
 /** 15초판: 모은다 → 휩쓸린다 → 모아 놓았다 → 팡 → 로고. [컷, 앞, 뒤, 자막] */
-const part = (name, from, to, caps = [], warp = null) => ({ name, draw: FULL.find((s) => s.name === name).draw, cues: FULL.find((s) => s.name === name).cues, caps, warp: warp ?? [[0, from], [to - from, to]] });
+const part = (name, from, to, caps = [], warp = null) => ({ name, draw: FULL.find((s) => s.name === name).draw, cues: FULL.find((s) => s.name === name).cues, caps, day: FULL.find((s) => s.name === name).day, warp: warp ?? [[0, from], [to - from, to]] });
 const brief = () => [
   part("1 밤 언덕", 3.18, 6.29, [[3.2, 6.1, { ko: ["짝꿍은 같은 색만 보면 모은다."], en: ["Buddy gathers matching colors."] }]]),
   part("3 떼", 0.95, 2.0, [[1.0, 2.0, { ko: ["떼가 와도."], en: ["Even in a stampede."] }]]),
@@ -98,6 +98,8 @@ export function draw(t) {
   ctx.globalAlpha = 1;
   ctx.fillStyle = INK;
   ctx.fillRect(0, 0, W, H);
+  setLight(s.day ? "day" : "night");
+  setAir(t, t - s.at);
   ctx.save();
   s.draw(ctx, u, t);
   ctx.restore();
