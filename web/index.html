@@ -251,6 +251,12 @@
   .char.locked > :not(.cond):not(.cond-progress):not(.near-tag):not(.near-bar) { opacity: 0.55; }
   .char.locked.near { position: relative; border-style: solid; border-color: #ffe14d; }
   .char .near-tag, .node .near-tag { position: absolute; top: -11px; right: 4px; padding: 0 6px; font: 13px/14px var(--display-sm) !important; color: var(--ink) !important; background: #ffe14d; border: 2px solid var(--ink); border-radius: 10px; white-space: nowrap; }
+  /* 잠긴 카드를 눌렀을 때: 고개를 젓고, 아래의 조건 줄이 반짝인다 */
+  .char.locked.nope { animation: nope .34s ease-out; }
+  @keyframes nope { 20% { translate: -6px 0; } 45% { translate: 5px 0; } 70% { translate: -3px 0; } 88% { translate: 2px 0; } }
+  .locked-cond.lit { animation: condlit .7s ease-out; }
+  @keyframes condlit { 0%, 35% { background-color: rgba(255,225,77,0.34); box-shadow: 0 0 0 3px #ffe14d; } to { box-shadow: 0 0 0 3px rgba(255,225,77,0); } }
+  @media (prefers-reduced-motion: reduce) { .char.locked.nope { animation: none; } }
   /* 휴대폰 카드에는 조건 글이 다 있어 막대는 다음 목표에만 */
   .char.locked:not(.near) .near-bar { display: none; }
   .char .near-bar, .node .near-bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 5px; border-radius: 3px; border: 1px solid var(--cream); background: linear-gradient(90deg, #ffe14d var(--p), transparent var(--p)); }
@@ -1157,6 +1163,32 @@
     .panel.meta .node .nfoot span { font-size: 14.5px !important; }
     .panel.decor-panel .node.decor span { font-size: 13.5px; }
     :is(.panel.daily, .panel.decor-panel) p.small { font-size: 14.5px; }
+    /* 처음 세 판의 고르기: 카드가 몇 장뿐이라 글과 얼굴을 더 키운다 */
+    .panel.select.rookie { width: min(100%, 820px); }
+    .panel.select.rookie .chars:not(.hush) .char { width: min(100%, 350px); }
+    .panel.select.rookie .chars:not(.hush) .char strong { font-size: 28px; }
+    .panel.select.rookie .chars:not(.hush) .char span { font-size: 16.5px; }
+    .panel.select.rookie .chars:not(.hush) .char .weapon { height: 25px; }
+    .panel.select.rookie .chars:not(.hush) .char .trait { min-height: 0; color: #e6e3ff; }
+    .panel.select.rookie .hush-head { font-size: 17px; }
+    .panel.select.rookie .chars.hush .char .portrait { width: 46px; }
+    .panel.select.rookie .chars.hush .char strong { font-size: 15px; }
+    .panel.select.rookie .char-detail p { font-size: 17px; }
+    .panel.select.rookie .next-friend { font-size: 16px; }
+    :lang(en) .panel.select.rookie .chars.hush .char strong { font-size: 13px; }
+    :lang(en) .panel.select.rookie .chars:not(.hush) .char span.weapon { font-size: 16px; }
+    #hint .hint-text { font-size: 1.1em; }
+    /* 첫 판들의 결과: 금테 줄이 둘이라 노란 단추보다 먼저 보였고, 줄마다 정렬이 달랐다. 왼쪽을 맞추고 테를 걷는다 */
+    .panel.result-cols:not(:has(.next-targets)) > .result-foot { gap: 8px; background: none; box-shadow: none; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-foot > :last-child { margin-top: 6px; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-foot > :is(.next-step, .next-friend) { justify-content: flex-start; min-height: 38px; box-sizing: border-box; padding: 3px 14px; border: 0; border-radius: 14px; box-shadow: none; background: rgba(8,8,40,0.36); font-size: 16.5px; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-foot > .next-friend .cface { width: 30px; height: 30px; }
+    .panel.result-cols:not(:has(.next-targets)) .next-step b { font-size: 16.5px; }
+    .panel.result-cols:not(:has(.next-targets)) .story { align-self: stretch; margin: 0; }
+    .panel.result-cols:not(:has(.next-targets)) .story span { font-size: 16.5px; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-coins { flex-direction: row; flex-wrap: wrap; gap: 6px 22px; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-coins > .coin-box { flex: 1 0 100%; box-sizing: border-box; }
+    .panel.result-cols:not(:has(.next-targets)) > .result-coins > .unlock-new.line { font-size: 16px; }
     /* 영어는 줄이 더 길다 */
     :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .star-list, .pw) { font-size: 14px; }
     :lang(en) .panel.select:not(.rookie) .char .trait { font-size: 14px; line-height: 1.22; }

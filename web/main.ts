@@ -2670,11 +2670,21 @@ function renderSelect(endless = false): void {
     detail.replaceChildren(intro, ...(kit.childElementCount > 0 ? [kit] : []), ...(mine.childElementCount > 0 ? [mine] : []));
   };
   const all = CHAR_ORDER.filter((id) => CHARACTERS[id]);
+  /** 잠긴 카드를 누름: 고장처럼 가만있지 않고, 카드가 고개를 젓고 아래의 조건 줄이 반짝인다 */
+  const nope = (id: string, card: HTMLElement): void => {
+    unlock();
+    showDetail(id);
+    sfx.toggle(0);
+    card.classList.remove("nope");
+    void card.offsetWidth; // 잇달아 눌러도 다시 흔들리게
+    card.classList.add("nope");
+    detail.querySelector(".locked-cond")?.classList.add("lit");
+  };
   const makeCard = (id: string): HTMLElement => {
       const ch = CHARACTERS[id]!;
       const open = isCharacterUnlocked(save, id);
       const stars = open ? starCount(save, id) : 0;
-      const b = button("", () => (open ? startRun(id, false, { endless }) : showDetail(id)), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
+      const b = button("", () => (open ? startRun(id, false, { endless }) : nope(id, b)), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
       b.dataset.char = id;
       const pic = face(id);
       if (pic) {

@@ -205,6 +205,12 @@ const SCENES = [
       await still(p, shot);
     },
   },
+  // 그림 41에서 고른 후보 다섯 (새 판 안 표시): --only pick-thump,pick-string,pick-stack,pick-sprout,pick-gulp
+  { name: "pick-thump", extra: true, file: "pick-thump", show: "두근: 젤리 길 위의 갑옷 방울과 연쇄 ×5 (11스테이지)", hash: "auto-thump-s11-god-hard", save: weak, seed: 2, run: exact(3, 52.5) },
+  { name: "pick-string", extra: true, file: "pick-string", show: "주렁: 색색의 방울이 주인공 곁에서 사방으로 터져 나간다 (8스테이지)", hash: "auto-string-s8-god-hard", save: weak, seed: 3, run: exact(3, 59.5) },
+  { name: "pick-stack", extra: true, file: "pick-stack", show: "차곡: 저금 팡에서 이어진 무지개 글씨 연쇄 ×7 (14스테이지)", hash: "auto-stack-s14-god-hard", save: weak, seed: 3, run: exact(3, 55.5) },
+  { name: "pick-sprout", extra: true, file: "pick-sprout", show: "새록: 꽃밭 곁의 4쿠션 +120%, 한 색 소나기 (7스테이지)", hash: "auto-sprout-s7-god-hard", save: weak, seed: 4, run: exact(3, 70.5) },
+  { name: "pick-gulp", extra: true, file: "pick-gulp", show: "후룩: 노란 방울이 부채꼴로 터지는 연쇄 ×4 (11스테이지)", hash: "auto-gulp-s11-god-hard", save: weak, seed: 4, run: exact(3, 40.5) },
   { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
   { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 친구 미션", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
 ];
