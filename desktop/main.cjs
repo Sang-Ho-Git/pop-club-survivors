@@ -237,6 +237,8 @@ async function faults(win, run) {
   await run(`await wait(800); setTimeout(() => { throw new Error("점검용 오류 " + location.href); }); void Promise.reject(new Error("점검용 거부")); await wait(400);`);
   await run(`act("settings").click(); await wait(300); button("세이브 위치 열기").click(); button("기록 위치 열기").click(); await wait(300);`);
   await run(`act("back").click(); await wait(300); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(800);`);
+  // 앞 실행이 남긴 '하던 판'이 있으면 이어 하기 물음이 뜬다: 버리고 새 판을 연다 (안 그러면 판 없이 지나간다)
+  const playing = await run(`const drop = act("discard"); if (drop) { drop.click(); await wait(800); } return document.querySelector("#overlay").hidden && !!document.querySelector("#hud .stage-tag");`);
   powerMonitor.emit("suspend");
   const paused = await run(`await wait(400); return document.querySelector("#overlay").textContent.includes("PAUSE");`);
   // 창을 화면 밖으로 보낸 뒤 모니터가 빠졌다고 알린다
@@ -268,7 +270,7 @@ async function faults(win, run) {
   } catch {
     // 기록이 없으면 빈 글
   }
-  console.log("SMOKE", JSON.stringify({ paused, inside, bounds: b, reloaded, trace, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
+  console.log("SMOKE", JSON.stringify({ playing, paused, inside, bounds: b, reloaded, trace, title, opened: openedDirs, home: os.homedir(), log: text.trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) }));
   app.quit();
 }
 

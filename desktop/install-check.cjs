@@ -101,7 +101,8 @@ const readRuns = () => JSON.parse(fs.readFileSync(path.join(userData, "save.json
 check("세이브 자리의 save.json을 읽는다", launch("설치본 두 번째 실행").runs === runs && readRuns() === runs);
 check("다시 켜도 세이브가 남는다", launch("설치본 세 번째 실행").runs === runs && readRuns() === runs);
 
-launch("설치본 고장 대비", { SMOKE_FAULTS: "1" });
+const fault = launch("설치본 고장 대비", { SMOKE_FAULTS: "1" });
+check("설치본에서 새 판이 열리고 절전에 멈춘다", fault.playing === true && fault.paused === true, JSON.stringify({ playing: fault.playing, paused: fault.paused }));
 const log = path.join(userData, "logs", "error.log");
 check("오류 기록 파일이 logs/error.log에 생긴다", fs.existsSync(log) && fs.readFileSync(log, "utf8").includes("점검용 오류"), log);
 
