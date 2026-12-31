@@ -262,7 +262,8 @@ function chase(g: Game): void {
     const sniper = e.trait === "sniper";
     if (sniper && d < RULES.traits.sniperStay) away = d < RULES.traits.sniperBack ? -0.6 : 0;
     const slowK = e.slowT ? 1 - (e.slowMul ?? 0) : 1;
-    const sp = e.speed * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK * drumHaste(g, e);
+    const drift = e.driftUntil !== undefined && g.time < e.driftUntil ? RULES.spawn.driftMul : 1;
+    const sp = e.speed * drift * (inStream(g, e.y) ? RULES.terrain.streamSlow : 1) * slowK * drumHaste(g, e);
     // 무리로 걷기: 무리 중심에서 플레이어 쪽 방향을 다 같이 쓴다 (대형이 그대로 옮겨 간다)
     const gc = groups && e.groupId !== undefined ? groups.get(e.groupId) : undefined;
     if (gc && gc.n > 1) {
