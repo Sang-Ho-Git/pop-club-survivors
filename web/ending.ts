@@ -64,25 +64,65 @@ function slots(n: number, w: number, h: number, u: number): Slot[] {
   return out;
 }
 
-let sky: { key: string; canvas: HTMLCanvasElement } | null = null;
-/** 하늘 번짐은 한 번 구워 옮긴다: 화면만 한 번짐을 매 프레임 칠하면 프레임의 절반이 거기에 갔다 (1080p 22→11ms) */
-function skyArt(kind: EndingKind, w: number, h: number): HTMLCanvasElement {
-  const key = `${kind} ${w}x${h}`;
-  if (sky?.key === key) return sky.canvas;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = Math.ceil(h * 0.86);
-  const x = canvas.getContext("2d")!;
+/** 밤하늘 위로 하늘빛이 번진다 (dawn 0~1) */
+function paintSky(ctx: CanvasRenderingContext2D, kind: EndingKind, dawn: number, clock: number): void {
+  const [w, h] = [ctx.canvas.width, ctx.canvas.height];
+  drawMenuBackdrop(ctx, clock, kind === "endless");
+  if (dawn <= 0) return;
   const [top, mid, low] = SKY[kind];
-  const g = x.createLinearGradient(0, 0, 0, h * 0.86);
-  g.addColorStop(0, top);
-  g.addColorStop(0.5, mid);
-  g.addColorStop(0.86, low);
-  g.addColorStop(1, `${low}00`);
-  x.fillStyle = g;
-  x.fillRect(0, 0, w, h * 0.86);
-  sky = { key, canvas };
-  return canvas;
+  const sky = ctx.createLinearGradient(0, 0, 0, h * 0.86);
+  sky.addColorStop(0, top);
+  sky.addColorStop(0.5, mid);
+  sky.addColorStop(0.86, low);
+  sky.addColorStop(1, `${low}00`);
+  ctx.globalAlpha = dawn * (kind === "endless" ? 0.42 : 0.66);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h * 0.86);
+  ctx.globalAlpha = 1;
+}
+/** 앞마당: 친구들이 설 둥근 언덕 */
+function paintHill(ctx: CanvasRenderingContext2D, kind: EndingKind, w: number, h: number, u: number): void {
+  ctx.globalAlpha = 1;
+  const hill = ctx.createLinearGradient(0, h - 170 * u, 0, h);
+  hill.addColorStop(0, kind === "hard" ? "#8a3a9c" : "#6d55d8");
+  hill.addColorStop(1, "#2c1f78");
+  ctx.fillStyle = hill;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 6 * u;
+  ctx.beginPath();
+  ctx.moveTo(-20 * u, h + 20 * u);
+  ctx.lineTo(-20 * u, h - 74 * u);
+  ctx.quadraticCurveTo(w / 2, h - 176 * u, w + 20 * u, h - 74 * u);
+  ctx.lineTo(w + 20 * u, h + 20 * u);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+interface Still {
+  key: string;
+  sky: HTMLCanvasElement;
+  hill: HTMLCanvasElement;
+}
+let kept: Still | null = null;
+/** 다 밝은 하늘 한 장과 언덕 한 장 (둘 사이에 해와 빛살이 돈다).*/
+function scenery(ctx: CanvasRenderingContext2D, kind: EndingKind): Still | null {
+  const [w, h] = [ctx.canvas.width, ctx.canvas.height];
+  const key = `${kind}:${w}x${h}`;
+  if (kept?.key === key) return kept;
+  const sheet = (tall: number): [HTMLCanvasElement, CanvasRenderingContext2D | null] => {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = tall;
+    return [c, c.getContext("2d")];
+  };
+  const [sky, a] = sheet(h);
+  const [hill, b] = sheet(Math.ceil((Math.min(w, h) / 720) * 190));
+  if (!a || !b) return null;
+  paintSky(a, kind, 1, 0);
+  b.lineJoin = b.lineCap = "round";
+  paintHill(b, kind, w, hill.height, Math.min(w, h) / 720);
+  kept = { key, sky, hill };
+  return kept;
 }
 
 export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: number, calm: boolean): void {
@@ -92,14 +132,17 @@ export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: numb
   // 처음 보는 장면(4초)을 기준으로 짠 때를 길이에 맞춰 줄인다. 줄이기 설정이면 다 모인 모습에서 시작한다
   const t = calm ? 9 : (e.t * 4) / e.span;
   const sunny = SKY[e.kind][3];
-  drawMenuBackdrop(ctx, calm ? 0 : clock, e.kind === "endless");
   ctx.save();
   ctx.lineJoin = ctx.lineCap = "round";
+  // 동이 다 트면 밤하늘·하늘빛·언덕은 더 바뀌지 않는다: 한 번 그려 둔 것을 쓴다 (화면만 한 번짐이 셋이라 1080p에서 끊겼다)
+  // 굽는 것은 아직 어두운 첫 프레임에 (밝은 때 구우면 한 번 멈칫한다)
+  const baked = scenery(ctx, e.kind);
+  const still = t >= 2.1 ? baked : null;
+  if (still) ctx.drawImage(still.sky, 0, 0);
+  else paintSky(ctx, e.kind, ease((t - 0.5) / 1.6), calm ? 0 : clock);
   // 동이 튼다
   const dawn = ease((t - 0.5) / 1.6);
   if (dawn > 0) {
-    ctx.globalAlpha = dawn * (e.kind === "endless" ? 0.42 : 0.66);
-    ctx.drawImage(skyArt(e.kind, w, h), 0, 0);
     // 친구들 뒤로 떠오르는 해와 천천히 도는 빛살
     const [sx, sy, sr] = [w / 2, h * (0.92 - 0.38 * dawn), 112 * u];
     const turn = calm ? 0.1 : clock * 0.12;
@@ -125,22 +168,9 @@ export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: numb
     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
   }
-  // 앞마당: 친구들이 설 둥근 언덕
   ctx.globalAlpha = 1;
-  const hill = ctx.createLinearGradient(0, h - 170 * u, 0, h);
-  hill.addColorStop(0, e.kind === "hard" ? "#8a3a9c" : "#6d55d8");
-  hill.addColorStop(1, "#2c1f78");
-  ctx.fillStyle = hill;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6 * u;
-  ctx.beginPath();
-  ctx.moveTo(-20 * u, h + 20 * u);
-  ctx.lineTo(-20 * u, h - 74 * u);
-  ctx.quadraticCurveTo(w / 2, h - 176 * u, w + 20 * u, h - 74 * u);
-  ctx.lineTo(w + 20 * u, h + 20 * u);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  if (still) ctx.drawImage(still.hill, 0, h - still.hill.height);
+  else paintHill(ctx, e.kind, w, h, u);
 
   // 친구들: 가까운 쪽 화면 밖에서 두 번 통통 뛰어 들어와, 다 모이면 물결처럼 폴짝 뛴다
   const at = slots(e.friends.length, w, h, u);

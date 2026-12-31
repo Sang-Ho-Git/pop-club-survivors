@@ -4,6 +4,7 @@
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
  * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
  * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
+ * 마지막 준비: 고르기 전·상점·15스테이지 도중에 닫았다 열기.
  * 완주의 축하 장면 도중에 다시 읽어도 완주 기록·코인이 남고 이어 할 판이 없는지도 본다.
  * 보통 화면에는 판을 바꾸는 점검 함수가 없고, ?dev에서 쓰면 기록에 남지 않는 것도 본다.
  */
@@ -500,6 +501,82 @@ for (const how of ["reload", "key", "wait"]) {
   }
   const gone = await guests();
   check("이어 하면 때가 되어 떠난다", gone.friend === false && gone.gift === false && gone.t >= back.t + 21, JSON.stringify(gone));
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 마지막 준비(14스테이지 뒤): 고르기 전에 닫아도 다시 묻고, 고른 뒤에는 상점·15스테이지 도중 어디서 닫아도 남는다
+{
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, base);
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const reload = async () => {
+    await p.reload();
+    await p.waitForTimeout(600);
+  };
+  const stored = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  /** 지금 스테이지를 깨고 want가 보일 때까지 (상자 창은 넘긴다) */
+  const clearTo = async (want) => {
+    await p.evaluate(() => window.__pop.win());
+    for (let i = 0; i < 60 && !(await p.locator(want).count()); i++) {
+      await p.waitForTimeout(500);
+      await p.evaluate(() => !document.querySelector("#overlay").hidden && !document.querySelector(".panel.shop") && [...document.querySelectorAll("#overlay button")].find((x) => !x.disabled)?.click());
+    }
+    return (await p.locator(want).count()) > 0;
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  check("마지막 준비: 1스테이지 상점", await clearTo(".panel.shop .later"));
+  await press("later");
+  await p.evaluate((carry) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = 12;
+    s.resume.carry = carry;
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, builds.olly["14"]);
+  await reload();
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(800);
+  check("14스테이지를 깨면 마지막 준비가 뜬다", await clearTo("button[data-prep]"));
+  await reload();
+  await p.locator("#overlay .btn.resume").click().catch(() => {});
+  await p.waitForTimeout(600);
+  // 고르기 전에 닫았으면 다시 물어야 한다 (안 고른 채 15스테이지로 넘어가면 안 된다)
+  for (let i = 0; i < 40 && !(await p.locator("button[data-prep]").count()); i++) {
+    await p.waitForTimeout(500);
+    if (await p.locator('#overlay button[data-act="resume"]').count()) await press("resume");
+  }
+  check("고르기 전에 닫아도 다시 묻는다", (await p.locator("button[data-prep]").count()) === 3, (await p.locator("#overlay").innerText()).replace(/\s+/g, " ").slice(0, 200));
+  await p.waitForTimeout(500);
+  await p.locator('button[data-prep="bombs"]').click();
+  await p.waitForTimeout(500);
+  check("고르면 정비 상점", (await p.locator(".panel.shop .later").count()) > 0 && (await stored()).resume?.run.prep === "bombs", JSON.stringify((await stored()).resume?.run.prep));
+  await reload();
+  await press("continue");
+  check("상점에서 닫았다 열어도 다시 묻지 않고 남는다", (await p.locator("button[data-prep]").count()) === 0 && (await p.locator(".panel.shop").count()) > 0 && (await stored()).resume?.run.prep === "bombs");
+  await press("next-stage");
+  await p.waitForTimeout(1500);
+  const was = await p.evaluate(() => window.__pop.sight().time);
+  await reload();
+  const live = (await stored()).live;
+  check("15스테이지 도중 저장에 고른 것이 실린다", live?.run.prep === "bombs" && JSON.stringify(live.snap).includes('"bombs"'), JSON.stringify(live?.run.prep));
+  await press("continue");
+  const back = await p.evaluate(() => window.__pop.sight().time);
+  check("15스테이지 하던 자리 그대로", Math.abs(back - was) < 0.6, `${was} → ${back}`);
+  await press("resume");
+  await p.waitForTimeout(800);
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }
