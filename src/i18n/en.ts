@@ -552,6 +552,7 @@ export const EN: Record<string, string> = {
   "잠김 · {0} 필요": "Locked · needs {0}",
   "{0} 코인 · 익힌 강화 −{1}%": "{0} coins · learned −{1}%",
   "{0} 코인": "{0} coins",
+  "{0}코인만 더 모으면": "{0} more coins for",
   "{0} · {1} 모자람": "{0} · {1} short",
   "코인 {0} (모든 캐릭터 공용)": "Coins {0} (shared by all)",
   "{0} 트리 {1}% · 산 강화는 {2}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 {3}% 싸다.": "{0} tree {1}% · Upgrades apply to {2} only. Shared upgrades another character already has are {3}% off.",
