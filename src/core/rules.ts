@@ -350,7 +350,7 @@ export const RULES = {
   lastPrep: {
     lunch: { hpMul: 1.15 },
     bombs: { first: 12, every: 25, dist: 90 },
-    crown: { bossHpMul: 1.25, coins: 150 },
+    crown: { bossHpMul: 1.25, coins: 80 },
   },
   fork: { after: [5, 10], stages: 5, minRuns: 3, crowd: { intervalMul: 0.8, contactMul: 1.15, goldMul: 1.3 }, pact: { hpMul: 0.9, gold: 120 } },
   /** 하드 모드 배율. 앞 earlyStages개 스테이지는 early 값을 쓰고 속도 배율은 걸지 않는다 */
