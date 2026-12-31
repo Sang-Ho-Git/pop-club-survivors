@@ -959,6 +959,7 @@ export const EN: Record<string, string> = {
   "하드 완주 횟수": "Hard wins",
   "아직": "Not yet",
   "새 판": "New run",
+  "LB · RB로 탭을 넘기고, 오른쪽 스틱으로 아래를 본다": "LB · RB switch tabs, right stick scrolls",
   "차례: 여는 순서대로": "Order: by unlock",
   "차례: 곧 열릴 친구 먼저": "Order: closest first",
   "새로 받은 업적": "Just earned",
