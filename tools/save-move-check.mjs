@@ -101,7 +101,9 @@ check(same(origin, moved).length === 0, "가져온 세이브가 같다 (기록·
 const title = (await b.locator("#overlay").innerText()).replace(/\s+/g, " ");
 check(/Continue/.test(title) && /New run/.test(title), "영어 제목 화면에 이어 하기가 있다", title.slice(0, 120));
 check(Object.keys(moved.achievedOn ?? {}).length >= base.achieved.length, "업적 받은 날이 함께 온다", `${Object.keys(moved.achievedOn ?? {}).length}/${base.achieved.length}`);
-check(!/new entries|· new|새 항목/i.test(title), "가져온 것에는 도감의 '새 항목'이 붙지 않는다", title.slice(0, 200));
+await click(b, "dex");
+check((await b.locator("#overlay .new-tag").count()) === 0, "가져온 것에는 도감의 '새로' 딱지가 붙지 않는다", `${await b.locator("#overlay .new-tag").count()}개`);
+await click(b, "back");
 check((await b.evaluate(() => localStorage.getItem("pop-club-survivors-mute"))) === null, "소리 설정은 옮겨 가지 않는다 (기기별)");
 await click(b, "continue");
 check((await b.locator('#overlay [data-act="next-stage"]').count()) === 1, "옮긴 판을 정비 상점에서 이어 한다");
