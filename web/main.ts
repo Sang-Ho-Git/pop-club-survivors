@@ -3871,13 +3871,13 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
         again("파일 저장을 시작했다. 안 되면 '복사'로 글을 남기자");
       }, "btn ghost", "save-file"),
       button("파일 불러오기", () => file.click(), "btn ghost", "load-file"),
-      button("붙여넣은 글 읽기", read, "btn ghost"),
+      button("붙여넣은 글 읽기", read, "btn ghost", "read-save"),
     ]),
     file,
     ...(pending
       ? [
           row([summary("지금", save), summary("가져올 것", pending, "next")], "save-pair"),
-          row([button("이 세이브로 바꾸기", () => replaceSave(pending), "btn", "replace-save"), button("그만두기", () => renderSaveData(back), "btn ghost")]),
+          row([button("이 세이브로 바꾸기", () => replaceSave(pending), "btn", "replace-save"), button("그만두기", () => renderSaveData(back), "btn ghost", "keep-save")]),
         ]
       : []),
     ...(before || broken
@@ -4033,7 +4033,7 @@ function renderSettings(back: () => void): void {
         writeSave(store, save);
         setLang(next);
         again();
-      }, "btn ghost toggle"),
+      }, "btn ghost toggle", "lang"),
     ),
     ),
     group("조작",
