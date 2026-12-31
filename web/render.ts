@@ -2115,7 +2115,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
 }
 
 /**
- * 바닥 그림(web/art/floorN.webp)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
+ * 바닥 그림(web/art/floorN.avif)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
  * 600만 픽셀을 넘지 않는 배율까지만 만들고 그 위로는 늘려 붙인다.
  * 판 도중에 해상도가 낮아지면 큰 것을 그대로 쓴다: 느려서 낮춘 순간에 새로 칠하면 더 끊긴다.
  */
@@ -3186,7 +3186,7 @@ export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boo
 }
 
 /**
- * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
+ * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.avif)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
 export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, night = false): void {
   // 꾸미기 장식은 부른 쪽이 이 뒤에 덧그린다 (web/decor.ts)
