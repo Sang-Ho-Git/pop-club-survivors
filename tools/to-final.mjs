@@ -8,19 +8,31 @@ import { createServer } from "node:http";
 
 const KEY = "pop-club-survivors-save-v1";
 
-/** stop()이 참이 될 때까지 열린 창의 첫 단추를 누른다 */
-async function skip(p, stop, what) {
-  // 다른 점검과 나란히 돌리면 판이 느리게 흘러 넉넉히 기다린다
-  for (let i = 0; i < 400; i++) {
+/**
+ * stop()이 참이 될 때까지 열린 창의 첫 단추를 누른다. win이면 판이 도는 동안 5초마다 __pop.win()을 다시 부른다:
+ * 느린 CI에서 한 번 부른 것이 먹지 않으면 90초짜리 스테이지를 그냥 돌다 시간 초과가 났다 (12/31, 원인은 그때 화면을 남기지 않아 못 가렸다).
+ */
+async function skip(p, stop, what, win = false) {
+  const until = Date.now() + 120_000;
+  let called = 0;
+  while (Date.now() < until) {
     if (await p.evaluate(stop)) return;
-    await p.evaluate(() => {
+    const again = win && Date.now() - called > 5000;
+    const playing = await p.evaluate((again) => {
       const o = document.querySelector("#overlay");
-      if (o.hidden || o.querySelector("[data-prep]")) return;
-      (o.querySelector('button[data-act="next-stage"]') ?? o.querySelector("button:not(:disabled)"))?.click();
-    });
+      if (o.hidden) {
+        const on = window.__pop.peek().screen === "play";
+        if (on && again) window.__pop.win();
+        return on;
+      }
+      if (!o.querySelector("[data-prep]")) (o.querySelector('button[data-act="next-stage"]') ?? o.querySelector("button:not(:disabled)"))?.click();
+      return false;
+    }, again);
+    if (again && playing) called = Date.now();
     await p.waitForTimeout(300);
   }
-  throw new Error(`${what}에 가지 못함`);
+  const at = await p.evaluate(() => ({ peek: window.__pop.peek(), focus: document.hasFocus(), stage: document.querySelector("#hud .stage-tag")?.textContent, overlay: document.querySelector("#overlay").hidden ? "" : document.querySelector("#overlay").innerText.replace(/\s+/g, " ").slice(0, 300) }));
+  throw new Error(`${what}에 가지 못함: ${JSON.stringify(at)}`);
 }
 const press = async (p, sel) => {
   const done = await p.evaluate((s) => {
@@ -39,8 +51,7 @@ export async function toPrep(p) {
   await p.waitForTimeout(200);
   await press(p, "#overlay .char:not(.locked)");
   await p.waitForTimeout(600);
-  await p.evaluate(() => window.__pop.win());
-  await skip(p, () => !!document.querySelector(".panel.shop .later"), "첫 정비 상점");
+  await skip(p, () => !!document.querySelector(".panel.shop .later"), "첫 정비 상점", true);
   // 상점에서 제목으로 나온 뒤에 고친다 (열려 있는 판이 다시 적지 않게)
   await press(p, '#overlay button[data-act="later"]');
   await p.waitForTimeout(400);
@@ -55,8 +66,7 @@ export async function toPrep(p) {
   await p.waitForTimeout(300);
   await press(p, '#overlay button[data-act="next-stage"]');
   await p.waitForTimeout(600);
-  await p.evaluate(() => window.__pop.win());
-  await skip(p, () => !!document.querySelector("#overlay [data-prep]"), "마지막 준비");
+  await skip(p, () => !!document.querySelector("#overlay [data-prep]"), "마지막 준비", true);
 }
 
 /** 완주 장면이 도는 중 (결과 창은 아직) */
@@ -69,8 +79,7 @@ export async function toEnding(p, prep = "lunch") {
   await p.waitForTimeout(300);
   await skip(p, () => document.querySelector("#overlay").hidden && window.__pop.peek().screen === "play", "15스테이지");
   await p.waitForTimeout(600);
-  await p.evaluate(() => window.__pop.win());
-  await skip(p, () => window.__pop.peek().screen === "result", "완주");
+  await skip(p, () => window.__pop.peek().screen === "result", "완주", true);
 }
 
 /** 다시 읽는 길이 있는 점검은 로컬 HTTP로 띄운다: file://은 헤드리스 Chromium에서 다시 읽은 뒤 저장소가 옛 값으로 보일 때가 있다 */

@@ -107,6 +107,7 @@ export const EN: Record<string, string> = {
   "영구 강화 {0}%": "Upgrades {0}%",
   "{0}: 잠김. {1}": "{0}: locked. {1}",
   "열리는 조건 · {0}": "To unlock · {0}",
+  "열리는 조건": "To unlock",
   "캐릭터": "Characters",
   "캐릭터 · 끝없는 밤": "Characters · Endless Night",
   "캐릭터 · HARD MODE": "Characters · HARD MODE",

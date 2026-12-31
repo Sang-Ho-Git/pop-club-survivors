@@ -2606,7 +2606,35 @@ function renderSelect(endless = false): void {
   // 고를 캐릭터가 하나뿐이면 견줄 것이 없으니 수치와 무기 목록은 뺀다
   const firstPick = rookieSelect() && CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id)).length === 1;
   const pranks = !endless && isPranksUnlocked(save) ? prankPicker() : null;
+  /** 잠긴 친구: 누구인지 한 줄, 시작 무기, 열리는 조건 전부와 저마다의 진행 */
+  const showLocked = (id: string): void => {
+    const rule = UNLOCKS.characters[id];
+    const intro = el("p", "intro", CHAR_LINE[id] ?? "");
+    intro.prepend(el("b", "", `🔒 ${CHAR_NAME[id] ?? id}`), " ");
+    const own = el("span", "pw own", weaponName(CHARACTERS[id]!.startWeapon));
+    own.title = "시작 무기";
+    const ownPic = icon(CHARACTERS[id]!.startWeapon);
+    if (ownPic) own.prepend(ownPic);
+    const pool = el("p", "pool");
+    pool.append(own);
+    const kit = el("div", "kit");
+    kit.append(pool);
+    const mine = el("div", "mine locked-cond");
+    if (rule) {
+      const ways = el("p", "ways");
+      for (const c of rule.any) {
+        const way = el("span", "way", conditionText(c));
+        way.style.setProperty("--p", `${Math.round(conditionProgress(save, c) * 100)}%`);
+        ways.append(way);
+      }
+      const all = el("p", "cond-all");
+      all.append(el("b", "", "열리는 조건"), el("span", "", rule.text));
+      mine.append(all, ways);
+    }
+    detail.replaceChildren(intro, kit, mine);
+  };
   const showDetail = (id: string): void => {
+    if (!isCharacterUnlocked(save, id)) return showLocked(id);
     pranks?.show(id);
     const ch = CHARACTERS[id]!;
     const s = ch.stats;
@@ -2642,11 +2670,21 @@ function renderSelect(endless = false): void {
     detail.replaceChildren(intro, ...(kit.childElementCount > 0 ? [kit] : []), ...(mine.childElementCount > 0 ? [mine] : []));
   };
   const all = CHAR_ORDER.filter((id) => CHARACTERS[id]);
+  /** 잠긴 카드를 누름: 고장처럼 가만있지 않고, 카드가 고개를 젓고 아래의 조건 줄이 반짝인다 */
+  const nope = (id: string, card: HTMLElement): void => {
+    unlock();
+    showDetail(id);
+    sfx.toggle(0);
+    card.classList.remove("nope");
+    void card.offsetWidth; // 잇달아 눌러도 다시 흔들리게
+    card.classList.add("nope");
+    detail.querySelector(".locked-cond")?.classList.add("lit");
+  };
   const makeCard = (id: string): HTMLElement => {
       const ch = CHARACTERS[id]!;
       const open = isCharacterUnlocked(save, id);
       const stars = open ? starCount(save, id) : 0;
-      const b = button("", () => startRun(id, false, { endless }), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
+      const b = button("", () => (open ? startRun(id, false, { endless }) : nope(id, b)), open ? (stars >= FULL_STARS ? "char mastered" : "char") : "char locked");
       b.dataset.char = id;
       const pic = face(id);
       if (pic) {
@@ -2673,20 +2711,27 @@ function renderSelect(endless = false): void {
         b.addEventListener("mouseenter", () => showDetail(id));
       } else {
         const rule = UNLOCKS.characters[id];
-        b.disabled = true;
+        // 카드에는 가장 가까운 조건 하나와 막대만 있다: 마우스를 올리거나 초점이 가면 아래에 조건을 다 보인다 (눌러도 시작하지 않는다)
+        if (rookieSelect()) b.disabled = true;
+        else {
+          b.setAttribute("aria-disabled", "true");
+          b.addEventListener("focus", () => showDetail(id));
+          b.addEventListener("mouseenter", () => showDetail(id));
+        }
         b.setAttribute("aria-label", `${CHAR_NAME[id] ?? id}: 잠김. ${rule?.text ?? ""}`);
         if (rule) {
           b.append(el("span", "cond", rule.text));
           // 가장 많이 채운 조건 하나의 진행만 보인다: 다른 길은 조건 글에 적혀 있고, 다 적으면 카드가 720p를 넘는다
           const sorted = [...rule.any].sort((x, y) => conditionProgress(save, y) - conditionProgress(save, x));
           b.append(el("span", "cond-progress", conditionText(sorted[0]!)));
-          // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나: 글 꼬리표와 진행 막대 (색에만 기대지 않는다)
+          const bar = el("i", "near-bar");
+          bar.setAttribute("aria-hidden", "true");
+          bar.style.setProperty("--p", `${Math.round(conditionProgress(save, sorted[0]!) * 100)}%`);
+          b.append(bar);
+          // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나에 글 꼬리표 (색에만 기대지 않는다)
           if (near?.id === id) {
             b.classList.add("near");
-            const bar = el("i", "near-bar");
-            bar.setAttribute("aria-hidden", "true");
-            bar.style.setProperty("--p", `${Math.round(conditionProgress(save, near.cond) * 100)}%`);
-            b.append(el("span", "near-tag", "다음 목표"), bar);
+            b.append(el("span", "near-tag", "다음 목표"));
           }
         }
       }
