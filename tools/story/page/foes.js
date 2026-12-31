@@ -1,9 +1,10 @@
 /** 보름달 방울과 무지개 대왕 */
-import { INK, TAU, HEX, COLORS, clamp, put, squash } from "./kit.js";
+import { note, INK, TAU, HEX, COLORS, clamp, put, squash } from "./kit.js";
 
 /** open 0(감음)~1(부릅뜸). 게임의 나른한 눈은 0.55쯤 */
 export function moonking(ctx, p, t) {
   const { x, y, r, sqx = 0, open = 0, look = [0, 0] } = p;
+  note(ctx, "달", x, y, sqx);
   ctx.save();
   ctx.translate(x, y);
   // 옆에서 받은 충격이라 가로로 눌린다
@@ -76,6 +77,7 @@ export function moonking(ctx, p, t) {
 /** 무지개 대왕. (x, y)는 발밑. hue: 0~4로 흐르는 몸 색. crown: {dx, dy, rot} | false */
 export function rainbowking(ctx, p, t) {
   const { x, y, r, sq = 0, rot = 0, look = [0, 0], lid = 0, wide = 1, hue = 0, crown = {}, dark = 0 } = p;
+  note(ctx, "대왕", x, y, sq);
   const [sx, sy] = squash(sq);
   ctx.save();
   ctx.translate(x, y);
