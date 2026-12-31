@@ -7,3 +7,5 @@ dev-builds.js
 
 # tools/metaflow.ts가 찍는 화면
 metaflow-out/
+# tools/hour-soak.mjs의 기록
+hour-soak-out/
