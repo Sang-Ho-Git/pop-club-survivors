@@ -1671,8 +1671,8 @@ export async function bake(page, src, w, h, q, type = "image/webp", filter = "no
   return Buffer.from(b64, "base64");
 }
 
-// 상점 이미지 도구(tools/build-store.mjs)가 같은 원화를 쓴다
-export { INK, rng, n1, polar, poly, roundPoly, arc, starPts, spark, mix, lin, rad, blur, svg, GRAIN, swirl, sceneKit, sceneDefs, moonDefs, moonArt, castKit, lineup, LINEUP, LINEUP_ALL, foe, iconsSvg, ICON_ORDER, hero, HEROES, HERO_MOOD, bubbleFig };
+// 상점 이미지 도구(tools/build-store.mjs)와 이야기 영상(tools/story)이 같은 원화를 쓴다
+export { INK, rng, n1, polar, poly, roundPoly, arc, starPts, spark, mix, lin, rad, blur, svg, GRAIN, swirl, sceneKit, sceneDefs, moonDefs, moonArt, castKit, lineup, LINEUP, LINEUP_ALL, foe, iconsSvg, ICON_ORDER, hero, HEROES, HERO_MOOD, bubbleFig, blockSvg, bumperSvg, kegSvg, charm };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const only = process.argv.slice(2);
