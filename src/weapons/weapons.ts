@@ -2062,10 +2062,16 @@ function fireThread(g: Game, w: WeaponInstance, buf: number[]): number {
     .filter((e) => matchable(e) && e.rank === "normal" && e.state === "walk" && !held.has(e.id) && !guarded(g, e) && (!head || e.color === head.color))
     .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y) || a.id - b.id)[0];
   if (!next) return -1;
-  if (strand.length === 0) w.strandAt = g.time;
-  strand.push(next.id);
   markCause(next, w.def.id);
   firedIds = [next.id];
+  // 묶는 순간 당겨 톡: 그 방울이 속한 같은 색 무리가 tugMin 이상이면 실에 걸지 않고 바로 터뜨린다
+  const tug = w.level.params.tugMin;
+  if (tug && turn(w, w.level.params.tugEvery)) {
+    popGroup(g, w, [next], tug);
+    if (next.dead) return 1;
+  }
+  if (strand.length === 0) w.strandAt = g.time;
+  strand.push(next.id);
   return 1;
 }
 
