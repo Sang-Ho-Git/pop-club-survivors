@@ -147,6 +147,8 @@ const SCENES = [
   { name: "drum", file: "11-drum", show: "13스테이지의 둥둥 방울: 곁의 방울을 빠르게 한다", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: dense({ keep: 2, from: 18, secs: 90, ok: (v) => v.dx > 0.2 && v.dx < 0.8 && v.dy > 0.25 && v.dy < 0.75 && v.texts <= 3, score: (v, pops) => (v.on * (1 + Math.min(pops, 12) / 12)) / (1 + v.near) * (1.6 - Math.abs(v.dx - 0.5) - Math.abs(v.dy - 0.5)) }) },
   {
     name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
+    // 첫걸음을 마친 세이브(여러 판 한 사람): 소식 / 코인·다음 목표의 두 칸 화면이 된다
+    save: { ...JSON.parse(save), runs: 30, wins: 3, firstSteps: undefined },
     run: async (p, shot) => {
       // 숫자가 진짜인 화면이어야 해서 자동 플레이가 한 판을 다 하게 둔다 (몇 분 걸린다)
       await press(p, "start");

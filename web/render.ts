@@ -3,7 +3,7 @@ import { RULES } from "../src/core/rules.ts";
 import { drawGust, drawPools } from "./gust.ts";
 import { drawJelly } from "./jelly.ts";
 import { drawBossIntro } from "./boss-intro.ts";
-import { backdropScale, floorBlit, fogRects } from "./quality.ts";
+import { backdropScale, flatten, floorBlit, fogRects, type Rect } from "./quality.ts";
 import type { Color, Enemy, Game } from "../src/core/types.ts";
 import { BLADE_RADIUS } from "../src/weapons/weapons.ts";
 import { predictBallPath } from "../src/combat/ball.ts";
@@ -36,6 +36,22 @@ const GRASS_A = "#12163f";
 const OUTSIDE = "#080a24";
 /** 안개 빛깔: 밤에 낀 푸르스름한 솜안개 */
 const FOG = "30,32,82";
+let glowArt: { fr: number; canvas: HTMLCanvasElement } | null = null;
+/** 안개 속 불빛: 가운데는 비고 바깥은 안개색인 정사각 그림. 반지름이 바뀔 때(창 크기)만 다시 굽는다 */
+function fogGlow(fr: number): HTMLCanvasElement {
+  if (glowArt?.fr === fr) return glowArt.canvas;
+  const canvas = document.createElement("canvas");
+  const half = Math.ceil(fr);
+  canvas.width = canvas.height = half * 2;
+  const x = canvas.getContext("2d")!;
+  const grad = x.createRadialGradient(half, half, fr * 0.55, half, half, fr);
+  grad.addColorStop(0, `rgba(${FOG},0)`);
+  grad.addColorStop(1, `rgba(${FOG},0.87)`);
+  x.fillStyle = grad;
+  x.fillRect(0, 0, half * 2, half * 2);
+  glowArt = { fr, canvas };
+  return canvas;
+}
 /** 울타리 사탕 벽돌 [벽돌, 밝은 줄, 이음매]: 구간마다 (분홍 / 보랏빛 / 민트 / 끝없는 밤은 금빛) */
 const FENCES = [
   ["#ff6fb5", "#ffc2e2", "#a8327c"],
@@ -2099,7 +2115,7 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
 }
 
 /**
- * 바닥 그림(web/art/floorN.webp)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
+ * 바닥 그림(web/art/floorN.avif)을 화면 배율에 맞춰 한 번 늘려 둔다 (매 프레임 큰 그림을 늘리지 않게).
  * 600만 픽셀을 넘지 않는 배율까지만 만들고 그 위로는 늘려 붙인다.
  * 판 도중에 해상도가 낮아지면 큰 것을 그대로 쓴다: 느려서 낮춘 순간에 새로 칠하면 더 끊긴다.
  */
@@ -3154,8 +3170,23 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   });
 }
 
+/** 땅에 선 캐릭터 하나 (축하 장면). jump 0~1이면 높이 rise만큼 뛰고, look의 부호가 보는 쪽 */
+export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boolean, x: number, foot: number, r: number, jump: number, look: number, rise: number): void {
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
+  groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
+  ctx.save();
+  ctx.translate(x, foot - jump * rise);
+  ctx.scale((1 - jump * 0.05) * (look < 0 ? -1 : 1), 1 + jump * 0.06);
+  const art = skin ? skinned(id, plain) : plain;
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  heroFace(ctx, r, 0.7, 0);
+  ctx.restore();
+}
+
 /**
- * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.webp)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
+ * 메뉴 배경: 방울 나라의 밤 그림(web/art/menu.avif)을 화면에 꽉 차게 깔고, 반짝이는 별만 매 프레임 그린다.
  */
 export function drawMenuBackdrop(ctx: CanvasRenderingContext2D, time: number, night = false): void {
   // 꾸미기 장식은 부른 쪽이 이 뒤에 덧그린다 (web/decor.ts)
@@ -4041,21 +4072,34 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 안개 (맵 기믹, 화면 전용): 플레이어 둘레만 밝다
   if (g.stage?.fog) {
     const fr = RULES.terrain.fogRadius * v.scale;
-    const grad = ctx.createRadialGradient(px, py, fr * 0.55, px, py, fr);
-    grad.addColorStop(0, `rgba(${FOG},0)`);
-    grad.addColorStop(1, `rgba(${FOG},0.87)`);
-    const fog = fogRects(px, py, fr, fr * 0.55, cw, ch);
-    ctx.fillStyle = `rgba(${FOG},0.87)`;
-    for (const r of fog.solid) ctx.fillRect(...r);
-    ctx.fillStyle = grad;
-    for (const r of fog.shade) ctx.fillRect(...r);
     // 솜구름 테: 불빛의 가장자리가 아니라 뭉게뭉게 둘러싼 안개로 보이게. 이미 짙은 자리에만 얹고, 겹치는 만큼 바탕(0.9 → 0.87)을 덜어 안개 너머가 비치는 정도는 전과 같다
-    for (const [n, dist, puff, turn, op] of [[13, 1.13, 0.17, 0.03, 0.13], [17, 1.42, 0.2, -0.022, 0.12]] as const) {
-      // 효과를 줄이면 안쪽 한 겹만 (전체 화면 칠하기 한 번을 아낀다)
-      if (lowFx && n > 13) continue;
+    // 효과를 줄이면 안쪽 한 겹만
+    const rings = ([[13, 1.13, 0.17, 0.03, 0.13], [17, 1.42, 0.2, -0.022, 0.12]] as const).filter(([n]) => !(lowFx && n > 13));
+    // 테의 가장 먼 곳(1.42)을 감싸는 네모 밖은 모든 겹이 고른 색이라 합친 색으로 한 번만 칠한다. 네모의 변은 정수라 이음매가 없다
+    const reach = Math.ceil(fr * 1.42) + 1;
+    const clampX = (n: number): number => Math.min(cw, Math.max(0, n));
+    const clampY = (n: number): number => Math.min(ch, Math.max(0, n));
+    const bx0 = clampX(Math.floor(px - reach));
+    const by0 = clampY(Math.floor(py - reach));
+    const bw = clampX(Math.ceil(px + reach)) - bx0;
+    const bh = clampY(Math.ceil(py + reach)) - by0;
+    const [r, gg, b, a] = flatten([[30, 32, 82, 0.87], ...rings.map(([, , , , op]) => [150, 160, 232, op] as const)]);
+    ctx.fillStyle = `rgba(${r},${gg},${b},${a})`;
+    for (const rect of [[0, 0, cw, by0], [0, by0 + bh, cw, ch - by0 - bh], [0, by0, bx0, bh], [bx0 + bw, by0, cw - bx0 - bw, bh]] as Rect[]) {
+      if (rect[2] > 0 && rect[3] > 0) ctx.fillRect(...rect);
+    }
+    // 네모 안: 바탕(그러데이션)과 테. 그러데이션은 구워 둔 그림을 정수 자리에 옮긴다 (매 프레임 계산하면 옮기기의 다섯 배였다)
+    const glow = fogGlow(fr);
+    const half = glow.width / 2;
+    const ox = Math.round(px - half);
+    const oy = Math.round(py - half);
+    ctx.fillStyle = `rgba(${FOG},0.87)`;
+    for (const [x, y, w, h] of fogRects(ox + half - bx0, oy + half - by0, half, 0, bw, bh).solid) ctx.fillRect(x + bx0, y + by0, w, h);
+    ctx.drawImage(glow, ox, oy);
+    for (const [n, dist, puff, turn, op] of rings) {
       ctx.fillStyle = `rgba(150,160,232,${op})`;
       ctx.beginPath();
-      ctx.rect(0, 0, cw, ch);
+      ctx.rect(bx0, by0, bw, bh);
       const roll = lowFx ? 0 : time * turn;
       for (let q = 0; q <= n * 10; q++) {
         const a = (q / (n * 10)) * Math.PI * 2;

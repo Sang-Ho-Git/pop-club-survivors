@@ -16,6 +16,8 @@ import { CAMPAIGN, CHARACTERS, ENEMIES, PASSIVES, WEAPONS } from "../data/index.
 import { dailyMeta } from "../progression/daily.ts";
 import { readDex } from "../progression/dex.ts";
 import { FORK_IDS } from "../progression/fork.ts";
+import { PREP_IDS } from "../progression/lastprep.ts";
+import type { PrepId } from "../progression/lastprep.ts";
 import type { DailyChallenge } from "../progression/daily.ts";
 import type { ForkState } from "../progression/fork.ts";
 import { applyMeta } from "../progression/meta.ts";
@@ -47,6 +49,8 @@ export interface ResumeRun {
   pranks?: PrankId[];
   daily?: DailyChallenge;
   fork?: ForkState;
+  /** 마지막 준비에서 고른 것 */
+  prep?: PrepId;
   /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
   stageFork?: ForkState | null;
 }
@@ -159,6 +163,7 @@ export function resumeGame(r: Resume, manual = true, ballMode = true): Game {
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
     // 이 값이 없는 저장(이 칸이 생기기 전)은 고른 길로
     fork: run.stageFork === undefined ? run.fork : (run.stageFork ?? undefined),
+    prep: run.prep,
   });
   g.rng.restore(r.rng);
   return g;
@@ -189,6 +194,7 @@ function repairRun(run: Record<string, unknown>): Record<string, unknown> {
     } else if (!(isObj(v) && isObj(v.hits) && isNum(v.chain) && isNum(v.chainStage) && isNum(v.lowTime))) delete out[k];
   }
   if (!readFork(run.fork)) delete out.fork;
+  if (!(PREP_IDS as readonly unknown[]).includes(run.prep)) delete out.prep;
   if (run.stageFork !== null && !readFork(run.stageFork)) delete out.stageFork;
   if (!Array.isArray(run.forked) || !run.forked.every(isNum)) delete out.forked;
   return out;
@@ -234,7 +240,9 @@ export function readResume<R extends ResumeRun = ResumeRun>(v: unknown): Resume<
       if (typeof id !== "string" || !Object.hasOwn(PASSIVES, id)) return null;
     } else if (kind !== "heal" && kind !== "vigor") return null;
   }
-  const out = { ...v, run: repairRun(run) } as unknown as Resume<R>;
+  // 산 물건의 글은 카드에 그대로 그린다: 모양이 다르면 버리고 다시 만든다 (카드를 그리다 죽었다)
+  const texts = sold.map((t) => (isObj(t) && typeof t.title === "string" && typeof t.body === "string" && typeof t.tag === "string" ? t : null));
+  const out = { ...v, run: repairRun(run), sold: texts } as unknown as Resume<R>;
   try {
     resumeGame(out);
   } catch {
@@ -263,6 +271,8 @@ export interface Live<R extends LiveRun = LiveRun> {
   /** 적을 때의 판 규칙·수치 지문 (rulesMark). 다르면 게임 상태는 버리고 스테이지를 처음부터 */
   rules: string;
   snap: Snapshot;
+  /** 도전 진행과 게임 상태의 지문 (liveSum). 손으로 고쳐졌거나 깨진 상태는 버리고 스테이지를 처음부터 */
+  sum: string;
 }
 
 const HANGUL = /[\uAC00-\uD7A3]/;
@@ -273,10 +283,16 @@ const HANGUL = /[\uAC00-\uD7A3]/;
  */
 export function rulesMark(g: Game): string {
   const text = JSON.stringify([RULES, WEAPONS, ENEMIES, PASSIVES, CHARACTERS, g.stage], (_k, v: unknown) => (typeof v === "string" && HANGUL.test(v) ? "" : v));
+  return hash(text);
+}
+
+function hash(text: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return h.toString(16);
 }
+
+const liveSum = (mission: unknown, snap: Snapshot): string => hash(JSON.stringify([mission ?? null, snap]));
 
 /** 스테이지를 시작할 때의 게임. 화면(web/main.ts)의 첫 시작과 하던 자리 되살리기가 같은 것을 쓴다 */
 export function stageGame(run: LiveRun, meta: ReturnType<typeof resumeMeta>, dare: "tough" | "spicy" | null, manual = true, ballMode = true, news = true): Game {
@@ -290,13 +306,17 @@ export function stageGame(run: LiveRun, meta: ReturnType<typeof resumeMeta>, dar
     prankScale: run.daily ? RULES.pranks.dailyPower : 1,
     dare: dare ? RULES.dare[dare] : undefined,
     fork: run.fork,
+    prep: run.prep,
     commotion: run.commotion,
   });
 }
 
-export const takeLive = <R extends LiveRun>(run: R, profile: MetaProfile, dare: Live["dare"], mission: unknown, g: Game): Live<R> =>
+export const takeLive = <R extends LiveRun>(run: R, profile: MetaProfile, dare: Live["dare"], mission: unknown, g: Game): Live<R> => {
   // 화면의 객체가 뒤에 바뀌어도 적은 것은 그대로이게 복사해 둔다
-  ({ ...(JSON.parse(JSON.stringify({ v: LIVE_VERSION, run, profile, dare, mission })) as Omit<Live<R>, "snap" | "rules">), rules: rulesMark(g), snap: takeSnapshot(g) });
+  const kept = JSON.parse(JSON.stringify({ v: LIVE_VERSION, run, profile, dare, mission })) as Omit<Live<R>, "snap" | "rules" | "sum">;
+  const snap = takeSnapshot(g);
+  return { ...kept, rules: rulesMark(g), snap, sum: liveSum(kept.mission, snap) };
+};
 
 /** 세이브에서 읽은 하던 자리를 검사한다. 판 기록이 맞지 않으면 null (게임 상태는 liveGame에서 본다) */
 export function readLive<R extends LiveRun = LiveRun>(v: unknown): Live<R> | null {
@@ -323,7 +343,7 @@ function runsFine(g: Game): boolean {
 export function liveGame(l: Live, manual = true, ballMode = true): { g: Game; restored: boolean } | null {
   const make = (): Game => stageGame(l.run, resumeMeta(l.run, l.profile), l.dare, manual, ballMode);
   try {
-    if (l.rules === rulesMark(make()) && runsFine(applySnapshot(make(), l.snap))) return { g: applySnapshot(make(), l.snap), restored: true };
+    if (l.sum === liveSum(l.mission, l.snap) && l.rules === rulesMark(make()) && runsFine(applySnapshot(make(), l.snap))) return { g: applySnapshot(make(), l.snap), restored: true };
   } catch {
     // 아래의 처음부터로
   }

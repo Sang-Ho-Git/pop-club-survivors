@@ -1613,40 +1613,40 @@ function iconsSvg() {
   );
 }
 
-/** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림)] */
+/** [이름, 원화, 저장 너비, 저장 높이, 품질, 저장할 폴더(없으면 web/art: 게임에 들어가는 그림. avif로 담는다)] */
 const ASSETS = [
-  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.65],
-  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.65],
-  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.65],
-  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.65],
-  ["menu", menuSvg(), 1920, 1080, 0.63],
-  ["block", blockSvg(), 300, 300, 0.8],
-  ["bumper", bumperSvg(), 300, 300, 0.78],
-  ["cherry", cherrySvg(), 160, 160, 0.78],
-  ["coin", coinSvg(), 128, 128, 0.78],
-  ["bomb", bombSvg(), 160, 160, 0.78],
-  ["chest", chestSvg(false), 260, 210, 0.78],
-  ["chest-boss", chestSvg(true), 260, 210, 0.78],
-  ["post", postSvg(), 128, 128, 0.78],
-  ["shadow", shadowSvg(), 128, 64, 0.74],
-  ["keg", kegSvg(), 144, 144, 0.78],
-  ["ice", iceSvg(), 128, 128, 0.82],
+  ["floor1", floorSvg(FLOORS[0]), 1440, 810, 0.4],
+  ["floor2", floorSvg(FLOORS[1]), 1440, 810, 0.4],
+  ["floor3", floorSvg(FLOORS[2]), 1440, 810, 0.4],
+  ["floor4", floorSvg(FLOORS[3]), 1440, 810, 0.4],
+  ["menu", menuSvg(), 1920, 1080, 0.4],
+  ["block", blockSvg(), 300, 300, 0.46],
+  ["bumper", bumperSvg(), 300, 300, 0.43],
+  ["cherry", cherrySvg(), 160, 160, 0.4],
+  ["coin", coinSvg(), 128, 128, 0.4],
+  ["bomb", bombSvg(), 160, 160, 0.46],
+  ["chest", chestSvg(false), 260, 210, 0.4],
+  ["chest-boss", chestSvg(true), 260, 210, 0.4],
+  ["post", postSvg(), 128, 128, 0.4],
+  ["shadow", shadowSvg(), 128, 64, 0.4],
+  ["keg", kegSvg(), 144, 144, 0.4],
+  ["ice", iceSvg(), 128, 128, 0.6],
   ...Object.keys(HEROES).flatMap((id) => [
-    [`hero-${id}`, heroSvg(id), 176, 176, 0.78],
-    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.35, "web/art", "avif"],
+    [`hero-${id}`, heroSvg(id), 176, 176, 0.46],
+    [`portrait-${id}`, portraitSvg(id), 400, 300, 0.35],
   ]),
-  ...["wool_giant", "moon_bubble", "rainbow_king"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.78]),
-  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.78]),
-  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.78]),
-  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.78],
-  ["charm-drum", charmSvg("drum"), 128, 166, 0.78],
-  ["charm-gift", charmSvg("gift"), 128, 166, 0.78],
-  ["altar", altarSvg(), 240, 240, 0.77],
-  ["blade", bladeSvg(), 128, 128, 0.82],
-  ["cotton", cottonSvg(), 96, 96, 0.78],
-  ["glove", gloveSvg(), 96, 96, 0.78],
-  ["drop", dropSvg(), 108, 72, 0.78],
-  ["icons", iconsSvg(), 640, 1440, 0.55, "web/art", "avif"],
+  ...["wool_giant", "moon_bubble", "rainbow_king"].map((id) => [`boss-${id}`, foeSvg(id, 288, 80), 288, 288, 0.48]),
+  ...["chief_jelly", "chameleon", "armored"].map((id) => [`elite-${id}`, foeSvg(id, 180, 50), 180, 180, 0.56]),
+  ...["stone", "twin", "baby", "umbrella", "umbrella-broken"].map((id) => [`charm-${id}`, charmSvg(id), 160, 160, 0.52]),
+  ["charm-squirt", charmSvg("squirt"), 120, 99, 0.4],
+  ["charm-drum", charmSvg("drum"), 128, 166, 0.4],
+  ["charm-gift", charmSvg("gift"), 128, 166, 0.4],
+  ["altar", altarSvg(), 240, 240, 0.46],
+  ["blade", bladeSvg(), 128, 128, 0.55],
+  ["cotton", cottonSvg(), 96, 96, 0.43],
+  ["glove", gloveSvg(), 96, 96, 0.46],
+  ["drop", dropSvg(), 108, 72, 0.4],
+  ["icons", iconsSvg(), 640, 1440, 0.55],
   // 게임에 넣지 않는 상점용 그림
   ["keyart", keyartSvg(), 1920, 1080, 0.92, "assets/store"],
 ];
@@ -1679,7 +1679,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const browser = await chromium.launch();
   const page = await browser.newPage();
   let total = 0;
-  for (const [name, src, w, h, q, dir = "web/art", ext = "webp"] of ASSETS) {
+  for (const [name, src, w, h, q, dir = "web/art", ext = dir === "web/art" ? "avif" : "webp"] of ASSETS) {
     if (only.length && !only.includes(name)) continue;
     // 게임 그림은 용량이 빠듯해 png로 구운 뒤 따로 압축한다
     const buf = dir === "web/art" ? toWebp(await bake(page, src, w, h, 1, "image/png"), q, ext) : await bake(page, src, w, h, q);
