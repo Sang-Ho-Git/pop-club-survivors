@@ -75,8 +75,10 @@ export const CUTS = {
     ],
     music: {
       start: -4 * 0.21, gain: 0.4, end: 150,
-      bars: ["r", "xaBKctzM", "hpb", "hq", "hbq", "hr", "aBkt", "xaBkctz", "aBKctz", "aBKctm", "aBKctzm2", "aBKctzM", "aBKctzM2r", "pbkq", "pbkr", "xaBKctzM", "aBKctzM2", "pKbtr", "-", "p", "hpbm", "p"],
-      chords: [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 0, 3, 0, 1, 0, 0, 0],
+      // 마디 첫 박은 4, 12, 20 …. 구간마다 반주가 다르다: 표는 콘티 문서의 '음악이 바뀌는 자리'
+      bars: ["r", "xaBKctzM", "hpb", "hq", "hbzq", "hjr", "zkjb", "xaBKctz", "jWCt", "aBKctm", "jWHn2", "ABKctzM2", "zWCnr", "pohq", "pbkr", "GFtzm", "GKDctAM2", "GDpFr", "-", "p", "E", "p"],
+      chords: [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 1, 2, 1, 4, 1, 0, 0, 1, 0],
+      muffle: [[100.5, 108, 700]],
       ducks: [[4, 0.35, 0.5], [140, 0.9, 0.9]],
       fx: [[11.75, "whoosh", 0.8], [12, "plop", 0.9], [12.6, "spark", 0.7], [36, "whoosh", 0.5], [40, "spark", 0.9], [58, "whoosh", 0.6], [100, "boom", 0.8], [116, "whoosh", 0.5], [146, "whoosh", 0.5], [146, "rise", 1]],
     },
@@ -101,8 +103,8 @@ export const CUTS = {
     ],
     music: {
       start: -4 * 0.21, gain: 0.4, end: 60,
-      bars: ["r", "xaBKctzM", "hbq", "hbqr", "xaBKctzM", "aBKctzM2", "pKbtr", "-", "hpbm"],
-      chords: [3, 0, 1, 3, 0, 1, 3, 0, 0],
+      bars: ["r", "xaBKctzM", "hbq", "hbzqr", "aBKctM", "jWHAn2", "GDptFr", "-", "hp"],
+      chords: [3, 0, 1, 3, 0, 2, 1, 0, 0],
       ducks: [[4, 0.35, 0.5], [52, 0.9, 0.9]],
       fx: [[11.75, "whoosh", 0.8], [36, "whoosh", 0.5], [58, "whoosh", 0.6]],
     },

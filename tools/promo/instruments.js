@@ -127,6 +127,14 @@ window.promoInstruments = (rate, rnd) => {
       const m = lp(noise(0.014), 1300); for (let i = 0; i < m.length; i++) m[i] *= (1 - i / m.length) ** 2;
       return level(add(o, m, 0.3 * v));
     },
+    /** 톰: 손으로 두드린 통. 낮게 갈수록 길고 묵직하다 */
+    tom(semi, v) {
+      const f = hz(semi), o = buf(0.7); let p = 0;
+      for (let i = 0; i < o.length; i++) { const t = i / rate; p += (TAU * f * (1 + 0.35 * Math.exp(-t * 30))) / rate; o[i] = Math.sin(p) * Math.exp(-t * 7) * Math.min(1, t / 0.002); }
+      modes(o, f, [[1.59, 0.22 * v, 0.2], [2.14, 0.13 * v, 0.13], [2.65, 0.07 * v, 0.09]]);
+      const m = lp(noise(0.02), 2200); for (let i = 0; i < m.length; i++) m[i] *= (1 - i / m.length) ** 2;
+      return level(add(o, m, 0.35 * v));
+    },
     /** 손가락 튕기기 + 손뼉 여럿 (조금씩 어긋나게) */
     snap(v) {
       const o = buf(0.3);

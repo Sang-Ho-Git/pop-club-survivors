@@ -104,7 +104,7 @@ const plan = {
     // 그 프레임이 화면에 나오는 때 (덜어낸 자리의 소리는 바로 뒤에)
     return [[(c.at + c.map.findIndex((m) => m >= f)) / 60, name, args, panOf(logs[c.shot], f, name)]];
   }) })),
-  music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, fx: (cut.music.fx ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]), ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
+  music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, fx: (cut.music.fx ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]), muffle: (cut.music.muffle ?? []).map(([at, to, hz]) => [frameAt(at) / 60, frameAt(to) / 60, hz]), ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
 };
 for (const c of plan.clips) for (const [t, name, args] of c.events) if (name === "pop") plan.music.ducks.push([t, Math.min(0.62, 0.4 + (args[1] ?? 0) * 0.05), 0.24]);
 // 점검용: --stem music|sfx면 한쪽만 굽는다
