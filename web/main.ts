@@ -81,6 +81,7 @@ import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale, chosenUiScale } from "./uiscale.ts";
+import { keepTap } from "./tapbuffer.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import { drawMenuShow } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
@@ -3260,6 +3261,20 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
   return box;
 }
 
+/** 권하는 강화를 아직 못 살 때('다음 목표'): 얼마를 더 모으면 무엇인지 한 줄. 판 수와 상관없이 보인다 */
+function saveUpLine(ch: string, id: string, cost: number): HTMLElement {
+  const n = nodesFor(ch).find((x: MetaNode) => x.id === id)!;
+  const p = el("p", "notice first advice");
+  const ic = icon(NODE_ICON[id] ?? id);
+  if (ic) p.append(ic);
+  const words = el("span", "advice-words");
+  const top = el("span", "advice-top");
+  top.append(el("b", "", "이것부터"), el("strong", "", `${cost - save.coins}코인만 더 모으면`), el("strong", "", n.name), el("span", "", stepNote(n, profileOf(save, ch)[id] ?? 0)));
+  words.append(top);
+  p.append(words);
+  return p;
+}
+
 /** 처음 세 판: 살 것이 여럿일 때 하나를 콕 집어 이름·효과·값으로 (추천을 정하는 것은 suggestNode 하나) */
 function adviceLine(ch: string, id: string, cost: number): HTMLElement {
   const n = nodesFor(ch).find((x: MetaNode) => x.id === id)!;
@@ -3403,7 +3418,7 @@ function renderMeta(characterId?: string): void {
     ...refundNotice(),
     // 친구 탭: 누구를 키우는지와 퍼센트의 뜻을 바로 위에 (설명 없이 얼굴과 0%만 있어 무엇인지 몰랐다)
     ...(rookie && open.length === 1 ? [] : [tabsHead, tabs]),
-    ...(rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
+    ...(next && !next.buy ? [saveUpLine(ch, next.id, next.cost)] : rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     // 다 익힌 뒤에는 남은 코인을 쓸 곳을 알린다 (쓸 곳이 모두 화면 아래나 다른 화면이라 안 보였다)
     ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : []),
     cols,
@@ -4455,6 +4470,7 @@ desktop?.onFullscreen(() => {
 let mouse: { x: number; y: number } | null = null;
 let mouseDown = false;
 let mouseTap = false;
+let tapHeld = 0;
 let tapThrow: { x: number; y: number } | null = null;
 /** 지금 공과 다음 공 바꾸기: 오른쪽 클릭 또는 Q */
 let swapTap = false;
@@ -4695,6 +4711,8 @@ function readInput(): Input {
       mouse = null; // 패드를 쓰는 동안은 마우스 조준을 끈다 (마우스를 움직이면 다시 켜진다)
     }
     if (!pad.b[0]) padThrowHeld = false;
+    // 패드도 톡 누른 것은 마우스처럼 쥔다
+    if ((pad.b[0] && !padPrev[0] && !padThrowHeld) || (pad.b[7] && !padPrev[7])) mouseTap = true;
     if (pad.b[7] || (pad.b[0] && !padThrowHeld)) keys.add("PadThrow");
     else keys.delete("PadThrow");
     if ((pad.b[4] && !padPrev[4]) || (pad.b[2] && !padPrev[2])) swapTap = true;
@@ -4718,10 +4736,14 @@ function readInput(): Input {
   let aim = aimPoint();
   // 누름과 뗌이 한 프레임 안에 끝나는 클릭(터치패드 톡 치기)도 한 번은 던진다
   let throwBall = mouseDown || mouseTap || keys.has(binds.throw) || keys.has("PadThrow"); // 키보드 던지기 (조준은 마우스)
-  mouseTap = false;
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
+  }
+  // 쿨다운 끝 무렵에 톡 누른 것은 잠깐 쥐었다가 던진다 (사람 손 속도로 치면 누른 것의 반이 버려졌다)
+  tapHeld = mouseTap || tapThrow ? keepTap(tapHeld, g?.ball?.cd ?? 0, DT) : 0;
+  if (tapHeld === 0) {
+    mouseTap = false;
     tapThrow = null;
   }
   const swapBall = swapTap;
