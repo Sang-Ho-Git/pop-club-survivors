@@ -64,27 +64,42 @@ function slots(n: number, w: number, h: number, u: number): Slot[] {
   return out;
 }
 
+let sky: { key: string; canvas: HTMLCanvasElement } | null = null;
+/** 하늘 번짐은 한 번 구워 옮긴다: 화면만 한 번짐을 매 프레임 칠하면 프레임의 절반이 거기에 갔다 (1080p 22→11ms) */
+function skyArt(kind: EndingKind, w: number, h: number): HTMLCanvasElement {
+  const key = `${kind} ${w}x${h}`;
+  if (sky?.key === key) return sky.canvas;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = Math.ceil(h * 0.86);
+  const x = canvas.getContext("2d")!;
+  const [top, mid, low] = SKY[kind];
+  const g = x.createLinearGradient(0, 0, 0, h * 0.86);
+  g.addColorStop(0, top);
+  g.addColorStop(0.5, mid);
+  g.addColorStop(0.86, low);
+  g.addColorStop(1, `${low}00`);
+  x.fillStyle = g;
+  x.fillRect(0, 0, w, h * 0.86);
+  sky = { key, canvas };
+  return canvas;
+}
+
 export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: number, calm: boolean): void {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
   // 처음 보는 장면(4초)을 기준으로 짠 때를 길이에 맞춰 줄인다. 줄이기 설정이면 다 모인 모습에서 시작한다
   const t = calm ? 9 : (e.t * 4) / e.span;
-  const [top, mid, low, sunny] = SKY[e.kind];
+  const sunny = SKY[e.kind][3];
   drawMenuBackdrop(ctx, calm ? 0 : clock, e.kind === "endless");
   ctx.save();
   ctx.lineJoin = ctx.lineCap = "round";
   // 동이 튼다
   const dawn = ease((t - 0.5) / 1.6);
   if (dawn > 0) {
-    const sky = ctx.createLinearGradient(0, 0, 0, h * 0.86);
-    sky.addColorStop(0, top);
-    sky.addColorStop(0.5, mid);
-    sky.addColorStop(0.86, low);
-    sky.addColorStop(1, `${low}00`);
     ctx.globalAlpha = dawn * (e.kind === "endless" ? 0.42 : 0.66);
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, w, h * 0.86);
+    ctx.drawImage(skyArt(e.kind, w, h), 0, 0);
     // 친구들 뒤로 떠오르는 해와 천천히 도는 빛살
     const [sx, sy, sr] = [w / 2, h * (0.92 - 0.38 * dawn), 112 * u];
     const turn = calm ? 0.1 : clock * 0.12;
