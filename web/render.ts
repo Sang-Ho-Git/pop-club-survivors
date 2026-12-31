@@ -190,7 +190,11 @@ const spriteCache = new Map<string, { canvas: HTMLCanvasElement; r: number }>();
 
 /** 기본 색과 색약 보조 색 (tools/cvd-check.mjs: 가장 헷갈리는 쌍의 구별 정도 11 → 29) */
 const PALETTE_DEFAULT = { ...PALETTE };
-const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#e6004c", green: "#79ec9f", blue: "#1a8cff" };
+/**
+ * 색약 보조 색. 세 가지 색각 모두에서 다섯 색의 거리(ΔE)가 30 이상이고, 어두운 바닥과의 밝기 차이도 2.2배 이상이다.
+ * 전의 짙은 빨강(#e6004c)은 색끼리는 갈렸지만 적색약 눈에 숲·젤리 길 바닥과 1.2~1.9배뿐이라 가라앉았다 (tools/cvd-check.mjs --assist).
+ */
+const PALETTE_CVD: Partial<Record<Color, string>> = { red: "#ff6a59", green: "#66ffb2" };
 /** 색약 보조 색을 켜거나 끈다 (그려 둔 방울 그림은 버린다) */
 /** 효과 줄이기 (web/quality.ts): 넓은 반투명 칠·점선·입자를 뺀다. 예고·적·공처럼 판단에 필요한 것은 그대로 */
 let lowFx = false;

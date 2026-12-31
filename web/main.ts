@@ -3627,7 +3627,10 @@ installUiIcons();
  */
 /** 결과 화면은 한 화면에 (result-fit.ts) */
 function fitResultScreen(): void {
-  fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+  const fit = (): void => fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+  fit();
+  // 영어는 글이 바로 뒤에 옮겨진다(web/i18n.ts): 옮긴 글의 길이로 다시 잰다 (한국어 길이로 재어 영어 창이 넘쳤다)
+  if (currentLang() === "en") queueMicrotask(() => screen === "result" && fit());
 }
 
 function applyUiScale(): void {
@@ -6413,6 +6416,17 @@ Object.assign(dbg, { perf, perfReset });
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
+  // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
+  covered: (solid = false) => {
+    if (!g) return null;
+    const v = computeView(g, canvas.width, canvas.height);
+    const k = canvas.getBoundingClientRect();
+    const boxes = [...hud.querySelectorAll(`.bottom .bar:not(.xp), .bottom .weapons > .w${solid ? ", .bottom .bar.xp" : ""}`)].map((e) => e.getBoundingClientRect());
+    const at = (x: number, y: number): [number, number] => [k.left + ((v.ox + (x - v.camX) * v.scale) * k.width) / canvas.width, k.top + ((v.oy + (y - v.camY) * v.scale) * k.height) / canvas.height];
+    const under = ([x, y]: [number, number]): boolean => boxes.some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom);
+    const live = g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, p: at(e.x, e.y) })).filter(({ p: [x, y] }) => x > k.left && x < k.right && y > k.top && y < k.bottom);
+    return { on: live.length, hid: live.filter((e) => under(e.p)).map((e) => e.id), warn: g.hazards.length, warnHid: g.hazards.filter((h) => under(at(h.x, h.y))).length };
+  },
   pin: (x: number, y: number) => (pinAt = [x, y]),
   // 지금 카메라 중심과 보이는 반폭·반높이(월드 단위), 주인공 자리, 판 시각
   sight: () => {
