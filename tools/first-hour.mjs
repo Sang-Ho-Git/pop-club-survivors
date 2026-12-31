@@ -2,7 +2,9 @@
  * 첫 한 시간 점검: 새 세이브로 제목 → 첫 판 → 결과 → 영구 강화 구매 → 둘째 판 → … 첫 완주까지 이어서 돈다.
  * 판 안(카드·상점·갈림길)은 봇이, 메뉴는 실제 단추를 눌러 넘긴다 (처음 켠 사람처럼 첫 안내·알림·연출이 모두 나온다).
  * 화면이 바뀔 때마다 캡처하고, 콘솔 오류·경고·페이지 오류와 멈춤(화면과 판 시각이 45초 그대로)을 적는다.
- *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--clumsy] [--a11y] [--out 폴더]
+ *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--clumsy] [--a11y] [--recommend] [--out 폴더]
+ * --recommend: 강화는 추천 칸("이것부터")만 따라 사고, 다음 판은 R(결과의 "바로 다시", 강화의 "○○로 시작")로 연다.
+ *   판 사이에 누른 수(사는 것은 빼고)를 표에 적는다.
  * --clumsy: 서툰 사람 봇(늦고 빗나가며 아무거나 고른다). 보통 봇은 첫 판에 깨기도 해서 강화 → 다음 판의 길은 이쪽이 밟는다.
  * 결과: <out>/report.md (판마다 표), events.jsonl, shots/*.jpg. 완주하지 못하고 끝나거나 오류·멈춤이 있으면 종료 코드 1.
  */
@@ -17,6 +19,7 @@ const arg = (k, d) => {
   return i >= 0 ? process.argv[i + 1] : d;
 };
 const SPEED = Number(arg("speed", "2"));
+const RECOMMEND = process.argv.includes("--recommend");
 const MAX_RUNS = Number(arg("runs", "15"));
 const LIMIT = Number(arg("minutes", "110")) * 60000;
 const OUT = resolve(arg("out", "first-hour-out"));
@@ -86,7 +89,7 @@ const startRow = () => {
   row = { run, at: mins(), stage: 0, result: "", minutes: 0, coins: 0, bought: 0, unlocked: [] };
 };
 const report = () => {
-  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""}${process.argv.includes("--a11y") ? ", 접근성 설정 다 켬" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 |", "|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
+  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""}${process.argv.includes("--a11y") ? ", 접근성 설정 다 켬" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 | 판 사이 누름 |", "|---|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} | ${r.taps === undefined ? "-" : `${r.taps}${r.direct === false ? " (바로 못 감)" : ""}`} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
   writeFileSync(`${OUT}/report.md`, `${lines.join("\n")}\n`);
 };
 
@@ -146,14 +149,15 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     // 영구 강화를 살 수 있는 만큼 산다
     if (!won && (await press('#overlay button[data-act="meta"]'))) {
       await shot("meta");
+      row.taps = 1;
       for (let i = 0; i < 40; i++) {
         const before = (await save()).coins;
-        if (!(await press("#overlay [data-node]:not(:disabled)"))) break;
+        if (!(await press(RECOMMEND ? "#overlay .node.pick:not(:disabled)" : "#overlay [data-node]:not(:disabled)"))) break;
         if ((await save()).coins >= before) break;
         row.bought++;
       }
       await shot("meta-after");
-      await press('#overlay button[data-act="back"]');
+      if (!RECOMMEND) await press('#overlay button[data-act="back"]');
     }
     row.coins = (await save()).coins;
     rows.push(row);
@@ -163,8 +167,17 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     if (!won) {
       startRow();
       // 결과 창이면 바로 다시, 제목으로 돌아왔으면 위에서 시작을 누른다
-      await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((b) => b.textContent.includes("바로 다시"))?.click());
-      await p.waitForTimeout(700);
+      if (RECOMMEND) {
+        // 사람처럼 R: 결과에 있으면 바로 다시, 강화 화면이면 '○○로 시작'
+        await p.keyboard.press("KeyR");
+        const prev = rows.at(-1);
+        prev.taps = (prev.taps ?? 0) + 1;
+        await p.waitForTimeout(700);
+        prev.direct = (await state()).screen === "play";
+      } else {
+        await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((b) => /바로 다시/.test(b.textContent))?.click());
+        await p.waitForTimeout(700);
+      }
     }
   }
 }
