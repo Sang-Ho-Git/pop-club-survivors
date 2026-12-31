@@ -1,23 +1,23 @@
-"""글꼴 내장: 게임에 실제로 나오는 글자만 남긴 Jua·고운돋움을 web/fonts.css에 넣는다 (오프라인 실행용).
-  python3 tools/subset-fonts.py <BagelFatOne-Regular.ttf> <Jua-Regular.ttf>
-원본은 google/fonts 저장소의 ofl/bagelfatone, ofl/jua (SIL OFL). pip install fonttools brotli 필요.
-새 글자가 생기면 build:web이 알려 주니 다시 돌린다."""
-import base64, glob, io, sys
+"""글꼴 내장: 게임 화면에 실제로 나오는 글자만 남긴 Bagel Fat One·Jua를 web/fonts.css에 넣는다 (오프라인 실행용).
+  npm run build:web && python3 tools/subset-fonts.py && npm run build:web
+글자는 빌드한 파일(dist)에서 모은다: 주석에만 있는 글자는 들어가지 않는다 (전에는 소스 파일째 모아 셋 중 하나가 안 쓰는 글자였다).
+원본은 tools/fonts/*.woff2 (자주 쓰는 한글 2,350자. google/fonts의 ofl/bagelfatone·ofl/jua, SIL OFL 1.1).
+pip install fonttools brotli 필요. 새 글자가 생기면 build:web이 알려 주니 다시 돌린다."""
+import base64, io, os, re
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-files = glob.glob("web/*.ts") + ["web/index.html"] + glob.glob("src/**/*.ts", recursive=True) + glob.glob("data/**/*.json", recursive=True)
-chars = set(chr(c) for c in range(0x20, 0x7F))
-for f in files:
-    chars |= set(open(f, encoding="utf8").read())
+os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+page = re.sub(r"data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+", "", open("dist/pop-club-survivors.html", encoding="utf8").read())
+chars = set(chr(c) for c in range(0x20, 0x7F)) | set(page)
 chars = sorted(c for c in chars if c >= " " and not (0xD800 <= ord(c) <= 0xDFFF))
 open("web/fonts.chars.txt", "w", encoding="utf8").write("".join(chars))
 css = ["/* tools/subset-fonts.py가 만든 파일. 손으로 고치지 않는다. Bagel Fat One, Jua: SIL Open Font License 1.1 */"]
-for name, path in (("Bagel Fat One", sys.argv[1]), ("Jua", sys.argv[2])):
-    font = TTFont(path)
+for name in ("Bagel Fat One", "Jua"):
+    font = TTFont(f"tools/fonts/{name.replace(' ', '')}.woff2")
     have = set(font.getBestCmap())
     lack = [c for c in chars if "가" <= c <= "힣" and ord(c) not in have]
-    if lack: print(name, "에 없는 한글:", "".join(lack))
+    if lack: print(name, "에 없는 한글 (다른 말로 바꾸는 것이 좋다):", "".join(lack))
     opt = subset.Options()
     opt.flavor = "woff2"
     opt.layout_features = ["*"]
