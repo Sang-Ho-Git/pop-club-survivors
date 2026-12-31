@@ -141,8 +141,29 @@ function tagFresh(ui: DexUi, group: Tab, id: string, c: HTMLElement): HTMLElemen
   return c;
 }
 
+/** 캐릭터 탭의 차례: 여는 순서(기본) / 곧 열릴 친구 먼저 */
+let nearFirst = false;
+/** 잠긴 친구가 열리기까지 나아간 정도 (0~100) */
+const unlockRate = (save: SaveData, id: string): number => achievementProgress(save, `UNLOCK_${id.toUpperCase()}`)[0];
+const lockedOnes = (ui: DexUi, save: SaveData): string[] => ui.order.filter((id) => CHARACTERS[id] && !save.unlocked.includes(id));
+
+/** 정렬 단추. 잠긴 친구가 둘 이상일 때만 (하나면 차례가 달라지지 않는다) */
+function sortButton(ui: DexUi, save: SaveData): HTMLElement[] {
+  if (tab !== "characters" || lockedOnes(ui, save).length < 2) return [];
+  const b = ui.button(nearFirst ? "차례: 곧 열릴 친구 먼저" : "차례: 여는 순서대로", () => {
+    nearFirst = !nearFirst;
+    renderDex(ui, save);
+    // 다시 그린 뒤에도 이 단추에 머문다 (패드·키보드로 거듭 누를 수 있게)
+    document.querySelector<HTMLElement>(".dex-sort")?.focus({ preventScroll: true });
+  }, "btn ghost toggle dex-sort", "dex-sort");
+  return [b];
+}
+
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
-  return ui.order.filter((id) => CHARACTERS[id]).map((id) => {
+  const ids = ui.order.filter((id) => CHARACTERS[id]);
+  const shut = lockedOnes(ui, save);
+  const list = nearFirst && shut.length > 1 ? [...shut.sort((a, b) => unlockRate(save, b) - unlockRate(save, a)), ...ids.filter((id) => save.unlocked.includes(id))] : ids;
+  return list.map((id) => {
     const open = save.unlocked.includes(id);
     const r = save.characters[id];
     const face = portrait(id);
@@ -176,7 +197,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             // 친구 미션 셋과 보상 (깬 것은 ✔)
             ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${num(q.value)}/${num(q.n)}`}`)), "quests"),
           ]
-        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
+        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true), ui.el("span", "marks", `${unlockRate(save, id)}%`), meter(ui, unlockRate(save, id), 100)]),
     ]));
   });
 }
@@ -479,7 +500,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = tab === "records" ? [...friendRecords(ui, save), ...(nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [])] : [...duos, ...guests];
   const body = tab === "achievements" ? achievementGroups(ui, save).flatMap(([title, list]) => [ui.el("h3", "dex-sub", title), ui.row(list, "dex-grid dex-achievements")]) : [ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`)];
-  ui.show([head, ...emptyHint(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
+  ui.show([head, ...emptyHint(ui, save), ...sortButton(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }
