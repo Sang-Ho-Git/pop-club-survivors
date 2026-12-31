@@ -1836,7 +1836,7 @@ export const EN: Record<string, string> = {
   "더 넓어진다": "Wider still",
   "모래 자리 둘": "Two sand patches",
   "오래 붙잡는 수렁": "A bog that holds long",
-  "멈춘 밤 (거울 조각으로 진화): 모래 자리 둘. 다 떨어질 때 8개 이상 모인 무리가 터진다": "Stopped Night (with Mirror Shard): two patches; groups of eight or more pop as they run out",
+  "멈춘 밤 (거울 조각으로 진화): 모래 자리 둘. 다 떨어질 때 3개 이상 모인 무리가 터진다": "Stopped Night (with Mirror Shard): two patches; groups of three or more pop as they run out",
   "큰 박수": "Big Clap",
   "연달아 박수": "Double Clap",
   "큰 모래시계": "Grand Glass",
