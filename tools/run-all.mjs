@@ -37,15 +37,17 @@ const STEPS = [
 ].filter(([name]) => !only || only.includes(name));
 const jobs = Math.max(1, Number(arg("jobs") ?? 3));
 
+const LIMIT_MIN = 60;
 const clock = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)}초` : `${Math.floor(ms / 60000)}분 ${Math.round((ms % 60000) / 1000)}초`);
 const run = (cmd, args) =>
   new Promise((done) => {
     let out = "";
-    const c = spawn(cmd, args, { cwd: root, env, timeout: 30 * 60000 });
+    // 세이브 퍼즈 200가지는 27~30분이 걸린다: 30분에 끊기면 마지막 판들이 "브라우저가 닫혔다"로 실패했다
+    const c = spawn(cmd, args, { cwd: root, env, timeout: LIMIT_MIN * 60000 });
     c.stdout.on("data", (d) => (out += d));
     c.stderr.on("data", (d) => (out += d));
     c.on("error", (e) => done({ code: 1, out: `${out}\n${e.message}` }));
-    c.on("close", (code, signal) => done({ code: code ?? 1, out: signal ? `${out}\n${signal}로 끝남 (30분 제한)` : out }));
+    c.on("close", (code, signal) => done({ code: code ?? 1, out: signal ? `${out}\n${signal}로 끝남 (${LIMIT_MIN}분 제한)` : out }));
   });
 
 const began = Date.now();
