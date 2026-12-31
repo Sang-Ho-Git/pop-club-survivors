@@ -416,12 +416,14 @@ for (const how of ["reload", "key", "wait"]) {
   await p.evaluate(() => window.__pop.win());
   await until(() => !!document.querySelector(".panel.shop .later"));
   await press("later");
-  await p.evaluate((carry) => {
+  const crown = how === "key";
+  await p.evaluate(([carry, prep]) => {
     const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
     s.resume.run.stageIndex = 13;
     s.resume.carry = carry;
+    if (prep) s.resume.run.prep = prep;
     localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
-  }, builds.olly["15"]);
+  }, [builds.olly["15"], crown ? "crown" : ""]);
   await p.reload();
   await p.waitForTimeout(600);
   await press("continue");
@@ -447,6 +449,8 @@ for (const how of ["reload", "key", "wait"]) {
     } else await p.waitForTimeout(4300);
     await p.waitForTimeout(500);
     check(`완주(${how}): 결과 창이 뜨고 단추는 눌리지 않았다`, (await p.locator("#overlay .result-head.won").count()) === 1 && !(await p.evaluate(() => window.__pop.peek().ending)));
+    // 왕관 내기로 이긴 완주는 코인 내역에 한 줄이 더 있다
+    check(`완주(${how}): 왕관 내기 줄${crown ? "이 있다" : "은 없다"}`, /왕관 내기 \+\d+/.test(await p.locator("#overlay").innerText()) === crown);
   }
   const end = await read();
   check(`완주(${how}): 기록과 코인이 그대로다`, end.wins === mid.wins && end.runs === mid.runs && end.coins === mid.coins && !end.live && !end.resume, JSON.stringify([mid.coins, end.coins]));

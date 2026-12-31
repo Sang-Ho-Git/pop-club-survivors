@@ -19,6 +19,8 @@ export interface Ending {
   title: string;
   line: string;
   count: string;
+  /** 왕관 내기에서 이겼으면 그 줄 (주인공이 왕관을 쓴다). 아니면 빈 글 */
+  bonus: string;
   hint: string;
   /** 결과 창이 떴다: 글을 지우고 배경으로만 남는다 */
   over: boolean;
@@ -142,6 +144,8 @@ export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: numb
   const up = calm ? 0 : t < 0.45 ? Math.sin(clamp(t / 0.45) * Math.PI) : cheer(w / 2);
   drawStander(ctx, e.hero.id, e.hero.skin, w / 2, h - 40 * u, 50 * u, up, 1, 52 * u);
 
+  if (e.bonus) drawCrown(ctx, w / 2, h - 40 * u - up * 52 * u - 134 * u - (calm ? 0 : (1 - ease((t - 1.5) / 0.35)) * h * 0.7), 0.82 * u, clamp((t - 1.5) / 0.1), calm ? 0 : clock);
+
   if (!calm) {
     // 색종이: 다 모인 때부터 내린다
     if (t > 1.6)
@@ -194,6 +198,44 @@ export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: numb
     ctx.fillStyle = INK;
     ctx.fillRect(0, 0, w, h);
   }
+  ctx.restore();
+}
+
+/** 하늘에서 내려와 머리에 얹히는 왕관 */
+function drawCrown(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, alpha: number, clock: number): void {
+  if (alpha <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  ctx.rotate(-0.1);
+  ctx.scale(k, k);
+  const gold = ctx.createLinearGradient(0, -36, 0, 30);
+  gold.addColorStop(0, "#fff6b0");
+  gold.addColorStop(0.45, "#ffd43b");
+  gold.addColorStop(1, "#e0820f");
+  ctx.fillStyle = gold;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7;
+  const body = new Path2D("M-36 28L-42 -22L-18 -4L0 -36L18 -4L42 -22L36 28Q0 38 -36 28Z");
+  ctx.stroke(body);
+  ctx.fill(body);
+  for (const [jx, jy, color] of [[-41, -23, "#ff5470"], [0, -37, "#7ee8ff"], [41, -23, "#ff5470"], [0, 14, "#3ddc84"]] as const) {
+    ctx.beginPath();
+    ctx.arc(jx, jy, 7, 0, Math.PI * 2);
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  // 반짝
+  const s = 9 * (0.6 + 0.4 * Math.sin(clock * 5));
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  for (let q = 0; q < 8; q++) {
+    const d = q % 2 ? s * 0.28 : s;
+    ctx.lineTo(24 + Math.cos((q / 8) * Math.PI * 2) * d, -2 + Math.sin((q / 8) * Math.PI * 2) * d);
+  }
+  ctx.fill();
   ctx.restore();
 }
 
@@ -253,5 +295,6 @@ function drawWords(ctx: CanvasRenderingContext2D, e: Ending, t: number, w: numbe
   };
   say(e.line, ty + size * 0.5 + 34 * u, 36, "#fff8e7", 2.05);
   say(e.count, ty + size * 0.5 + 78 * u, 26, "#ffe14d", 2.3);
+  if (e.bonus) say(e.bonus, ty + size * 0.5 + 114 * u, 26, "#ffcf5a", 2.5);
   say(e.hint, h - 18 * u, 17, "#d9d2ff", 1.4);
 }

@@ -36,7 +36,7 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
 }
 
 /** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
-export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per", "beat"]);
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per", "beatEvery"]);
 
 function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
@@ -811,6 +811,14 @@ export function fireWeapons(g: Game): void {
       continue;
     }
     if (w.level.params.thread) tickStrand(g, w);
+    if (w.level.params.beatEvery) {
+      w.calm = (w.calm ?? 0) + DT;
+      w.beatT = (w.beatT ?? 0) + DT;
+      if (w.beatT >= w.level.params.beatEvery) {
+        w.beatT = 0;
+        w.beatDue = true;
+      }
+    }
     if (w.beatDue) tickBeat(g, w);
     if (w.level.params.ripple) tickRipples(w);
     if (w.level.params.clap) tickEncore(g, w, buf);
@@ -1970,11 +1978,16 @@ function fireArmor(g: Game, w: WeaponInstance): number {
   return 0;
 }
 
-/** 방울 갑옷의 두근: 연쇄 팝이 쌓일 때마다 둘레를 가볍게 밀어낸다 (갑옷이 다 차 있어도 뛴다) */
+/** 방울 갑옷의 두근: beatEvery초마다 붙은 같은 색을 터뜨리고 둘레를 밀어낸다 (갑옷이 다 차 있어도 뛴다) */
 function tickBeat(g: Game, w: WeaponInstance): void {
   w.beatDue = false;
   const p = g.player;
-  const radius = param(w.level, "beatRadius") * p.stats.area;
+  // 오래 안 맞을수록 커진다 (beatGrow초에 다 큰다): 범위가 넓어지고, 다 크면 둘만 닿아도 터진다
+  const grow = w.level.params.beatGrow;
+  const calm = grow ? Math.min(1, (w.calm ?? 0) / grow) : 0;
+  const radius = param(w.level, "beatRadius") * p.stats.area * (1 + calm * (w.level.params.beatWide ?? 0));
+  const min = w.level.params.beatPop;
+  if (min) popBeat(g, w, radius, calm >= 1 ? min - 1 : min);
   // 충격파(shockwave)를 쓰면 내 공이 날려 날아가는 방울의 원인까지 덮어 부딪혀도 안 터진다. 그런 방울은 건너뛴다
   const buf: number[] = [];
   for (const e of enemiesWithin(g, p.x, p.y, radius, buf)) {
@@ -1985,6 +1998,23 @@ function tickBeat(g: Game, w: WeaponInstance): void {
   }
   w.fires++;
   g.events.push({ type: "beat", x: p.x, y: p.y, radius });
+}
+
+/** 두근이 닿는 자리의 같은 색 무리(min마리 이상 닿은 것)를 터뜨린다 */
+function popBeat(g: Game, w: WeaponInstance, radius: number, min: number): void {
+  const p = g.player;
+  const near = enemiesWithin(g, p.x, p.y, radius, [])
+    .filter((e) => matchable(e) && e.rank === "normal" && !guarded(g, e))
+    .sort((a, b) => a.id - b.id);
+  const seen = new Set<Enemy>();
+  for (const e of near) {
+    if (seen.has(e) || e.dead) continue;
+    const group = touchingGroup(near, [e], RULES.physics.contactSlack);
+    for (const o of group) seen.add(o);
+    const alive = group.filter((o) => !o.dead);
+    if (alive.length < min) continue;
+    popCluster(g, alive.map((o) => g.enemies.indexOf(o)), alive[0]!, alive[0]!.color as MatchColor, { by: w.def.id });
+  }
 }
 
 /** 실타래: 묶은 방울이 뒤를 따라다니는 간격, 다 안 차도 첫 방울을 묶고 이 시간이 지나면 내려놓는다 (s) */

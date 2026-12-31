@@ -62,7 +62,7 @@ const exact = (keep, at) => async (p) => {
 // 장면: 이름, 주소 해시, 시드, 찍는 길이(초), 찍기 전에 할 일, 찍는 중간에 할 일(초, 동작)
 const SCENES = [
   // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
-  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 59900) },
+  { name: "first", hash: "auto-olly-s1-god", seed: 1, sec: 2, save: shotWeak, prep: (p) => skip100(p, 73200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 3.2, save: shotWeak, prep: exact(2, 106.3) },
   // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터

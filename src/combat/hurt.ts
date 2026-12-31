@@ -9,7 +9,10 @@ import { prismBlock } from "./prism.ts";
  */
 export function hurtPlayer(g: Game, dmg: number): void {
   const p = g.player;
-  if (prismBlock(g) || breakArmor(g)) return;
+  if (prismBlock(g)) return;
+  // 한 대라도 닿으면 '안 맞고 버틴 시간'은 처음부터
+  for (const w of g.weapons) if (w.level.params.armor) w.calm = 0;
+  if (breakArmor(g)) return;
   p.hp -= dmg;
   g.stats.damageTaken += dmg;
   p.iframes = RULES.player.iframes * (g.iframeMul ?? 1);

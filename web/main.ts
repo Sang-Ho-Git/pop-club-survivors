@@ -35,6 +35,8 @@ import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
 import { padNext } from "./padnav.ts";
 import type { PadDir } from "./padnav.ts";
+import { prepAfter, prepOpen } from "../src/progression/lastprep.ts";
+import type { PrepId } from "../src/progression/lastprep.ts";
 import { crowdCard, forkAfter, forkOpen, pactWeapon, takeFork } from "../src/progression/fork.ts";
 import type { ForkId, ForkState } from "../src/progression/fork.ts";
 import { isWeeklyUnlocked, WEEKLY_WINS, recordWeekly, STAMPS, stampsOf, weekKey, weeklyChallenge } from "../src/progression/weekly.ts";
@@ -264,7 +266,7 @@ const CHAR_BLURB: Record<string, string> = {
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
   clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
   sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
-  thump: "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 연쇄를 많이 내면 갑옷이 빨리 돌아오고, 두근하며 둘레를 밀어낸다.",
+  thump: "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 안 맞고 버틸수록 두근이 커져서 둘레의 방울을 터뜨린다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -284,7 +286,7 @@ const CHAR_LINE: Record<string, string> = {
   gulp: "삼켜서 무리에 쏟아 낸다",
   echo: "던진 공이 때때로 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
-  thump: "갑옷이 대신 맞고, 두근 밀어낸다",
+  thump: "갑옷이 대신 맞고, 버틸수록 큰 두근",
   string: "묶어 모아 내려놓는다",
   wave: "터진 자리에 물결이 남는다",
   clap: "박수로 한 걸음씩 모은다",
@@ -310,7 +312,7 @@ const CHAR_GUIDE: Record<string, string> = {
   wave: "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자",
   clap: "신나: 박수가 울리면 같은 색끼리 가까워진다. 울린 뒤에 던지자",
   sand: "느긋: 모래 자리 안에서는 방울이 느려 겹친다. 모인 곳에 같은 색 공을 던지자",
-  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 연쇄를 내면 분홍 호가 차고, 다 차면 두근 밀어낸다",
+  thump: "두근: 방울 갑옷이 한 대를 대신 맞는다. 분홍 호가 다 차면 두근, 붙은 같은 색 셋을 터뜨린다. 안 맞고 버티면 커진다",
   stack: "차곡: 터뜨릴수록 저금통이 찬다. 다 차면 둘레의 무리가 한꺼번에 터진다",
 };
 /** 기본값(1, 쿨다운은 0)과 다른 능력치 (선택 화면의 둘째 능력치 줄) */
@@ -660,6 +662,8 @@ interface Run extends RunTally {
   daily?: DailyChallenge;
   /** 갈림길에서 고른 길 (다음 다섯 스테이지), 이미 지나온 갈림길 */
   fork?: ForkState;
+  /** 마지막 준비에서 고른 것 */
+  prep?: PrepId;
   /** 지금 스테이지를 시작할 때 걸려 있던 길 (판 이어 하기의 상점이 쓴다) */
   stageFork?: ForkState | null;
   forked?: number[];
@@ -1168,7 +1172,7 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3, start: true };
+  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}${run.prep && run.stageIndex === CAMPAIGN.length - 1 ? ` · 마지막 준비: ${PREP_NAME[run.prep]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3, start: true };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -1351,6 +1355,7 @@ function endStage(): void {
     return;
   }
   if (forkAfter(run.stageIndex) && !run.forked?.includes(run.stageIndex) && forkOpen(save.runs, run)) return renderFork();
+  if (prepAfter(run.stageIndex, CAMPAIGN.length) && !run.prep && prepOpen(run)) return renderPrep();
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
@@ -1410,6 +1415,42 @@ function renderFork(): void {
   sfx.forkOpen();
   // 실수로 고르지 않게 처음 초점은 '곧장 가기'
   document.querySelector<HTMLElement>('button[data-fork="pass"]')?.focus({ preventScroll: true });
+}
+
+const PREP_NAME: Record<PrepId, string> = { lunch: "든든한 도시락", bombs: "색 폭탄 꾸러미", crown: "왕관 내기" };
+
+/** 14스테이지를 깬 뒤, 무지개 대왕 앞의 마지막 준비: 셋 가운데 하나 */
+function renderPrep(): void {
+  if (!run || !g) return;
+  screen = "shop";
+  const L = RULES.lastPrep;
+  // 갈림길처럼, 앞 화면 더블클릭의 두 번째 클릭이 고르지 않게 잠깐은 받지 않는다
+  const shownAt = performance.now();
+  const card = (id: PrepId, i: number, ic: string, gain: string, body: string): HTMLButtonElement => {
+    const b = button("", () => {
+      if (performance.now() - shownAt < 400) return;
+      run!.prep = id;
+      sfx.forkPick(i);
+      if (auto) dbg.log.push(`마지막 준비 ${PREP_NAME[id]}`);
+      endStage();
+    }, "card");
+    b.dataset.key = String(i + 1);
+    b.dataset.prep = id;
+    b.append(cardHead(icon(ic), PREP_NAME[id]), el("strong", "", gain), el("span", "", body));
+    return b;
+  };
+  show([
+    el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
+    el("h2", "", "마지막 준비"),
+    el("p", "lede", "다음은 무지개 대왕이다. 하나를 골라 가져간다"),
+    row([
+      card("lunch", 0, "heal", `최대 체력 +${Math.round((L.lunch.hpMul - 1) * 100)}%`, "체력을 가득 채우고 시작한다"),
+      card("bombs", 1, "burst_bombs", `${L.bombs.every}초마다 색 폭탄`, "대왕전 내내 곁에 색 폭탄이 놓인다"),
+      card("crown", 2, "gold", `이기면 코인 +${L.crown.coins}`, `대왕 체력이 ${Math.round((L.crown.bossHpMul - 1) * 100)}% 늘어난다`),
+    ], "cards fork-cards"),
+  ], "panel shop fork");
+  sfx.forkOpen();
+  document.querySelector<HTMLElement>('button[data-prep="lunch"]')?.focus({ preventScroll: true });
 }
 
 /** 정비 상점 앞: 스테이지에서 주운 상자를 하나씩 연다 */
@@ -1786,7 +1827,7 @@ let endingNext: (() => void) | null = null;
 /** 마지막 방울을 터뜨리던 연타에 바로 넘어가지 않게 잠깐은 받지 않는다 (s) */
 const ENDING_GUARD = 0.6;
 
-function endingOf(kind: EndingKind, who: string, first: boolean, stage = 0): Ending | null {
+function endingOf(kind: EndingKind, who: string, first: boolean, stage = 0, crown = 0): Ending | null {
   if (botOnly()) return null;
   const say = (text: string): string => (currentLang() === "en" ? translate(text) : text);
   const all = Object.keys(CHARACTERS).length;
@@ -1801,6 +1842,7 @@ function endingOf(kind: EndingKind, who: string, first: boolean, stage = 0): End
     title: kind === "hard" ? "HARD CLEAR!" : kind === "endless" ? `STAGE ${stage}!` : "ALL CLEAR!",
     line: say(kind === "endless" ? "끝없는 밤 신기록!" : kind === "hard" ? (first ? "첫 하드 완주! 매운 밤도 이겨 냈다" : "매운 밤을 또 이겨 냈다") : first ? "첫 완주! 방울 나라에 아침이 왔다" : "방울 나라에 또 아침이 왔다"),
     count: say(n >= all ? "스무 친구가 모두 모였다!" : `함께한 친구 ${n} / ${all}`),
+    bonus: crown > 0 ? say(`왕관 내기 성공! 코인 +${crown}`) : "",
     hint: say("아무 키나 누르면 넘어간다"),
     over: false,
   };
@@ -1860,7 +1902,9 @@ function finishRun(won: boolean): RunNews | null {
   const rc = runCoins(Math.min(reached, CAMPAIGN.length), run.popped, goldLeft);
   const ec = endless ? endlessCoins(reached, run.popped, goldLeft) : null;
   const coins0 = ec ? ec.total : rc.total;
-  const coins = Math.round((run.hard ? hardCoins(coins0) : coins0) * prankCoinMul(run.pranks ?? []));
+  // 왕관 내기: 더 단단한 대왕을 이겼을 때만 (하드·장난 배율은 걸지 않는다)
+  const crownCoins = won && !endless && run.prep === "crown" ? RULES.lastPrep.crown.coins : 0;
+  const coins = Math.round((run.hard ? hardCoins(coins0) : coins0) * prankCoinMul(run.pranks ?? [])) + crownCoins;
   let fresh: string[] = [];
   let achievedNow: string[] = [];
   let gift = 0;
@@ -1976,7 +2020,7 @@ function finishRun(won: boolean): RunNews | null {
           coins === 0 && gift > 0 ? el("p", "coins coins-count", `첫 판 선물 +${gift} 코인`) : coinLine,
           row([
             // 스테이지 보상(뒤 스테이지일수록 큼) · 완주 덤 · 남은 골드(깊이 간 만큼 비율이 오름)
-            ...(r0.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(r0.hard ? [`하드 ×${RULES.hard.coinMul}`] : [])].join(" · "))]),
+            ...(r0.dev || coins === 0 ? [] : [el("p", "small", ec ? [`코인 내역: 15스테이지까지 ${ec.fromStages}`, ...(ec.fromExtra > 0 ? [`그 뒤 ${ec.fromExtra} (상한 ${ENDLESS.extraCap})`] : [])].join(" · ") : [`코인 내역: 스테이지 보상 ${rc.fromStages}`, ...(rc.fromWin > 0 ? [`완주 덤 ${rc.fromWin}`] : []), ...(rc.fromPops > 0 ? [`터뜨린 방울 ${rc.fromPops}`] : []), ...(rc.fromGold > 0 ? [`남은 골드 ${Math.floor(goldLeft)} → ${rc.fromGold}`] : []), ...(r0.hard ? [`하드 ×${RULES.hard.coinMul}`] : []), ...(crownCoins > 0 ? [`왕관 내기 +${crownCoins}`] : [])].join(" · "))]),
             ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
             ...(r0.dev ? [] : [el("p", "small", nextUpgradeText(played))]),
           ], "coin-side"),
@@ -2023,7 +2067,7 @@ function finishRun(won: boolean): RunNews | null {
   };
   // 여기까지 오면 기록과 코인은 저장되어 있다: 완주면 축하 장면을 먼저 보이고 결과 창을 연다 (도중에 닫아도 잃는 것이 없다)
   const farNight = endless && g.player.dead && reached >= CAMPAIGN.length && reached > (beforeRun.characters[run.character]?.endlessBest ?? 0);
-  const party = won ? endingOf(run.hard ? "hard" : "clear", run.character, (run.hard ? beforeRun.hardWins : beforeRun.wins) === 0) : farNight ? endingOf("endless", run.character, false, reached) : null;
+  const party = won ? endingOf(run.hard ? "hard" : "clear", run.character, (run.hard ? beforeRun.hardWins : beforeRun.wins) === 0, 0, crownCoins) : farNight ? endingOf("endless", run.character, false, reached) : null;
   if (party) playEnding(party, reveal);
   else reveal();
   run = null;
@@ -5921,6 +5965,13 @@ function frame(now: number): void {
         ctx.lineWidth = 8 * v.scale;
         ctx.strokeStyle = "rgba(23,15,58,0.95)";
         const cy = zones.summaryY;
+        // 뒤의 방울이 글자 틈(가운뎃점 자리)으로 비쳐 글처럼 읽히지 않게 알약 바탕을 깐다
+        const w = ctx.measureText(currentLang() === "en" ? translate(chainSummary.text) : chainSummary.text).width + 44 * v.scale;
+        const h = (chainSummary.big ? 52 : 42) * v.scale * k;
+        ctx.fillStyle = "rgba(23,15,58,0.86)";
+        ctx.beginPath();
+        ctx.roundRect(canvas.width / 2 - w / 2, cy - h / 2, w, h, h / 2);
+        ctx.fill();
         ctx.strokeText(chainSummary.text, canvas.width / 2, cy);
         ctx.fillStyle = chainSummary.big ? "#ff7ac3" : "#ffe14d";
         ctx.fillText(chainSummary.text, canvas.width / 2, cy);
@@ -6476,6 +6527,7 @@ function autoTick(dt: number): void {
       return;
     }
     // 갈림길: 자동 플레이는 곧장 간다
+    if (!a.holdFork) overlay.querySelector<HTMLButtonElement>('button[data-prep="lunch"]')?.click();
     const forkBtn = overlay.querySelector<HTMLButtonElement>('button[data-fork="pass"]');
     if (forkBtn) {
       if (!a.holdFork) forkBtn.click();

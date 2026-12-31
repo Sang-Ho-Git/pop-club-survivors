@@ -406,6 +406,8 @@ export interface StageDef {
   xpMul?: number;
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
+  /** 시작 직후 화면 안 가장자리에 놓는 첫 무리: at초에 pairs짝, 주인공에게서 dist px */
+  opening?: { at: number; pairs: number; dist: number };
   /** 보스 체력 배율 (오늘의 장난) */
   bossHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */
@@ -503,8 +505,10 @@ export interface WeaponInstance {
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
   /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
-  beatN?: number;
   beatDue?: boolean;
+  /** 방울 갑옷: 마지막으로 맞은 뒤 지난 시간, 다음 두근까지 지난 시간 (s) */
+  calm?: number;
+  beatT?: number;
   /** hits 가운데 친구 미션 글의 일이 아닌 몫 (두근 밀어내기, 이은 방울이 터진 것, 꽃밭이 터진 것, 웅덩이를 만들고 들어온 것). 기여도 표시에는 남는다 */
   extraHits?: number;
   def: WeaponDef;
@@ -852,6 +856,8 @@ export interface Game {
   /** 스테이지 중간의 소동 */
   commotion?: import("../combat/commotion.ts").Commotion;
   incident?: { kind: "altar" | "parade"; at: number; x: number; y: number; left: number; hold: number; state: "wait" | "open" | "done" };
+  /** 마지막 준비 (progression/lastprep.ts): 고른 것과 다음 색 폭탄 시각 */
+  prep?: { id: "lunch" | "bombs" | "crown"; next: number };
   /** 중반의 손님 (combat/visits.ts): 곁에 온 친구 */
   visit?: { who: string; at: number; left: number; cd: number; x: number; y: number; state: "wait" | "here" | "done" };
   /** 중반의 손님: 선물 방울 */
