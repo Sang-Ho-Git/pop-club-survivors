@@ -281,13 +281,13 @@ const CHAR_BLURB: Record<string, string> = {
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
   prank: "장난꾸러기. 방울의 자리를 몰래 바꿔 같은 색 셋을 만들어 낸다. 던지기만 하면 팡!",
-  gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 쏟아 낸다. 다가오는 방울이 곧 탄약이다.",
+  gulp: "간식쟁이. 가까운 방울을 삼켜 멀리 있는 같은 색 무리에 쏟아 낸다. 다섯이 모이면 팡.",
   echo: "메아리꾼. 던진 색 공을 메아리가 때때로 한 번 더 던진다. 잘 겨눌수록 두 배로 터진다.",
-  string: "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 한 무더기로 내려놓는다. 공 하나면 팡.",
+  string: "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 내려놓는다. 뭉친 무리를 묶으면 톡 터진다.",
   wave: "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.",
   clap: "흥이 많은 응원꾼. 박수를 치면 방울이 같은 색 쪽으로 한 걸음 다가가 모인다.",
   sand: "느긋한 낮잠꾼. 모래 자리에서는 시간이 느리게 가서, 뒤따라온 방울이 겹쳐 모인다.",
-  thump: "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 안 맞고 버틸수록 두근이 커져서 둘레의 방울을 터뜨린다.",
+  thump: "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 안 맞고 버틸수록 두근이 커져서 곁에 붙은 같은 색을 터뜨린다.",
   stack: "알뜰한 저축가. 터뜨린 방울을 저금통에 모았다가, 다 차면 닿아 있는 무리를 한꺼번에 터뜨린다.",
 };
 /** 선택 카드의 한 줄: 그 캐릭터가 실제로 하는 일 */
@@ -304,11 +304,11 @@ const CHAR_LINE: Record<string, string> = {
   yoyo: "요요와 줄로 쓸어 낸다",
   twinkle: "별로 무지개 방울을 만든다",
   prank: "자리를 바꿔 셋을 만든다",
-  gulp: "삼켜서 무리에 쏟아 낸다",
+  gulp: "삼켜서 쏟아 터뜨린다",
   echo: "던진 공이 때때로 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
   thump: "갑옷이 대신 맞고, 버틸수록 큰 두근",
-  string: "묶어 모아 내려놓는다",
+  string: "묶으며 톡, 모아 내려놓기",
   wave: "터진 자리에 물결이 남는다",
   clap: "박수로 한 걸음씩 모은다",
   sand: "느리게 만들어 겹쳐 모은다",
@@ -327,9 +327,9 @@ const CHAR_GUIDE: Record<string, string> = {
   yoyo: "빙글: 요요는 조준을 따라 움직인다. 줄을 휘둘러 방울을 쓸어 내자",
   twinkle: "총총: 별 맞은 무지개 방울은 어느 색 공에도 터진다. 무지개를 노리자",
   prank: "까불: 방울 자리가 바뀌어 같은 색 셋이 생긴다. 그곳에 같은 색 공을 던지자",
-  gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 삼킨 수(×N)를 보고 쏟은 곳에 그 색 공을 던지자",
+  gulp: "후룩: 가까운 방울을 삼켜 무리에 쏟아 낸다. 같은 색 다섯이 모이면 터진다. 모자라면 그 색 공을 던지자",
   echo: "야호: 색 공을 던지면 때때로 메아리 공이 뒤따른다. 잘 겨눠 던지면 두 번 터진다",
-  string: "주렁: 같은 색 방울이 실에 묶인다. 실 끝 숫자가 차면 앞에 내려놓으니 그 색 공을 던지자",
+  string: "주렁: 같은 색 방울이 실에 묶인다. 다섯 이상 뭉친 곳을 묶으면 톡 터진다. 내려놓은 묶음에는 그 색 공을 던지자",
   wave: "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자",
   clap: "신나: 박수가 울리면 같은 색끼리 가까워진다. 울린 뒤에 던지자",
   sand: "느긋: 모래 자리 안에서는 방울이 느려 겹친다. 모인 곳에 같은 색 공을 던지자",
@@ -2623,6 +2623,12 @@ function renderSelect(endless = false): void {
       pool.append(chip);
     }
     pool.title = "나오는 무기";
+    // PC에서는 카드에 시작 무기가 없다: 여기 맨 앞에 (휴대폰·첫 세 판은 카드에 있어 CSS가 감춘다)
+    const own = el("span", "pw own", weaponName(ch.startWeapon));
+    own.title = "시작 무기";
+    const ownPic = icon(ch.startWeapon);
+    if (ownPic) own.prepend(ownPic);
+    pool.prepend(own);
     const kit = el("div", "kit");
     if (ch.weaponPool && !firstPick) kit.append(pool);
     if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
@@ -3648,7 +3654,10 @@ installUiIcons();
  */
 /** 결과 화면은 한 화면에 (result-fit.ts) */
 function fitResultScreen(): void {
-  fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+  const fit = (): void => fitResult(overlay, (n) => `새 소식 ${n}개 보기`);
+  fit();
+  // 영어는 글이 바로 뒤에 옮겨진다(web/i18n.ts): 옮긴 글의 길이로 다시 잰다 (한국어 길이로 재어 영어 창이 넘쳤다)
+  if (currentLang() === "en") queueMicrotask(() => screen === "result" && fit());
 }
 
 function applyUiScale(): void {
@@ -4667,7 +4676,7 @@ function handleEvents(game: Game): void {
               fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.6, color: ["#ff8fcf", "#ffe14d", "#7ee8ff", "#8dffb0"][k % 4]!, radius: 12, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260 });
             }
           }
-          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: CHAIN_COLOR[Math.min(CHAIN_COLOR.length - 1, e.chainDepth)]!, text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.75, 2.2 + (e.chainDepth - 5) * 0.12) : [1, 1.2, 1.4, 1.65, 2][e.chainDepth] ?? 2, gala: big });
+          fx.push({ kind: "text", x: e.x, y: e.y, t: 0, life: big ? 1.25 : 1.0, color: CHAIN_COLOR[Math.min(CHAIN_COLOR.length - 1, e.chainDepth)]!, text: `CHAIN ×${e.chainDepth + 1}!`, size: big ? Math.min(2.75, 2.2 + (e.chainDepth - 5) * 0.12) : [1.2, 1.32, 1.46, 1.68, 2][e.chainDepth] ?? 2, gala: big });
           // 다섯부터는 화면 가장자리도 잠깐 빛난다. 단계가 오를수록 세고, 여섯부터는 두 색 (노랑·주황은 보라 바닥에서 탁해진다)
           if (e.chainDepth + 1 >= 5) lightEdge(big ? ["#ff4fb0", "#3fd0ff"] : ["#ff4fb0"], Math.min(0.9, 0.45 + (e.chainDepth - 4) * 0.09));
           shake = Math.min(18, shake + 2 + e.chainDepth);
@@ -4695,7 +4704,7 @@ function handleEvents(game: Game): void {
         if (missAt.size > 300) for (const [k, t] of missAt) if (game.time - t > 1.2) missAt.delete(k);
         const label = `${e.size}/${e.need}`;
         if (fx.some((f) => f.kind === "text" && f.text === label && f.t < 0.8 && Math.hypot(f.x - e.x, f.y - (e.y - MISS_UP)) < 60)) break;
-        fx.push({ kind: "text", x: e.x, y: e.y - MISS_UP, t: 0, life: 0.9, color: col, text: label, size: 0.85 });
+        fx.push({ kind: "text", x: e.x, y: e.y - MISS_UP, t: 0, life: 0.9, color: col, text: label, size: 1.08 });
         fx.push({ kind: "ring", x: e.x, y: e.y, t: 0, life: 0.35, color: col, radius: 30 });
         break;
       }
@@ -4767,7 +4776,7 @@ function handleEvents(game: Game): void {
           paint_gun: { color: "#c9b6ff", w: 3 },
         };
         // 무기 이름은 무기마다 처음 다섯 번만 띄운다 (배우는 동안만. 무기가 여럿이면 글자가 겹쳐 화면을 가렸다)
-        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 48, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
+        if (e.hits > 0 && e.weapon !== "shockwave" && e.weapon !== "piggy_bank" && (weaponNameShown[e.weapon] = (weaponNameShown[e.weapon] ?? 0) + 1) <= 5) fx.push({ kind: "text", x: p.x, y: p.y + 60, t: 0, life: 0.5, color: "#d9e4ea", text: weaponName(e.weapon) });
         const st = look[e.weapon];
         if (st) {
           for (const id of e.ids) {
@@ -4824,7 +4833,7 @@ function handleEvents(game: Game): void {
         }
         // 삼킨 수는 매번 보여 준다 (처음 몇 번은 이름과 함께)
         const first = (weaponNameShown["gulp"] = (weaponNameShown["gulp"] ?? 0) + 1) <= 5;
-        if (first || e.from.length > 1) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: first ? 1 : 0.6, color: "#ffb08a", text: first ? `후룩! ×${e.from.length}` : `×${e.from.length}`, size: first ? 1 : 1.1 });
+        if (first || e.from.length > 1) fx.push({ kind: "text", x: p.x, y: p.y - 44, t: 0, life: first ? 1 : 0.6, color: "#ffb08a", text: first ? `후룩! ×${e.from.length}` : `×${e.from.length}`, size: 1.2 });
         break;
       }
       case "echo": {
@@ -4932,7 +4941,7 @@ function handleEvents(game: Game): void {
         sfx.chest();
         const p = game.player;
         const lines = [...e.evolved.map((id) => `${weaponName(id)} 진화!`), ...e.picked.map(rewardName)];
-        lines.forEach((text, k) => fx.push({ kind: "text", x: p.x, y: p.y + 70 + k * 28, t: 0, life: 2.8, color: k < e.evolved.length ? "#ffcf5a" : "#fff3c4", text: `상자: ${text}` }));
+        lines.forEach((text, k) => fx.push({ kind: "text", x: p.x, y: p.y + 70 + k * 32, t: 0, life: 2.8, color: k < e.evolved.length ? "#ffcf5a" : "#fff3c4", text: `상자: ${text}` }));
         break;
       }
       case "stage-clear": {
@@ -5186,7 +5195,7 @@ function handleEvents(game: Game): void {
           const sp = 90 + Math.random() * 160;
           fx.push({ kind: "star", x: e.x, y: e.y, t: 0, life: 0.3 + Math.random() * 0.2, color: k % 2 ? hot : "#fff8e7", radius: 3 + Math.random() * 3, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
         }
-        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: hot, text: String(e.n), size: Math.min(1.5, 0.9 + e.n * 0.15) });
+        fx.push({ kind: "text", x: e.x, y: e.y - 18, t: 0, life: 0.6, color: hot, text: String(e.n), size: Math.min(1.6, 1.1 + e.n * 0.12) });
         break;
       }
       case "ball-miss":
@@ -5488,6 +5497,8 @@ function renderHud(game: Game): void {
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
+    // 스테이지 첫 프레임에는 아직 숨어 있어 폭이 0으로 재어졌다: 자리가 남는데도 무기 이름을 뺐다
+    hud.hidden = false;
     const top = el("div", "top");
     const hp = bar("HP", p.hp / p.maxHp, "#ff5470", hpText);
     const goalEl = el("div", "goal", goal);
@@ -5686,6 +5697,8 @@ watchScale();
 new ResizeObserver(() => resize()).observe(canvas);
 // 창 크기가 바뀌면 아래 HUD 높이(--hud-bottom)를 다시 잰다
 addEventListener("resize", () => (hudRefs = null));
+// 글꼴이 늦게 읽히면 글 폭이 바뀐다: 한 줄에 드는지 다시 잰다
+document.fonts?.addEventListener("loadingdone", () => (hudRefs = null));
 // 게임패드가 빠지면(배터리·케이블) 판을 멈추고 눌린 것으로 남은 던지기를 푼다
 addEventListener("gamepaddisconnected", () => {
   if (!readPad()) useInput("key");
@@ -6463,6 +6476,24 @@ Object.assign(dbg, {
 /** 점검용(tools/spawn-check.mjs, 자동 플레이에서만): 주인공을 경기장의 한자리(0~1)에 붙여 둔다 */
 let pinAt: [number, number] | null = null;
 Object.assign(dbg, {
+  // 화면 안 방울 가운데 아래 표시(대장 막대·무기 줄. solid면 비치는 경험치 줄도, ink면 무기 줄은 바탕을 빼고 글자와 아이콘만) 뒤에 가운데가 숨은 수, 그 안에 중심이 든 공격 예고 수
+  covered: (solid = false, ink = false) => {
+    if (!g) return null;
+    const v = computeView(g, canvas.width, canvas.height);
+    const k = canvas.getBoundingClientRect();
+    const boxes = [...hud.querySelectorAll(`.bottom .bar:not(.xp), .bottom .weapons > .w${solid ? ", .bottom .bar.xp" : ""}`)].flatMap((e) => {
+      if (!ink || !e.classList.contains("w")) return [e.getBoundingClientRect()];
+      const r = document.createRange();
+      return [...(e.children.length > 0 ? e.childNodes : [e])].filter((n) => n.textContent || (n instanceof Element && n.getBoundingClientRect().width > 0)).flatMap((n) => {
+        r.selectNodeContents(n);
+        return n.textContent ? [...r.getClientRects()] : [(n as Element).getBoundingClientRect()];
+      });
+    });
+    const at = (x: number, y: number): [number, number] => [k.left + ((v.ox + (x - v.camX) * v.scale) * k.width) / canvas.width, k.top + ((v.oy + (y - v.camY) * v.scale) * k.height) / canvas.height];
+    const under = ([x, y]: [number, number]): boolean => boxes.some((b) => x > b.left && x < b.right && y > b.top && y < b.bottom);
+    const live = g.enemies.filter((e) => !e.dead).map((e) => ({ id: e.id, p: at(e.x, e.y) })).filter(({ p: [x, y] }) => x > k.left && x < k.right && y > k.top && y < k.bottom);
+    return { on: live.length, hid: live.filter((e) => under(e.p)).map((e) => e.id), warn: g.hazards.length, warnHid: g.hazards.filter((h) => under(at(h.x, h.y))).length };
+  },
   pin: (x: number, y: number) => (pinAt = [x, y]),
   // 지금 카메라 중심과 보이는 반폭·반높이(월드 단위), 주인공 자리, 판 시각
   sight: () => {

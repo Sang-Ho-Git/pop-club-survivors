@@ -1,8 +1,11 @@
 // 색약 점검: 방울 색 팔레트를 적록(제1·제2)·청황(제3) 색각으로 바꿔 보고, 색 쌍마다 구별 정도(ΔE, CIE76)를 낸다.
 //   node tools/cvd-check.mjs [색=값 ...]   예) node tools/cvd-check.mjs green=#19c9a0
+// 어두운 바닥(3·5·9 젤리 길·10·12·13스테이지)과의 밝기 대비도 낸다. 2배 아래면 바닥에 가라앉는다.
 // ΔE 20 아래면 색만으로는 헷갈린다고 본다 (모양 표식이 그 몫을 한다).
 const PALETTE = { red: "#ff5470", blue: "#42a5ff", yellow: "#ffd43b", green: "#3ddc84", gray: "#9aa3b5" };
-for (const a of process.argv.slice(2)) {
+// --assist: 설정의 색약 보조 색(web/render.ts의 PALETTE_CVD)으로 본다
+if (process.argv.includes("--assist")) Object.assign(PALETTE, { red: "#ff6a59", green: "#66ffb2" });
+for (const a of process.argv.slice(2).filter((x) => x !== "--assist")) {
   const [k, v] = a.split("=");
   PALETTE[k] = v;
 }
@@ -33,5 +36,15 @@ for (const [kind, m] of Object.entries(M)) {
     if (d < worst.d) worst = { d, kind, pair: `${names[i]}-${names[j]}` };
   }
   console.log(kind.padEnd(10), out.join(" · "));
+}
+// 바닥: 12/31에 화면에서 뽑은 가운뎃값
+const FLOORS = { "숲12": "#153849", "풀밭3": "#1d395a", "어둠10": "#2c2261", "어둠5": "#322a68", "젤리길": "#613699", "폭풍13": "#1f3157" };
+const lum = ([r, g, b]) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+for (const [kind, m] of Object.entries(M)) {
+  const see = (h) => { const v = rgb(h); return m.map((row) => Math.min(1, Math.max(0, row[0] * v[0] + row[1] * v[1] + row[2] * v[2]))); };
+  console.log(`바닥 대비 ${kind}`.padEnd(16), names.map((n) => {
+    const all = Object.entries(FLOORS).map(([f, h]) => { const [a, b] = [lum(see(PALETTE[n])), lum(see(h))]; return [(Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05), f]; }).sort((a, b) => a[0] - b[0])[0];
+    return `${n} ${all[0].toFixed(1)}${all[0] < 2 ? " ⚠" : ""}(${all[1]})`;
+  }).join(" · "));
 }
 console.log(`가장 헷갈리는 쌍: ${worst.kind} ${worst.pair} ΔE ${worst.d.toFixed(0)}`);
