@@ -80,7 +80,7 @@ import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
-import { autoUiScale } from "./uiscale.ts";
+import { autoUiScale, chosenUiScale } from "./uiscale.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import { drawMenuShow } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
@@ -2118,7 +2118,7 @@ function finishRun(won: boolean): RunNews | null {
     const pranks = r0.pranks ?? [];
     const foundLine = found.length > 0 ? [newsLine(uiIcon("guide"), `도감에 새로: ${found.slice(0, 3).join(", ")}${found.length > 3 ? ` 외 ${found.length - 3}개` : ""}`)] : [];
     // 처음 판들의 받은 코인: 큰 알약 하나와 작은 내역
-    const parts: [string, number][] = [[`이번 판 ${coins}`, coins], [`첫 판 선물 ${gift}`, gift], [`첫걸음 ${stepCoins}`, stepCoins], [`처음 몇 판 덤 ${early}`, early], [`응원 ${cheer}`, cheer]];
+    const parts: [string, number][] = [[`이번 판 ${coins - crownCoins}`, coins - crownCoins], [`왕관 내기 +${crownCoins}`, crownCoins], [`첫 판 선물 ${gift}`, gift], [`첫걸음 ${stepCoins}`, stepCoins], [`처음 몇 판 덤 ${early}`, early], [`응원 ${cheer}`, cheer], ...prankPay.map((r): [string, number] => [`장난 ${r.count}개 완주 보상 +${r.coins}`, r.coins])];
     const more = gotAll - parts.reduce((a, [, n]) => a + n, 0);
     if (more > 0) parts.push([`그 밖의 보상 ${more}`, more]);
     const listed = parts.filter(([, n]) => n > 0);
@@ -2127,7 +2127,7 @@ function finishRun(won: boolean): RunNews | null {
     const firstCoins = [row([
       row([
         gotAll === gift && gift > 0 ? countCoins(gift, (n) => `첫 판 선물 +${n} 코인`) : countCoins(gotAll, (n) => `받은 코인 +${num(n)}`),
-        row([...(listed.length > 1 ? [detail] : []), el("p", "small", nextUpgradeText(played))], "coin-side"),
+        row([...(listed.length > 1 ? [detail] : []), ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []), el("p", "small", nextUpgradeText(played))], "coin-side"),
       ], "coin-box"),
     ], "result-coins")];
     show([
@@ -3851,7 +3851,7 @@ function fitResultScreen(): void {
 }
 
 function applyUiScale(): void {
-  const ui = uiPref > 0 ? uiPref : autoUiScale(innerWidth, innerHeight, COARSE);
+  const ui = uiPref > 0 ? chosenUiScale(uiPref, innerWidth, innerHeight, COARSE) : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }

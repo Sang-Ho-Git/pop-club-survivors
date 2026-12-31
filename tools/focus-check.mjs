@@ -212,6 +212,24 @@ for (const [name, button] of [["A", 0], ["B", 1]]) {
   console.log(`${ok ? "✓" : "✗"} 옷 갈아입기 뒤 초점 (패드) ${kept.join(" ")}`);
   await ctx.close();
 }
+// 잠긴 카드에서 패드 A: 판이 시작되지 않고 고르기 화면에 남으며 카드가 고개를 젓는다. 열린 카드로 옮겨 A를 누르면 시작한다
+{
+  const { ctx, p, errors } = await open([click("start")], true);
+  await p.evaluate(() => (window.__pad.connected = true));
+  await press(p, 13);
+  if ((await p.locator(".char.locked").count()) === 0) throw new Error("잠긴 카드가 없는 세이브다");
+  await p.locator(".char.locked").first().focus();
+  await press(p, 0);
+  const stay = await p.evaluate(() => ({ screen: window.__pop.peek().screen, nope: !!document.querySelector(".char.locked.nope"), focus: document.activeElement?.classList.contains("locked") }));
+  await p.locator(".char:not(.locked)").first().focus();
+  await press(p, 0);
+  await p.waitForTimeout(700);
+  const went = await p.evaluate(() => window.__pop.peek().screen);
+  const ok = stay.screen === "select" && stay.nope && stay.focus && went === "play" && errors.length === 0;
+  if (!ok) problems++;
+  console.log(`${ok ? "✓" : "✗"} 잠긴 카드의 A (패드) ${JSON.stringify({ ...stay, went })} ${errors.join(" ")}`);
+  await ctx.close();
+}
 await browser.close();
 console.log(problems ? `문제 ${problems}건` : "모두 통과");
 process.exit(problems ? 1 : 0);

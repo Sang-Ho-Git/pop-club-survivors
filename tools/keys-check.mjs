@@ -50,6 +50,13 @@ const go = async (want, wait = 500) => {
 
 await go('[data-act="start"]');
 check(/누구로/.test(await heading()), "고르기 화면");
+// 잠긴 카드에서 Enter: 시작하지 않고 고르기 화면에 남는다
+if ((await p.locator("#overlay .char.locked").count()) > 0) {
+  await p.locator("#overlay .char.locked").first().focus();
+  await key("Enter", 500);
+  check(/누구로/.test(await heading()) && (await p.locator("#overlay .char.locked.nope").count()) === 1, "잠긴 카드의 Enter는 시작하지 않는다");
+  await p.locator('#overlay .char[data-char="olly"]').focus();
+} else check(false, "잠긴 카드", "이 세이브에는 없다");
 await key("ArrowRight");
 check((await p.evaluate(() => document.activeElement.dataset.char)) === "fizzy", "오른쪽 키로 옆 캐릭터");
 await key("Enter", 900);
