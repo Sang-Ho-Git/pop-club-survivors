@@ -37,6 +37,10 @@ window.promoSfx = (ctx, bus, room, I, rnd) => {
     warn(t) { marimba(-8, t, 0.4, -0.1, 0.2); marimba(-12, t + 0.16, 0.42, 0.1, 0.2); },
     zap(t, pan) { [26, 31, 28, 33].forEach((n, i) => glock(n, t + i * 0.022, 0.12, pan + (i % 2 ? 0.3 : -0.3))); },
     clap(t) { put("cl", () => I.snap(1), t, 0.34, -0.1, 0.3); put("cl", () => I.snap(1), t + 0.085, 0.28, 0.12, 0.3); },
+    // 저금통: 동전이 찰수록 한 칸씩 오르고, 다 차면 셋이 겹쳐 울리고, 깨질 때 묵직한 '폭' 뒤로 동전이 흩어진다
+    coin(t, pan, fill = 0) { glock(24 + PENTA[Math.min(4, Math.floor(fill * 5))], t, 0.1, pan, 0.25); },
+    bankFull(t, pan) { [24, 28, 31].forEach((n, i) => glock(n, t + i * 0.05, 0.16, pan + (i - 1) * 0.2)); },
+    bank(t, pan) { plop(-9, t, 0.6, pan, 0.25); [31, 28, 33, 36, 31].forEach((n, i) => glock(n, t + 0.05 + i * 0.045, 0.14, (i % 2 ? 0.35 : -0.35))); },
     chest(t) { [16, 21, 24, 28].forEach((n, i) => kalimba(n, t + i * 0.06, 0.3, (i - 1.5) * 0.2, 0.4)); },
     clear(t) { [12, 14, 16, 19, 21, 24].forEach((n, i) => { kalimba(n, t + i * 0.08, 0.42, (i - 2.5) * 0.18, 0.4); marimba(n - 12, t + i * 0.08, 0.2, (i - 2.5) * -0.15, 0.3); }); [12, 16, 19, 24].forEach((n, i) => { kalimba(n, t + 0.5 + i * 0.012, 0.4, (i - 1.5) * 0.3, 0.6); glock(n + 12, t + 0.5 + i * 0.03, 0.14, (i - 1.5) * -0.3); }); put("boom", () => I.boom(1), t, 0.5, 0, 0.1); },
     tally(t, pan, k = 0.5) { marimba(24 + PENTA[Math.min(4, Math.floor(k * 5))], t, 0.1, 0, 0.1); },

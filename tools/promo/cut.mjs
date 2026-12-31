@@ -1,11 +1,11 @@
 /**
  * 홍보 영상 만들기: 찍기 → 자르고 글자 얹기 → 소리 굽기 → mp4.
- *   npm run build:web && node tools/promo/cut.mjs [--lang ko|en] [--cut main|short] [--out 파일.mp4] [--work 폴더] [--only sound|mux] [--range 0-600] [--fresh]
+ *   npm run build:web && node tools/promo/cut.mjs [--lang ko|en] [--cut main|short] [--out 파일.mp4] [--work 폴더] [--only sound|mux] [--range 0-600,900-950] [--fresh]
  * 장면과 편집표는 tools/promo/edit.mjs. 찍은 장면은 work 폴더에 남아, 편집만 바꾸면 다시 찍지 않는다 (--fresh면 모두 다시).
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { buildGame } from "./build.mjs";
 import { CUTS, SHOTS, frameAt } from "./edit.mjs";
@@ -29,9 +29,13 @@ const lap = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}초 · $
 const clips = cut.clips.map((c, i) => {
   const at = frameAt(c.at);
   const end = frameAt(cut.clips[i + 1]?.at ?? cut.end);
-  // hit: [장면의 프레임, 박자]면 그 프레임이 그 박자에 오게 맞춘다
+  // hit: [장면의 프레임, 박자]면 그 프레임이 그 박자에 오게 맞춘다. segs: [장면 프레임부터, 까지, 빠르기]를 이어 붙인다 (느린 구간, 몇 프레임 덜어내기)
   const from = c.hit ? c.hit[0] - (frameAt(c.hit[1]) - at) : c.in;
-  return { ...c, at, len: end - at, in: from };
+  const map = [];
+  if (c.segs) for (const [f0, f1, speed] of c.segs) for (let f = f0; f < f1 && map.length < end - at; f += speed) map.push(Math.floor(f + 1e-6));
+  else for (let k = 0; k < end - at; k++) map.push(from + k);
+  if (map.length < end - at) throw new Error(`${c.shot}: segs가 ${end - at - map.length}프레임 모자란다`);
+  return { ...c, at, len: end - at, map };
 });
 const frames = frameAt(cut.end);
 
@@ -43,7 +47,7 @@ for (const name of new Set(clips.map((c) => c.shot))) {
   const s = SHOTS[name];
   if (!s) throw new Error(`모르는 장면: ${name}`);
   const use = clips.filter((c) => c.shot === name);
-  const lo = Math.min(...use.map((c) => c.in)), hi = Math.max(...use.map((c) => c.in + c.len));
+  const lo = Math.min(...use.map((c) => Math.min(...c.map))), hi = Math.max(...use.map((c) => Math.max(...c.map))) + 1;
   const dir = `${work}/${lang}/${name}`;
   // 찍어 둔 것이 같은 판이고 쓸 자리를 다 덮으면 다시 찍지 않는다
   const key = createHash("sha1").update(JSON.stringify([s.cfg, s.dpr, s.cfg ? 0 : [s.frames, String(s.prep), String(s.during)], readFileSync(new URL("./page.js", import.meta.url), "utf8")])).digest("hex");
@@ -62,38 +66,44 @@ await Promise.all(Array.from({ length: PAR }, async () => {
   }
 }));
 const logs = Object.fromEntries([...new Set(clips.map((c) => c.shot))].map((n) => [n, JSON.parse(readFileSync(`${work}/${lang}/${n}/log.json`, "utf8"))]));
-for (const c of clips) c.first = c.in - SHOTS[c.shot].lo;
+for (const c of clips) { c.map = c.map.map((f) => f - SHOTS[c.shot].lo); c.first = c.map[0]; }
 
 /* 2. 자르고 글자 얹기 */
 const dir = `${work}/${lang}/cut-${cutName}`;
-const [a, b] = String(arg("range", `0-${frames}`)).split("-").map(Number);
+// --range 0-600,900-950: 카메라·글자만 고친 구간만 다시 그린다
+const todo = String(arg("range", `0-${frames}`)).split(",").flatMap((r) => { const [a, b] = r.split("-").map(Number); return Array.from({ length: Math.min(b, frames) - a }, (_, i) => a + i); });
 // --only mux: 편집해 둔 화면은 그대로 두고 소리만 다시 구워 묶는다
 if (only !== "sound" && only !== "mux") {
   mkdirSync(dir, { recursive: true });
   if (!arg("range", "")) { rmSync(dir, { recursive: true }); mkdirSync(dir, { recursive: true }); }
-  const edl = { clips: clips.map((c) => ({ at: c.at, len: c.len, in: c.first, dir: `file://${work}/${lang}/${c.shot}`, cam: c.cam, cursor: c.cursor ? logs[c.shot].cursor : undefined })), texts: cut.texts.map((t) => ({ ...t, at: frameAt(t.at), len: frameAt(t.to) - frameAt(t.at) })), shades: (cut.shades ?? []).map((s) => ({ ...s, at: frameAt(s.at), len: frameAt(s.to) - frameAt(s.at) })) };
+  const edl = { clips: clips.map((c) => ({ at: c.at, len: c.len, map: c.map, dir: `file://${work}/${lang}/${c.shot}`, cam: c.cam, cursor: c.cursor ? logs[c.shot].cursor : undefined })), texts: cut.texts.map((t) => ({ ...t, at: frameAt(t.at), len: frameAt(t.to) - frameAt(t.at) })), shades: (cut.shades ?? []).map((s) => ({ ...s, at: frameAt(s.at), len: frameAt(s.to) - frameAt(s.at) })) };
   await Promise.all(Array.from({ length: PAR }, async (_, k) => {
     const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     await p.goto(new URL("./cut.html", import.meta.url).href);
     await p.addScriptTag({ path: fileURLToPath(new URL("./cut.js", import.meta.url)) });
     await p.evaluate((e) => window.__load(e), edl);
-    for (let f = a + k; f < b; f += PAR) {
+    for (let i = k; i < todo.length; i += PAR) {
+      const f = todo[i];
       await p.evaluate((f) => window.__draw(f), f);
       await p.screenshot({ path: `${dir}/f${String(f).padStart(5, "0")}.jpg`, type: "jpeg", quality: 97 });
     }
     await p.close();
   }));
-  lap(`편집 ${b - a}장`);
+  lap(`편집 ${todo.length}장`);
 }
 
 /* 3. 소리 */
 // 팡·쿠션이 난 자리(화면 가로)를 찾아 좌우로 놓는다. 같은 프레임에 여럿이면 처음 것 (게임도 한 프레임에 한 번만 울린다)
 const panOf = (log, f, name) => { const e = name === "pop" || name === "cushion" ? log.events.find((x) => x[0] === f && x[1] === name) : null; return e ? ((name === "pop" ? e[2][4] : e[2][1]) - 960) / 960 * 0.55 : 0; };
 const plan = {
-  voice: arg("voice", cut.voice ?? "game"),
+  voice: arg("voice", cut.voice ?? "new"),
   secs: frames / 60 + 0.05,
-  sfx: arg("voice", cut.voice ?? "game") === "new" ? 0.5 : 1.8,
-  clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.filter(([f, name]) => f >= c.first && f < c.first + c.len && !(c.mute ?? []).includes(name)).map(([f, name, args]) => [(c.at + f - c.first) / 60, name, args, panOf(logs[c.shot], f, name)]) })),
+  sfx: arg("voice", cut.voice ?? "new") === "new" ? 0.5 : 1.8,
+  clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.flatMap(([f, name, args]) => {
+    if (f < c.first || f > c.map.at(-1) || (c.mute ?? []).includes(name)) return [];
+    // 그 프레임이 화면에 나오는 때 (덜어낸 자리의 소리는 바로 뒤에)
+    return [[(c.at + c.map.findIndex((m) => m >= f)) / 60, name, args, panOf(logs[c.shot], f, name)]];
+  }) })),
   music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, fx: (cut.music.fx ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]), ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
 };
 for (const c of plan.clips) for (const [t, name, args] of c.events) if (name === "pop") plan.music.ducks.push([t, Math.min(0.62, 0.4 + (args[1] ?? 0) * 0.05), 0.24]);
@@ -114,7 +124,8 @@ const m2 = measure(wav);
 lap(`소리 ${m.i} → ${m2.i} LUFS, 봉우리 ${m2.tp}dB`);
 
 /* 4. 묶기 */
-if (only !== "sound" && b - a === frames) {
+// 프레임이 다 모여 있을 때만 묶는다 (새 폴더에 일부만 그렸으면 소리까지만)
+if (only !== "sound" && readdirSync(dir).length === frames) {
   mkdirSync(out.replace(/[^/]+$/, ""), { recursive: true });
   // 두 번 훑어 크기를 맞춘다: 스팀 권장(5,000kbps)보다 넉넉하고 저장소에 부담 없는 크기 (35초에 약 28MB)
   const v = ["-framerate", "60", "-i", `${dir}/f%05d.jpg`];

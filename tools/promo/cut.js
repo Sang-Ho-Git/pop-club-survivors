@@ -42,7 +42,7 @@
     ctx.fillRect(0, 0, 1920, 1080);
     if (c) {
       const i = f - c.at;
-      const n = c.in + Math.floor(i * (c.speed ?? 1));
+      const n = c.map[i];
       const im = new Image();
       im.src = `${c.dir}/f${String(n).padStart(5, "0")}.jpg`;
       await im.decode();

@@ -4,7 +4,7 @@
  * bars: 마디마다 켤 악기를 글자로 적는다.
  *   a 마림바 돌림  h 칼림바로 성긴 가락 돌림  p 패드  b 긴 베이스  B 튀는 베이스  k 북 드문드문  K 북  c 튕기기·손뼉  t 셰이커
  *   q 이 마디는 여리게  z 피치카토 엇박  m 앞 가락(칼림바+건반)  M 앞 가락 + 한 옥타브 위 반짝임  2 뒤 가락  x 첫 박의 울림  r 한 마디 차오르기  R 앞 반 마디 차오르기  - 쉼
- * fx: [박자(초), "plop"|"whoosh"|"boom"|"spark", 세기]: 로고·컷 전환의 소리
+ * fx: [박자(초), "plop"|"whoosh"|"rise"|"boom"|"spark", 세기]: 로고·컷 전환의 소리
  */
 window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks = [], chords, end, fx = [] }) => {
   const rate = ctx.sampleRate;
@@ -119,6 +119,8 @@ window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks
   for (const [t, kind, v = 0.8] of fx) {
     if (kind === "plop") { plop(-3, t, v); plop(9, t + 0.09, v * 0.4, 0.4); plop(4, t + 0.17, v * 0.28, -0.4); }
     if (kind === "whoosh") { put("wh1", () => I.whoosh(0.62, 0.62, 320, 2600), t - 0.38, v * 0.42, { pan: -0.55, send: 0.25, late: 0 }); put("wh2", () => I.whoosh(0.7, 0.66, 280, 2200), t - 0.42, v * 0.42, { pan: 0.5, send: 0.25, late: 0 }); }
+    // 네 박 동안 차오른다 (해가 뜨며 로고로)
+    if (kind === "rise") { put("riseh", () => I.whoosh(step * 4, 0.96, 240, 2600), t, v * 0.26, { send: 0.4, late: 0 }); [0, 7, 12, 14, 16, 19, 24, 26].forEach((n, i) => kalimba(n, T(t, i), v * (0.24 + i * 0.05), i % 2 ? 0.4 : -0.4, 0.6)); }
     if (kind === "boom") put("boom", () => I.boom(1), t, v * 0.7, { send: 0.12, late: 0 });
     if (kind === "spark") [24, 28, 31, 36, 38].forEach((n, i) => spark(n, t + i * 0.075, v * (0.9 - i * 0.1), (i % 2 ? 1 : -1) * (0.3 + i * 0.1)));
   }

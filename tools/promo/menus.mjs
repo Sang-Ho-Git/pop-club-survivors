@@ -15,14 +15,15 @@ const mouse = (keys) => async (p, i) => {
 };
 
 export const select = {
-  name: "select", save: FULL, frames: 170,
+  name: "select", save: FULL, frames: 130,
   async prep(p, go) {
     await go(p, 40);
     await press(p, '#overlay button[data-act="start"]');
-    await p.mouse.move(700, 900);
+    await p.mouse.move(515, 430);
     await go(p, 60);
   },
-  during: mouse([[0, 700, 900], [22, 610, 500], [40, 640, 505], [62, 900, 690], [76, 905, 700], [100, 1290, 520], [118, 1300, 515], [140, 1480, 690]]),
+  // 한 친구에서 다음 친구로 톡톡 옮겨 다닌다
+  during: mouse([[0, 515, 430], [18, 515, 400], [28, 708, 600], [36, 712, 603], [46, 898, 395], [54, 902, 398], [64, 1088, 598], [72, 1092, 602], [82, 1278, 392], [90, 1282, 394], [100, 1470, 600]]),
 };
 
 /** 새 친구: 쿠션 팡 149번인 세이브로 1스테이지를 실제로 하다 쓰러진다. 이 판의 첫 쿠션 팡으로 통통이 열린다 */
