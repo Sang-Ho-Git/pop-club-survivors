@@ -67,10 +67,11 @@ export const CUTS = {
       { kind: "line", text: T[lang].wish, x: 960, y: 672, size: 80, at: 157, to: 167, stay: true },
     ],
     music: {
-      start: -4 * 0.21, gain: 0.46, end: 152,
-      bars: ["r", "xBKctM", "xhp", "h", "h", "hr", "aBkt", "xaBkct", "aBkct", "BKctm", "BKctm2", "BKctM", "BKctM2r", "xpk", "pbkr", "xBKctM", "BKctM2", "Kbtr", "-", "pR", "hpbm", "p"],
+      start: -4 * 0.21, gain: 0.4, end: 152,
+      bars: ["r", "xaBKctzM", "hpb", "hq", "hbq", "hr", "aBkt", "xaBkctz", "aBKctz", "aBKctm", "aBKctzm2", "aBKctzM", "aBKctzM2r", "pbkq", "pbkr", "xaBKctzM", "aBKctzM2", "pKbtr", "-", "pR", "hpbm", "p"],
       chords: [3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 0, 3, 0, 1, 0, 0, 0],
       ducks: [[4, 0.35, 0.5], [140, 0.9, 0.9]],
+      fx: [[11.75, "whoosh", 0.8], [12, "plop", 0.9], [12.6, "spark", 0.7], [36, "whoosh", 0.5], [58, "whoosh", 0.6], [100, "boom", 0.8], [116, "whoosh", 0.5], [148, "whoosh", 0.5]],
     },
   }),
   /** 15초 컷: 한 방 → 규칙 → 친구 둘 → 대왕 → 로고 */
@@ -91,10 +92,11 @@ export const CUTS = {
       { kind: "line", text: T[lang].wish, x: 960, y: 672, size: 80, at: 64, to: 71, stay: true },
     ],
     music: {
-      start: -4 * 0.21, gain: 0.46, end: 62,
-      bars: ["r", "xBKctM", "h", "hr", "xBKctM", "BKctM2", "Kbtr", "-", "hpbm"],
+      start: -4 * 0.21, gain: 0.4, end: 62,
+      bars: ["r", "xaBKctzM", "hbq", "hbqr", "xaBKctzM", "aBKctzM2", "pKbtr", "-", "hpbm"],
       chords: [3, 0, 1, 3, 0, 1, 3, 0, 0],
       ducks: [[4, 0.35, 0.5], [52, 0.9, 0.9]],
+      fx: [[11.75, "whoosh", 0.8], [36, "whoosh", 0.5], [60, "whoosh", 0.5]],
     },
   }),
 };

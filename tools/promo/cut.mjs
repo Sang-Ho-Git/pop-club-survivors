@@ -90,7 +90,7 @@ const plan = {
   secs: frames / 60 + 0.05,
   sfx: cut.sfx ?? 1.8,
   clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.filter(([f, name]) => f >= c.first && f < c.first + c.len && !(c.mute ?? []).includes(name)).map(([f, name, args]) => [(c.at + f - c.first) / 60, name, args]) })),
-  music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
+  music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, fx: (cut.music.fx ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]), ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
 };
 for (const c of plan.clips) for (const [t, name, args] of c.events) if (name === "pop") plan.music.ducks.push([t, Math.min(0.62, 0.4 + (args[1] ?? 0) * 0.05), 0.24]);
 // 점검용: --stem music|sfx면 한쪽만 굽는다
