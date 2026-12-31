@@ -54,6 +54,8 @@
   .panel.arrive .cards > .card { animation: dealt .26s cubic-bezier(.3, 1.4, .5, 1) .05s backwards; }
   .panel.arrive .cards > .card:nth-child(2) { animation-delay: .1s; }
   .panel.arrive .cards > .card:nth-child(n+3) { animation-delay: .15s; }
+  .panel.rise { animation: risein .3s ease-out backwards; }
+  @keyframes risein { from { opacity: 0; translate: 0 34px; } }
   @keyframes arrive { from { opacity: 0; translate: 0 26px; scale: .94; } }
   @keyframes dealt { from { opacity: 0; translate: 0 34px; rotate: -3deg; } }
   #overlay.over-menu { background: rgba(11, 13, 42, 0.18); }
