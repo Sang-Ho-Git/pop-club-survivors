@@ -54,7 +54,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain" | "prize" | "bye";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain" | "prize" | "bye" | "fallen";
   /** kind "shape"의 모양 (steps.ts의 이름). "prize"는 gold·milk·bomb, "bye"는 캐릭터 이름 */
   shape?: string;
   /** kind "shape": 움직임 줄이기라 날리지 않는다 */
@@ -84,6 +84,8 @@ export interface Fx {
   gala?: boolean;
   /** text: 먼저 뜬 글과 겹치지 않게 내린 만큼 (처음 그릴 때 정해 둔다. 월드 단위) */
   shift?: number;
+  /** fallen: 쓰러진 보스의 마지막 모습 (부풀다가 터진다) */
+  foe?: Enemy;
   /** rain: 구름이 따라다닐 방울 */
   over?: Enemy;
 }
@@ -621,6 +623,40 @@ export function enemyPortrait(kind: string, rank: Enemy["rank"], trait: Enemy["t
   draw();
   for (const img of [ART.foes[kind], ART.charms[kind], ART.charms[trait ?? ""]]) if (img && !img.complete) void img.decode().then(draw, () => {});
   return c;
+}
+
+/** 쓰러진 보스: 떨면서 부풀고 몸 안에서 빛이 새어 나온다. 끝나는 순간 main.ts가 터뜨린다 */
+function drawFallen(ctx: CanvasRenderingContext2D, v: View, foe: Enemy, k: number, t: number, time: number): void {
+  const amp = (2 + 9 * k) * (k < 0.92 ? 1 : 0);
+  const e = { ...foe, x: foe.x + Math.sin(t * 74) * amp, y: foe.y + Math.cos(t * 61) * amp * 0.5, radius: foe.radius * (1 + 0.26 * k * k + 0.05 * Math.sin(t * 40) * k) };
+  drawEnemy(ctx, v, e, time);
+  const [x, y] = toScreen(v, e.x, e.y);
+  const r = e.radius * v.scale;
+  ctx.save();
+  ctx.fillStyle = "#fff6c8";
+  for (let q = 0; q < 7; q++) {
+    // 틈새로 하나씩 새는 빛줄기
+    const on = Math.min(1, Math.max(0, k * 8 - q));
+    if (on <= 0) continue;
+    const a = q * 2.4 + 0.4 + t * 0.5;
+    const len = r * (0.9 + 1.3 * on);
+    ctx.globalAlpha = 0.75 * on;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a - 0.09) * len, y + Math.sin(a - 0.09) * len);
+    ctx.lineTo(x + Math.cos(a + 0.09) * len, y + Math.sin(a + 0.09) * len);
+    ctx.fill();
+  }
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, r * (0.7 + 0.8 * k));
+  glow.addColorStop(0, `rgba(255,252,232,${(0.95 * k * k).toFixed(3)})`);
+  glow.addColorStop(0.6, `rgba(255,240,170,${(0.7 * k * k).toFixed(3)})`);
+  glow.addColorStop(1, "rgba(255,226,120,0)");
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, r * (0.7 + 0.8 * k), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 /** 위험 제단: 바닥의 붉은 원, 서 있는 만큼 차오르는 테, 남은 시간 */
@@ -2974,7 +3010,7 @@ function drawHero(ctx: CanvasRenderingContext2D, id: string, x: number, y: numbe
  * 쓰러진 순간 (age: 지난 초). 주인공만 남기고 둘레가 어두워지며, 주인공은 톡 튀어 올랐다 옆으로 눕는다. 0.6초 안에 끝난다.
  * calm이면 움직임 없이 끝 모습. label은 이미 옮긴 글
  */
-export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string): void {
+export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age: number, calm: boolean, label: string, dim = 1): void {
   const [x, y] = toScreen(v, g.player.x, g.player.y);
   const u = v.scale;
   const k = calm ? 1 : Math.min(1, age / 0.45);
@@ -2984,7 +3020,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
   const R = (900 - 730 * ease) * u;
   const dark = ctx.createRadialGradient(x, y, R * 0.55, x, y, R);
   dark.addColorStop(0, "rgba(16,10,46,0)");
-  dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease).toFixed(3)})`);
+  dark.addColorStop(1, `rgba(16,10,46,${(0.8 * ease * dim).toFixed(3)})`);
   ctx.fillStyle = dark;
   ctx.fillRect(0, 0, w, h);
   const r = g.player.radius * u * (1 + 0.45 * ease);
@@ -3007,7 +3043,7 @@ export function drawDowned(ctx: CanvasRenderingContext2D, g: Game, v: View, age:
       ctx.stroke();
     }
   const t = calm ? 1 : Math.max(0, Math.min(1, (age - 0.2) / 0.22));
-  if (t > 0) {
+  if (t > 0 && label) {
     ctx.save();
     ctx.globalAlpha = t;
     ctx.textAlign = "center";
@@ -3302,6 +3338,8 @@ export function drawEdgeLight(ctx: CanvasRenderingContext2D, colors: readonly st
 }
 
 /** 빛살(큰 연쇄·3쿠션·보스 처치): 바닥에 깔아 방울·예고·주인공·조준선이 그 위에 또렷하게 남는다 */
+/** 움직임 줄이기면 빛살이 돌지 않는다 */
+const STILL = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 function drawRays(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
   if (lowFx) return;
   for (const f of fx) {
@@ -3317,7 +3355,7 @@ function drawRays(ctx: CanvasRenderingContext2D, v: View, fx: Fx[]): void {
     // 넓은 것은 판을 가리지 않게 옅게
     ctx.globalAlpha = Math.min(1, (1 - k) * 1.8) * ((f.radius ?? 160) > 250 ? 0.55 : 0.8);
     ctx.fillStyle = g2;
-    const turn = f.t * 0.9;
+    const turn = STILL?.matches ? 0 : f.t * 0.9;
     ctx.beginPath();
     for (let q = 0; q < 14; q++) {
       const a = turn + (q / 14) * Math.PI * 2;
@@ -3339,6 +3377,14 @@ export function setTextZones(z: readonly (readonly [number, number])[]): void {
 }
 /** 이번 프레임에 놓은 글 자리 [왼쪽, 위, 오른쪽, 아래] */
 const placedText: [number, number, number, number][] = [];
+/** 점검용: 이번 프레임의 글 상자들과, 글에 가운데가 가려진 방울 수 */
+export function textLoad(g: Game, v: View): { boxes: readonly (readonly number[])[]; hidden: number } {
+  const hidden = g.enemies.filter((e) => {
+    const [x, y] = toScreen(v, e.x, e.y);
+    return !e.dead && placedText.some(([l, a, r, b]) => x > l && x < r && y > a && y < b);
+  }).length;
+  return { boxes: placedText, hidden };
+}
 
 export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: Fx[], time: number, aim: Aim | null = null): void {
   const cw = ctx.canvas.width;
@@ -4076,6 +4122,9 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
     if (f.kind === "clap") drawClap(ctx, x, y, k, v.scale);
+    else if (f.kind === "fallen") {
+      if (f.foe) drawFallen(ctx, v, f.foe, k, f.t, time);
+    }
     else if (f.kind === "prize") drawPrize(ctx, x, y, k, f, v.scale);
     else if (f.kind === "bye") {
       // 친구가 비눗방울을 타고 떠오른다

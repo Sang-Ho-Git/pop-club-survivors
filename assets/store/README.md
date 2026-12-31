@@ -2,14 +2,17 @@
 
 스팀 상점과 라이브러리에 올릴 그림이다. **게임 빌드에는 들어가지 않는다.**
 
-> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지, 12-28에 전부 다시 봤다 (바뀐 것 없음).
+> 크기와 형식은 **2026-12-24에 스팀웍스 공식 문서와 대조했다** (partner.steamgames.com/doc/store/assets 의 standard, libraryassets, features/achievements/ach_guide). 12-27에 community, eventassets, trailer까지, 12-28에 전부 다시 봤다 (바뀐 것 없음). 12-30에 standard·libraryassets·community·ach_guide의 크기와 규칙을 다시 대조했다 (이벤트 그림 두 장의 크기는 12-27 확인 그대로).
 
 지킬 것:
 - 캡슐에는 게임 제목 말고 다른 글(인용문, 홍보 문구)을 넣지 않는다.
 - 라이브러리 히어로는 png이고 글자·로고가 없어야 한다. 창 크기가 바뀌어도 안 잘리는 **안전 영역은 가운데 860×380** (반크기 1920×620 기준. 원본에서는 가운데 1720×760, x 1060~2780, y 240~1000)이다. 주인공 얼굴은 모두 그 안에 둔다.
 - 라이브러리 로고는 투명 png, 너비 1280 또는 높이 720.
 - 작은 캡슐에서 184×69와 120×45가 자동으로 만들어진다. 그 크기에서도 제목이 읽혀야 한다.
-- 업적 아이콘은 256×256 png.
+- 라이브러리 로고의 자리는 올린 뒤 스팀 미리보기에서 **왼쪽 아래**로 고른다. 가운데 아래로 두면 친구들 얼굴을 가린다.
+- 라이브러리 로고에는 제목 글자와 '로고마크'만 넣을 수 있다. 우리 로고에 붙은 작은 방울 셋이 로고마크로 받아들여지는지는 **확인 필요** (글자는 제목뿐이다).
+- 바로가기 아이콘은 png로 올리면 스팀이 ico를 만든다. 맥에도 낸다면 ICNS가 따로 필요하다 (지금 없음).
+- 업적 아이콘은 256×256 png. 한꺼번에 올릴 때는 파일 이름이 `<ID>_ACHIEVED.png` / `<ID>_UNACHIEVED.png`여야 한다: 저장소의 `<ID>.png` / `<ID>_locked.png`를 이름만 바꿔 올린다.
 - 스크린샷은 1920×1080 이상. `screenshots/`(한국어)·`screenshots-en/`(영어)에 13장 안팎 (아래 장면 목록). `node tools/screenshots.mjs --out <폴더>`로 후보를 다시 찍어 고른다.
 
 | 파일 | 크기 | 쓰이는 곳 |
@@ -33,7 +36,7 @@
 
 ## 업적
 
-52개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`). `WIN_10`·`QUESTS_10`·`QUESTS_30`·`PRANK_CREW`는 임시로 다른 업적의 그림을 복사해 두었다: 그림을 그리면 덮어쓰고 `BADGE_STAND_IN`에서 지운 뒤 `node tools/build-badges.mjs`.
+52개. ID·이름·설명·조건·아이콘에 그릴 것은 `docs/achievements.md`에 있다. 이름은 게임이 부르는 ID와 같다 (`src/progression/achievements.ts`).
 52개 모두 `<ID>.png`와 `<ID>_locked.png`가 있다. 미달성(`_locked`)은 같은 그림을 어두운 회색으로 구운 것이다.
 몽글은 처음부터 열려 있어 해금 업적이 없다. 하드 모드로 완주하면 WIN_RUN과 WIN_HARD가 함께 불린다.
 
