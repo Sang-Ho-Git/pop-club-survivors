@@ -52,7 +52,8 @@ for (let minute = 1; minute <= MINUTES; minute++) {
     if (k !== lastKey) {
       lastKey = k;
       since = Date.now();
-    } else if (Date.now() - since > 60000) {
+    } else if (Date.now() - since > 60000 && !k.startsWith("result")) {
+      // 결과 화면에 머무는 것은 판이 끝난 것이다 (깊은 밤에는 체력을 프레임마다 채워도 쓰러진다)
       problems.push(`60초 멈춤 (${minute}분): ${k}`);
       since = Date.now();
     }
