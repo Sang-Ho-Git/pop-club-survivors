@@ -162,7 +162,7 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     }
   }
 }
-if (!won) await problem("미완주", `${rows.length}판, ${mins()}분 안에 완주하지 못함`);
+if (!won) await problem("미완주", `${rows.length}판·${mins()}분에서 끝냄(한도 ${MAX_RUNS}판·${LIMIT / 60000}분), 완주하지 못함`);
 report();
 await browser.close();
 process.exit(problems.length ? 1 : 0);
