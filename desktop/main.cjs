@@ -274,6 +274,54 @@ async function faults(win, run) {
   app.quit();
 }
 
+/** 점검: 설정(언어·소리·전체 화면)을 바꾸고 닫는다(change). 다시 켜서 그대로인지 읽는다(read) */
+async function settings(win, run, mode, errors) {
+  win.showInactive();
+  const got = await run(`await wait(800); act("settings").click(); await wait(400);
+    const row = (name) => [...document.querySelectorAll("#overlay .set-row")].find((r) => r.querySelector(".set-label")?.textContent.startsWith(name));
+    const langButton = () => [...document.querySelectorAll("#overlay .set-row button")].find((b) => /^(한국어|English)$/.test(b.textContent));
+    if (${JSON.stringify(mode)} === "change") {
+      row("전체 소리").querySelector("button").click(); await wait(300);
+      for (let i = 0; i < 2; i++) { document.querySelector('#overlay [aria-label="효과음 줄이기"]').click(); await wait(300); }
+      document.querySelector("#overlay .set-row:has(.fullscreen-label) button").click(); await wait(1200);
+      langButton().click(); await wait(500);
+    }
+    return {
+      lang: langButton()?.textContent,
+      mute: localStorage.getItem("pop-club-survivors-mute"),
+      sfx: JSON.parse(localStorage.getItem("pop-club-survivors-volume") ?? "null")?.sfx ?? null,
+      fullLabel: document.querySelector("#overlay .set-row:has(.fullscreen-label) button")?.textContent,
+      runs: JSON.parse(localStorage.getItem("pop-club-survivors-save-v1") ?? "null")?.runs ?? null,
+    };`);
+  console.log("SMOKE", JSON.stringify({ ...got, fullScreen: win.isFullScreen(), errors }));
+  win.close();
+}
+
+/** 점검: 판 도중의 전체 화면 전환에는 판이 이어지고, 최소화했다 돌아오면 멈춰 있다 */
+async function playThrough(win, run, errors) {
+  win.showInactive();
+  const peek = () => run(`const k = window.__pop.peek(); return { paused: k.paused, time: k.time ?? 0 };`);
+  await run(`await wait(800); act("start").click(); await wait(300); document.querySelector('#overlay [data-char="olly"]').click(); await wait(800);`);
+  const switched = [];
+  for (const on of [true, false]) {
+    const before = await peek();
+    win.setFullScreen(on);
+    await run(`await wait(1500);`);
+    switched.push({ on, is: win.isFullScreen(), before, after: await peek() });
+  }
+  win.emit("minimize");
+  await run(`await wait(300);`);
+  const away = await peek();
+  await run(`await wait(1000);`);
+  win.emit("restore");
+  win.emit("focus");
+  await run(`await wait(1000);`);
+  const back = await peek();
+  await run(`document.querySelector('#overlay button[data-act="resume"]')?.click(); await wait(1200);`);
+  console.log("SMOKE", JSON.stringify({ switched, away, back, resumed: await peek(), errors }));
+  win.close();
+}
+
 /** 점검: 결과를 한 줄로 찍고, 게임의 종료 버튼을 눌러 끝낸다 */
 function smoke(win) {
   const errors = [];
@@ -325,6 +373,8 @@ function smoke(win) {
         return;
       }
       if (process.env.SMOKE_FAULTS) return void (await faults(win, run));
+      if (process.env.SMOKE_SETTINGS) return void (await settings(win, run, process.env.SMOKE_SETTINGS, errors));
+      if (process.env.SMOKE_PLAY) return void (await playThrough(win, run, errors));
       const title = await run(`await wait(800);
         for (const id of ["WIN_RUN", "WIN_HARD", "UNLOCK_FIZZY", "UNLOCK_CUE", "UNLOCK_PALE", "UNLOCK_FROST", "UNLOCK_BOOMER", "UNLOCK_BREEZE", "UNLOCK_SPARK", "UNLOCK_SPROUT", "UNLOCK_YOYO", "UNLOCK_TWINKLE", "UNLOCK_PRANK", "UNLOCK_GULP", "UNLOCK_ECHO", "UNLOCK_STACK", "UNLOCK_THUMP", "UNLOCK_STRING", "UNLOCK_WAVE", "UNLOCK_CLAP", "UNLOCK_SAND", "CHAIN_6", "CHAIN_12", "LEVEL_40", "NO_HIT_STAGE", "FIRST_EVOLVE", "FIRST_BOSS", "MISSION_3", "POP_50000", "ELITE_100", "ALL_EVOLVE", "META_FULL", "ALL_WIN", "ALL_HARD_WIN", "STAR_FIVE", "STAR_ALL", "ENDLESS_20", "ENDLESS_25", "PRANK_3", "PRANK_ALL", "DAILY_FIRST", "DAILY_7", "WEEKLY_FIRST", "WEEKLY_GOLD", "WEEKLY_GOLD_4", "WEEKLY_STAMPS_10", "ENDLESS_30", "DECOR_ALL", "WIN_10", "QUESTS_10", "QUESTS_30", "PRANK_CREW"]) window.popDesktop.achieve(id);
         return { title: document.title, buttons: [...document.querySelectorAll("#overlay button")].map((b) => b.textContent), runs: JSON.parse(localStorage.getItem("pop-club-survivors-save-v1") ?? "null")?.runs ?? null };`);
