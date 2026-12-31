@@ -7,7 +7,10 @@
  */
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
-import { mkdirSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findBest, freezeClock, seedRandom, skip } from "./shot-clock.mjs";
 
@@ -45,6 +48,18 @@ const weeklyDone = { ...full, weekly: { history: [{ date: thisWeek, reached: 12,
 
 const weak = JSON.stringify({ ...JSON.parse(save), meta: {}, coins: 0 });
 
+/**
+ * 메뉴 장면은 창과 글자가 작아 상점의 축소판에서 안 읽힌다: 실제 화면의 한 부분(16:9)만 3배로 찍어 1920×1080으로 줄인다.
+ * box(p)는 꼭 담을 네모를 화면 좌표로 돌려주고, 여기서 그것을 품는 16:9로 넓힌다. 화면 모양은 손대지 않는다.
+ */
+const VIEW = { width: 1280, height: 720 };
+const widen = (b, pad = 12) => {
+  const w = Math.min(VIEW.width, Math.max(b.width + pad * 2, ((b.height + pad * 2) * 16) / 9));
+  const h = (w * 9) / 16;
+  const clamp = (v, max) => Math.max(0, Math.min(max, v));
+  return { x: clamp(b.x + b.width / 2 - w / 2, VIEW.width - w), y: clamp(b.y + b.height / 2 - h / 2, VIEW.height - h), width: w, height: h };
+};
+const panel = async (p) => widen(await p.locator("#overlay .panel").first().boundingBox());
 const hidden = () => document.querySelector("#overlay")?.hidden === true;
 /** 단추는 글이 아니라 이름표(data-act)로 찾는다 */
 const press = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first().click();
@@ -95,7 +110,7 @@ const still = async (p, shot) => {
 /** 장면: 파일 이름(상점 차례), 무엇을 보여 주는가, 주소 해시, 쓸 세이브, 찍는 방법. extra는 상점에 안 넣는 것 (--only로 부를 때만) */
 const SCENES = [
   // 판 장면은 영구 강화 없는 세이브 + -god(쓰러지지 않는다)으로 방울이 쌓이게 하고, 시드를 고정해 고른다. 판 장면 넷(첫 장·두 대장·소동)은 고른 시각에 바로 찍는다. 파일 번호 1~9가 상점에 올리는 차례이고 10~13은 올리지 않는다
-  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3, run: exact(2, 109.7) },
+  { name: "early", file: "01-early", show: "방울 떼와 색 공의 연쇄 (몽글, 9스테이지, 보통 난이도)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 1, run: exact(2, 107.4) },
   { name: "cushion", extra: true, show: "당구처럼 쿠션으로 각 재기 (통통, 12스테이지)", hash: "auto-cue-s12-god-hard", save: weak, seed: 7, run: exact(3, 63.5) },
   // 03-select가 메뉴 화면이라 반려되면 대신 올리는 판 안 장면 (새 친구 넘실의 물결)
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
@@ -108,25 +123,25 @@ const SCENES = [
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고 연쇄가 터지는 때
   {
-    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 3,
+    name: "friend", file: "05-friend", show: "잠깐 도우러 온 친구(알록)와 선물 방울 (몽글, 9스테이지)", hash: "auto-olly-s9-god-ccherry", save: weak, seed: 2,
     run: async (p, shot) => {
       await skip(p, 1000);
       await p.evaluate(() => window.__pop.keep(2));
-      await skip(p, 55000);
+      await skip(p, 85000);
       await p.evaluate(() => window.__pop.guest("gift"));
       await skip(p, 300);
       await p.evaluate(() => window.__pop.guest("friend", "pale"));
       await skip(p, 1500);
       await p.evaluate(() => window.__pop.guest("gift"));
       // 연쇄가 가장 크게 터지는 때 (영어는 글 폭이 달라 '고르기'가 다른 순간을 잡아서 시각을 정했다)
-      await skip(p, 3200);
+      await skip(p, 1600);
       await shot();
     },
   },
   { name: "newhero", extra: true, file: "newhero", show: "새 친구 느긋의 모래 자리에 방울이 쌓인다", hash: "auto-sand-s12-god-hard-ccherry", save: weak, seed: 5, run: dense({ keep: 2, secs: 200, ok: (v) => v.sand >= 12 && v.texts <= 2, score: (v) => (v.sand * 10 + v.on) * (v.scolors >= 3 ? 3 : 1) * (Math.abs(v.sx - 0.5) < 0.2 && Math.abs(v.sy - 0.5) < 0.2 ? 4 : 1) }) },
   {
     // 레벨 12의 무지개 카드가 든 세 장이 나올 때까지 고른다
-    name: "card", file: "09-card", show: "레벨업 카드 셋 중 하나 (레벨 12의 무지개 카드)", hash: "stage3-olly", seed: 5,
+    name: "card", file: "09-card", crop: panel, show: "레벨업 카드 셋 중 하나 (레벨 12의 무지개 카드)", hash: "stage3-olly", seed: 5,
     run: async (p, shot) => {
       await skip(p, 25000);
       await p.evaluate(() => window.__pop.xp(600));
@@ -178,7 +193,7 @@ const SCENES = [
       await still(p, shot);
     },
   },
-  { name: "weekly", file: "13-weekly", show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, "weekly"); await still(p, shot); } },
+  { name: "weekly", file: "13-weekly", crop: panel, show: "주간 도전과 동·은·금 도장 (동·은을 받은 주)", hash: "", save: weeklyDone, run: async (p, shot) => { await press(p, "weekly"); await still(p, shot); } },
   // -cdark: 소동 '깜깜 시간'. 불이 꺼지고 방울만 빛나는 것이 그림 한 장으로 읽힌다 (둘러싸기 고리·줄 행진은 화면에서 모양이 안 보였다)
   { name: "commotion", extra: true, show: "판 중간의 소동 (깜깜 시간)", hash: "auto-olly-s12-god-hard-cdark", save: weak, seed: 4, run: exact(3, 82) },
   {
@@ -221,7 +236,7 @@ const worker = async () => {
   for (;;) {
     const s = queue.shift();
     if (!s) return;
-    const ctx = await browser.newContext({ locale, viewport: { width: 1920, height: 1080 } });
+    const ctx = await browser.newContext({ locale, ...(s.crop ? { viewport: VIEW, deviceScaleFactor: 3 } : { viewport: { width: 1920, height: 1080 } }) });
     await ctx.addInitScript((data) => {
       if (!sessionStorage.getItem("seeded")) localStorage.setItem("pop-club-survivors-save-v1", data);
       sessionStorage.setItem("seeded", "1");
@@ -234,7 +249,15 @@ const worker = async () => {
     p.on("pageerror", (e) => errors.push(e.message));
     let n = 0;
     // 장면마다 한 장. 상점에 올리는 이름 그대로 쓰고, 더 좋은 순간이 오면 덮어쓴다
-    const shot = () => ((n = 1), p.screenshot({ path: `${out}/${s.file ?? s.name}.jpg`, type: "jpeg", quality: 92 }));
+    const shot = async () => {
+      n = 1;
+      const path = `${out}/${s.file ?? s.name}.jpg`;
+      if (!s.crop) return p.screenshot({ path, type: "jpeg", quality: 92 });
+      const big = join(tmpdir(), `shot-${s.name}-${lang}.png`);
+      await p.screenshot({ path: big, clip: await s.crop(p) });
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", big, "-vf", "scale=1920:1080:flags=lanczos", "-q:v", "2", path]);
+      rmSync(big);
+    };
     shot.scene = s.name;
     try {
       await p.goto(`file://${page}${s.hash ? `#${s.hash}` : ""}`);
