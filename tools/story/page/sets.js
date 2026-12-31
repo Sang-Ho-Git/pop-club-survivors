@@ -44,7 +44,7 @@ export function backdrop(ctx, name, cam, t, o = {}) {
   if (o.haze !== 0)
     layer(ctx, cam, 0.4, () => {
       const g = ctx.createLinearGradient(0, 560, 0, 900);
-      const c = dawn > 0.5 ? "255,214,190" : name === "storm" ? "120,140,230" : "196,110,214";
+      const c = dawn > 0.5 ? "255,214,190" : name === "storm" ? "150,170,196" : name === "grape" ? "255,130,210" : name === "meadow" ? "120,226,180" : "196,110,214";
       g.addColorStop(0, `rgba(${c},0)`);
       g.addColorStop(1, `rgba(${c},0.3)`);
       ctx.fillStyle = g;
@@ -85,7 +85,9 @@ function sun(ctx, t, up, [x, y]) {
 const TONE = {
   night: ["#7a5fe0", "#4a3aa8", "#1c1458", "#cdbcff"],
   dawn: ["#c89af4", "#8d68d8", "#4a3298", "#fff0d8"],
-  storm: ["#5a68c4", "#37429a", "#141a50", "#b9c8ff"],
+  storm: ["#7484a2", "#465470", "#161d30", "#c8d8e8"],
+  grape: ["#b45ccc", "#74309c", "#2c0e4c", "#ffb8ec"],
+  meadow: ["#4cc49a", "#1f7f76", "#0a2c40", "#c8ffe0"],
   palace: ["#7a3f9c", "#4a2478", "#190a3c", "#ffb0e0"],
 };
 /** 발밑의 땅. fn(x) = 땅의 높이. dawn이면 아침 빛으로 물든다 */

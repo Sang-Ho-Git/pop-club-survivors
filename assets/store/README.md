@@ -169,7 +169,7 @@
 
 | 파일 | 언어 | 길이 | 규격 | 소리 |
 | --- | --- | --- | --- | --- |
-| `trailer/story-ko.mp4` | 한국어 자막 | 74.9초 | 1920×1080, 60fps, H.264 High (yuv420p, bt709) | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
+| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High (yuv420p, bt709) | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
 | `trailer/story-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
 
 - 다시 만들기 (4코어에서 한 편에 약 6분):

@@ -455,7 +455,7 @@ export const setLogo = (img, lang) => {
 const title = {
   name: "11 팡",
   end: 3.25,
-  caps: [[0.95, 9, { ko: ["같은 색 셋이 모이면, 팡!"], en: ["Three of a color go POP!"] }, 856]],
+  caps: [[0.95, 9, { ko: ["같은 색 셋이 모이면, 팡!"], en: ["Three of a color go POP!"] }, 892, 92]],
   cues: [[0, "finalpop"]],
   draw(ctx, u) {
     const cam = { x: 960, y: 400, z: 1.06 - 0.02 * E.out(clamp(u / 3.5)), ...shake(u, [[0, 40]]) };

@@ -195,9 +195,9 @@ const angle = {
         : smug
           ? { x: kf(u, [[8.42, 540], [9.6, 560]]), y: 690, z: kf(u, [[8.42, 1.95], [9.6, 2.08]]) }
           : { x: kf(u, [[0, 740], [2.4, 760], [SHOOT - 0.1, 860], [4.9, 960], [COME + 0.2, 700], [COME + 0.55, 980, E.out], [STICK, 1090], [8.4, 1110]]), y: kf(u, [[0, 560], [4.9, 540], [COME + 0.2, 600], [STICK, 565]]), z: kf(u, [[0, 1.14], [2.4, 1.2], [SHOOT - 0.1, 1.06], [4.9, 1.0, E.out], [COME + 0.2, 1.3], [STICK, 1.16], [BURST, 1.24], [8.4, 1.12]]), ...jolt };
-    backdrop(ctx, "night", cam, u + 40, { moon: [1330, 130, 1] });
+    backdrop(ctx, "meadow", cam, u + 40, { moon: [600, 150, 0.95] });
     layer(ctx, cam, 1, () => {
-      land(ctx, flat, "night", { seed: 11 });
+      land(ctx, flat, "meadow", { seed: 11 });
       // 쿠션이 되는 블록과 꽃 범퍼
       const bk = ring(u, SHOOT + 0.24, 6, 9) * 0.07 + ring(u, COME + 0.5, 6, 9) * 0.05;
       const fl = ring(u, SHOOT + 0.46, 5, 7);
@@ -355,7 +355,7 @@ const keg = {
   cues: [[0.42, "kegdown"], [0.75, "fuse", 2.3], [1.2, "turn", 0], [1.72, "turn", 1], [2.2, "turn", 2], [BANG, "bang"]],
   draw(ctx, u) {
     const cam = { x: kf(u, [[0, 900], [3, 860]]), y: 590, z: kf(u, [[0, 1.2], [2.4, 1.3], [BANG, 1.42, E.in]]), ...shake(u, [[0.42, 7], [BANG, 44]]) };
-    backdrop(ctx, "night", cam, u + 60, { moon: [330, 40, 0.8], hills: false });
+    backdrop(ctx, "night", cam, u + 60, { moon: [330, 110, 0.85], hills: false });
     layer(ctx, cam, 0.3, () => {
       // 멀리 무지개가 걸린 궁전
       ctx.save();

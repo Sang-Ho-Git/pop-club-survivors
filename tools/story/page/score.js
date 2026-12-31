@@ -219,12 +219,12 @@ export async function mixdown(shots, secs, gameJs) {
   for (const s of shots)
     for (const [u, name, ...args] of s.cues ?? []) {
       if (!FX[name]) throw new Error(`없는 소리 ${name}`);
-      const t = s.at + u - s.skip;
+      const t = s.at + s.outer(u);
       if (u >= s.skip - 0.05 && u < s.end) FX[name](Math.max(0, t), ...args);
     }
 
   /* ── 음악 ── */
-  const S = Object.fromEntries(shots.map((s) => [s.name, (u) => s.at + u - s.skip]));
+  const S = Object.fromEntries(shots.map((s) => [s.name, (u) => s.at + s.outer(u) + Math.min(0, u - s.skip) + Math.max(0, u - s.end)]));
   const N = (t, semi, dur, v, type = "sine", pan = 0) => tone(t, hz(semi), dur, type, v, undefined, { bus: music, pan, at: 0.018 });
   const ROOTS = [0, -3, -7, -5];
   const ARP = [0, 7, 12, 16, 12, 7, 19, 12];

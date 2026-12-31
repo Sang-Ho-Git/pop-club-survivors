@@ -1,5 +1,5 @@
 /** 이야기 영상의 화면: 컷을 차례로 잇고, 자막을 얹고, 프레임과 소리를 내준다 */
-import { W, H, INK, E, clamp, bakeAll } from "./kit.js";
+import { W, H, INK, E, kf, clamp, bakeAll } from "./kit.js";
 import { SHOTS_A } from "./shots-a.js";
 import { SHOTS_B } from "./shots-b.js";
 import { setLogo, SHOTS_C } from "./shots-c.js";
@@ -9,8 +9,12 @@ const SHOTS = [...SHOTS_A, ...SHOTS_B, ...SHOTS_C];
 let at = 0;
 for (const s of SHOTS) {
   // skip: 컷의 앞을 잘라 낸 만큼. 컷 안의 시각 u는 잘라 내기 전 그대로다
-  s.skip ??= 0;
-  s.dur = s.end - s.skip;
+  // warp: [[내보내는 시각, 컷 안의 시각], …] 컷의 일부를 빠르게 또는 머물게 한다
+  s.warp ??= [[0, s.skip ?? 0], [s.end - (s.skip ?? 0), s.end]];
+  s.dur = s.warp.at(-1)[0];
+  s.inner = (o) => kf(o, s.warp.map(([a, b]) => [a, b, E.lin]));
+  s.outer = (u) => kf(u, s.warp.map(([a, b]) => [b, a, E.lin]));
+  [s.skip, s.end] = [s.warp[0][1], s.warp.at(-1)[1]];
   s.at = at;
   at += s.dur;
 }
@@ -40,7 +44,8 @@ function caption(u, c) {
   if (u < from || u > to) return;
   const parts = c[2][lang].map((p) => (Array.isArray(p) ? p : [0, p]));
   ctx.save();
-  ctx.font = "54px Jua";
+  const px = c[4] ?? 74;
+  ctx.font = `${px}px Jua`;
   ctx.textBaseline = "alphabetic";
   ctx.lineJoin = "round";
   const widths = parts.map((p) => ctx.measureText(p[1]).width);
@@ -50,10 +55,10 @@ function caption(u, c) {
     const k = clamp((u - from - wait) / 0.26);
     if (k > 0) {
       ctx.globalAlpha = clamp(k * 2) * out;
-      const y = c[3] ?? 1000;
+      const y = c[3] ?? 1012;
       const dy = (1 - E.back(k)) * 22;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 17;
+      ctx.lineWidth = px * 0.32;
       ctx.strokeText(text, x, y + dy);
       ctx.fillStyle = "#fff8e7";
       ctx.fillText(text, x, y + dy);
@@ -64,7 +69,7 @@ function caption(u, c) {
 }
 export function draw(t) {
   const s = SHOTS.findLast((q) => t >= q.at - 1e-6) ?? SHOTS[0];
-  const u = t - s.at + s.skip;
+  const u = s.inner(t - s.at);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.globalAlpha = 1;
   ctx.fillStyle = INK;
@@ -105,7 +110,7 @@ export function sheet(from, to, step, cols, w) {
     x.fillStyle = "#000";
     x.fillRect(px, py, 150, 22);
     x.fillStyle = "#fff";
-    x.fillText(`${t.toFixed(2)} ${s.name} ${(t - s.at + s.skip).toFixed(1)}`, px + 4, py + 17);
+    x.fillText(`${t.toFixed(2)} ${s.name} ${s.inner(t - s.at).toFixed(1)}`, px + 4, py + 17);
   }
   return o.toDataURL("image/jpeg", 0.88).split(",")[1];
 }

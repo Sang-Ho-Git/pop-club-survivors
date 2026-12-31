@@ -78,7 +78,10 @@ function boss(id) {
 const PAL = {
   night: { sky: [[0, "#070820"], [0.3, "#10123f"], [0.58, "#241a63"], [0.8, "#4a2680"], [1, "#8a3f9c"]], back: ["#5a3fa8", "#50389f", "#4a3598"], mid: ["#3f2f96", "#4a3196", "#372a8c"], glow: "#ff8fcf" },
   dawn: { sky: [[0, "#5f8dff"], [0.36, "#b79bf0"], [0.6, "#ffa6cf"], [0.82, "#ffd0a8"], [1, "#ffe9a8"]], back: ["#c08ae8", "#b67ee0", "#cf8fe0"], mid: ["#9a74e0", "#a878e4", "#8f6cdc"], glow: "#fff0b0" },
-  storm: { sky: [[0, "#080a26"], [0.35, "#141846"], [0.7, "#2a2a72"], [1, "#4c4a9c"]], back: ["#37408c", "#2f3880", "#3a4494"], mid: ["#29307a", "#2c3582", "#262c70"], glow: "#8fb4ff" },
+  storm: { sky: [[0, "#0b0f1e"], [0.35, "#1c2438"], [0.7, "#384560"], [1, "#66788e"]], back: ["#4c5a76", "#42506c", "#51607c"], mid: ["#36435e", "#3b4966", "#323e58"], glow: "#a8c4dc" },
+  // 4컷 포도 젤리 길, 6컷 핀볼 꽃밭: 게임의 그 스테이지 빛깔을 하늘과 언덕에 섞는다
+  grape: { sky: [[0, "#12061f"], [0.3, "#2a0f45"], [0.58, "#521a68"], [0.8, "#8a2c86"], [1, "#c8569c"]], back: ["#7e3a9c", "#70328e", "#8842a4"], mid: ["#5c2880", "#66308a", "#542276"], glow: "#ff7ad0" },
+  meadow: { sky: [[0, "#04121f"], [0.3, "#0a2a3c"], [0.58, "#125056"], [0.8, "#2a8070"], [1, "#6fb890"]], back: ["#2c8076", "#24706a", "#338a7c"], mid: ["#1c5e5c", "#226862", "#185452"], glow: "#8ff5c0" },
   palace: { sky: [[0, "#0a0626"], [0.4, "#22104e"], [0.75, "#561f74"], [1, "#94357e"]], back: ["#4a2482", "#431f78", "#52288a"], mid: ["#341a6a", "#3a1d72", "#2f1762"], glow: "#ff6fb5" },
 };
 function sky(name, stars) {
@@ -138,7 +141,7 @@ export function artwork() {
   out.bumper = bumperSvg();
   out.keg = kegSvg();
   out.moon = moon();
-  for (const n of ["night", "dawn", "storm", "palace"]) {
+  for (const n of ["night", "dawn", "storm", "palace", "grape", "meadow"]) {
     out[`sky.${n}`] = sky(n, n !== "dawn");
     out[`back.${n}`] = hills(n, "back", n === "night" || n === "dawn" ? 640 : 0);
     out[`mid.${n}`] = hills(n, "mid");
