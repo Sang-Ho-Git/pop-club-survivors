@@ -844,6 +844,13 @@
   #hud .chests-hud .box { display: inline-block; width: 1.65em; height: 1.35em; margin-right: 2px; vertical-align: -0.3em; background: center / contain no-repeat; }
   #hud .chests-hud.has-boss { color: var(--pink); }
   /* 오른쪽 끝을 기준으로 커진다: 가운데 기준이면 튀는 동안 옆의 골드 글자를 덮었다 */
+  /* 레벨업: 무기 칩이 왼쪽부터 한 번씩 튄다 */
+  #hud .weapons.hop .w { animation: chiphop .4s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+  #hud .weapons.hop .w:nth-child(2) { animation-delay: .04s; }
+  #hud .weapons.hop .w:nth-child(3) { animation-delay: .08s; }
+  #hud .weapons.hop .w:nth-child(4) { animation-delay: .12s; }
+  #hud .weapons.hop .w:nth-child(n+5) { animation-delay: .16s; }
+  @keyframes chiphop { 35% { translate: 0 -9px; scale: 1.07; border-color: #ffe14d; } }
   #hud .chests-hud.bump { animation: chestbump .5s ease-out; transform-origin: right center; }
   @keyframes chestbump { 0% { transform: scale(1.8); } 100% { transform: scale(1); } }
   .chest::before { content: ""; width: 84px; height: 68px; background: center / contain no-repeat; filter: drop-shadow(0 3px 0 rgba(8,6,40,0.6)); }
