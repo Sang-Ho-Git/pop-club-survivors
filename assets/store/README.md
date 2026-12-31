@@ -127,8 +127,8 @@
 
 | 파일 | 언어 | 길이 | 해상도 | 크기 | 소리 |
 | --- | --- | --- | --- | --- | --- |
-| `trailer/trailer-ko.webm` | 한국어 | 42.6초 | 1920×1080, 30fps (VP9, 약 2.1Mbps) | 11.1MB | **없음** |
-| `trailer/trailer-en.webm` | 영어 | 42.6초 | 1920×1080, 30fps (VP9, 약 2.1Mbps) | 11.2MB | **없음** |
+| `trailer/trailer-ko.webm` | 한국어 | 42.6초 | 1920×1080, 30fps (VP9, 약 2.1Mbps) | 11.3MB | **없음** |
+| `trailer/trailer-en.webm` | 영어 | 42.6초 | 1920×1080, 30fps (VP9, 약 2.1Mbps) | 11.3MB | **없음** |
 
 - 스팀에 올릴 mp4(저장소에 넣지 않음, 아래 명령으로 만든다). 12/31에 ffprobe로 확인한 규격:
 
