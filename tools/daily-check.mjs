@@ -6,9 +6,11 @@
  */
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
+import { serveGame } from "./to-final.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const url = new URL("../dist/pop-club-survivors.html", import.meta.url).href;
+// file://로 열면 새로고침 뒤에 옛 저장소 값이 보일 때가 있어 로컬 서버로 연다
+const url = await serveGame();
 const base = JSON.parse(readFileSync(new URL("saves/done.json", import.meta.url), "utf8"));
 const save = JSON.stringify({ ...base, lang: "ko", weekly: { history: [], stamps: [0, 0, 0] }, daily: { history: [], days: 0, bonusDate: "" } });
 let bad = 0;
