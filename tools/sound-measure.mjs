@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const js = (await build({ entryPoints: [fileURLToPath(new URL("../web/audio.ts", import.meta.url))], bundle: true, format: "iife", globalName: "A", write: false })).outputFiles[0].text;
-const ARGS = { pop: [5, 3], cushion: [2], forkPick: [0], coin: [0.5], stamp: [2], milestone: [30], toggle: [1] };
+const ARGS = { pop: [5, 3], cushion: [2], forkPick: [0], coin: [0.5], stamp: [2], milestone: [30], toggle: [1], tally: [0.5], pause: [1] };
 const names = process.argv.slice(2);
 const b = await chromium.launch();
 const p = await b.newPage();
@@ -83,11 +83,28 @@ const out = await p.evaluate(
     const fresh = ["forkOpen", "forkPick", "coin", "bankFull", "armorUp", "stamp", "milestone", "achieve", "card"].filter((n) => all.includes(n));
     const mix = measure(await render([...fresh, "pop", "hit", "chest", "clear", "evolve", "win"].map((n) => [n, ARGS[n] ?? []])));
     const zero = measure(await render(all.map((n) => [n, ARGS[n] ?? []]), 0));
-    return { rows, mix, zero };
+    // 거듭 날 때: 실제 간격대로 늘어놓아 겹침까지 구운 크기 [이름, 소리, 간격(초), 번수]
+    const repeats = [];
+    for (const [title, n, gap, times] of [
+      ["초점 틱, 초당 10번", "move", 0.1, 20],
+      ["초점 틱, 가장 촘촘히(35ms)", "move", 0.035, 57],
+      ["메뉴 톡, 초당 10번", "tap", 0.1, 20],
+      ["코인 셈 0.6초, 가장 촘촘히(45ms)", "tally", 0.045, 14],
+      ["견줌: 팡, 초당 5번", "pop", 0.2, 10],
+    ]) {
+      if (!all.includes(n)) continue;
+      const one = await render([[n, ARGS[n] ?? []]]);
+      const d = new Float32Array(one.length);
+      for (let k = 0; k < times; k++) for (let i = 0, o = Math.round(k * gap * rate); i + o < d.length; i++) d[i + o] += one[i];
+      repeats.push({ title, times, one: measure(one).peak, ...measure(d) });
+    }
+    return { rows, mix, zero, repeats };
   },
   [js, ARGS, names],
 );
 console.log("| 소리 | 길이(s) | 피크 | RMS | 중심(Hz) | 대역 5~95%(Hz) |\n| --- | --- | --- | --- | --- | --- |");
 for (const r of out.rows) console.log(`| ${r.name} | ${r.len.toFixed(2)} | ${r.peak.toFixed(3)} | ${r.rms.toFixed(3)} | ${Math.round(r.hz)} | ${Math.round(r.lo)}~${Math.round(r.hi)} |`);
 console.log(`겹쳐 울림(새 소리 + 팝·맞음·상자·클리어·진화·완주): 피크 ${out.mix.peak.toFixed(3)} · 효과음 0: 피크 ${out.zero.peak.toFixed(3)}`);
+console.log("\n| 거듭 날 때 | 번수 | 한 번 피크 | 겹친 피크 | RMS |\n| --- | --- | --- | --- | --- |");
+for (const r of out.repeats) console.log(`| ${r.title} | ${r.times} | ${r.one.toFixed(3)} | ${r.peak.toFixed(3)} | ${r.rms.toFixed(3)} |`);
 await b.close();

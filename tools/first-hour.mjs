@@ -2,7 +2,7 @@
  * 첫 한 시간 점검: 새 세이브로 제목 → 첫 판 → 결과 → 영구 강화 구매 → 둘째 판 → … 첫 완주까지 이어서 돈다.
  * 판 안(카드·상점·갈림길)은 봇이, 메뉴는 실제 단추를 눌러 넘긴다 (처음 켠 사람처럼 첫 안내·알림·연출이 모두 나온다).
  * 화면이 바뀔 때마다 캡처하고, 콘솔 오류·경고·페이지 오류와 멈춤(화면과 판 시각이 45초 그대로)을 적는다.
- *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--clumsy] [--out 폴더]
+ *   npm run build:web && node tools/first-hour.mjs [--speed 2] [--runs 15] [--minutes 110] [--clumsy] [--a11y] [--out 폴더]
  * --clumsy: 서툰 사람 봇(늦고 빗나가며 아무거나 고른다). 보통 봇은 첫 판에 깨기도 해서 강화 → 다음 판의 길은 이쪽이 밟는다.
  * 결과: <out>/report.md (판마다 표), events.jsonl, shots/*.jpg. 완주하지 못하고 끝나거나 오류·멈춤이 있으면 종료 코드 1.
  */
@@ -25,7 +25,13 @@ writeFileSync(`${OUT}/events.jsonl`, "");
 
 const url = await serveGame();
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
+// --a11y: 움직임 줄이기(운영체제), 효과 줄이기, 색약 보조, 화면 흔들림 끔, 글자·메뉴 150%를 다 켠 채로
+const A11Y = process.argv.includes("--a11y");
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR", ...(A11Y ? { reducedMotion: "reduce" } : {}) });
+if (A11Y)
+  await ctx.addInitScript(() => {
+    for (const [k, v] of [["effects", "on"], ["color-assist", "on"], ["shake", "off"], ["ui-scale", "1.5"]]) localStorage.setItem(`pop-club-survivors-${k}`, v);
+  });
 const p = await ctx.newPage();
 const began = Date.now();
 const mins = () => +((Date.now() - began) / 60000).toFixed(1);
@@ -80,7 +86,7 @@ const startRow = () => {
   row = { run, at: mins(), stage: 0, result: "", minutes: 0, coins: 0, bought: 0, unlocked: [] };
 };
 const report = () => {
-  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 |", "|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
+  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""}${process.argv.includes("--a11y") ? ", 접근성 설정 다 켬" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 |", "|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
   writeFileSync(`${OUT}/report.md`, `${lines.join("\n")}\n`);
 };
 
