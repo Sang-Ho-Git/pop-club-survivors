@@ -80,7 +80,7 @@ import { ART, icon, portrait, skinFilter } from "./art.ts";
 import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
-import { autoUiScale } from "./uiscale.ts";
+import { autoUiScale, chosenUiScale } from "./uiscale.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import { drawMenuShow } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
@@ -3743,7 +3743,7 @@ function fitResultScreen(): void {
 }
 
 function applyUiScale(): void {
-  const ui = uiPref > 0 ? uiPref : autoUiScale(innerWidth, innerHeight, COARSE);
+  const ui = uiPref > 0 ? chosenUiScale(uiPref, innerWidth, innerHeight, COARSE) : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
 }
