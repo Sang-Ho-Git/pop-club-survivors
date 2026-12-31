@@ -1690,7 +1690,7 @@ function finishDaily(won: boolean): null {
       // 이미 받은 날에 다시 하면 왜 코인이 없는지
       ...(!week && res.bonus === 0 && rec.reached > 0 && !botOnly() ? [el("p", "small", "오늘의 코인은 이미 받았다. 기록은 더 좋은 쪽이 남는다")] : []),
       ...(desktop && got.fresh.length > 0 ? [el("p", "unlock-new", `업적 달성: ${got.fresh.map(achievementName).join(", ")}`)] : []),
-      ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map(unlockedCard), "row unlock-row")] : []),
+      ...(newlyUnlocked(before, save).length > 0 ? [row(newlyUnlocked(before, save).map((id, i) => unlockedCard(id, i)), "row unlock-row")] : []),
       row([button("다시 도전", () => startDaily(week, rec.date)), button("처음으로", () => renderTitle(), "btn ghost", "back")]),
     ], botOnly() ? "panel" : "panel result-in");
     // 도장 셋·업적·새 친구·한마디가 한꺼번에 오면 작은 창에서 넘칠 수 있다
@@ -1994,7 +1994,7 @@ function finishRun(won: boolean): RunNews | null {
         ...(r0.bestChain > 0 ? [countStat("chain", "가장 긴 연쇄", r0.bestChain, broken.has("chain")), ...(g0.ball ? [countStat("bank", "쿠션 팡", r0.cushionPops), countStat("bank", "3쿠션 이상", r0.threeCushions, broken.has("three"))] : [])] : []),
       ], "stat-row"),
       // 새 친구가 가장 큰 소식이라 숫자 바로 아래. 여럿이 한꺼번에 열리면 옆으로 놓는다
-      ...(fresh.length > 0 ? [row(fresh.map(unlockedCard), "row unlock-row")] : []),
+      ...(fresh.length > 0 ? [row(fresh.map((id, i) => unlockedCard(id, i)), "row unlock-row")] : []),
       // 넓은 화면에서는 두 칸: 왼쪽에 이번 판의 소식, 오른쪽에 코인과 다음 목표 (다 한 줄씩 쌓여 무엇이 중요한지 안 보였다)
       ...bundle([
         // 알림은 같은 종류끼리 한 줄로, 해금(무기·모드) → 친구 미션 → 업적 순서. 겹쳐도 한 화면 안팎에 든다
@@ -2075,10 +2075,24 @@ function finishRun(won: boolean): RunNews | null {
 }
 
 /** 새로 열린 캐릭터: 초상이 튀어나오는 카드 (글 한 줄로만 지나가지 않게) */
-function unlockedCard(id: string): HTMLElement {
+function unlockedCard(id: string, nth = 0): HTMLElement {
   const c = el("div", "unlock-card");
+  c.style.setProperty("--nth", `${nth * 0.18}s`);
   const pic = faceImg(id, "unlock-face");
-  if (pic) c.append(row([pic], "unlock-pic"));
+  if (pic) {
+    // 물음표 카드가 커졌다가 휙 뒤집히며 새 친구 얼굴이 나온다. 결과 창의 단추는 그동안에도 눌린다 (기다리게 하지 않는다)
+    const bits = Array.from({ length: 12 }, (_, k) => {
+      const b = el("i", "unlock-bit");
+      const a = (k / 12) * Math.PI * 2 + 0.2;
+      b.style.setProperty("--dx", `${Math.round(Math.cos(a) * (k % 2 ? 92 : 122))}px`);
+      b.style.setProperty("--dy", `${Math.round(Math.sin(a) * (k % 2 ? 72 : 96))}px`);
+      b.style.setProperty("--c", ["#ff9ac0", "#ffe08a", "#a8f5c0", "#8fe0ff"][k % 4]!);
+      return b;
+    });
+    const back = el("span", "unlock-back", "?");
+    back.setAttribute("aria-hidden", "true");
+    c.append(row([...bits, pic, back], "unlock-pic"));
+  }
   c.append(el("p", "unlock-new", `새로 열림: ${CHAR_NAME[id] ?? id}`));
   return c;
 }
