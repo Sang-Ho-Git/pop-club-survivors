@@ -417,6 +417,10 @@
   html.narrow .panel.meta .ctabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
   html.narrow .panel.meta .ctabs .ctab { display: flex; flex-direction: column; text-align: center; }
   html.narrow .panel.select .char .stars { letter-spacing: -1.5px; }
+  html.narrow:lang(en) .panel.select .char:not(.locked) strong { font-size: 14px; }
+  html.narrow:lang(en) .panel.select .char.locked strong { font-size: 11.5px; letter-spacing: -0.04em; }
+  html.narrow #hud .weapons { gap: 3px; }
+  html.narrow #hud .weapons .w { gap: 4px; padding: 0 7px; }
   .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
   .dex-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px; text-align: center; font-size: 13px; line-height: 1.35; word-break: keep-all; border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
   .dex-card .dex-tip { color: #cfe8ff; line-height: 1.3; }
