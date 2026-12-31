@@ -390,12 +390,14 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? koText(document.activeElement) : null;
   // 글자가 바뀌는 버튼(영구 강화를 사면 단계와 값이 바뀐다)은 자리로 찾는다
   const before = [...overlay.querySelectorAll("button")] as Element[];
+  const hadQuick = !overlay.hidden && !!overlay.querySelector(".quick");
   const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
   const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : cls);
   for (const n of nodes) p.append(n);
   overlay.append(p);
   overlay.hidden = false;
+  if (!hadQuick && p.querySelector(".quick")) quickSince = performance.now();
   document.body.classList.add("menu");
   shownScreen = screen;
   const buttons = [...p.querySelectorAll("button")] as HTMLButtonElement[];
@@ -1127,6 +1129,10 @@ function quickStart(b: HTMLButtonElement): HTMLButtonElement {
   return b;
 }
 const rBound = (): boolean => Object.values(binds).includes("KeyR");
+/** 바로 시작 단추가 있는 창이 뜬 때: 카드에서 R(다시 뽑기)을 연달아 누르다 쓰러지면, 결과 창이 뜨자마자 다음 누름이 새 판을 열었다 */
+let quickSince = 0;
+const QUICK_GUARD_MS = 600;
+const tooSoon = (b: Element): boolean => b.classList.contains("quick") && performance.now() - quickSince < QUICK_GUARD_MS;
 /** 조작 안내의 [키, 하는 일] 짝. 글 위에 단추 모양으로 크게 보인다 (문장 속에 묻히면 처음 보는 사람이 놓친다) */
 type KeyChips = [string, string][];
 /** 키보드 짝과 패드 짝 (수와 차례가 같다) */
@@ -3854,6 +3860,8 @@ function applyUiScale(): void {
   const ui = uiPref > 0 ? chosenUiScale(uiPref, innerWidth, innerHeight, COARSE) : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
+  // 글자를 키워 안쪽 폭이 좁아진 PC 창: 창 폭(@media)은 그대로라 따로 표시한다
+  document.documentElement.classList.toggle("narrow", !COARSE && innerWidth > 900 && innerWidth / ui < 1100);
 }
 // 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
 function fullscreenOn(): boolean {
@@ -4342,7 +4350,11 @@ addEventListener("keydown", (e) => {
     const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(-1)}"]`);
     b?.click();
   }
-  if (e.code === "KeyR" && !e.repeat && !overlay.hidden) overlay.querySelector<HTMLButtonElement>(`button[data-key="r"]${rBound() ? ":not(.quick)" : ""}`)?.click();
+  // Ctrl+R(새로고침) 같은 조합은 단축키가 아니다
+  if (e.code === "KeyR" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !overlay.hidden) {
+    const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="r"]${rBound() ? ":not(.quick)" : ""}`);
+    if (b && !tooSoon(b)) b.click();
+  }
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
     const back = overlay.querySelector<HTMLButtonElement>('button[data-act="back"]');
@@ -4579,7 +4591,10 @@ function padMenu(now: number): void {
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
     if (Math.abs(pad.ry) > 0.3) window.scrollBy(0, pad.ry * 16);
-    if (pressed(3) && now - padPanelAt > PAD_GUARD_MS) (btns.find((x) => x.dataset.key === "r") as HTMLElement | undefined)?.click();
+    if (pressed(3) && now - padPanelAt > PAD_GUARD_MS) {
+      const b = btns.find((x) => x.dataset.key === "r");
+      if (b && !tooSoon(b)) b.click();
+    }
     if (screen === "dex" && (pressed(4) || pressed(5))) stepDexTab(dexUi, save, pressed(4) ? -1 : 1);
     if (pressed(0) && now - padPanelAt > PAD_GUARD_MS) (btns.includes(document.activeElement as HTMLElement) ? (document.activeElement as HTMLElement) : btns[0])?.click();
     if (pressed(1)) btns.find((x) => x.dataset.act === "back" || x.dataset.act === "resume")?.click();
