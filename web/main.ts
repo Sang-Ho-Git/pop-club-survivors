@@ -6428,12 +6428,12 @@ Object.assign(dbg, {
           await v.decode();
           x.clearRect(0, 0, 64, 64);
           x.drawImage(v, 0, 0, 64, 64);
-          if (!x.getImageData(0, 0, 64, 64).data.some((n, i) => i % 4 === 3 && n > 0)) bad.push(`${name}: 빈 그림`);
+          if (!x.getImageData(0, 0, 64, 64).data.some((n, i) => i % 4 === 3 && n > 0)) bad.push(`${name}: empty`);
         } catch (e) {
           bad.push(`${name}: ${String(e)}`);
         }
       } else if (v && typeof v === "object") for (const [k, child] of Object.entries(v)) await walk(child, name ? `${name}.${k}` : k);
-      else bad.push(`${name}: 없음`);
+      else bad.push(`${name}: missing`);
     };
     await walk(ART, "");
     return { total, bad };
