@@ -34,8 +34,8 @@ const p = await ctx.newPage();
 const problems = [];
 p.on("pageerror", (e) => problems.push(`화면 오류: ${e.message}`));
 p.on("console", (m) => (m.type() === "error" || m.type() === "warning") && problems.push(`콘솔 ${m.type()}: ${m.text()}`));
-// -rec-human: 사람 판처럼 연출·도감·업적까지 모두 돈다
-await p.goto(`${url}#auto-${CHAR}-endless-god-rec-human-x1`);
+// -human: 사람 판처럼 효과음과 연출이 모두 돈다 (-rec를 붙이면 판을 스스로 시작하지 않는다)
+await p.goto(`${url}#auto-${CHAR}-endless-god-human-x1`);
 await p.waitForTimeout(1500);
 await p.keyboard.press("Shift"); // 누름으로 소리를 연다
 const cdp = await ctx.newCDPSession(p);
