@@ -87,7 +87,7 @@ import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
@@ -5970,6 +5970,7 @@ function resize(): void {
 }
 // 모니터 배율이 바뀌었으면 화질을 처음부터 다시 맞춘다 (낮은 배율 그대로면 흐리고, 높은 배율 그대로면 헛일을 한다)
 function onResize(): void {
+  noteResize();
   if (deviceScale() !== maxRenderScale) {
     maxRenderScale = deviceScale();
     resetQuality();

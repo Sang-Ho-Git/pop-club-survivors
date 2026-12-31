@@ -2473,10 +2473,14 @@ export function prepareFloor(stage: number, night: number, cw: number, ch: numbe
  * 600만 픽셀을 넘지 않는 배율까지만 만들고 그 위로는 늘려 붙인다.
  * 판 도중에 해상도가 낮아지면 큰 것을 그대로 쓴다: 느려서 낮춘 순간에 새로 칠하면 더 끊긴다.
  */
+let resizedAt = -1e9;
+/** 창 크기가 바뀌는 중이다: 끌어 키우는 동안 걸음마다 바닥을 새로 칠하지 않게 (40번 바꾸면 13번 칠했다) */
+export const noteResize = (): void => void (resizedAt = performance.now());
+const RESIZE_SETTLE = 250;
 function grassImage(aw: number, ah: number, scale: number, night: number, stage: number): Floor | null {
   const id = floorId(aw, ah, stage, night);
   const rs = backdropScale(aw, ah, scale);
-  if (floorNow?.id === id && floorNow.rs >= rs) return floorNow;
+  if (floorNow?.id === id && (floorNow.rs >= rs || performance.now() - resizedAt < RESIZE_SETTLE)) return floorNow;
   const f = floorNext?.id === id && floorNext.rs >= rs ? floorNext : newFloor(aw, ah, scale, stage, night);
   if (!f) return null;
   if (f.bands < FLOOR_BANDS) paintFloor(f, FLOOR_BANDS);
