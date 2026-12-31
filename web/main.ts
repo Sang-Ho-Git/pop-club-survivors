@@ -6222,7 +6222,8 @@ let fpsN = 0;
 
 function parseAuto(): AutoState | null {
   const m = /^#auto(.*)$/.exec(location.hash);
-  if (!m) return null;
+  // 보통 화면에서는 주소의 #auto를 무시한다 (봇이 대신 한 판이 기록·코인에 남지 않게)
+  if (!m || !(checkRun || devByUrl)) return null;
   const st: AutoState = { character: "olly", stage: 1, speed: 1, wait: 0.5, runs: 0, rec: false };
   for (const t of (m[1] ?? "").split("-").filter(Boolean)) {
     if (CHARACTERS[t]) st.character = t;
@@ -6246,6 +6247,8 @@ function parseAuto(): AutoState | null {
     // 11/25 응집 가다듬기 전 동작 (전후 화면 비교용)
     else if (t === "cohold") (RULES.cohesion as { smooth: boolean }).smooth = false;
   }
+  // ?dev로만 붙은 봇은 늘 시험 판이다
+  if (!checkRun) st.rec = st.human = false;
   return st;
 }
 

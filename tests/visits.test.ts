@@ -122,4 +122,21 @@ describe("중반의 손님", () => {
     expect(stateHash(b)).toBe(stateHash(a));
     expect(JSON.stringify(takeSnapshot(b))).toBe(JSON.stringify(takeSnapshot(a)));
   }, 60_000);
+
+  // 손님은 스테이지가 끝나기 전에 떠나서 봇 퍼즈로는 이 순간이 안 나온다: 끝 직전으로 옮겨 만든다
+  it.each([["stage04"], ["stage06"]])("%s: 손님이 있는 채 스테이지가 끝나면 선물 없이 끝나고 다음 스테이지에 남지 않는다", (stage) => {
+    const g = game(stage);
+    run(g, (g.visit ?? g.gift)!.at + 2);
+    expect((g.visit ?? g.gift)!.state).toBe("here");
+    const gold = g.player.gold;
+    let opened = 0;
+    g.tick = Math.floor((g.stage!.duration - 0.2) * HZ);
+    g.time = g.tick / HZ;
+    run(g, 5, (x) => (opened += x.events.filter((e) => e.type === "gift-open").length));
+    expect(g.phase).toBe("cleared");
+    expect(opened).toBe(0);
+    expect(g.player.gold - gold).toBeLessThan(RULES.visits.gift.gold);
+    const next = startStage(7, "olly", "stage07", carryOf(g), null, false, true);
+    expect(next.visit ?? next.gift).toBeUndefined();
+  }, 60_000);
 });

@@ -467,6 +467,19 @@ for (const stage of [13, 14, 15]) {
   check("?dev에서 함수를 쓴 판은 기록·코인·업적에 남지 않는다", same && /시험 판/.test(await dev.p.locator("#overlay").innerText()), `${before.slice(0, 120)} → ${after.slice(0, 120)}`);
   check("화면 오류 없음", dev.errs.length === 0, dev.errs.join("; "));
   await dev.ctx.close();
+  // 주소의 #auto: 보통 화면에서는 봇이 붙지 않고, ?dev에서는 rec를 붙여도 시험 판이다
+  const typed = await run("#auto-olly-rec-x8");
+  await typed.p.waitForTimeout(4000);
+  check("보통 화면: #auto를 무시한다", (await typed.p.locator('#overlay button[data-act="start"]').count()) === 1 && (await typed.p.evaluate(() => window.__pop.screen)) !== "play", await typed.p.evaluate(() => window.__pop.screen));
+  await typed.ctx.close();
+  const bot = await run("?dev#auto-olly-rec-x8");
+  const base0 = JSON.parse(base);
+  await bot.p.waitForFunction(() => window.__pop.screen === "play", null, { timeout: 30000 });
+  await bot.p.waitForTimeout(1500);
+  const kept = await bot.p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  check("?dev의 #auto 봇은 시험 판이다", kept.runs === base0.runs && kept.coins === base0.coins && (kept.resume ?? null) === null, JSON.stringify([kept.runs, kept.coins, !!kept.resume]));
+  check("화면 오류 없음", typed.errs.length + bot.errs.length === 0, [...typed.errs, ...bot.errs].join("; "));
+  await bot.ctx.close();
   await plain.close();
 }
 await b.close();
