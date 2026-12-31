@@ -173,11 +173,10 @@ export function refreshUnlocks(save: SaveData): string[] {
   return Object.keys(CHARACTERS).filter((id) => set.has(id)).sort((a, b) => order(a) - order(b));
 }
 
-/** 데이터 순서 (start 먼저, 그다음 해금 규칙 순) */
+/** 화면에 늘어놓는 차례(UNLOCKS.order)와 같게 */
 function order(id: string): number {
-  const all = [...UNLOCKS.start, ...Object.keys(UNLOCKS.characters)];
-  const i = all.indexOf(id);
-  return i < 0 ? all.length : i;
+  const i = UNLOCKS.order.indexOf(id);
+  return i < 0 ? UNLOCKS.order.length : i;
 }
 
 export function isCharacterUnlocked(save: SaveData, id: string): boolean {
