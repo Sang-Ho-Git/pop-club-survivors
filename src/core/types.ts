@@ -505,8 +505,10 @@ export interface WeaponInstance {
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
   /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
-  beatN?: number;
   beatDue?: boolean;
+  /** 방울 갑옷: 마지막으로 맞은 뒤 지난 시간, 다음 두근까지 지난 시간 (s) */
+  calm?: number;
+  beatT?: number;
   /** hits 가운데 친구 미션 글의 일이 아닌 몫 (두근 밀어내기, 이은 방울이 터진 것, 꽃밭이 터진 것, 웅덩이를 만들고 들어온 것). 기여도 표시에는 남는다 */
   extraHits?: number;
   def: WeaponDef;
