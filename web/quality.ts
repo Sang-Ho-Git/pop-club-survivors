@@ -180,3 +180,22 @@ export function fogRects(px: number, py: number, outer: number, inner: number, c
     shade: some([[x0, y0, x1 - x0, u - y0], [x0, d, x1 - x0, y1 - d], [x0, u, l - x0, d - u], [r, u, x1 - r, d - u]]),
   };
 }
+
+/**
+ * 반투명 단색을 차례로 덮은 것과 같은 한 번의 칠. 안개의 솜구름 테 바깥은 겹이 모두 고른 색이라,
+ * 화면 크기로 세 번 섞던 것을 한 번으로 줄인다 (소프트웨어 그리기에서 안개 스테이지가 가장 느렸다).
+ */
+export function flatten(layers: readonly (readonly [number, number, number, number])[]): [number, number, number, number] {
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let through = 1;
+  for (const [lr, lg, lb, a] of layers) {
+    r = lr * a + r * (1 - a);
+    g = lg * a + g * (1 - a);
+    b = lb * a + b * (1 - a);
+    through *= 1 - a;
+  }
+  const a = 1 - through;
+  return a > 0 ? [r / a, g / a, b / a, a] : [0, 0, 0, 0];
+}
