@@ -77,7 +77,12 @@ await p.keyboard.up("KeyF");
 for (let i = 0; i < 12 && (await heading()) !== "판"; i++) { if (i === 0) await key("ArrowRight"); await key("Enter", 700); }
 check((await heading()) === "판", "카드를 고르고 판으로");
 await key("Escape", 400);
-await go('[data-act="give-up"]', 2500);
+await go('[data-act="give-up"]', 500);
+check(/이 판을 끝낼까/.test(await heading()), "포기는 한 번 더 묻는다");
+await key("Escape", 400);
+check(/PAUSE/.test(await heading()), "확인 창에서 Esc는 일시정지로 (판이 끝나지 않는다)");
+await go('[data-act="give-up"]', 500);
+await go('[data-act="quit-yes"]', 2500);
 check(/GAME OVER/.test(await heading()), "결과 화면");
 await go('[data-act="meta"]', 700);
 check(/영구 강화/.test(await heading()), "강화 화면");

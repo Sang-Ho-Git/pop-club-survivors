@@ -172,6 +172,23 @@ async function run([lang, [w, h]]) {
   await measure(p, "levelup");
   await p.context().close();
 
+  // 첫 판: 일시정지 → 끝낼지 묻는 창 → 첫 결과 → 첫 강화 화면
+  p = await open(null);
+  await p.locator(".btn.start").click();
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(2500);
+  await p.keyboard.press("Escape");
+  await measure(p, "pause-first");
+  await p.locator(byAct("give-up")).click();
+  await measure(p, "quit");
+  await p.locator(byAct("quit-yes")).click();
+  await p.waitForSelector(".result-head", { timeout: 9000 });
+  await p.waitForTimeout(1500);
+  await measure(p, "result-first");
+  await p.locator(byAct("meta")).first().click();
+  await measure(p, "meta-first");
+  await p.context().close();
+
   // 진짜 판: 1스테이지를 넘기면 저장되는 '이어 하기'의 스테이지를 고쳐 갈림길(5 뒤)과 결과(15 뒤)로 건너뛴다
   p = await open(base);
   await p.locator(".btn.start").click();

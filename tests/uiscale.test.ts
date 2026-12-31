@@ -28,8 +28,8 @@ describe("자동 UI 배율", () => {
 
 describe("손으로 고른 배율", () => {
   it("PC 창에서는 옆으로 잘리지 않는 데까지만 키우고, 손가락 화면은 고른 대로", () => {
-    expect(chosenUiScale(2, 1280, 720, false)).toBeCloseTo(1280 / 720);
-    expect(chosenUiScale(1.75, 1280, 720, false)).toBe(1.75);
+    expect(chosenUiScale(2, 1280, 720, false)).toBeCloseTo(1280 / 768);
+    expect(chosenUiScale(1.5, 1280, 720, false)).toBe(1.5);
     expect(chosenUiScale(2, 1920, 1080, false)).toBe(2);
     expect(chosenUiScale(1, 960, 540, false)).toBe(1);
     expect(chosenUiScale(2, 390, 844, true)).toBe(2);
