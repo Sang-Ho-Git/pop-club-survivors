@@ -18,7 +18,7 @@ export function moments(log) {
     // 이 공이 튕긴 자리들 (화면 밖이면 보는 사람이 길을 못 따라간다)
     const path = first ? log.filter((x) => x[1] === "cushion" && x[0] > f && x[0] <= first[0]).map((x) => x[2]) : [];
     const at = on.findLast((x) => x[0] <= f)?.[2] ?? [0, 0, 0, 0, 0];
-    return { f, t: at[4], on: at[0], hp: at[3], px: at[1], py: at[2], hit: first ? first[0] - f : -1, cush: first?.[2][2] ?? 0, fx: first?.[2][4], fy: first?.[2][5], path, size: first?.[2][1] ?? 0, depth: Math.max(0, ...seen.map((x) => x[2][0] + 1)), pops: seen.reduce((a, x) => a + x[2][1], 0), len: seen.length ? seen.at(-1)[0] - f : 0, bank, clean: !cards.some((c) => c > f - 60 && c < f + 150), hurt: log.filter((x) => x[1] === "player-hit" && x[0] > f - 30 && x[0] < f + 120).length };
+    return { f, t: at[4], on: at[0], hp: at[3], px: at[1], py: at[2], hit: first ? first[0] - f : -1, cush: first?.[2][2] ?? 0, fx: first?.[2][4], fy: first?.[2][5], path, size: first?.[2][1] ?? 0, depth: Math.max(0, ...seen.map((x) => x[2][0] + 1)), pops: seen.reduce((a, x) => a + x[2][1], 0), len: seen.length ? seen.at(-1)[0] - f : 0, bank, clean: !cards.some((c) => c > f - 60 && c < f + 150) && !on.some((x) => x[2][5] && x[0] > f - 30 && x[0] < f + 130), hurt: log.filter((x) => x[1] === "player-hit" && x[0] > f - 30 && x[0] < f + 120).length };
   });
 }
 const [listFile, outFile, n = "4"] = process.argv.slice(2);
@@ -38,7 +38,7 @@ if (listFile) {
         for (let i = 0; i < (j.secs ?? 60); i++) await go(p, 60, true);
         const log = await p.evaluate(() => window.__H.log);
         const big = log.filter((x) => ["boss-spawn", "special-killed", "player-dead", "stage-clear", "commotion", "groggy", "eclipse", "evolve"].includes(x[1]));
-        appendFileSync(outFile, JSON.stringify({ job: j, big, best: moments(log).filter((m) => m.hit >= 0).sort((x, y) => y.depth * y.depth + y.pops + y.cush * 12 - x.depth * x.depth - x.pops - x.cush * 12).slice(0, 8), err: p.errors.slice(0, 2) }) + "\n");
+        appendFileSync(outFile, JSON.stringify({ job: j, big, best: moments(log).filter((m) => m.hit >= 0 && m.t >= (j.after ?? 0)).sort((x, y) => y.depth * y.depth + y.pops + y.cush * 12 - x.depth * x.depth - x.pops - x.cush * 12).slice(0, 8), err: p.errors.slice(0, 2) }) + "\n");
       } catch (e) {
         appendFileSync(outFile, JSON.stringify({ job: j, err: [String(e).slice(0, 300)] }) + "\n");
       }

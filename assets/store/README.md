@@ -163,6 +163,32 @@
 - 스팀은 H.264의 mp4, 5000kbps 이상을 권한다. 저장소의 webm은 약 2200kbps라 바꿔 올리지 말고, 프레임에서 바로 굽는다: `node tools/trailer.mjs --lang ko --mp4 <경로>.mp4` (1080p, 8000kbps 목표, 한 편 약 40MB라 저장소에는 넣지 않는다). 섬네일은 영상의 한 장면(1920×1080 jpg·png)을 따로 올릴 수 있다.
 - 스팀에 올리기 전에: 배경 음악, 끝 화면(제목·출시일).
 
+## 홍보 영상 (promo, 2027-01-01)
+
+스팀에 올릴 본편. 위의 `trailer-*.webm` 초안을 대신한다. 콘티와 고른 판은 `docs/2026-12-31-홍보영상-콘티.md`.
+
+| 파일 | 언어 | 길이 | 규격 |
+| --- | --- | --- | --- |
+| `trailer/promo-ko.mp4` | 한국어 | 35.1초 | 1920×1080, 60fps, H.264 High, AAC 320k 스테레오 48kHz |
+| `trailer/promo-en.mp4` | 영어 | 35.1초 | 〃 |
+| `trailer/promo-ko-short.mp4` | 한국어 | 14.9초 | 〃 |
+| `trailer/promo-en-short.mp4` | 영어 | 14.9초 | 〃 |
+
+- **전부 게임 화면과 게임 소리다.** 외부 음원·생성 그림·내레이션이 없다. 효과음은 찍힌 프레임의 시각 그대로 게임 합성기(`web/audio.ts`)로 다시 굽고, 음악은 게임 배경 음악의 빠르기·화음·가락 돌림에 게임의 북·박수·물방울 소리를 얹은 편곡이다(`tools/promo/music.js`).
+- 플레이는 '사람 손' 입력(`tools/promo/page.js`)이다: 거리만큼 걸리는 마우스, 지나쳤다 고치기, 멈칫, 가끔 빗나감. 게임의 실제 마우스 자리와 이동 키로 넣는다.
+- 화면에서 손댄 것: 확대(당겨 보기), 십자 마우스 모양 되살리기, 로고와 글 네 군데. 보스 두 장면은 대장 체력만 낮춰 싸움 막바지부터 시작했고 마지막 한 방은 실제 연쇄다. 끝 카드 바탕은 완주 장면에서 글자('ALL CLEAR!' 등)만 뺀 것, 로고 바탕은 제목 화면에서 단추 판만 걷은 것이다.
+- 다시 만들기 (ffmpeg 필요. 코어 4개에서 한 언어의 본편이 처음 약 7~8분, 찍은 장면은 `dist/promo/work`에 남아 편집만 바꾸면 3~4분):
+
+```bash
+node tools/promo/cut.mjs --lang ko              # 본편 → assets/store/trailer/promo-ko.mp4
+node tools/promo/cut.mjs --lang en --cut short  # 15초 컷 → promo-en-short.mp4
+node tools/promo/cut.mjs --lang ko --only sound # 소리만 (15초쯤)
+node tools/promo/find.mjs 목록.json 결과.jsonl 4 # 새 장면 찾기: 판을 그리지 않고 돌려 볼 만한 순간을 적는다 (60초 판 하나에 5~10초)
+node tools/promo/shoot.mjs --sheet 목록.json 폴더 # 고른 순간을 프레임 시트로
+```
+
+- 장면(판의 캐릭터·스테이지·시드)과 편집표는 `tools/promo/edit.mjs`. **규칙·수치가 바뀌면 같은 시드라도 다른 판이 나온다**: 다시 구운 뒤 프레임 시트로 꼭 확인한다.
+
 ## 시안: 한국어 로고 + 작은 영어 이름 (`ko-with-en/`)
 
 아직 쓰지 않는다. `node tools/build-store.mjs --duo`로 굽고, 이름과 크기는 위 표와 같다. 고르면 여덟 장을 이 폴더에 덮어쓴다.

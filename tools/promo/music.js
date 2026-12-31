@@ -3,6 +3,7 @@
  * bars: 마디마다 켤 악기를 글자로 적는다.
  *   a 가락 돌림(게임 그대로)  h 가락 돌림의 절반(메뉴 음악처럼 성기게)  p 화음 깔개  b 낮은 음(게임 그대로)  B 튀는 낮은 음
  *   k 북(둥둥 방울)  K 네 박 북  c 박수(신나)  t 짧은 물방울 박자  m 앞 가락  M 앞 가락 + 옥타브 위  r 다음 마디로 차오르기  x 첫 박에 큰 울림  - 쉼
+ *   R 앞 반 마디만 차오르기
  *   s 마디 반만 연주하고 멈춤
  */
 window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks = [], chords, end }) => {
@@ -25,12 +26,15 @@ window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks
   bus.gain.value = gain;
   const duck = ctx.createGain();
   bus.connect(duck).connect(out);
-  // 큰 팡이 터질 때 음악이 살짝 비켜 준다
-  for (const [t, depth, len] of ducks) {
-    duck.gain.setValueAtTime(1, Math.max(0, t - 0.02));
-    duck.gain.linearRampToValueAtTime(1 - depth, t + 0.02);
-    duck.gain.linearRampToValueAtTime(1, t + len);
-  }
+  // 팡이 터질 때마다 음악이 비켜 준다 [시각, 깊이, 돌아오는 시간]. 겹치면 가장 깊은 것 하나만 (연쇄의 음 계단이 묻히지 않게)
+  const RES = 200;
+  const curve = new Float32Array(Math.ceil((ctx.length / ctx.sampleRate) * RES)).fill(1);
+  for (const [t, depth, len] of ducks)
+    for (let i = Math.max(0, Math.floor((t - 0.015) * RES)); i < Math.min(curve.length, (t + len) * RES); i++) {
+      const u = i / RES - t;
+      curve[i] = Math.min(curve[i], 1 - depth * (u < 0 ? 1 + u / 0.015 : Math.max(0, 1 - Math.max(0, u - 0.05) / (len - 0.05))));
+    }
+  duck.gain.setValueCurveAtTime(curve, 0, curve.length / RES);
   // 얕은 방 울림
   const room = ctx.createConvolver();
   const len = Math.floor(ctx.sampleRate * 1.1);
@@ -65,7 +69,7 @@ window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks
   const drum = (t, v = 1) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
     o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(52, t + 0.16);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.62 * v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5 * v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
     o.connect(g).connect(bus); o.start(t); o.stop(t + 0.3);
     hiss(0.03, 0.1 * v, 900, t, 0.8, 200);
   };
@@ -97,6 +101,8 @@ window.promoMusic = (ctx, out, { bars, start = 0, gain = 0.5, step = 0.21, ducks
     }
     // 두 마디에 한 번 높은 방울 두 개 (게임 그대로)
     if ((on("a") || on("h")) && bar % 2 === 1 && cut === 8) { note(root + 24, 0.25, 0.07, t0 + 6 * step, "sine", "rr", 0.6); note(root + 28, 0.3, 0.06, t0 + 7 * step, "sine", "ll", 0.6); }
+    // 앞 반 마디만 차오른다 (해가 뜨며 로고로)
+    if (on("R")) { hiss(step * 4, 0.12, 700, t0, 1, 5000, "mid", true); for (let i = 0; i < 8; i++) note([0, 4, 7, 12][i % 4] + 12 * Math.floor(i / 4), 0.16, 0.03 + i * 0.008, t0 + (i * step) / 2, "sine", i % 2 ? "ll" : "rr", 0.6, 0.01, 1.15); }
     if (on("r")) {
       hiss(step * 8, 0.2, 500, t0, 1.2, 7000, "mid", true);
       for (let i = 0; i < 16; i++) if (i >= 4) note([0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) + 7, 0.08, 0.035 + i * 0.006, t0 + (i * step) / 2, "sine", i % 2 ? "ll" : "rr", 0.4, 0.008, 1.25);

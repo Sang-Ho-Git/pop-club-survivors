@@ -67,6 +67,11 @@
     if (css) syncCss();
   };
 
+  // 여러 판을 함께 돌리면 창 초점이 오가며 게임이 멈추거나 키가 풀린다: 초점 소식을 막는다 (막지 않으니 같은 판이 가끔 갈라졌다)
+  window.__blurs = 0;
+  for (const kind of ["blur", "focus", "visibilitychange", "pagehide"]) for (const at of [window, document]) at.addEventListener(kind, (e) => { if (e.target === window || e.target === document) { window.__blurs++; e.stopImmediatePropagation(); } }, true);
+  document.hasFocus = () => true;
+
   /* ── 소리 ── */
   window.AudioContext = class { constructor() { throw new Error("촬영 중에는 소리를 내지 않고 적기만 한다"); } };
   window.__sounds = [];
@@ -105,6 +110,8 @@
 
   /* ── 사람 손 ── */
   const P = () => window.__promo;
+  /** 화면 자리는 늘 1920×1080으로 센다 (2배 해상도로 찍어도 같은 판이 나오게) */
+  const V = () => { const v = P().view(), k = P().px(); return { camX: v.camX, camY: v.camY, scale: v.scale / k }; };
   let H = null;
   const rnd = (a, b) => a + (b - a) * H.r();
   const gauss = () => Math.sqrt(-2 * Math.log(1 - H.r())) * Math.cos(2 * Math.PI * H.r());
@@ -133,6 +140,8 @@
     const [mx, my] = s.still ? [0, 0] : moveVec();
     const out = { pops: 0, depth: 0, first: 0, cushions: 0, size: 0, score: 0, hurt: 0 };
     let root = false;
+    const chief = c.enemies.find((e) => !e.dead && e.rank === "boss");
+    const hp0 = chief?.hp ?? 0;
     for (let i = 0; i < wait + more; i++) {
       const hit = i === wait;
       let a;
@@ -150,13 +159,15 @@
       if (c.phase !== "play" || c.player.dead) break;
     }
     out.score = (root ? 6 : 0) + out.pops + (out.depth > 1 ? out.depth * out.depth * 1.4 : 0) + (root ? [0, 5, 12, 26][Math.min(3, out.cushions)] * H.cfg.cushion : 0) - out.hurt * 3;
+    // 대장: 많이 깎을수록, 쓰러뜨리면 크게
+    if (chief) out.score += Math.min(40, ((hp0 - Math.max(0, chief.hp)) / chief.maxHp) * 400) + (chief.dead || chief.hp <= 0 ? 60 : 0);
     return out;
   };
 
   /** 어디로 던질지 고른다. 늘 가장 좋은 것을 고르지는 않는다 */
   const plan = (g) => {
     const p = g.player;
-    const v = P().view();
+    const v = V();
     const b = g.ball;
     if (!b) return null;
     const list = [];
@@ -178,6 +189,11 @@
         const bank = P().bankShots(twin, 1, 3).filter((x) => x.color === color).sort((x, y) => y.cushions * 2 + y.size - x.cushions * 2 - x.size).slice(0, H.cfg.cushion > 1 ? 8 : 3);
         for (const k of bank) list.push({ ang: k.ang, len: rnd(170, 290), swap, still: true, d: 240, bank: k.cushions });
       }
+    }
+    // 대장의 약점 색 공이 손에 있으면 (비틀거릴 때는 아무 색이나) 몸을 노린다
+    for (const e of g.enemies) {
+      if (e.dead || e.rank !== "boss" || !e.boss || e.boss.shield > 0 || !seen(e.x, e.y)) continue;
+      for (const [color, swap] of [[b.current, false], [b.next, true]]) if (e.boss.groggy > 0 || e.boss.weak === color) list.push({ ids: new Set([e.id]), last: { x: e.x, y: e.y }, swap, d: Math.hypot(e.x - p.x, e.y - p.y) });
     }
     if (!list.length) return null;
     const m = H.at;
@@ -256,15 +272,15 @@
       if (c.seek && f === 0) { g.tick = Math.round(c.seek * 60); g.time = c.seek; }
       for (const [at, js] of c.cue ?? []) if (at === f) new Function("g", "P", js)(g, P());
       // 몸이 버텨야 장면이 난다: 바닥나기 전에 채운다. 채운 때는 적어 두고, 그 앞뒤는 영상에 쓰지 않는다
-      if (g.player.hp < g.player.maxHp * 0.3) { g.player.hp = g.player.maxHp * 0.85; H.log.push([window.__frame, "heal"]); }
+      if (!c.mortal && g.player.hp < g.player.maxHp * 0.3) { g.player.hp = g.player.maxHp * 0.85; H.log.push([window.__frame, "heal"]); }
       const s = H.shot;
       // 걷기: 겨누는 동안은 하던 대로 (다만 위험하면 몸부터)
       if (f >= H.stepAt && (!s || (!s.lock && P().dodge(g)))) {
-        H.dir = steer(g);
+        H.dir = f < (c.quietFrom ?? Infinity) ? steer(g) : 0;
         H.stepAt = f + Math.round(rnd(13, 34));
         setKeys();
       }
-      if (!s && f >= H.planAt && !c.quiet) {
+      if (!s && f >= H.planAt && f < (c.quietFrom ?? Infinity)) {
         const n = plan(g);
         if (n) {
           H.shot = { ...n, at: f, from: { ...H.at } };
@@ -274,7 +290,7 @@
           H.log.push([window.__frame, "plan", n.see ? [n.see.pops, n.see.depth, n.see.cushions, n.see.size] : null]);
         } else H.planAt = f + 12;
       }
-      const v = P().view();
+      const v = V();
       const k = H.shot;
       if (k) {
         const u = f - k.at;
@@ -312,7 +328,7 @@
     after(g) {
       if (!H) return;
       const F = window.__frame;
-      const v = P().view();
+      const v = V();
       for (const e of g.events) {
         if (e.type === "pop") H.log.push([F, "pop", [e.chainDepth, e.size, e.cushions, e.by ?? "", Math.round((e.x - v.camX) * v.scale + 960), Math.round((e.y - v.camY) * v.scale + 540)]]);
         else if (e.type === "ball-cushion") H.log.push([F, "cushion", [e.n, Math.round((e.x - v.camX) * v.scale + 960), Math.round((e.y - v.camY) * v.scale + 540)]]);
@@ -321,7 +337,7 @@
       if (H.t % 15 === 0) {
         let on = 0;
         for (const e of g.enemies) if (!e.dead && Math.abs(e.x - v.camX) < 960 / v.scale && Math.abs(e.y - v.camY) < 540 / v.scale) on++;
-        H.log.push([F, "on", [on, Math.round((g.player.x - v.camX) * v.scale + 960), Math.round((g.player.y - v.camY) * v.scale + 540), Math.round((g.player.hp / g.player.maxHp) * 100), +g.time.toFixed(2)]]);
+        H.log.push([F, "on", [on, Math.round((g.player.x - v.camX) * v.scale + 960), Math.round((g.player.y - v.camY) * v.scale + 540), Math.round((g.player.hp / g.player.maxHp) * 100), +g.time.toFixed(2), P().banner && !P().banner.small ? 1 : 0]]);
       }
     },
   };
@@ -343,6 +359,7 @@
     window.__endless = !!cfg.endless;
     H = { cfg: { slow: 1, wobble: 1, blunt: 0.12, cushion: 1, keep: 0.5, rest: 0.25, wall: 300, ...cfg }, r: mulberry(cfg.seed * 104729 + (cfg.hand ?? 0) + 7), t: 0, dir: 0, stepAt: 10, planAt: cfg.planAt ?? 45, shot: null, at: { x: 1180, y: 430 }, log: [], card: 0 };
     window.__H = H;
-    P().begin(cfg.ch, cfg.stage);
+    // attach: 이미 단추로 시작한 진짜 판에 손만 얹는다
+    if (!cfg.attach) P().begin(cfg.ch, cfg.stage);
   };
 })();

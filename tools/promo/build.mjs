@@ -24,7 +24,7 @@ const TAIL = `
   keys, binds, mouse: (x: number, y: number) => { mouse = { x, y }; }, click: () => { mouseTap = true; }, swap: () => { swapTap = true; },
   view: () => (g ? computeView(g, canvas.width, canvas.height) : null), px: () => canvas.width / Math.max(1, canvas.getBoundingClientRect().width),
   step, readyClusters, predictBallPath: promoPath, botInput, dodge: promoDodge, bankShots: promoBank, rebuildGrid, data: [WEAPONS, CHARACTERS, RULES, CAMPAIGN],
-  begin: (ch: string, n: number) => devBegin(ch, n), freezeHint: () => { hint = null; hintQueue.length = 0; toasts.length = 0; }, noBanner: () => { banner = null; },
+  begin: (ch: string, n: number) => { DEV_BUILDS = (globalThis as any).__popDevBuilds; devBegin(ch, n); }, freezeHint: () => { hint = null; hintQueue.length = 0; toasts.length = 0; }, noBanner: () => { banner = null; },
 };
 `;
 
@@ -40,6 +40,12 @@ export async function buildGame() {
         s = put(s, "const endless = auto?.endless === true;", "const endless = auto?.endless === true || (globalThis as any).__endless === true;");
         s = put(s, "hard: auto?.hard || undefined", "hard: auto?.hard || (globalThis as any).__hard || undefined");
         return { contents: `import { dodge as promoDodge } from "../src/sim/bot.ts";\nimport { bankShots as promoBank, predictBallPath as promoPath } from "../src/combat/ball.ts";\n${s}${TAIL}`, loader: "ts", resolveDir: `${root}web` };
+      });
+      // 끝 카드의 바탕(친구들이 모이는 완주 장면)에는 로고를 얹으므로, 원하면 그 장면의 글자만 뺀다
+      b.onLoad({ filter: /web\/ending\.ts$/ }, () => {
+        let s = readFileSync(`${root}web/ending.ts`, "utf8");
+        s = put(s, "  const room = w - 48 * u;\n  ctx.textAlign", "  if ((globalThis as any).__noWords) return;\n  const room = w - 48 * u;\n  ctx.textAlign");
+        return { contents: s, loader: "ts", resolveDir: `${root}web` };
       });
       b.onLoad({ filter: /web\/audio\.ts$/ }, () => {
         let s = readFileSync(`${root}web/audio.ts`, "utf8");

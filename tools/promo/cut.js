@@ -63,7 +63,9 @@
       const u = Math.min(1, (f - s.at) / (s.fade ?? 12), s.out ? (s.at + s.len - f) / s.out : 1);
       ctx.globalAlpha = s.alpha * u;
       ctx.fillStyle = s.color ?? "#0d0a2c";
-      ctx.fillRect(0, 0, 1920, 1080);
+      // foot: 자막 밑에만 까는 어둠 (아래에서 위로 옅어진다)
+      if (s.foot) { const g = ctx.createLinearGradient(0, s.foot, 0, s.foot + 110); g.addColorStop(0, "rgba(20,17,72,0)"); g.addColorStop(1, "rgba(20,17,72,1)"); ctx.fillStyle = g; ctx.fillRect(0, s.foot, 1920, 1080 - s.foot); }
+      else ctx.fillRect(0, 0, 1920, 1080);
       ctx.globalAlpha = 1;
     }
     E.texts.forEach((t, i) => {

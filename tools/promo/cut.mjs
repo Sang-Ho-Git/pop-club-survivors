@@ -1,0 +1,117 @@
+/**
+ * 홍보 영상 만들기: 찍기 → 자르고 글자 얹기 → 소리 굽기 → mp4.
+ *   npm run build:web && node tools/promo/cut.mjs [--lang ko|en] [--cut main|short] [--out 파일.mp4] [--work 폴더] [--only sound] [--range 0-600] [--fresh]
+ * 장면과 편집표는 tools/promo/edit.mjs. 찍은 장면은 work 폴더에 남아, 편집만 바꾸면 다시 찍지 않는다 (--fresh면 모두 다시).
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { buildGame } from "./build.mjs";
+import { CUTS, SHOTS, frameAt } from "./edit.mjs";
+import { launch } from "./open.mjs";
+import { shoot } from "./shoot.mjs";
+import { renderSound, STEP } from "./sound.mjs";
+
+const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i >= 0 ? (process.argv[i + 1]?.startsWith("--") ? true : process.argv[i + 1] ?? true) : d; };
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const lang = arg("lang", "ko");
+const cutName = arg("cut", "main");
+const work = arg("work", `${root}dist/promo/work`);
+const out = arg("out", `${root}assets/store/trailer/promo-${lang}${cutName === "main" ? "" : `-${cutName}`}.mp4`);
+const only = arg("only", "");
+const PAR = Number(arg("par", 3));
+const cut = CUTS[cutName](lang);
+const t0 = Date.now();
+const lap = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(0)}초 · ${s}`);
+
+/* 편집표를 프레임으로 */
+const clips = cut.clips.map((c, i) => {
+  const at = frameAt(c.at);
+  const end = frameAt(cut.clips[i + 1]?.at ?? cut.end);
+  // hit: [장면의 프레임, 박자]면 그 프레임이 그 박자에 오게 맞춘다
+  const from = c.hit ? c.hit[0] - (frameAt(c.hit[1]) - at) : c.in;
+  return { ...c, at, len: end - at, in: from };
+});
+const frames = frameAt(cut.end);
+
+const browser = await launch();
+await buildGame();
+/* 1. 찍기: 쓰는 만큼만 */
+const jobs = [];
+for (const name of new Set(clips.map((c) => c.shot))) {
+  const s = SHOTS[name];
+  if (!s) throw new Error(`모르는 장면: ${name}`);
+  const use = clips.filter((c) => c.shot === name);
+  const lo = Math.min(...use.map((c) => c.in)), hi = Math.max(...use.map((c) => c.in + c.len));
+  const dir = `${work}/${lang}/${name}`;
+  // 찍어 둔 것이 같은 판이고 쓸 자리를 다 덮으면 다시 찍지 않는다
+  const key = createHash("sha1").update(JSON.stringify([s.cfg, s.dpr, s.cfg ? 0 : [s.frames, String(s.prep), String(s.during)], readFileSync(new URL("./page.js", import.meta.url), "utf8")])).digest("hex");
+  if (!s.cfg && hi > s.frames) throw new Error(`${name}: ${hi}프레임까지 쓰는데 ${s.frames}장만 찍는다`);
+  const had = !arg("fresh", false) && existsSync(`${dir}/key.json`) ? JSON.parse(readFileSync(`${dir}/key.json`, "utf8")) : null;
+  if (had?.key === key && (!s.cfg || (had.lo <= lo && had.hi >= hi))) { s.lo = had.lo; continue; }
+  s.lo = s.cfg ? lo - 12 : 0;
+  jobs.push({ name, s: { ...s, name, from: s.lo, to: hi + 12 }, dir, key: { key, lo: s.lo, hi: hi + 12 } });
+}
+await Promise.all(Array.from({ length: PAR }, async () => {
+  for (let j; (j = jobs.shift()); ) {
+    const r = await shoot(browser, j.s, { lang, dir: j.dir });
+    if (r.errors.length) throw new Error(`${j.name}: ${r.errors[0]}`);
+    writeFileSync(`${j.dir}/key.json`, JSON.stringify(j.key));
+    lap(`${j.name} ${r.n}장`);
+  }
+}));
+const logs = Object.fromEntries([...new Set(clips.map((c) => c.shot))].map((n) => [n, JSON.parse(readFileSync(`${work}/${lang}/${n}/log.json`, "utf8"))]));
+for (const c of clips) c.first = c.in - SHOTS[c.shot].lo;
+
+/* 2. 자르고 글자 얹기 */
+const dir = `${work}/${lang}/cut-${cutName}`;
+const [a, b] = String(arg("range", `0-${frames}`)).split("-").map(Number);
+if (only !== "sound") {
+  mkdirSync(dir, { recursive: true });
+  if (!arg("range", "")) { rmSync(dir, { recursive: true }); mkdirSync(dir, { recursive: true }); }
+  const edl = { clips: clips.map((c) => ({ at: c.at, len: c.len, in: c.first, dir: `file://${work}/${lang}/${c.shot}`, cam: c.cam, cursor: c.cursor ? logs[c.shot].cursor : undefined })), texts: cut.texts.map((t) => ({ ...t, at: frameAt(t.at), len: frameAt(t.to) - frameAt(t.at) })), shades: (cut.shades ?? []).map((s) => ({ ...s, at: frameAt(s.at), len: frameAt(s.to) - frameAt(s.at) })) };
+  await Promise.all(Array.from({ length: PAR }, async (_, k) => {
+    const p = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+    await p.goto(new URL("./cut.html", import.meta.url).href);
+    await p.addScriptTag({ path: fileURLToPath(new URL("./cut.js", import.meta.url)) });
+    await p.evaluate((e) => window.__load(e), edl);
+    for (let f = a + k; f < b; f += PAR) {
+      await p.evaluate((f) => window.__draw(f), f);
+      await p.screenshot({ path: `${dir}/f${String(f).padStart(5, "0")}.jpg`, type: "jpeg", quality: 97 });
+    }
+    await p.close();
+  }));
+  lap(`편집 ${b - a}장`);
+}
+
+/* 3. 소리 */
+const plan = {
+  secs: frames / 60 + 0.05,
+  sfx: cut.sfx ?? 1.8,
+  clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.filter(([f, name]) => f >= c.first && f < c.first + c.len && !(c.mute ?? []).includes(name)).map(([f, name, args]) => [(c.at + f - c.first) / 60, name, args]) })),
+  music: { ...cut.music, step: STEP, end: cut.music.end === undefined ? undefined : frameAt(cut.music.end) / 60, ducks: (cut.music.ducks ?? []).map(([at, ...r]) => [frameAt(at) / 60, ...r]) },
+};
+for (const c of plan.clips) for (const [t, name, args] of c.events) if (name === "pop") plan.music.ducks.push([t, Math.min(0.62, 0.4 + (args[1] ?? 0) * 0.05), 0.24]);
+// 점검용: --stem music|sfx면 한쪽만 굽는다
+const stem = arg("stem", "");
+if (stem === "music") plan.sfx = 0;
+if (stem === "sfx") plan.music.gain = 0;
+const raw = stem ? `${dir}-${stem}.wav` : `${dir}-raw.wav`, wav = `${dir}.wav`;
+await renderSound(browser, plan, raw);
+writeFileSync(`${dir}-plan.json`, JSON.stringify({ clips: clips.map((c) => ({ shot: c.shot, at: c.at, len: c.len, first: c.first })), sounds: plan.clips.flatMap((c) => c.events) }));
+await browser.close();
+if (stem) process.exit(0);
+const measure = (f) => { const s = spawnSync("ffmpeg", ["-hide_banner", "-i", f, "-af", "ebur128=peak=true", "-f", "null", "-"], { encoding: "utf8" }).stderr; return { i: Number(/I:\s+(-?[\d.]+) LUFS/g.exec(s.slice(s.lastIndexOf("Summary")))[1]), tp: Number(/Peak:\s+(-?[\d.]+) dBFS/.exec(s.slice(s.lastIndexOf("Summary")))[1]) }; };
+// 게임 예고편에 흔한 크기(-14 LUFS)로 맞추고, 튀는 봉우리만 누른다
+const m = measure(raw);
+execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", raw, "-af", `volume=${(-14 - m.i).toFixed(2)}dB,aresample=192000,alimiter=limit=0.84:attack=2:release=60:level=false,aresample=48000,afade=t=out:st=${(frames / 60 - 0.5).toFixed(2)}:d=0.5`, "-c:a", "pcm_s24le", wav]);
+const m2 = measure(wav);
+lap(`소리 ${m.i} → ${m2.i} LUFS, 봉우리 ${m2.tp}dB`);
+
+/* 4. 묶기 */
+if (only !== "sound" && b - a === frames) {
+  mkdirSync(out.replace(/[^/]+$/, ""), { recursive: true });
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", "60", "-i", `${dir}/f%05d.jpg`, "-i", wav, "-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M", "-g", "60", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-c:a", "aac", "-b:a", "320k", "-shortest", "-movflags", "+faststart", out]);
+  lap(`${out} ${(statSync(out).size / 1e6).toFixed(1)}MB · ${(frames / 60).toFixed(2)}초`);
+}
