@@ -357,6 +357,13 @@ function repairProfile(raw: unknown, characterId: string): { meta: MetaProfile; 
 
 export type ParseResult = { ok: true; save: SaveData; dropped: string[] } | { ok: false; error: string; /** 더 새 버전의 게임이 만든 세이브 */ newer?: boolean };
 
+/** YYYY-MM-DD이고 달력에 있는 날인가 (13월·99일은 버린다) */
+function isDay(v: unknown): v is string {
+  if (typeof v !== "string" || !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
+  const t = Date.parse(`${v}T00:00:00Z`);
+  return Number.isFinite(t) && new Date(t).toISOString().startsWith(v);
+}
+
 export function parseSave(text: string): ParseResult {
   let raw: unknown;
   try {
@@ -410,7 +417,7 @@ export function parseSave(text: string): ParseResult {
     bests: { ...record(o.bests), ...readStats(o.bests) },
     feats: readFeats(o.feats),
     achieved: strings(o.achieved),
-    achievedOn: o.achievedOn === undefined ? undefined : Object.fromEntries(Object.entries(record(o.achievedOn)).filter((x): x is [string, string] => typeof x[1] === "string" && /^\d{4}-\d\d-\d\d$/.test(x[1]))),
+    achievedOn: o.achievedOn === undefined ? undefined : Object.fromEntries(Object.entries(record(o.achievedOn)).filter((x): x is [string, string] => isDay(x[1]))),
     dex: readDex(o.dex),
     lang: o.lang === "ko" || o.lang === "en" ? o.lang : undefined,
     daily: readDaily(o.daily),

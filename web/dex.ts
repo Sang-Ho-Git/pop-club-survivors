@@ -141,8 +141,29 @@ function tagFresh(ui: DexUi, group: Tab, id: string, c: HTMLElement): HTMLElemen
   return c;
 }
 
+/** 캐릭터 탭의 차례: 여는 순서(기본) / 곧 열릴 친구 먼저 */
+let nearFirst = false;
+/** 잠긴 친구가 열리기까지 나아간 정도 (0~100) */
+const unlockRate = (save: SaveData, id: string): number => achievementProgress(save, `UNLOCK_${id.toUpperCase()}`)[0];
+const lockedOnes = (ui: DexUi, save: SaveData): string[] => ui.order.filter((id) => CHARACTERS[id] && !save.unlocked.includes(id));
+
+/** 정렬 단추. 잠긴 친구가 둘 이상일 때만 (하나면 차례가 달라지지 않는다) */
+function sortButton(ui: DexUi, save: SaveData): HTMLElement[] {
+  if (tab !== "characters" || lockedOnes(ui, save).length < 2) return [];
+  const b = ui.button(nearFirst ? "차례: 곧 열릴 친구 먼저" : "차례: 여는 순서대로", () => {
+    nearFirst = !nearFirst;
+    renderDex(ui, save);
+    // 다시 그린 뒤에도 이 단추에 머문다 (패드·키보드로 거듭 누를 수 있게)
+    document.querySelector<HTMLElement>(".dex-sort")?.focus({ preventScroll: true });
+  }, "btn ghost toggle dex-sort", "dex-sort");
+  return [b];
+}
+
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
-  return ui.order.filter((id) => CHARACTERS[id]).map((id) => {
+  const ids = ui.order.filter((id) => CHARACTERS[id]);
+  const shut = lockedOnes(ui, save);
+  const list = nearFirst && shut.length > 1 ? [...shut.sort((a, b) => unlockRate(save, b) - unlockRate(save, a)), ...ids.filter((id) => save.unlocked.includes(id))] : ids;
+  return list.map((id) => {
     const open = save.unlocked.includes(id);
     const r = save.characters[id];
     const face = portrait(id);
@@ -176,7 +197,7 @@ function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
             // 친구 미션 셋과 보상 (깬 것은 ✔)
             ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${num(q.value)}/${num(q.n)}`}`)), "quests"),
           ]
-        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true)]),
+        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true), ui.el("span", "marks", `${unlockRate(save, id)}%`), meter(ui, unlockRate(save, id), 100)]),
     ]));
   });
 }
@@ -469,7 +490,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   );
   const head = ui.el("div", "dex-head");
   const whole = ui.row([ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), meter(ui, percent(save), 100)], "dex-title");
-  head.append(whole, tabs, ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
+  head.append(whole, tabs, ui.el("p", "small by-pad dex-pad", "LB · RB로 탭을 넘기고, 오른쪽 스틱으로 아래를 본다"), ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
   // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
   const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
     card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
@@ -479,7 +500,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = tab === "records" ? [...friendRecords(ui, save), ...(nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [])] : [...duos, ...guests];
   const body = tab === "achievements" ? achievementGroups(ui, save).flatMap(([title, list]) => [ui.el("h3", "dex-sub", title), ui.row(list, "dex-grid dex-achievements")]) : [ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`)];
-  ui.show([head, ...emptyHint(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")])], "panel dex");
+  ui.show([head, ...emptyHint(ui, save), ...sortButton(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")], "row meta-foot")], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }

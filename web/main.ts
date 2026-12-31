@@ -368,6 +368,8 @@ function button(label: string, onClick: () => void, cls = "btn", act = ""): HTML
   if (act) b.dataset.act = act;
   b.type = "button";
   b.addEventListener("click", onClick);
+  // 패드의 B는 어느 화면에서나 뒤로(일시정지에서는 계속)인데 보이는 곳이 없었다. 패드를 쥐고 있을 때만 보인다 (.by-pad)
+  if ((act === "back" || act === "resume") && !COARSE) b.append(el("kbd", "by-pad back-key", "B"));
   return b;
 }
 
@@ -1118,7 +1120,7 @@ function useInput(mode: "key" | "pad"): void {
 const byInput = (key: string, pad: string, tag = "span"): HTMLElement[] => [el(tag, "by-key", key), el(tag, "by-pad", pad)];
 /** 단추 글 뒤의 키 이름: 패드로는 못 누르니 키보드일 때만 붙는다 */
 function keyTail(b: HTMLButtonElement, key: string): HTMLButtonElement {
-  if (!COARSE) b.dataset.tail = ` (${key})`;
+  if (!COARSE) b.dataset.tail = key;
   return b;
 }
 /** 판을 바로 시작하는 단추: 초점을 옮기지 않고 R(패드 Y)로도 눌린다. R을 조작 키로 바꿔 둔 사람은 판 끝에 잘못 눌리지 않게 키보드에서는 뺀다 */
@@ -2493,7 +2495,7 @@ function renderDecor(): void {
     el("p", "small", save.decor.owned.length >= DECOR.length ? "장식을 모두 모았다! 누르면 숨기고, 다시 누르면 보인다." : "코인으로 장식을 사면 메뉴 배경에 놓인다. 모두 모으면 업적. 게임의 힘은 달라지지 않는다."),
     ...(open ? [] : [el("p", "small", `영구 강화를 ${DECOR_UNLOCK}번 하면 살 수 있다 (지금 ${upgradeCount(save)}번)`)]),
     row(cards, "decor-grid"),
-    row([button("처음으로", () => renderTitle(), "btn ghost", "back")]),
+    row([button("처음으로", () => renderTitle(), "btn ghost", "back")], "row meta-foot"),
   ], "panel meta decor-panel");
 }
 
@@ -3920,6 +3922,7 @@ function toggleFullscreen(): void {
 function renderKeys(back: () => void): void {
   const again = (): void => renderKeys(back);
   show([
+    el("p", "eyebrow", "설정"),
     row([el("h2", "", "키 설정")], "set-head"),
     el("p", "small", rebinding ? "바꿀 키를 누른다 (Esc: 그만두기). 다른 동작이 쓰는 키면 서로 맞바뀐다." : "바꿀 동작을 고른 뒤 새 키를 누른다. 방향키 이동, 마우스 조준·던지기, Esc 일시정지, 숫자 키 카드 고르기는 그대로다."),
     row(ACTIONS.map((a) => {
@@ -3940,7 +3943,7 @@ function renderKeys(back: () => void): void {
       button("뒤로", () => {
         rebinding = null;
         back();
-      }, "btn", "back"),
+      }, "btn ghost", "back"),
     ]),
   ], "panel settings");
 }
@@ -4048,7 +4051,7 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
           ...(broken ? [button("읽지 못한 원본 보기", () => again("읽지 못했던 원본이다. 따로 저장해 두자", broken), "btn ghost")] : []),
         ])]
       : []),
-    row([button("뒤로", back, pending ? "btn ghost" : "btn", "back")]),
+    row([button("뒤로", back, "btn ghost", "back")]),
   ], "panel savedata");
 }
 
@@ -4092,12 +4095,12 @@ function keyTable(only = false): HTMLElement {
 function renderAbout(back: () => void): void {
   settingsAgain = () => renderAbout(back);
   show([
-    el("p", "eyebrow", "ABOUT"),
+    el("p", "eyebrow", "설정"),
     el("h2", "", "정보"),
     el("p", "", `팡클럽 · 버전 ${__APP_VERSION__}`),
     el("p", "small", "만든 곳 Pop Club"),
-    row([button("뒤로", back, "btn", "back")]),
     noticeText(),
+    row([button("뒤로", back, "btn ghost", "back")], "row meta-foot"),
   ], "panel about");
 }
 
@@ -4262,7 +4265,7 @@ function renderSettings(back: () => void): void {
     ...(files.length > 0 ? [line("save", paused ? labelWith("세이브", "세이브와 기록이 있는 곳") : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
     ], "set-grid"),
     keyTable(),
-    row([button("뒤로", back, "btn", "back"), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about")]),
+    row([button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about"), button("뒤로", back, "btn ghost", "back")]),
     // 개발용 (세이브를 바꾸는 화면이 있다): 주소에 ?dev를 붙였거나 이미 켠 사람에게만 보인다 (보통 화면에는 없다)
     ...(desktop || !(devByUrl || devTools) ? [] : [row([button(`개발자 도구 (시험용): ${devTools ? "켜짐" : "꺼짐"}`, () => {
       setDevTools(!devTools);
