@@ -304,8 +304,8 @@ const ball = {
 
 /* ───── 10. 아침 ───── */
 /** 스무 친구가 서는 자리: 앞줄은 몽글 양옆, 뒷줄은 반 칸 어긋나게 (완주 장면과 같은 구도). 빨간 셋은 오른쪽에 띄엄띄엄 */
-const FRONT = [["fizzy", -150], ["cue", -290], ["gulp", -430], ["echo", -570], ["string", -710], ["sprout", -850], ["boomer", 175], ["breeze", 322], ["thump", 470], ["frost", 610], ["clap", 760], ["spark", 895]];
-const BACK = [["pale", -75], ["stack", -222], ["yoyo", -360], ["prank", -505], ["twinkle", -650], ["wave", 90], ["sand", 245]];
+const FRONT = [["fizzy", -135], ["cue", -261], ["gulp", -387], ["echo", -513], ["string", -639], ["sprout", -765], ["boomer", 158], ["breeze", 290], ["thump", 423], ["frost", 549], ["clap", 684], ["spark", 806]];
+const BACK = [["pale", -68], ["stack", -200], ["yoyo", -324], ["prank", -454], ["twinkle", -585], ["wave", 81], ["sand", 220]];
 const MX = 930;
 let rim = null;
 const EYE = 5.3;
@@ -319,24 +319,27 @@ const dawn = {
   cues: [[0.75, "step", 2], [1.02, "step", 3], [1.32, "home"], [2.24, "crowndrop"], ...Array.from({ length: 12 }, (_, i) => [2.0 + i * 0.16, "patter", i]), [4.45, "crownoff"], [EYE, "gleam"], [5.5, "hop"], [SHOVE[0], "bump"], [SHOVE[0] + 0.34, "scrape"], [SHOVE[1], "bump"], [SHOVE[1] + 0.34, "stick"]],
   draw(ctx, u) {
     const tight = ramp(u, 5.0, 5.7);
-    const cam = { x: lerp(kf(u, [[0, 930], [2, 940]]), 1235, tight), y: lerp(kf(u, [[0, 640], [1.7, 640], [3.6, 540]]), 700, tight), z: lerp(kf(u, [[0, 1.6], [1.7, 1.62], [3.6, 1.0]]), 1.62, tight) + 0.06 * ramp(u, 6.9, END) };
+    const cam = { x: lerp(kf(u, [[0, 930], [2, 948]]), 1212, tight), y: lerp(kf(u, [[0, 640], [1.7, 640], [3.6, 540]]), 700, tight), z: lerp(kf(u, [[0, 1.6], [1.7, 1.62], [3.6, 1.1], [5.0, 1.14]]), 1.62, tight) + 0.06 * ramp(u, 6.9, END) };
     // 셋이 서로를 보는 마지막 한 박자는 바짝 붙는다
-    if (u > SHOVE[1] + 0.5) Object.assign(cam, { x: MX + 322, y: 735, z: 2.35 + 0.12 * ramp(u, SHOVE[1] + 0.5, END, E.lin) });
+    if (u > SHOVE[1] + 0.5) Object.assign(cam, { x: MX + 322, y: 730, z: 2.3 + 0.12 * ramp(u, SHOVE[1] + 0.5, END, E.lin) });
     const day = kf(u, [[0, 0.55], [2.2, 1]]);
     backdrop(ctx, "night", cam, u + 90, { moon: [1500, 120, 0.9], dawn: day, sun: kf(u, [[0, 0.25], [3, 1, E.out]]), sunAt: [960, 470] });
     layer(ctx, cam, 1, () => {
       land(ctx, hill, "night", { dawn: day });
-      const cheer = (x) => (u > 3.95 && u < 5.2 ? Math.max(0, Math.sin(((u - 3.95) * 1.7 - (x / W) * 0.6) * TAU)) : 0);
+      const beat = (x) => (u > 3.95 && u < 5.2 ? Math.sin(((u - 3.95) * 1.7 - (x / W) * 0.6) * TAU) : 0);
+      const cheer = (x) => Math.max(0, beat(x));
+      // 폴짝 사이마다 내려앉아 눌렸다가 다시 힘을 모은다
+      const sit = (x) => 0.17 * Math.max(0, -beat(x)) ** 1.5 * ramp(u, 4.05, 4.3);
       const g = (x) => hill(x);
       // 짝꿍의 마지막 버릇
       const shoveX = [ramp(u, SHOVE[0], SHOVE[0] + 0.34, E.out), ramp(u, SHOVE[1], SHOVE[1] + 0.34, E.out)];
-      const boomX = MX + 175;
-      const moveOf = { thump: -140 * shoveX[0], clap: -285 * shoveX[1] };
+      const boomX = MX + 158;
+      const moveOf = { thump: -101 * shoveX[0], clap: -196 * shoveX[1] };
       const stand = (id, dx, row, i, pen = ctx) => {
         const side = dx < 0 ? -1 : 1;
         const near = Math.abs(dx);
         const x1 = MX + dx + (moveOf[id] ?? 0);
-        const y = g(MX + dx) + (row ? -64 : 22);
+        const y = g(MX + dx) + (row ? -68 : 22);
         const t0 = (row ? 2.35 : 1.75) + near * 0.0013;
         const x0 = MX + side * (1250 + near * 0.2);
         const crewHere = id === "fizzy" || id === "cue" || id === "boomer";
@@ -348,8 +351,8 @@ const dawn = {
         // 살랑과 꽁꽁은 밀려오는 친구를 피해 뒷줄로 폴짝 비킨다
         const dodge = id === "breeze" ? SHOVE[0] - 0.04 : id === "frost" ? SHOVE[1] - 0.08 : 0;
         if (dodge && u > dodge - 0.1) Object.assign(h, hop(u, [x1, y], [[dodge, 0.26, x1 + (id === "frost" ? 26 : -4), id === "frost" ? y - 34 : y - 88, 60, 0.06]]));
-        const x = moveOf[id] !== undefined && h.air === 0 ? x1 : h.x;
-        const sq = h.sq + pushed - 0.06 * c + 0.015 * Math.sin(u * 2.2 + i);
+        const x = h.x;
+        const sq = h.sq + pushed + sit(x1) - 0.09 * c + 0.015 * Math.sin(u * 2.2 + i);
         const red = id === "boomer" || id === "thump" || id === "clap";
         const stare = u > SHOVE[1] + 0.5;
         const watch = u > EYE + 0.5;
@@ -365,7 +368,7 @@ const dawn = {
         }
         if (id === "sand") f = { eyes: u > 4.75 && u < 5.25 ? "wink" : "shut", mouth: "o", look: [0, 0], turn: 0 };
         const shy = stare && !red && id !== "sand" ? (x1 < boomX ? -1 : 1) * 16 * ramp(u, SHOVE[1] + 0.6, SHOVE[1] + 0.9) : 0;
-        const r = row ? 60 : 66;
+        const r = row ? 66 : 73;
         const fl = follow(h);
         who(pen, id, { x: x + shy, y: h.y - c * 52, r, flip: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? -1 : 1, shadow: pen === ctx ? y : undefined, sq, hat: fl.hat, face: { ...f, look: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? [-f.look[0], f.look[1]] : f.look, turn: x1 > MX && !["boomer", "thump", "clap", "sand"].includes(id) ? -(f.turn ?? 0) : f.turn } }, u);
         if (id === "fizzy") bubble(ctx, { color: "yellow", x: x + shy + 1, y: h.y - c * 52 - r * 2.62 * squash(sq)[1] - 17, r: 19, look: [1, 0.2], sq: 0.1 * c, lid: blink(u, 555) }, u);
@@ -409,7 +412,7 @@ const dawn = {
       const clank = ring(u, 2.24, 4, 7);
       const oy = hill(MX) + 22;
       who(ctx, "olly", {
-        x: MX, y: oy - c * 60, r: R, shadow: oy, sq: 0.02 * Math.sin(u * 2.4) + 0.22 * ring(u, 1.32, 3.2, 6) + 0.1 * clank - 0.05 * c - 0.1 * ring(u, 5.5, 3, 6),
+        x: MX, y: oy - c * 60, r: R, shadow: oy, sq: 0.02 * Math.sin(u * 2.4) + 0.22 * ring(u, 1.32, 3.2, 6) + 0.1 * clank + sit(MX) - 0.08 * c - 0.1 * ring(u, 5.5, 3, 6),
         buddy: home ? { sq: 0.3 * ring(u, 1.32, 3.4, 7) + 0.24 * clank + (u > 5.3 ? 0.24 * ramp(u, 5.3, 5.5) : 0), eyes: u < 2.2 ? "happy" : u > 4.45 ? "dot" : "shut", look: u > EYE ? [1, 0.3] : u > 4.6 ? [0.2, 0] : [0, 0], wide: u > EYE ? 1.6 : 1, mouth: "smile" } : false,
         hat: [0, 12 * Math.max(0, ring(u, 1.32, 3, 6)) + 6 * Math.max(0, clank), 0.06 * wob(u, 1.32, 2.6, 5)],
         hands: u < 1.3 ? [[-8, -40], [8, -46]] : c > 0.1 ? [[-10, -60], [10, -60]] : [[0, 0], [0, 0]],
@@ -438,9 +441,11 @@ function buddyPos(u) {
   const y = (x) => hill(x) + 30;
   const [hx, hy] = [MX + (26 * R) / 100, hill(MX) + 22 - ((112 + 127 - 37) * R) / 100];
   if (u < 1.4) return { ...hop(u, [1330, y(1330)], [[0.42, 0.28, 1210, y(1210), 60, 0.06], [0.75, 0.24, 1090, y(1090), 56, 0.05], [1.0, 0.32, hx, hy, 130, 0.1]]), rot: -0.1 };
-  const th = MX + 470;
-  const cl = MX + 760;
-  const h = hop(u, [hx, hy], [[5.5, 0.3, th + 106, y(th), 120, 0.2], [SHOVE[0], 0.34, th - 140 + 106, y(th - 140), 10, 0.05], [6.22, 0.26, cl + 106, y(cl), 130, 0.08], [SHOVE[1], 0.34, cl - 285 + 106, y(cl - 285), 10, 0.05], [7.02, 0.24, cl - 262 + 106, y(cl - 262), 40, 0.1]]);
+  const th = MX + 423;
+  const cl = MX + 684;
+  // 짝꿍은 미는 친구의 오른쪽 옆구리에 붙는다
+  const by = 112;
+  const h = hop(u, [hx, hy], [[5.5, 0.3, th + by, y(th), 120, 0.2], [SHOVE[0], 0.34, th - 101 + by, y(th - 101), 10, 0.05], [6.22, 0.26, cl + by, y(cl), 130, 0.08], [SHOVE[1], 0.34, cl - 196 + by, y(cl - 196), 10, 0.05], [7.02, 0.24, cl - 172 + by, y(cl - 172), 40, 0.1]]);
   const push = (u > SHOVE[0] && u < SHOVE[0] + 0.34) || (u > SHOVE[1] && u < SHOVE[1] + 0.34);
   return { ...h, rot: push ? -0.3 : 0 };
 }

@@ -258,6 +258,8 @@ const angle = {
       }, u);
       who(ctx, "fizzy", {
         x: waitF, y: fy, r: 96, shadow: fy, sq: 0.02 * Math.sin(u * 2.2 + 1) + 0.12 * tok2 + (u > 2.8 && u < 3.6 ? -0.07 * Math.sin(((u - 2.8) / 0.8) * Math.PI) : 0), prop: [-26 * Math.max(0, tok2), 2, 0.4 * tok2], lean: -0.05 * tok2,
+        // 기다리다 못해 발을 까딱인다
+        feet: u > 1.1 && u < SHOOT - 0.2 ? [0, 0, 3, -17 * Math.max(0, Math.sin(u * 13))] : undefined,
         face: { eyes: u > 2.85 && u < 3.55 ? "shut" : "open", turn: pick(u, [[0, 0.6], [COME + 0.2, 0]]), look: pick(u, [[0, [1, 0]], [SHOOT, [0.8, -0.7]], [5.4, [0.3, -1]], [6.0, [1, 0]], [COME + 0.18, [1, 0.6]], [7.1, [1, -0.3]]]), mouth: pick(u, [[0, "flat"], [2.85, "yell"], [3.55, "flat"], [SHOOT, "o"], [6, "flat"], [COME + 0.18, "O"], [8, "smile"]]), lid: blink(u, 14), wide: u > COME + 0.18 && u < 7.4 ? 1.2 : 1 },
       }, u);
       bubble(ctx, { color: "yellow", x: waitF + 2, y: fy - 96 * 2.62 - 25 + 9 * tok2, r: 27, sq: 0.06 * Math.sin(u * 2) + 0.2 * tok2, eyes: u > 2.2 && u < COME + 0.18 ? "shut" : "open", look: [1, -0.2], wide: u > COME + 0.18 ? 1.2 : 1 }, u);
