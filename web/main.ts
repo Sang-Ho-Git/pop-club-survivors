@@ -6140,6 +6140,12 @@ function frame(now: number): void {
     perf.gaps.push(now - last);
     if (measurable({ gap: now - last, playing: overlay.hidden, focused: appFocused && document.hasFocus(), sinceReturn: now - returnedAt })) adaptResolution(now - last);
   }
+  // 멈춘 동안(일시정지·고르기 창·상점)에는 쥔 톡을 버린다: 돌아온 뒤 누른 적 없는 때에 공이 나갔다
+  if (!g || screen !== "play" || paused || (g.choices.length > 0 && !g.choiceWait)) {
+    mouseTap = false;
+    tapThrow = null;
+    tapHeld = 0;
+  }
   const dt = frameDt(now, last);
   last = now;
   let tSim = 0;
