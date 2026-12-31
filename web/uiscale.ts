@@ -14,7 +14,7 @@ export function autoUiScale(w: number, h: number, coarse: boolean): number {
 }
 
 /** 설정 창의 한 줄(그림·이름·단추)이 옆으로 잘리지 않는 가장 좁은 안쪽 폭 (배율을 나눈 뒤의 px) */
-export const UI_NARROW = 720;
+export const UI_NARROW = 768;
 
 /**
  * 손으로 고른 배율. PC의 가로 창에서는 옆으로 잘리지 않는 데까지만 키운다: 1280×720에서 200%를 고르면

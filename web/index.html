@@ -412,6 +412,11 @@
   .btn.has-news { border-color: #ffe14d; color: #ffe14d; }
   .dex-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   @media (max-width: 560px) { .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  /* 글자를 키워 좁아진 PC 창 (uiscale): 탭 이름이 '…'로 잘리지 않게 여러 줄로 */
+  html.narrow .dex-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html.narrow .panel.meta .ctabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+  html.narrow .panel.meta .ctabs .ctab { display: flex; flex-direction: column; text-align: center; }
+  html.narrow .panel.select .char .stars { letter-spacing: -1.5px; }
   .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
   .dex-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 10px; text-align: center; font-size: 13px; line-height: 1.35; word-break: keep-all; border: 2px solid var(--plank-edge); border-radius: 14px; background: rgba(11,13,42,0.45); }
   .dex-card .dex-tip { color: #cfe8ff; line-height: 1.3; }

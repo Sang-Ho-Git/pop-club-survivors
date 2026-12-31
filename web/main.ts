@@ -3806,6 +3806,8 @@ function applyUiScale(): void {
   const ui = uiPref > 0 ? chosenUiScale(uiPref, innerWidth, innerHeight, COARSE) : autoUiScale(innerWidth, innerHeight, COARSE);
   document.documentElement.style.setProperty("--ui", ui.toFixed(3));
   document.documentElement.classList.toggle("short", innerHeight / ui <= 800);
+  // 글자를 키워 안쪽 폭이 좁아진 PC 창: 창 폭(@media)은 그대로라 따로 표시한다
+  document.documentElement.classList.toggle("narrow", !COARSE && innerWidth > 900 && innerWidth / ui < 1100);
 }
 // 데스크톱판은 창 전체 화면 하나만 쓴다 (F11·Alt+Enter·설정 버튼이 같은 상태를 본다)
 function fullscreenOn(): boolean {
