@@ -2311,6 +2311,11 @@ const dexUi: DexUi = {
     return e;
   },
   faceFilter: (id) => face(id)?.style.filter ?? "",
+  stats: (id) => {
+    const s = CHARACTERS[id]!.stats;
+    const extra = statExtras(s);
+    return [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ");
+  },
   condition: (id) => UNLOCKS.characters[id]?.text ?? "",
   lockText: (id) => {
     const rule = UNLOCKS.characters[id];
@@ -2321,7 +2326,7 @@ const dexUi: DexUi = {
   },
   order: CHAR_ORDER,
   // 요령은 첫 판 길잡이와 같은 글. 카드에는 이름이 있으니 앞의 "이름: "은 뗀다
-  tip: (id) => (currentLang() === "en" ? translate(CHAR_GUIDE[id] ?? "") : (CHAR_GUIDE[id] ?? "")).replace(/^[^:]+: /, ""),
+  tip: (id) => (currentLang() === "en" ? translate(CHAR_GUIDE[id] ?? "") : (CHAR_GUIDE[id] ?? "")).replace(/^[^:]+: /, "").replace(/^[a-z]/, (c) => c.toUpperCase()),
   back: () => renderTitle(),
 };
 function openDex(): void {
@@ -2704,10 +2709,13 @@ function achievementNews(ids: string[]): HTMLElement[] {
 const lockedFriends = (): number => CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).length;
 const rookieSelect = (): boolean => save.runs < 3 && save.wins === 0;
 
-function starLines(id: string): HTMLElement {
-  const box = el("div", "star-list");
-  for (const s of starsOf(save, id)) box.append(el("span", s.done ? "done" : "", `${s.done ? "✔" : "★"} ${s.text}${!s.done && s.goal !== undefined ? ` ${num(s.value ?? 0)}/${num(s.goal)}` : ""}`));
-  return box;
+/** 고르기의 한 줄: 다음 별 하나 (다섯 모두는 도감의 캐릭터 탭에) */
+function nextStarLine(id: string): HTMLElement {
+  const list = starsOf(save, id);
+  const got = list.filter((s) => s.done).length;
+  const next = list.find((s) => !s.done);
+  const goal = next ? `다음 별: ${next.text}${next.goal !== undefined ? ` ${num(next.value ?? 0)}/${num(next.goal)}` : ""}` : "모두 채움";
+  return el("p", "next-star", [`솜씨 별 ${got}/${list.length}`, goal, ...(got < SHINE_STARS ? [`별 ${SHINE_STARS}개면 새 옷`] : [])].join(" · "));
 }
 
 function renderSelect(endless = false): void {
@@ -2751,12 +2759,7 @@ function renderSelect(endless = false): void {
     if (!isCharacterUnlocked(save, id)) return showLocked(id);
     pranks?.show(id);
     const ch = CHARACTERS[id]!;
-    const s = ch.stats;
-    const extra = statExtras(s);
-    const rec = save.characters[id];
-    const tp = treeProgress(save, id);
-    const record = [...(rec ? [`${rec.runs}판 · 완주 ${rec.wins} · 최고 ${rec.bestStage}`] : []), ...(tp > 0 ? [`영구 강화 ${Math.round(tp * 100)}%`] : []), ...(!rookieSelect() && starCount(save, id) < SHINE_STARS ? [`별 ${SHINE_STARS}개면 새 옷`] : [])].join(" · ");
-    // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘, 옅은 수치) → 내 기록과 다음 목표(한 상자)
+    // 읽는 차례: 누구인가(소개) → 무엇을 쓰나(무기 아이콘) → 다음에 할 것 둘(한 상자). 수치·기록·별 다섯은 도감에 (여기서는 글이 깨알이 됐다)
     const pool = el("p", "pool");
     for (const w of ch.weaponPool?.filter((x) => x !== ch.startWeapon) ?? []) {
       const chip = el("span", isWeaponUnlocked(save, w) ? "pw" : "pw shut", `${isWeaponUnlocked(save, w) ? "" : "🔒"}${weaponName(w)}`);
@@ -2773,12 +2776,11 @@ function renderSelect(endless = false): void {
     pool.prepend(own);
     const kit = el("div", "kit");
     if (ch.weaponPool && !firstPick) kit.append(pool);
-    if (!firstPick) kit.append(el("p", "stats", [`체력 ${s.max_hp} · 방어 ${s.armor} · 속도 ${Math.round(s.move_speed * 100)}%`, ...(extra ? [extra] : [])].join(" · ")));
     const mine = el("div", "mine");
-    const mark = [...(record ? [record] : []), ...(endless && rec?.endlessBest ? [`끝없는 밤 최고 ${rec.endlessBest}스테이지`] : [])].join(" · ");
-    if (mark) mine.append(el("p", "rec", mark));
+    const best = save.characters[id]?.endlessBest;
+    if (endless && best) mine.append(el("p", "rec", `끝없는 밤 최고 ${best}스테이지`));
     // 첫 판 전에는 별 목표를 접어 둔다 (처음 보는 화면에 글이 너무 많다)
-    if (!rookieSelect()) mine.append(starLines(id), questLine(id));
+    if (!rookieSelect()) mine.append(nextStarLine(id), questLine(id));
     const intro = el("p", "intro", CHAR_BLURB[id] ?? "");
     intro.prepend(el("b", "", CHAR_NAME[id] ?? id), " ");
     detail.replaceChildren(intro, ...(kit.childElementCount > 0 ? [kit] : []), ...(mine.childElementCount > 0 ? [mine] : []));
@@ -4096,12 +4098,16 @@ function keyTable(only = false): HTMLElement {
 /** 버전과 제3자 저작물 고지 (글꼴 라이선스는 게임 안에서도 볼 수 있어야 한다) */
 function renderAbout(back: () => void): void {
   settingsAgain = () => renderAbout(back);
+  // 고지 글은 삼천 px가 넘는다: 접어 두고 찾는 사람만 편다
+  const license = el("details", "license");
+  license.append(el("summary", "", "라이선스와 제3자 저작물 고지"), noticeText());
   show([
     el("p", "eyebrow", "설정"),
     el("h2", "", "정보"),
-    el("p", "", `팡클럽 · 버전 ${__APP_VERSION__}`),
-    el("p", "small", "만든 곳 Pop Club"),
-    noticeText(),
+    currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
+    el("p", "about-line", `버전 ${__APP_VERSION__}`),
+    el("p", "about-line", "만든 곳 Pop Club"),
+    license,
     row([button("뒤로", back, "btn ghost", "back")], "row meta-foot"),
   ], "panel about");
 }
