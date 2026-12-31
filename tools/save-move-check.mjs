@@ -53,8 +53,7 @@ const toSaves = async (p) => {
 };
 const read = async (p, text) => {
   await p.locator("#overlay textarea").fill(text);
-  await p.locator("#overlay button", { hasText: /붙여넣은 글 읽기|Read pasted text/ }).click();
-  await p.waitForTimeout(400);
+  await click(p, "read-save");
   return (await p.locator("#overlay").innerText()).replace(/\s+/g, " ");
 };
 const data = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k) ?? "null"), KEY);
@@ -81,8 +80,7 @@ for (let i = 0; i < 60 && !(await a.locator('#overlay [data-act="next-stage"]').
 await a.reload();
 await a.waitForSelector("#overlay button");
 await click(a, "settings");
-await a.locator("#overlay .set-row button", { hasText: /^한국어$/ }).click();
-await a.waitForTimeout(500);
+await click(a, "lang");
 await click(a, "saves");
 const text = await a.locator("#overlay textarea").inputValue();
 const origin = await data(a);
@@ -124,8 +122,7 @@ for (const [name, input, want, ok] of cases) {
   const notice = await c.evaluate(() => document.querySelector("#overlay .notice")?.textContent ?? "");
   check(offered === ok && (ok || want.test(notice)) && JSON.stringify(await data(c)) === before, `${name}: ${ok ? "가져올 것으로 보인다" : "안내가 나오고 지금 세이브는 그대로"}`, `${offered} ${notice} ${got.slice(0, 120)}`);
   if (offered) {
-    await c.locator("#overlay button", { hasText: /그만두기|Cancel|Never mind/i }).click();
-    await c.waitForTimeout(400);
+    await click(c, "keep-save");
   }
 }
 check(errors.length === 0, "콘솔 오류 없음", errors.join(" | ").slice(0, 300));
