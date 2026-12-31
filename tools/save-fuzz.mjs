@@ -226,7 +226,8 @@ async function one(base, seed) {
     bad.push(`${step}: ${String(e.message ?? e).split("\n")[0]}`);
   }
   if (errs.length) bad.push(...new Set(errs));
-  await ctx.close();
+  // 브라우저가 바빠 닫기가 실패해도 점검은 이어 간다
+  await ctx.close().catch(() => {});
   if (bad.length) problems.push({ seed, done: done.slice(0, 8), bad: bad.slice(0, 5) });
 }
 
