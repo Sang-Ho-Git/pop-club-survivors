@@ -232,6 +232,8 @@
   .char-detail .pool { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 11px; }
   .char-detail .pw { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
   .char-detail .pw .ico { --ico: 18px; }
+  /* 시작 무기는 카드에 있다 (PC의 스무 명 고르기만 아래로 옮긴다) */
+  .char-detail .pw.own { display: none; }
   .char-detail .pw.shut { color: #8f8bc4; }
   .char-detail .pw.shut .ico { filter: grayscale(0.8) brightness(0.7); }
   .char-detail .stats { color: #9c98cc; font-size: 13px; }
@@ -1068,7 +1070,7 @@
     #hud .bottom .bar.xp .fill { opacity: .72; }
     #hud .bottom .bar.xp .label { font-size: 20px; line-height: 19px; padding: 0 12px 0 10px; }
     #hud .weapons { gap: 6px; margin-top: 1px; }
-    #hud .weapons .w { display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; height: 38px; padding: 0 13px; font-size: 18px; line-height: 1; border-width: 2px; background: rgba(16,11,48,0.9); }
+    #hud .weapons .w { display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; height: 38px; padding: 0 13px; font-size: 18px; line-height: 1; border-width: 2px; background: rgba(16,11,48,0.5); border-color: rgba(126,232,255,0.4); /* 뒤의 방울이 비쳐 보이게. 글은 굵은 외곽선으로 읽힌다 */ text-shadow: 1.5px 0 0 var(--ink), -1.5px 0 0 var(--ink), 0 1.5px 0 var(--ink), 0 -1.5px 0 var(--ink), 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 5px var(--ink); }
     #hud .weapons .w .ico { --ico: 36px; margin: 0 0 0 -11px; flex: none; }
     #hud .weapons .w b { font-size: 25px; line-height: 1; text-shadow: var(--outline); }
     #hud .weapons .balls { gap: 7px; }
@@ -1105,15 +1107,23 @@
     .panel.result-in:not(.fit-plain) .next-targets { font-size: 16.5px; }
     .panel.result-in:not(.fit-plain) .next-targets .head { font-size: 17px; }
     .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 15px; opacity: .9; }
-    .panel.select:not(.rookie, :has(.prank-list)) .char .trait { font-size: 14px; color: #d9d6f7; }
-    :lang(ko) .panel.select:not(.rookie, :has(.prank-list)) .char .weapon { font-size: 14px; }
+    /* 고르기 카드는 얼굴·이름·별·한 줄 특징만. 시작 무기는 아래 고른 친구 칸 맨 앞에 */
+    .panel.select:not(.rookie) .char .weapon.weapon { display: none; }
+    .panel.select:not(.rookie) .char:not(.locked) { grid-template-columns: 40px minmax(0, 1fr); padding-inline: 3px; }
+    .panel.select:not(.rookie) .char:not(.locked) .portrait { width: 40px; }
+    .panel.select:not(.rookie) .char .trait { margin-top: 3px; padding-inline: 4px 2px; font-size: 15.5px; line-height: 1.3; min-height: 2.6em; color: #e6e3ff; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char :is(.cond, .cond-progress) { font-size: 14px; }
+    .panel.select:has(.prank-list) .char:has(.prank-mark) { padding-bottom: 23px; }
+    .panel.select:not(.rookie) .char-detail .pw.own { display: inline-flex; padding: 0 10px 0 6px; border-radius: 999px; background: rgba(255,225,77,0.16); color: #ffe14d; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail { gap: 5px; margin-top: 4px; }
     .panel.select:not(.rookie, :has(.prank-list)) .goal-line { font-size: 15px; }
-    .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.stats, .rec, .quest, .star-list, .pw), .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.star-list, .quest) { font-size: 14.5px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.stats, .rec, .quest, .star-list, .pw), .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.star-list, .quest) { font-size: 15px; }
     .panel.select:not(.rookie, :has(.prank-list)) .char-detail .stats, .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine .star-list { color: #c3bfee; }
-    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro { font-size: 15.5px; }
+    .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro { font-size: 17px; }
     /* 영어는 줄이 더 길다 */
-    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .star-list, .pw) { font-size: 13.4px; }
-    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char .trait { font-size: 13.2px; }
+    :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .star-list, .pw) { font-size: 14px; }
+    :lang(en) .panel.select:not(.rookie) .char .trait { font-size: 14px; line-height: 1.22; }
+    :lang(en) .panel.select:not(.rookie) .char :is(.cond, .cond-progress) { font-size: 13px; }
   }
   .toggle { font-family: var(--display-sm); font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }

@@ -2384,13 +2384,13 @@ function drawThread(ctx: CanvasRenderingContext2D, g: Game, v: View): void {
     const knots = w.level.params.knots ?? 0;
     const [tx, ty] = pts[pts.length - 1]!;
     if (knots > 0 && pts.length > 1) {
-      ctx.font = `${Math.round(15 * u)}px "Jua", sans-serif`;
+      ctx.font = `${Math.round(20 * u)}px "Jua", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const label = `${w.strand.length}/${knots}`;
-      const ly = ty - 17 * u;
+      const ly = ty - 20 * u;
       ctx.strokeStyle = INK;
-      ctx.lineWidth = 4 * u;
+      ctx.lineWidth = 5 * u;
       ctx.strokeText(label, tx, ly);
       ctx.fillStyle = "#ffd6f6";
       ctx.fillText(label, tx, ly);
@@ -4474,7 +4474,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       ctx.globalAlpha = 1;
     } else if (f.text) {
       // 톡 튀어나와 잠깐 또렷이 머물다가 끝의 1/3에서 스러진다
-      const size = f.size ?? 1;
+      const size = f.size ?? 1.18; // 따로 정하지 않은 글도 멀리서 읽히게 (720 기준 26px)
       const pop = f.t < 0.09 ? 0.55 + 7.2 * f.t : f.t < 0.18 ? 1.2 - 2.2 * (f.t - 0.09) : 1;
       ctx.globalAlpha = Math.min(1, (1 - k) * 2.8);
       // 떠오르는 글은 작고 외곽선이 굵어, 뚱뚱한 제목 글꼴이면 속공간이 메워져 B가 8처럼 보인다
