@@ -503,7 +503,6 @@ export interface WeaponInstance {
   /** 방울 갑옷의 다음 겹까지 모인 연쇄 팝 수 */
   chained?: number;
   /** 방울 갑옷: 두근까지 쌓인 연쇄 팝, 다음 틱에 뛸지 */
-  beatN?: number;
   beatDue?: boolean;
   /** 방울 갑옷: 마지막으로 맞은 뒤 지난 시간, 다음 두근까지 지난 시간 (s) */
   calm?: number;

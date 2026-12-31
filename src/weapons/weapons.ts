@@ -36,7 +36,7 @@ export function weaponLevel(def: WeaponDef, lv: number | "evo", branch: string |
 }
 
 /** 작을수록 좋은 수치 (나머지는 클수록 좋다) */
-export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per", "beat"]);
+export const LOWER_IS_BETTER = new Set(["cooldown", "fuse", "minCushions", "minCluster", "secondDelay", "need", "min", "per", "beatEvery"]);
 
 function better(key: string, a: number, b: number): number {
   return LOWER_IS_BETTER.has(key) ? Math.min(a, b) : Math.max(a, b);
@@ -1978,7 +1978,7 @@ function fireArmor(g: Game, w: WeaponInstance): number {
   return 0;
 }
 
-/** 방울 갑옷의 두근: 연쇄 팝이 쌓일 때마다 둘레를 가볍게 밀어낸다 (갑옷이 다 차 있어도 뛴다) */
+/** 방울 갑옷의 두근: beatEvery초마다 붙은 같은 색을 터뜨리고 둘레를 밀어낸다 (갑옷이 다 차 있어도 뛴다) */
 function tickBeat(g: Game, w: WeaponInstance): void {
   w.beatDue = false;
   const p = g.player;
