@@ -115,6 +115,19 @@ const fileOnly = launch("세이브 파일만으로 이어 하기", { SMOKE_USER_
 check("save.json만으로도 이어 하기가 된다", fileOnly.shop === true, JSON.stringify(fileOnly));
 fs.rmSync(rdir, { recursive: true, force: true });
 
+// 세이브 파일에 못 쓰는 동안(읽기 전용·디스크 가득: 임시 파일 자리에 폴더를 두어 만든다) 한 것이 다음에 켤 때 남는다
+const wdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-nowrite-"));
+const wfile = path.join(wdir, "save.json");
+fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), wfile);
+fs.mkdirSync(`${wfile}.tmp`);
+const stale = fs.readFileSync(wfile, "utf8");
+const blocked = launch("파일에 못 쓰는 채 정비 상점에서 닫기", { SMOKE_USER_DATA: wdir, SMOKE_RESUME: "make" });
+check("파일에 못 써도 게임은 돌고 옛 파일은 그대로", blocked.shop === true && blocked.errors?.length === 0 && fs.readFileSync(wfile, "utf8") === stale, JSON.stringify(blocked));
+fs.rmdirSync(`${wfile}.tmp`);
+const healed = launch("다시 켜기", { SMOKE_USER_DATA: wdir, SMOKE_RESUME: "read" });
+check("다시 켜면 못 쓴 동안의 판이 남아 있고 파일에도 적힌다", healed.shop === true && !!JSON.parse(fs.readFileSync(wfile, "utf8")).resume, JSON.stringify(healed));
+fs.rmSync(wdir, { recursive: true, force: true });
+
 // 판 도중에 닫아도(창 닫기·Alt+F4) 마지막 정비 상점의 판이 남는다
 const mdir = fs.mkdtempSync(path.join(os.tmpdir(), "pop-club-survivors-mid-"));
 fs.copyFileSync(path.join(__dirname, "..", "tools", "saves", "meta2500.json"), path.join(mdir, "save.json"));
