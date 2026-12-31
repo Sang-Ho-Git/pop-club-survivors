@@ -81,6 +81,7 @@ import { fitResult } from "./result-fit.ts";
 import { installUiIcons, uiIcon, type UiIcon } from "./ui-icons.ts";
 import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale, chosenUiScale } from "./uiscale.ts";
+import { keepTap } from "./tapbuffer.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import { drawMenuShow } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
@@ -4469,6 +4470,7 @@ desktop?.onFullscreen(() => {
 let mouse: { x: number; y: number } | null = null;
 let mouseDown = false;
 let mouseTap = false;
+let tapHeld = 0;
 let tapThrow: { x: number; y: number } | null = null;
 /** 지금 공과 다음 공 바꾸기: 오른쪽 클릭 또는 Q */
 let swapTap = false;
@@ -4709,6 +4711,8 @@ function readInput(): Input {
       mouse = null; // 패드를 쓰는 동안은 마우스 조준을 끈다 (마우스를 움직이면 다시 켜진다)
     }
     if (!pad.b[0]) padThrowHeld = false;
+    // 패드도 톡 누른 것은 마우스처럼 쥔다
+    if ((pad.b[0] && !padPrev[0] && !padThrowHeld) || (pad.b[7] && !padPrev[7])) mouseTap = true;
     if (pad.b[7] || (pad.b[0] && !padThrowHeld)) keys.add("PadThrow");
     else keys.delete("PadThrow");
     if ((pad.b[4] && !padPrev[4]) || (pad.b[2] && !padPrev[2])) swapTap = true;
@@ -4732,10 +4736,14 @@ function readInput(): Input {
   let aim = aimPoint();
   // 누름과 뗌이 한 프레임 안에 끝나는 클릭(터치패드 톡 치기)도 한 번은 던진다
   let throwBall = mouseDown || mouseTap || keys.has(binds.throw) || keys.has("PadThrow"); // 키보드 던지기 (조준은 마우스)
-  mouseTap = false;
   if (tapThrow && view) {
     aim = screenToWorld(view, tapThrow.x, tapThrow.y);
     throwBall = true;
+  }
+  // 쿨다운 끝 무렵에 톡 누른 것은 잠깐 쥐었다가 던진다 (사람 손 속도로 치면 누른 것의 반이 버려졌다)
+  tapHeld = mouseTap || tapThrow ? keepTap(tapHeld, g?.ball?.cd ?? 0, DT) : 0;
+  if (tapHeld === 0) {
+    mouseTap = false;
     tapThrow = null;
   }
   const swapBall = swapTap;
