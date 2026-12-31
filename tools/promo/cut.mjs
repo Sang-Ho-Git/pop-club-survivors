@@ -1,6 +1,6 @@
 /**
  * 홍보 영상 만들기: 찍기 → 자르고 글자 얹기 → 소리 굽기 → mp4.
- *   npm run build:web && node tools/promo/cut.mjs [--lang ko|en] [--cut main|short] [--out 파일.mp4] [--work 폴더] [--only sound] [--range 0-600] [--fresh]
+ *   npm run build:web && node tools/promo/cut.mjs [--lang ko|en] [--cut main|short] [--out 파일.mp4] [--work 폴더] [--only sound|mux] [--range 0-600] [--fresh]
  * 장면과 편집표는 tools/promo/edit.mjs. 찍은 장면은 work 폴더에 남아, 편집만 바꾸면 다시 찍지 않는다 (--fresh면 모두 다시).
  */
 import { execFileSync, spawnSync } from "node:child_process";
@@ -67,7 +67,8 @@ for (const c of clips) c.first = c.in - SHOTS[c.shot].lo;
 /* 2. 자르고 글자 얹기 */
 const dir = `${work}/${lang}/cut-${cutName}`;
 const [a, b] = String(arg("range", `0-${frames}`)).split("-").map(Number);
-if (only !== "sound") {
+// --only mux: 편집해 둔 화면은 그대로 두고 소리만 다시 구워 묶는다
+if (only !== "sound" && only !== "mux") {
   mkdirSync(dir, { recursive: true });
   if (!arg("range", "")) { rmSync(dir, { recursive: true }); mkdirSync(dir, { recursive: true }); }
   const edl = { clips: clips.map((c) => ({ at: c.at, len: c.len, in: c.first, dir: `file://${work}/${lang}/${c.shot}`, cam: c.cam, cursor: c.cursor ? logs[c.shot].cursor : undefined })), texts: cut.texts.map((t) => ({ ...t, at: frameAt(t.at), len: frameAt(t.to) - frameAt(t.at) })), shades: (cut.shades ?? []).map((s) => ({ ...s, at: frameAt(s.at), len: frameAt(s.to) - frameAt(s.at) })) };

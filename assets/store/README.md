@@ -174,7 +174,7 @@
 | `trailer/promo-ko-short.mp4` | 한국어 | 14.9초 | 〃 |
 | `trailer/promo-en-short.mp4` | 영어 | 14.9초 | 〃 |
 
-- **전부 게임 화면과 게임 소리다.** 외부 음원·생성 그림·내레이션이 없다. 효과음은 찍힌 프레임의 시각 그대로 게임 합성기(`web/audio.ts`)로 다시 굽고, 음악은 게임 배경 음악의 빠르기·화음·가락 돌림에 게임의 북·박수·물방울 소리를 얹은 편곡이다(`tools/promo/music.js`).
+- **전부 게임 화면과 게임 소리다.** 외부 음원·생성 그림·내레이션이 없다. 효과음은 찍힌 프레임의 시각 그대로 게임 합성기(`web/audio.ts`)로 다시 굽고, 3~5kHz만 조금 다듬는다. 음악은 게임 배경 음악의 빠르기·화음·가락 돌림을 칼림바·마림바·피치카토·콘트라베이스·건반·패드로 편곡한 것이다(`tools/promo/music.js`). 악기는 녹음이 아니라 울림을 계산해 만들어(`tools/promo/instruments.js`) 라이선스가 걸리지 않는다.
 - 플레이는 '사람 손' 입력(`tools/promo/page.js`)이다: 거리만큼 걸리는 마우스, 지나쳤다 고치기, 멈칫, 가끔 빗나감. 게임의 실제 마우스 자리와 이동 키로 넣는다.
 - 화면에서 손댄 것: 확대(당겨 보기), 십자 마우스 모양 되살리기, 로고와 글 네 군데(글꼴·문구·로고 자리는 이야기 영상과 한 벌). 대장 두 장면은 처음부터 끝까지 실제로 싸운 판이다. 끝 카드 바탕은 완주 장면에서 글자('ALL CLEAR!' 등)만 뺀 것, 로고 바탕은 제목 화면에서 단추 판만 걷은 것이다.
 - 다시 만들기 (ffmpeg 필요. 코어 4개에서 한 언어의 본편이 처음 약 9분, 찍은 장면은 `dist/promo/work`에 남아 편집만 바꾸면 약 4분):
@@ -182,7 +182,8 @@
 ```bash
 node tools/promo/cut.mjs --lang ko              # 본편 → assets/store/trailer/promo-ko.mp4
 node tools/promo/cut.mjs --lang en --cut short  # 15초 컷 → promo-en-short.mp4
-node tools/promo/cut.mjs --lang ko --only sound # 소리만 (15초쯤)
+node tools/promo/cut.mjs --lang ko --only sound # 소리만 (35초쯤). --only mux: 화면은 두고 소리만 갈아 묶기 (2분쯤)
+node tools/promo/instruments-check.mjs          # 악기 음높이·길이·밝기 점검
 node tools/promo/find.mjs 목록.json 결과.jsonl 4 # 새 장면 찾기: 판을 그리지 않고 돌려 볼 만한 순간을 적는다 (60초 판 하나에 5~10초)
 node tools/promo/shoot.mjs --sheet 목록.json 폴더 # 고른 순간을 프레임 시트로
 ```
