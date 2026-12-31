@@ -151,6 +151,8 @@ export interface Enemy {
   cause: string | null;
   /** 실타래에 묶여 있는 동안의 끝 시각: 그때까지 내 공이 통과한다 */
   strungUntil?: number;
+  /** 첫 무리: 이 시각까지는 아주 느리게 떠다닌다 */
+  driftUntil?: number;
   maxHp: number;
   /** 칠한 물감이 마르는 남은 시간 (s). 0보다 크면 매치에 끼지 않는다 */
   wetT: number;
@@ -407,7 +409,7 @@ export interface StageDef {
   /** 엘리트 체력 배율 (기본 1). 후반 스테이지 엘리트가 바로 녹지 않게 */
   eliteHpMul?: number;
   /** 시작 직후 화면 안 가장자리에 놓는 첫 무리: at초에 pairs짝, 주인공에게서 dist px */
-  opening?: { at: number; pairs: number; dist: number };
+  opening?: { at: number; pairs: number; dist: number; /** 이 시각까지 떠다니다가 다가온다 */ wake?: number };
   /** 보스 체력 배율 (오늘의 장난) */
   bossHpMul?: number;
   /** 짝으로 나오는 적 종류의 가중치 (젤리는 1). 예: { spiky: 0.15 } */
