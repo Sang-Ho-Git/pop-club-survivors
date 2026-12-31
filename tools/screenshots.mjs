@@ -60,17 +60,6 @@ const widen = (b, pad = 12) => {
   return { x: clamp(b.x + b.width / 2 - w / 2, VIEW.width - w), y: clamp(b.y + b.height / 2 - h / 2, VIEW.height - h), width: w, height: h };
 };
 const panel = async (p) => widen(await p.locator("#overlay .panel").first().boundingBox());
-/** 캐릭터 고르기: 카드 두 줄에서 네 칸(from번째부터)만. 아래 소개 칸은 폭을 다 써서 담으면 글자가 작아진다 */
-const cardBox = (from, cols = 4) => async (p) => {
-  const b = await p.evaluate(([from, cols]) => {
-    const cards = [...document.querySelectorAll("#overlay .char")].map((c) => c.getBoundingClientRect());
-    const pick = [0, 1].flatMap((row) => cards.slice(row * 10 + from, row * 10 + from + cols));
-    const x = Math.min(...pick.map((r) => r.left)), y = Math.min(...pick.map((r) => r.top));
-    return { x, y, width: Math.max(...pick.map((r) => r.right)) - x, height: Math.max(...pick.map((r) => r.bottom)) - y };
-  }, [from, cols]);
-  return widen(b, 5);
-};
-
 const hidden = () => document.querySelector("#overlay")?.hidden === true;
 /** 단추는 글이 아니라 이름표(data-act)로 찾는다 */
 const press = (p, act) => p.locator(`#overlay button[data-act="${act}"]`).first().click();
@@ -128,7 +117,7 @@ const SCENES = [
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 8, run: exact(3, 26) },
   { name: "late", extra: true, show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
   { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 8, run: exact(1, 138) },
-  { name: "select", file: "03-select", crop: cardBox(4), show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
   { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 2, run: exact(1, 68) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
