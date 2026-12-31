@@ -346,6 +346,8 @@ export const RULES = {
    */
   commotion: { stages: [6, 7, 8, 9, 11, 12, 13, 14], at: 0.55, warn: 2, duration: 18, gold: 30, march: 8, ring: 12, cherries: 4 },
   /** 갈림길 (src/progression/fork.ts): after스테이지를 깬 뒤, 다음 stages개 스테이지에 걸린다 */
+  /** 뜸한 때의 작은 무리 (12/31, src/combat/lull.ts): secs초 동안 연쇄가 없으면 size개. quietEnd = 스테이지 끝 무렵에는 보내지 않는 초 */
+  lull: { stages: [6, 7, 8, 9], secs: 20, size: 4, dist: 330, quietEnd: 10 },
   /** 마지막 준비 (12/31, src/progression/lastprep.ts): 14스테이지 뒤에 고르고 15스테이지에만 듣는다 */
   lastPrep: {
     lunch: { hpMul: 1.15 },
