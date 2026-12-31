@@ -29,6 +29,20 @@ describe("뜸한 때의 작은 무리", () => {
     expect(g.lull!.at).toBeGreaterThanOrEqual(RULES.lull.secs);
   });
 
+  it("판에서 연쇄가 나면 그때부터 다시 센다", () => {
+    const g = start("stage06");
+    let chains = 0;
+    for (let i = 0; i < 60 * RULES.tickHz && g.phase === "play"; i++) {
+      const at = g.time;
+      g.choices = [];
+      step(g, botInput(g));
+      if (!g.events.some((e) => e.type === "pop" && e.chainDepth >= 1)) continue;
+      chains++;
+      expect(g.lull!.at).toBe(at);
+    }
+    expect(chains).toBeGreaterThan(0);
+  });
+
   it("도중 저장·이어 하기에 시각이 남는다", () => {
     const a = start("stage06");
     for (let i = 0; i < 25 * RULES.tickHz && a.phase === "play"; i++) step(a, botInput(a));

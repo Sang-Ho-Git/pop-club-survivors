@@ -609,7 +609,6 @@ export function step(g: Game, input: Input): void {
   tickIncident(g);
   tickCommotion(g);
   tickVisits(g);
-  tickLull(g);
   tickPrep(g);
   chase(g);
   tickBosses(g);
@@ -639,6 +638,8 @@ export function step(g: Game, input: Input): void {
   pickupMilks(g);
   pickupChests(g);
   pickupGolds(g);
+  // 이 스텝의 팡이 다 난 뒤에 본다 (앞에서 보면 연쇄를 하나도 못 본다: g.events는 스텝마다 비운다)
+  tickLull(g);
 
   g.enemies = g.enemies.filter((e) => !e.dead);
   const alive = g.enemies.length;
