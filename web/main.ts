@@ -1119,6 +1119,14 @@ function keyTail(b: HTMLButtonElement, key: string): HTMLButtonElement {
   if (!COARSE) b.dataset.tail = ` (${key})`;
   return b;
 }
+/** 판을 바로 시작하는 단추: 초점을 옮기지 않고 R(패드 Y)로도 눌린다. R을 조작 키로 바꿔 둔 사람은 판 끝에 잘못 눌리지 않게 키보드에서는 뺀다 */
+function quickStart(b: HTMLButtonElement): HTMLButtonElement {
+  b.dataset.key = "r";
+  b.classList.add("quick");
+  if (!COARSE) b.append(...byInput("R", "Y", "kbd").slice(rBound() ? 1 : 0));
+  return b;
+}
+const rBound = (): boolean => Object.values(binds).includes("KeyR");
 /** 조작 안내의 [키, 하는 일] 짝. 글 위에 단추 모양으로 크게 보인다 (문장 속에 묻히면 처음 보는 사람이 놓친다) */
 type KeyChips = [string, string][];
 /** 키보드 짝과 패드 짝 (수와 차례가 같다) */
@@ -2918,6 +2926,7 @@ function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew:
   const rest = dev ? [pick] : unlockedNew ? [pick, again] : [again, pick];
   const order = can > 0 ? [meta, ...rest] : [rest[0]!, meta, ...rest.slice(1)];
   order.forEach((b, i) => (b.className = i === 0 ? "btn" : "btn ghost"));
+  quickStart(again);
   return row(order);
 }
 
@@ -3310,13 +3319,15 @@ function renderMeta(characterId?: string): void {
     ...(rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     ...refundNotice(),
     ...(rookie && open.length === 1 ? [] : [tabs]),
-    ...(rookie ? [] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
+    // 다 익힌 뒤에는 남은 코인을 쓸 곳을 알린다 (쓸 곳이 모두 화면 아래나 다른 화면이라 안 보였다)
+    ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : [el("p", "small", `${chName} 트리 ${Math.round(treeProgress(save, ch) * 100)}% · 산 강화는 ${chName}에게만 붙는다. 다른 캐릭터가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다.`)]),
     cols,
     ...(!rookie && decorOpen(save) ? [sparkleRow(ch, chName)] : []),
-    row([button(`${chName}로 시작`, () => startRun(ch)), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")]),
+    row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")], "row meta-foot"),
   ], rookie ? "panel meta rookie" : "panel meta");
-  // 처음 초점: 찾아 헤매지 않게 추천 칸에
-  if (entering && rookie) overlay.querySelector<HTMLElement>(".node.buy.pick")?.focus({ preventScroll: true });
+  // 처음 초점: 찾아 헤매지 않게 추천 칸에 (화면 밖이면 보이는 첫 단추에 그대로 둔다)
+  const best = entering ? overlay.querySelector<HTMLElement>(".node.buy.pick") : null;
+  if (best && (rookie || best.getBoundingClientRect().bottom <= innerHeight)) best.focus({ preventScroll: true });
 }
 
 /**
@@ -3997,13 +4008,13 @@ function renderSettings(back: () => void): void {
   /** 설정 한 줄: 그림 · 이름 · 단추 */
   const line = (ic: UiIcon, label: string | HTMLElement, ...controls: HTMLElement[]): HTMLElement =>
     row([uiIcon(ic), typeof label === "string" ? el("span", "set-label", label) : label, row(controls, "set-ctl")], "row set-row");
-  /** 이름 아래의 작은 도움말: 이름만으로는 뜻을 모를 것에만 */
+  /** 이름 아래의 작은 도움말 */
   const labelWith = (label: string, help: string): HTMLElement => {
     const e = el("span", "set-label", label);
     e.append(el("small", "set-help", help));
     return e;
   };
-  const volRow = (label: string, kind: "sfx" | "music"): HTMLElement => {
+  const volRow = (label: string, kind: "sfx" | "music", help: string): HTMLElement => {
     const v = Math.round(getVolume(kind) * 10);
     const minus = button("−", () => {
       setVolume(kind, (v - 1) / 10);
@@ -4023,7 +4034,7 @@ function renderSettings(back: () => void): void {
     gauge.setAttribute("role", "img");
     gauge.setAttribute("aria-label", `${v}/10`);
     for (let i = 0; i < 10; i++) gauge.append(el("i", i < v ? "on" : ""));
-    return line(kind, label, minus, gauge, plus);
+    return line(kind, labelWith(label, help), minus, gauge, plus);
   };
   /** 뜻이 같은 셋씩 제목 아래 묶는다 */
   const group = (title: string, ...lines: HTMLElement[]): HTMLElement => {
@@ -4036,21 +4047,24 @@ function renderSettings(back: () => void): void {
     ...(paused ? [] : [button("내보내기 · 가져오기", () => renderSaveData(again), "btn ghost toggle", "saves")]),
     ...(desktop?.openFolder ? [button("세이브 위치 열기", () => desktop.openFolder!("save"), "btn ghost toggle"), button("기록 위치 열기", () => desktop.openFolder!("logs"), "btn ghost toggle")] : []),
   ];
+  // 전체 화면이 바깥(F11·데스크톱 창)에서 바뀌면 이 이름표가 있는지 보고 다시 그린다
+  const fullLabel = labelWith("전체 화면", "창 테두리 없이 꽉 채운다");
+  fullLabel.classList.add("fullscreen-label");
   show([
     row([el("h2", "", "설정")], "set-head"),
     row([
     group("소리",
-    line("sound", "전체 소리",
+    line("sound", labelWith("전체 소리", "효과음과 음악을 한꺼번에"),
       keyTail(button(isMuted() ? "꺼짐" : "켜짐", () => {
         setMuted(!isMuted());
         again();
       }, "btn ghost toggle"), keyLabel(binds.mute)),
     ),
-    volRow("효과음", "sfx"),
-    volRow("음악", "music"),
+    volRow("효과음", "sfx", "팡, 톡, 알림 소리"),
+    volRow("음악", "music", "뒤에 깔리는 노래"),
     ),
     group("화면",
-    line("full", el("span", "set-label fullscreen-label", "전체 화면"),
+    line("full", fullLabel,
       keyTail(button(fullscreenOn() ? "켜짐" : "꺼짐", () => {
         toggleFullscreen();
         // 데스크톱판은 창이 바뀐 뒤 onFullscreen이 다시 그린다
@@ -4080,7 +4094,7 @@ function renderSettings(back: () => void): void {
     ),
     ),
     group("조작",
-    line("key", "키보드", button("키 설정", () => renderKeys(again), "btn ghost toggle", "keys")),
+    line("key", labelWith("키보드", "키를 손에 맞게 바꾼다"), button("키 설정", () => renderKeys(again), "btn ghost toggle", "keys")),
     line("aim", labelWith("조준 도움", AIM_HELP[aimMode]),
       button(AIM_LABEL[aimMode], () => {
         aimMode = AIM_MODES[(AIM_MODES.indexOf(aimMode) + 1) % AIM_MODES.length]!;
@@ -4137,7 +4151,7 @@ function renderSettings(back: () => void): void {
       }, "btn ghost toggle"),
     ),
     ),
-    ...(files.length > 0 ? [line("save", paused ? "세이브" : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
+    ...(files.length > 0 ? [line("save", paused ? labelWith("세이브", "세이브와 기록이 있는 곳") : labelWith("세이브", "글로 꺼내 다른 기기로 옮긴다"), ...files)] : []),
     ], "set-grid"),
     keyTable(),
     row([button("뒤로", back, "btn", "back"), button("정보 · 라이선스", () => renderAbout(again), "btn ghost mini about", "about")]),
@@ -4274,7 +4288,7 @@ addEventListener("keydown", (e) => {
     const b = overlay.querySelector<HTMLButtonElement>(`button[data-key="${e.code.slice(-1)}"]`);
     b?.click();
   }
-  if (e.code === "KeyR" && !e.repeat && !overlay.hidden) overlay.querySelector<HTMLButtonElement>('button[data-key="r"]')?.click();
+  if (e.code === "KeyR" && !e.repeat && !overlay.hidden) overlay.querySelector<HTMLButtonElement>(`button[data-key="r"]${rBound() ? ":not(.quick)" : ""}`)?.click();
   // 메뉴에서 Esc: 뒤로 가기 버튼이 있으면 누른다
   if (e.code === "Escape" && screen !== "play" && !overlay.hidden) {
     const back = overlay.querySelector<HTMLButtonElement>('button[data-act="back"]');
@@ -4415,6 +4429,15 @@ function readPad(): Pad | null {
 }
 /** 메뉴에서 고를 수 있는 것: 단추와 펼침 줄. 숨은 것(좁은 결과 화면이 접은 무기 막대 등)은 뺀다: 자리가 (0,0)이라 골라지면 초점이 제자리에 걸린다 */
 const menuButtons = (): HTMLElement[] => [...overlay.querySelectorAll<HTMLElement>("button:not(:disabled), summary")].filter((b) => b.getClientRects().length > 0);
+/** 길 찾기용 자리: 화면 아래에 붙어 있는 단추 줄은 원래 자리(판의 맨 아래)로 셈한다. 보이는 자리로 셈하면 그 밑의 칸들을 건너뛴다 */
+function menuRect(b: HTMLElement): DOMRect {
+  const r = b.getBoundingClientRect();
+  const foot = b.closest<HTMLElement>(".meta-foot");
+  const panel = foot?.parentElement;
+  if (!foot || !panel) return r;
+  const down = panel.getBoundingClientRect().bottom - foot.getBoundingClientRect().bottom;
+  return new DOMRect(r.x, r.y + Math.max(0, down), r.width, r.height);
+}
 function focusMenu(next: HTMLElement | undefined): void {
   // 마우스를 쓰다가 패드나 방향키를 잡아도 포커스 테두리가 보이게 한다. 갈 곳이 없어 제자리면 한 번 뗐다 다시 잡아야
   // 테두리가 생긴다 (코드가 잡아 둔 첫 초점에는 테두리가 없어, 눌러도 어디가 골라졌는지 안 보였다)
@@ -4436,7 +4459,7 @@ function keyMenu(e: KeyboardEvent): void {
   menuKeyAt = now;
   const btns = menuButtons();
   const i = btns.indexOf(document.activeElement as HTMLElement);
-  const boxes = btns.map((b) => b.getBoundingClientRect());
+  const boxes = btns.map(menuRect);
   const next = i < 0 ? 0 : padNext(boxes, i, dir);
   const to = boxes[next];
   // 긴 화면(도감·라이선스)에서 다음 단추가 멀면 건너뛰지 않고 화면을 민다
@@ -4497,7 +4520,7 @@ function padMenu(now: number): void {
     if (dir && now >= padMenuAt && btns.length > 0) {
       padMenuAt = now + (padMenuAt === 0 ? 380 : 150);
       const i = btns.indexOf(document.activeElement as HTMLElement);
-      const next = i < 0 ? 0 : padNext(btns.map((b) => b.getBoundingClientRect()), i, dir);
+      const next = i < 0 ? 0 : padNext(btns.map(menuRect), i, dir);
       focusMenu(btns[next]);
     }
     // 오른쪽 스틱: 긴 화면(도감·영구 강화) 스크롤
