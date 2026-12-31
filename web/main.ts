@@ -146,6 +146,7 @@ const desktop = (window as unknown as {
 watchErrors(desktop?.logError?.bind(desktop), () => ({ screen, size: `${innerWidth}x${innerHeight}@${window.devicePixelRatio || 1}`, stage: run ? run.stageIndex + 1 : undefined, character: run?.character }));
 const SAVE_KEY = "pop-club-survivors-save-v1";
 /** 읽지 못한 세이브 원문을 남겨 두는 곳 (새 세이브가 덮어쓰기 전에) */
+const UNSYNCED_KEY = `${SAVE_KEY}-unsynced`;
 const BROKEN_KEY = `${SAVE_KEY}-broken`;
 /** 이번에 켤 때 깨진 세이브가 있었다 (제목 화면에서 한 번 알린다) */
 let saveBroken = false;
@@ -176,7 +177,7 @@ function keepBroken(text: string): void {
 // 데스크톱판은 세이브 파일이 기준이다 (저장할 때마다 파일에도 쓰므로 같고, 클라우드로 받은 새 파일이 있으면 그것을 쓴다)
 try {
   if (desktop) {
-    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY), desktop.backupSave ?? null);
+    const picked = pickSaveText(desktop.initialSave, localStorage.getItem(SAVE_KEY), desktop.backupSave ?? null, localStorage.getItem(UNSYNCED_KEY) === "1");
     saveRecovered = picked.recovered === true;
     if (picked.rejected !== null) {
       keepBroken(picked.rejected);
@@ -184,7 +185,7 @@ try {
     }
     if (picked.text !== null) localStorage.setItem(SAVE_KEY, picked.text);
     // 파일이 없고 브라우저 저장만 있으면 지금 파일을 만든다 (다음 판이 끝날 때까지 클라우드에 안 올라가지 않게)
-    if (desktop.initialSave === null && picked.text !== null && parseSave(picked.text).ok) desktop.saveWritten(picked.text);
+    if ((desktop.initialSave === null || picked.local) && picked.text !== null && parseSave(picked.text).ok) desktop.saveWritten(picked.text);
   }
 } catch {
   // 저장소를 못 써도 게임은 된다
@@ -192,6 +193,15 @@ try {
 /** 저장하지 못하면 화면 아래에 띄워 두고, 다시 저장되면 거둔다 */
 let saveWarning: HTMLElement | null = null;
 function saveResult(ok: boolean): void {
+  // 데스크톱: 파일에 못 썼다는 것을 남겨, 다음에 켤 때 옛 파일이 새 진행을 덮지 않게 한다 (pickSaveText)
+  if (desktop) {
+    try {
+      if (ok) localStorage.removeItem(UNSYNCED_KEY);
+      else localStorage.setItem(UNSYNCED_KEY, "1");
+    } catch {
+      // 저장소도 못 쓰면 알림만
+    }
+  }
   if (ok) {
     saveWarning?.remove();
     saveWarning = null;
@@ -218,6 +228,17 @@ const store = ((): ReturnType<typeof browserStore> => {
   } };
 })();
 let save: SaveData = loadSave(store, keepBroken, () => (saveRecovered = true));
+/*
+ * 웹판을 두 창에 열면 저장소는 하나인데 세이브는 창마다 따로 들고 있다: 옛 창이 무엇이든 적으면 새 창의 진행이 지워졌다.
+ * 다른 창이 저장하면 그것을 받아, 이 창의 다음 변화는 그 위에 얹는다 (데스크톱은 창이 하나뿐이다)
+ */
+addEventListener("storage", (e) => {
+  if (e.key !== SAVE_KEY || e.newValue === null) return;
+  const r = parseSave(e.newValue);
+  if (!r.ok) return;
+  save = r.save;
+  if (screen === "title" && !overlay.hidden) renderTitle();
+});
 startDexSeen(save);
 // 언어: 고른 적이 없으면 기기 언어로 (한국어 기기만 한국어)
 setLang(save.lang ?? defaultLang(navigator.language));
