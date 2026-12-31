@@ -2672,11 +2672,13 @@ function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
     ctx.arc(x, y, (base + (n - 1) * 6 - 4) * u, Math.PI * 1.12, Math.PI * 1.32);
     ctx.stroke();
   }
-  // 두근까지 남은 만큼: 막 바깥의 분홍 호가 연쇄 팡마다 차오른다 (다 차면 '두근' 하고 비워진다)
-  const beat = w.level.params.beat ?? 0;
-  const k01 = beat > 0 ? Math.min(1, (w.beatN ?? 0) / beat) : 0;
+  // 두근까지 남은 시간: 막 바깥의 분홍 호가 차오른다 (다 차면 '두근' 하고 비워진다).
+  // 안 맞고 버틸수록 호가 바깥으로 벌어지고, 다 크면 짙은 분홍이 된다
+  const every = w.level.params.beatEvery ?? 0;
+  const k01 = every > 0 ? Math.min(1, (w.beatT ?? 0) / every) : 0;
+  const calm = Math.min(1, (w.calm ?? 0) / (w.level.params.beatGrow ?? 1));
   if (k01 > 0) {
-    const br = (base + Math.max(0, n - 1) * 6 + 7) * u;
+    const br = (base + Math.max(0, n - 1) * 6 + 7 + calm * 7) * u;
     // 거의 찼으면 두근거리듯 굵어진다
     const throb = k01 >= 0.75 && !lowFx ? 1 + 0.35 * Math.max(0, Math.sin(time * 12)) : 1;
     ctx.lineCap = "round";
@@ -2685,8 +2687,8 @@ function drawArmor(ctx: CanvasRenderingContext2D, g: Game, v: View, time: number
     ctx.strokeStyle = INK;
     ctx.lineWidth = 6 * throb * u;
     ctx.stroke();
-    ctx.strokeStyle = "#ff9ecb";
-    ctx.lineWidth = 3.2 * throb * u;
+    ctx.strokeStyle = calm >= 1 ? "#ff5fa8" : "#ff9ecb";
+    ctx.lineWidth = (3.2 + calm * 1.2) * throb * u;
     ctx.stroke();
   }
   const s = 5.4 * u;
@@ -3166,6 +3168,21 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     } else heroFace(ctx, r, 0.7, 0);
     ctx.restore();
   });
+}
+
+/** 땅에 선 캐릭터 하나 (축하 장면). jump 0~1이면 높이 rise만큼 뛰고, look의 부호가 보는 쪽 */
+export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boolean, x: number, foot: number, r: number, jump: number, look: number, rise: number): void {
+  const plain = ART.heroes[id] ?? placeholderHero(id);
+  if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
+  groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
+  ctx.save();
+  ctx.translate(x, foot - jump * rise);
+  ctx.scale((1 - jump * 0.05) * (look < 0 ? -1 : 1), 1 + jump * 0.06);
+  const art = skin ? skinned(id, plain) : plain;
+  if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
+  sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
+  heroFace(ctx, r, 0.7, 0);
+  ctx.restore();
 }
 
 /**

@@ -4,6 +4,7 @@
  * 상점의 물건·골드·새로고침 결과가 닫기 전과 같은지, 버리기 확인·판이 끝나면 지워지는지 본다.
  * 판 도중에 다시 읽은 뒤의 던지는 간격·입력, 13~15스테이지의 무지개 카드 셋,
  * 중반의 손님(도우러 온 친구·선물 방울)이 와 있을 때 다시 읽는 것도 본다.
+ * 완주의 축하 장면 도중에 다시 읽어도 완주 기록·코인이 남고 이어 할 판이 없는지도 본다.
  * 보통 화면에는 판을 바꾸는 점검 함수가 없고, ?dev에서 쓰면 기록에 남지 않는 것도 본다.
  */
 import { createRequire } from "node:module";
@@ -380,6 +381,79 @@ for (const stage of [13, 14, 15]) {
   const after = await inputs();
   check(`STAGE ${stage} 이어 한 뒤 던지기·바꾸기가 같다`, good(after) && Math.abs(after.held - before.held) <= 1, `${JSON.stringify(before)} → ${JSON.stringify(after)}`);
   console.log(`  누르고 있기 3.6초 던진 수 ${before.held} → ${after.held}`);
+  check("화면 오류 없음", errs.length === 0, errs.join("; "));
+  await ctx.close();
+}
+// 완주한 순간: 축하 장면이 뜬 때에 닫아도 완주가 한 번만 적혀 있고, 키 하나로 결과 창으로 넘어간다
+for (const how of ["reload", "key", "wait"]) {
+  const ctx = await b.newContext({ locale: "ko-KR", viewport: { width: 1280, height: 720 } });
+  await ctx.addInitScript((s) => {
+    if (!localStorage.getItem("pop-club-survivors-save-v1")) localStorage.setItem("pop-club-survivors-save-v1", s);
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+  }, JSON.stringify({ ...JSON.parse(base), wins: 0 }));
+  const errs = [];
+  const p = await ctx.newPage();
+  p.on("pageerror", (e) => errs.push(e.message));
+  await p.goto(url);
+  await p.waitForTimeout(600);
+  const press = async (act) => {
+    await p.locator(`#overlay button[data-act="${act}"]`).first().click();
+    await p.waitForTimeout(400);
+  };
+  const read = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")));
+  /** 창을 1번 단추로 넘기며 기다린다 */
+  const until = async (ok) => {
+    for (let i = 0; i < 120; i++) {
+      if (await p.evaluate(ok)) return true;
+      await p.evaluate(() => !document.querySelector("#overlay").hidden && !document.querySelector(".panel.shop .later") && [...document.querySelectorAll("#overlay button")].find((x) => !x.disabled)?.click());
+      await p.waitForTimeout(150);
+    }
+    return false;
+  };
+  await press("start");
+  await p.locator(".char:not(.locked)").first().click();
+  await p.waitForTimeout(800);
+  await p.evaluate(() => window.__pop.win());
+  await until(() => !!document.querySelector(".panel.shop .later"));
+  await press("later");
+  const crown = how === "key";
+  await p.evaluate(([carry, prep]) => {
+    const s = JSON.parse(localStorage.getItem("pop-club-survivors-save-v1"));
+    s.resume.run.stageIndex = 13;
+    s.resume.carry = carry;
+    if (prep) s.resume.run.prep = prep;
+    localStorage.setItem("pop-club-survivors-save-v1", JSON.stringify(s));
+  }, [builds.olly["15"], crown ? "crown" : ""]);
+  await p.reload();
+  await p.waitForTimeout(600);
+  await press("continue");
+  await press("next-stage");
+  await p.waitForTimeout(1200);
+  const was = await read();
+  await p.evaluate(() => window.__pop.win());
+  check(`완주(${how}): 축하 장면이 뜬다`, await until(() => window.__pop.peek().ending));
+  const mid = await read();
+  check(`완주(${how}): 장면이 뜰 때 이미 적혀 있다`, mid.wins === was.wins + 1 && mid.runs === was.runs + 1 && mid.coins > was.coins && !mid.live && !mid.resume, JSON.stringify([was.wins, mid.wins, was.coins, mid.coins, !!mid.live, !!mid.resume]));
+  if (how === "reload") {
+    await p.waitForTimeout(700);
+    await p.reload();
+    await p.waitForTimeout(600);
+    check("다시 읽으면 제목이고 이어 할 판이 없다", (await p.locator("#overlay h1.logo").count()) === 1 && (await p.locator("#overlay .btn.resume").count()) === 0);
+  } else {
+    if (how === "key") {
+      await p.keyboard.press("Space");
+      await p.waitForTimeout(100);
+      check("장면이 뜨자마자 누른 키로는 안 넘어간다", await p.evaluate(() => window.__pop.peek().ending));
+      await p.waitForTimeout(700);
+      await p.keyboard.press("Enter");
+    } else await p.waitForTimeout(4300);
+    await p.waitForTimeout(500);
+    check(`완주(${how}): 결과 창이 뜨고 단추는 눌리지 않았다`, (await p.locator("#overlay .result-head.won").count()) === 1 && !(await p.evaluate(() => window.__pop.peek().ending)));
+    // 왕관 내기로 이긴 완주는 코인 내역에 한 줄이 더 있다
+    check(`완주(${how}): 왕관 내기 줄${crown ? "이 있다" : "은 없다"}`, /왕관 내기 \+\d+/.test(await p.locator("#overlay").innerText()) === crown);
+  }
+  const end = await read();
+  check(`완주(${how}): 기록과 코인이 그대로다`, end.wins === mid.wins && end.runs === mid.runs && end.coins === mid.coins && !end.live && !end.resume, JSON.stringify([mid.coins, end.coins]));
   check("화면 오류 없음", errs.length === 0, errs.join("; "));
   await ctx.close();
 }
