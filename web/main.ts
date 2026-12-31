@@ -806,6 +806,14 @@ function saveLive(): void {
 }
 addEventListener("pagehide", saveLive);
 
+/** 상점 앞에서 아직 고르지 않은 것 (갈림길, 마지막 준비): 그 화면을 그리는 함수 */
+function pendingChoice(): (() => void) | null {
+  if (!run) return null;
+  if (forkAfter(run.stageIndex) && !run.forked?.includes(run.stageIndex) && forkOpen(save.runs, run)) return renderFork;
+  if (prepAfter(run.stageIndex, CAMPAIGN.length) && !run.prep && prepOpen(run)) return renderPrep;
+  return null;
+}
+
 function saveResume(): void {
   if (!run || !g || !shop || run.dev || botOnly()) return;
   const { meta: _meta, carry: _carry, profile = {}, ...rest } = run;
@@ -945,6 +953,12 @@ function resumeRun(): void {
   });
   screen = "shop";
   hideOverlay();
+  // 고르기 전에 닫은 자리: 빈 상점을 그리지 않고 고르는 화면부터 (고르면 endStage가 상점을 연다)
+  const choice = shop.items.length === 0 ? pendingChoice() : null;
+  if (choice) {
+    shop = null;
+    return choice();
+  }
   renderShop();
 }
 
@@ -1352,8 +1366,14 @@ function endStage(): void {
     finishRun(true);
     return;
   }
-  if (forkAfter(run.stageIndex) && !run.forked?.includes(run.stageIndex) && forkOpen(save.runs, run)) return renderFork();
-  if (prepAfter(run.stageIndex, CAMPAIGN.length) && !run.prep && prepOpen(run)) return renderPrep();
+  const choice = pendingChoice();
+  if (choice) {
+    // 고르기 전에 닫아도 방금 깬 스테이지를 다시 하지 않게, 빈 상점으로 여기를 적어 둔다 (이어 하면 고르는 화면부터)
+    shop = { items: [], freeRerolls: 0, evolved: [] };
+    saveResume();
+    shop = null;
+    return choice();
+  }
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
