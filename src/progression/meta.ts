@@ -78,10 +78,14 @@ export function canBuyNode(profile: MetaProfile, id: string, coins: number, cost
 
 /** 추천의 갈래 차례: 처음에는 오래 버티는 것이 가장 와닿는다 */
 const SUGGEST_ORDER = ["survival", "power", "own", "cue", "economy"];
+/** 생존·화력이 이만큼 모자란 것까지는 다른 것을 권하지 않고 모으라고 한다 */
+const SAVE_UP = 100;
 
 /**
  * 화면에서 강조할 '다음 하나' (살 것을 정해 주지 않고 눈이 갈 곳만 준다).
- * 살 수 있으면 싼 편(가장 싼 값의 1.5배까지) 가운데 갈래 차례로, 못 사면 가장 싼 것. 다 찼으면 null.
+ * 버티는 힘(생존·화력)을 먼저 권한다: 살 수 있는 것이 있으면 그 가운데 싼 편(1.5배까지)에서 갈래 차례로,
+ * 없어도 SAVE_UP 코인만 더 모으면 살 수 있으면 그것을 '다음 목표'로. 그보다 멀면 남은 갈래까지 같은 방식으로, 못 사면 가장 싼 것.
+ * 다 찼으면 null.
  */
 export function suggestNode(book: MetaBook, characterId: string, coins: number): { id: string; cost: number; buy: boolean } | null {
   const profile = book[characterId] ?? {};
@@ -91,8 +95,14 @@ export function suggestNode(book: MetaBook, characterId: string, coins: number):
   }).sort((a, b) => a.cost - b.cost);
   const first = open[0];
   if (!first) return null;
-  if (first.cost > coins) return { id: first.id, cost: first.cost, buy: false };
-  const pick = open.filter((x) => x.cost <= coins && x.cost <= first.cost * 1.5).sort((a, b) => a.rank - b.rank || a.cost - b.cost)[0]!;
+  // 싼 것부터 따라 사면 첫 판들의 코인이 돈 갈래로 새어 버틸 힘이 늘지 않는다 (docs의 밸런스 21)
+  const tough = open.filter((x) => x.rank <= SUGGEST_ORDER.indexOf("power"));
+  const near = tough[0];
+  if (near && near.cost > coins && near.cost <= coins + SAVE_UP) return { id: near.id, cost: near.cost, buy: false };
+  const pool = near && near.cost <= coins ? tough : open;
+  const low = pool[0]!;
+  if (low.cost > coins) return { id: low.id, cost: low.cost, buy: false };
+  const pick = pool.filter((x) => x.cost <= coins && x.cost <= low.cost * 1.5).sort((a, b) => a.rank - b.rank || a.cost - b.cost)[0]!;
   return { id: pick.id, cost: pick.cost, buy: true };
 }
 
