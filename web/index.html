@@ -490,6 +490,8 @@
   /* 영구 강화 */
   .panel.meta { gap: 10px; padding-block: 14px 20px; }
   .meta-head { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 6px 14px; }
+  /* 강화 화면의 시작 단추 줄: 긴 화면에서도 아래로 넘기지 않고 누른다 */
+  @media (min-width: 900px) and (min-height: 480px) { .meta-foot { position: sticky; bottom: 0; z-index: 4; background: #1f1d63; padding-block: 8px; margin-block: -4px; box-shadow: 0 -8px 10px -8px rgba(0,0,0,0.6); } .panel.meta .node, .panel.meta .ctab, .panel.meta .tree ~ .row:not(.meta-foot) .btn { scroll-margin-block: 90px 96px; } }
   .sticky-coins { position: sticky; top: 0; z-index: 4; background: #26247a; padding-block: 8px; margin-block: -8px; box-shadow: 0 8px 10px -8px rgba(0,0,0,0.6); }
   .coin-pill { display: inline-flex; align-items: center; gap: 7px; padding: 3px 16px 3px 5px; font-family: var(--display-sm); font-weight: 400; font-size: 21px; color: #ffe27a; font-variant-numeric: tabular-nums; border: 3px solid var(--ink); border-radius: 999px; background: #17134a; box-shadow: 0 0 0 2px #ffc62e; }
   .coin-pill .ui { --u: 30px; }
@@ -1243,10 +1245,11 @@
   body:not([data-input="pad"]) .tag[data-no]::before { content: attr(data-no) " · "; }
   body:not([data-input="pad"]) .btn[data-tail]::after { content: attr(data-tail); white-space: pre; }
   /* 다시 뽑기: 키 모양 · 하는 일 · 남은 횟수 */
-  .btn.redraw { display: inline-flex; align-items: center; gap: 10px; }
-  .btn.redraw kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
-  .btn.redraw kbd.by-pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
+  .btn.redraw, .btn.quick { display: inline-flex; align-items: center; gap: 10px; }
+  .btn.redraw kbd, .btn.quick kbd { min-width: 1.1em; padding: 1px 8px 2px; font: inherit; font-size: 0.86em; text-align: center; color: var(--ink); text-shadow: none; background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 2.5px solid var(--ink); border-radius: 9px; box-shadow: 0 2px 0 var(--ink); }
+  .btn.redraw kbd.by-pad, .btn.quick kbd.by-pad { border-radius: 999px; background: linear-gradient(180deg, #fff3b0, #ffd23f); }
   .btn.redraw small { font-size: max(13px, 0.78em); color: #ffe27a; text-shadow: none; }
+  .btn.quick { justify-content: center; }
   .btn.redraw:disabled { opacity: 0.45; filter: saturate(0.4); cursor: default; }
   .btn.redraw:disabled small { color: inherit; }
   .hint-key kbd { padding: 2px 13px 4px; font: inherit; color: var(--ink); background: linear-gradient(180deg, #ffffff, #d5d2ff); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); }
