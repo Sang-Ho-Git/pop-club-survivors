@@ -301,8 +301,15 @@ export const PAL = { r: 37, x: 26, y: -127 };
 /**
  * 한 명. p = { x, y(발밑), r, flip, rot, spin, sq, lean, face, hands: [[dx, dy], …], prop: [dx, dy, rot], hat: [dx, dy, rot], feet: [dx1, dy1, dx2, dy2], back: rot, buddy: {…}|false, shadow }
  */
+/** 움직임 재기(--motion)용 기록: 누가 화면 어디에 얼마나 눌린 채 있나 */
+const note = (ctx, id, x, y, sq) => {
+  if (!globalThis.__log) return;
+  const m = ctx.getTransform();
+  globalThis.__log.push([id, m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, sq, x, y]);
+};
 export function who(ctx, id, p, t) {
   const { x, y, r, flip = 1, rot = 0, spin = 0, sq = 0, lean = 0, alpha = 1 } = p;
+  note(ctx, id, x, y, sq);
   const [sx, sy] = squash(sq);
   if (p.shadow !== undefined) groundShadow(ctx, x, p.shadow, r * 1.02 * clamp(1 - (p.shadow - y) / (r * 7), 0.35, 1), 0.5 * clamp(1 - (p.shadow - y) / (r * 9), 0.25, 1));
   ctx.save();
@@ -389,6 +396,7 @@ export const follow = (h) => ({ hat: [clamp(-h.vx / 90, -9, 9), clamp(-h.vy / 70
 /** 짝꿍 방울. (x, y)는 발밑. p = { x, y, r, sq, rot, look, eyes, lid } */
 export function pal(ctx, p, t) {
   const { x, y, r, sq = 0, rot = 0, look = [0, 0], eyes = "dot", lid = 0, mouth = "smile", flip = 1 } = p;
+  if (x || y) note(ctx, "pal", x, y, sq);
   const [sx, sy] = squash(sq);
   if (p.shadow !== undefined) groundShadow(ctx, x, p.shadow, r * clamp(1 - (p.shadow - y) / (r * 9), 0.4, 1), 0.45);
   ctx.save();
