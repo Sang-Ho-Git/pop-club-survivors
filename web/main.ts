@@ -5420,9 +5420,9 @@ function renderHud(game: Game): void {
   } else if (st.clear === "elites") goal = `ELITE ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
   const boss = game.enemies.find((e) => e.rank === "boss");
-  // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
+  // 갈래 이름은 일시정지 화면에서 본다: 이름·갈래·단계가 같은 크기로 늘어서 정작 단계가 안 읽혔다. 폰에서는 "Lv"도 뺀다
   const narrow = innerWidth <= 520;
-  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
+  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
   // 소동: 예고·진행·막 끝남에 따라 시계 아래의 쪽지가 바뀐다
   const uproar = p.hp > 0 ? commotionStage(game) : null;
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
@@ -5484,7 +5484,9 @@ function renderHud(game: Game): void {
     const setChip = (chip: Element, text: string): void => {
       const m = /^(.*?)\s?(Lv\d+|★|진화|evolution|Evolved)$/.exec(currentLang() === "en" ? translate(text) : text);
       chip.querySelector(".wname")!.textContent = m ? m[1]! : text;
-      chip.querySelector("b")!.textContent = m ? m[2]! : "";
+      // "Lv"는 작게, 숫자는 크게
+      const lv = m ? m[2]! : "";
+      chip.querySelector("b")!.replaceChildren(...(lv.startsWith("Lv") ? [el("small", "", "Lv"), lv.slice(2)] : [lv]));
     };
     game.weapons.forEach((w, k) => {
       const chip = el("span", "w");
@@ -5510,7 +5512,7 @@ function renderHud(game: Game): void {
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
-    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
+    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 안 들면 이름을 작게, 그래도 안 들면 뺀다 (자세한 것은 일시정지 화면에 있다)
     if (!narrow) {
       const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
       const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => setChip(c, f(game.weapons[k]!, k)));
@@ -5520,7 +5522,7 @@ function renderHud(game: Game): void {
         return last.top < ws.firstElementChild!.getBoundingClientRect().bottom && last.right + ws.clientWidth * 0.015 <= ws.getBoundingClientRect().right;
       };
       write((_, k) => weaponTexts[k]!);
-      if (!fits()) write((w) => `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`);
+      if (!fits()) ws.classList.add("tight");
       if (!fits()) write((w) => (w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`));
     }
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
