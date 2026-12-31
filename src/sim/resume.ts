@@ -37,6 +37,15 @@ import type { Carry } from "./campaign.ts";
 
 export const RESUME_VERSION = 1;
 
+/** 상자를 여는 화면의 상태: 아직 안 연 상자, 받은 보상의 글과 그림, 진화 상자를 받았는지, 고르다 만 갈래 */
+export interface PendingChests {
+  held: Game["held"];
+  log: string[];
+  icons: string[][];
+  settled: boolean;
+  choices: Game["choices"];
+}
+
 /** 판 기록 가운데 게임을 다시 만드는 데 쓰는 칸. 나머지 칸은 그대로 실어 나른다 */
 export interface ResumeRun {
   character: string;
@@ -51,6 +60,8 @@ export interface ResumeRun {
   fork?: ForkState;
   /** 마지막 준비에서 고른 것 */
   prep?: PrepId;
+  /** 상자를 여는 화면에서 적은 것 (없으면 상점·고르는 화면에서 적은 것) */
+  chests?: PendingChests;
   /** 방금 깬 스테이지를 돌 때 걸려 있던 길 (상점은 그 게임이다. 상점 앞에서 새로 고른 길은 다음 스테이지부터) */
   stageFork?: ForkState | null;
 }
@@ -176,6 +187,9 @@ const count = (v: unknown): number => (isNum(v) && v > 0 ? v : 0);
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 const readFork = (v: unknown): boolean => isObj(v) && (FORK_IDS as readonly unknown[]).includes(v.id) && isNum(v.until);
 
+const readChests = (v: unknown): boolean =>
+  isObj(v) && Array.isArray(v.held) && v.held.every((k) => k === "elite" || k === "boss") && Array.isArray(v.log) && v.log.every((t) => typeof t === "string") && Array.isArray(v.icons) && v.icons.every((a) => Array.isArray(a) && a.every((t) => typeof t === "string")) && typeof v.settled === "boolean" && Array.isArray(v.choices) && v.choices.every((c) => isObj(c) && Array.isArray(c.cards));
+
 /**
  * 판 기록 칸을 지금 모양으로 채운다. 칸이 빠지거나 이상한 저장(칸이 늘기 전의 것)을 이어 하면
  * 다음 정산에서 오류가 나 판을 끝낼 수 없었다.
@@ -195,6 +209,7 @@ function repairRun(run: Record<string, unknown>): Record<string, unknown> {
   }
   if (!readFork(run.fork)) delete out.fork;
   if (!(PREP_IDS as readonly unknown[]).includes(run.prep)) delete out.prep;
+  if (!readChests(run.chests)) delete out.chests;
   if (run.stageFork !== null && !readFork(run.stageFork)) delete out.stageFork;
   if (!Array.isArray(run.forked) || !run.forked.every(isNum)) delete out.forked;
   return out;
@@ -226,8 +241,8 @@ export function readResume<R extends ResumeRun = ResumeRun>(v: unknown): Resume<
   const { run, carry, shop, profile, rng, sold, dare } = v;
   if (!isObj(run) || !isObj(carry) || !isObj(shop) || !isObj(profile) || !Array.isArray(rng) || !Array.isArray(sold)) return null;
   if (!goodRun(run) || !goodCarry(carry)) return null;
-  // 마지막 스테이지 뒤에는 상점이 없다
-  if (!run.endless && (run.stageIndex as number) >= CAMPAIGN.length - 1) return null;
+  // 마지막 스테이지 뒤에는 상점이 없다 (대왕 상자를 여는 화면만 있다)
+  if (!run.endless && (run.stageIndex as number) >= (readChests(run.chests) ? CAMPAIGN.length : CAMPAIGN.length - 1)) return null;
   if (rng.length !== 4 || !rng.every(isNum)) return null;
   if (dare !== null && dare !== "tough" && dare !== "spicy") return null;
   if (!Array.isArray(shop.items) || !isNum(shop.freeRerolls)) return null;
