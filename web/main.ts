@@ -29,7 +29,7 @@ import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
 import { liveGame, readLive, readResume, RESUME_VERSION, resumeGame, resumeMeta, stageGame, takeLive, tallyResult } from "../src/sim/resume.ts";
-import type { Live as LiveSave, LiveRun, Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
+import type { PendingChests, Live as LiveSave, LiveRun, Resume, ResumeRun, RunTally } from "../src/sim/resume.ts";
 import type { MetaProfile } from "../src/progression/meta.ts";
 import { AIM_MODES, assistAim } from "../src/sim/aim.ts";
 import type { AimMode } from "../src/sim/aim.ts";
@@ -664,6 +664,8 @@ interface Run extends RunTally {
   fork?: ForkState;
   /** 마지막 준비에서 고른 것 */
   prep?: PrepId;
+  /** 상자를 여는 화면의 상태 (닫았다 열어도 남게) */
+  chests?: PendingChests;
   /** 지금 스테이지를 시작할 때 걸려 있던 길 (판 이어 하기의 상점이 쓴다) */
   stageFork?: ForkState | null;
   forked?: number[];
@@ -816,6 +818,15 @@ function pendingChoice(): (() => void) | null {
   return null;
 }
 
+/** 상자 화면에서 닫아도 깬 스테이지와 상자를 잃지 않게, 빈 상점으로 지금을 적어 둔다 */
+function saveChests(): void {
+  if (!run || !g) return;
+  run.chests = { held: [...g.held], log: [...chestLog], icons: chestIcons.map((a) => [...a]), settled: chestSettled, choices: g.choices };
+  shop = { items: [], freeRerolls: 0, evolved: [] };
+  saveResume();
+  shop = null;
+}
+
 function saveResume(): void {
   if (!run || !g || !shop || run.dev || botOnly()) return;
   const { meta: _meta, carry: _carry, profile = {}, ...rest } = run;
@@ -877,13 +888,14 @@ function pendingRun(): Pending | null {
   }
   const shop = readResume<Run & ResumeRun>(save.resume);
   if (!shop) return null;
-  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + 2, level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
+  // 상자 화면에서 닫았으면 아직 그 스테이지의 일이 남았다
+  return { run: shop.run as Run & LiveRun, live: null, restored: false, fallen: false, shop, stage: shop.run.stageIndex + (shop.run.chests ? 1 : 2), level: shop.carry.level, gold: shop.carry.gold, weapons: shop.carry.weapons, passives: shop.carry.passives };
 }
 
 /** 이어 하기 단추의 글: 할 스테이지, 캐릭터, 레벨. 스테이지 도중이면 어디서부터인지도 */
 function resumeText(r: Pending): string {
   const what = r.run.daily ? `${challengeName(r.run.daily)} · ` : r.run.endless ? "끝없는 밤 · " : r.run.hard ? "HARD · " : "";
-  const from = !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
+  const from = r.shop?.run.chests ? " · 상자 열기" : !r.live ? "" : r.fallen ? " · 결과 보기" : r.restored ? " · 하던 자리부터" : " · 스테이지 처음부터";
   return `${what}STAGE ${r.stage} · ${CHAR_NAME[r.run.character] ?? r.run.character} · Lv${r.level}${from}`;
 }
 
@@ -955,6 +967,23 @@ function resumeRun(): void {
   });
   screen = "shop";
   hideOverlay();
+  // 상자를 여는 화면에서 닫은 자리: 남은 상자와 받은 보상을 되살려 그 화면부터
+  const chests = run.chests;
+  if (chests) {
+    shop = null;
+    g.phase = "cleared";
+    g.held = [...chests.held];
+    chestLog = [...chests.log];
+    chestIcons = chests.icons.map((a) => [...a]);
+    chestSettled = chests.settled;
+    chestAck = false;
+    chestFresh = -1;
+    if (chests.choices.length === 0) return renderChestScreen();
+    g.choices = [...chests.choices];
+    afterChoice = renderChestScreen;
+    choiceHold = 0;
+    return renderChoice();
+  }
   // 고르기 전에 닫은 자리: 빈 상점을 그리지 않고 고르는 화면부터 (고르면 endStage가 상점을 연다)
   const choice = shop.items.length === 0 ? pendingChoice() : null;
   if (choice) {
@@ -1477,6 +1506,7 @@ function renderPrep(): void {
 function renderChestScreen(): void {
   if (!run || !g) return;
   screen = "shop";
+  saveChests();
   const gg = g;
   const last = isLastStage();
   const n = gg.held.length;
@@ -1497,6 +1527,7 @@ function renderChestScreen(): void {
     if (gg.choices.length > 0) {
       afterChoice = renderChestScreen;
       choiceHold = 0;
+      saveChests();
       renderChoice();
     } else renderChestScreen();
   };
@@ -1539,6 +1570,7 @@ function renderChestScreen(): void {
     row([n > 0 ? button(`상자 열기 (남은 ${n})`, open, "btn", "chest") : button(last ? "결과로" : "정비 상점으로", () => {
       chestAck = true;
       chestFresh = -1;
+      delete run!.chests;
       endStage();
     }, "btn", "chest-done")]),
   ]);
@@ -5420,9 +5452,9 @@ function renderHud(game: Game): void {
   } else if (st.clear === "elites") goal = `ELITE ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
   const boss = game.enemies.find((e) => e.rank === "boss");
-  // 좁은 화면(폰)에서는 갈래 이름을 빼고 짧게: 무기 6개면 목록이 네 줄이 되어 화면 아래를 많이 가렸다 (갈래는 일시정지 화면에서 본다)
+  // 갈래 이름은 일시정지 화면에서 본다: 이름·갈래·단계가 같은 크기로 늘어서 정작 단계가 안 읽혔다. 폰에서는 "Lv"도 뺀다
   const narrow = innerWidth <= 520;
-  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${ownedName(w)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
+  const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
   // 소동: 예고·진행·막 끝남에 따라 시계 아래의 쪽지가 바뀐다
   const uproar = p.hp > 0 ? commotionStage(game) : null;
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
@@ -5484,7 +5516,9 @@ function renderHud(game: Game): void {
     const setChip = (chip: Element, text: string): void => {
       const m = /^(.*?)\s?(Lv\d+|★|진화|evolution|Evolved)$/.exec(currentLang() === "en" ? translate(text) : text);
       chip.querySelector(".wname")!.textContent = m ? m[1]! : text;
-      chip.querySelector("b")!.textContent = m ? m[2]! : "";
+      // "Lv"는 작게, 숫자는 크게
+      const lv = m ? m[2]! : "";
+      chip.querySelector("b")!.replaceChildren(...(lv.startsWith("Lv") ? [el("small", "", "Lv"), lv.slice(2)] : [lv]));
     };
     game.weapons.forEach((w, k) => {
       const chip = el("span", "w");
@@ -5510,7 +5544,7 @@ function renderHud(game: Game): void {
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
-    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 들 때까지 갈래 이름 → 무기 이름 차례로 뺀다 (자세한 것은 일시정지 화면에 있다)
+    // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 안 들면 이름을 작게, 그래도 안 들면 뺀다 (자세한 것은 일시정지 화면에 있다)
     if (!narrow) {
       const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
       const write = (f: (w: Game["weapons"][number], k: number) => string): void => chips.forEach((c, k) => setChip(c, f(game.weapons[k]!, k)));
@@ -5520,7 +5554,7 @@ function renderHud(game: Game): void {
         return last.top < ws.firstElementChild!.getBoundingClientRect().bottom && last.right + ws.clientWidth * 0.015 <= ws.getBoundingClientRect().right;
       };
       write((_, k) => weaponTexts[k]!);
-      if (!fits()) write((w) => `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`);
+      if (!fits()) ws.classList.add("tight");
       if (!fits()) write((w) => (w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`));
     }
     hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };

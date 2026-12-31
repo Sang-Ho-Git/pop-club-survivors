@@ -1,6 +1,11 @@
 # Pop Club Survivors updates (December 24–31)
 
 ## New on December 31
+- **The winning moment**: pop the Rainbow King and the night turns to morning, with every friend you have met gathering to cheer.
+- **Thumpy reworked**: now and then their heart thumps and pops a touching group of three, bigger the longer they stay unhurt.
+- **First steps**: for your first runs, twelve small goals add coins, one per run.
+- **Bubbles sooner**: stage 1 now opens with a first group drifting toward you on screen.
+- **Nothing lost on close**: close the window while opening chests or making a choice and your cleared stage, chests and win are kept.
 - **Final prep**: after clearing stage 14, pick one of three before the Rainbow King: Hearty Lunch (max HP), Color Bomb Bundle, or Crown Wager (a tougher King for extra coins).
 - **Chain summary text**: it now sits on a dark backing, so bubbles behind it no longer show through the letters.
 

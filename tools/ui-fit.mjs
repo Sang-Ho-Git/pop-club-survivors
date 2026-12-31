@@ -107,7 +107,7 @@ async function run([lang, [w, h]]) {
     if (m.clip.length) console.log(`잘린 글 ${lang} ${w}×${h} ${name}: ${m.clip.join(" / ")}`);
     if (fail) bad++;
     rows.push({ lang, size: `${w}×${h}`, name, ...m, fail });
-    if (shots) await page.screenshot({ path: `${shots}/${name}-${w}-${lang}.png` });
+    if (shots) await page.screenshot({ path: `${shots}/${name}-${w}x${h}-${lang}.png` });
   };
   const menu = async (page, name, sel) => {
     await page.reload();
@@ -229,6 +229,23 @@ async function run([lang, [w, h]]) {
     await p.waitForTimeout(500);
     await p.evaluate(() => [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click());
     await p.waitForTimeout(400);
+    // 완주의 축하 장면: 모두 캔버스에 그린다 (가장 작은 글과 오류를 본다). 키로 넘기면 결과 창
+    let party = false;
+    for (let i = 0; i < 120 && !party; i++) {
+      party = await p.evaluate(() => {
+        if (__pop.peek().ending) return true;
+        const o = document.querySelector("#overlay");
+        if (o.hidden) __pop.win();
+        else [...o.querySelectorAll("button")].find((x) => !x.disabled && !x.classList.contains("later"))?.click();
+        return false;
+      });
+      await p.waitForTimeout(150);
+    }
+    if (party) {
+      await p.waitForTimeout(1900);
+      await measure(p, "ending");
+      await p.keyboard.press("Enter");
+    } else (bad++, console.log(`✗ ${lang} ${w}×${h}: 완주 장면이 뜨지 않았다`));
     if (await until(".result-head")) {
       await p.waitForTimeout(1800);
       await measure(p, "result");
@@ -273,7 +290,7 @@ async function run([lang, [w, h]]) {
         });
         console.log(`${lang} ${w}×${h} 목표-단추 ${m.gap}px · 코인 ${m.coin}${still ? " (움직임 줄이기)" : ""}`);
         if (m.gap < 8 || m.coin === "없음") bad++;
-        if (shots && still) await p.screenshot({ path: `${shots}/news-still-${w}-${lang}.png` });
+        if (shots && still) await p.screenshot({ path: `${shots}/news-still-${w}x${h}-${lang}.png` });
       }
     }
   }

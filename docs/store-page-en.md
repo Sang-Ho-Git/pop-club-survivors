@@ -1,6 +1,6 @@
 # 스팀 상점 페이지 글 묶음 (영어)
 
-상점에 그대로 넣을 영어 글이다. 한국어판과 수 확인 표는 `docs/store-page-ko.md`. 2026-12-30 빌드 기준. `[대괄호]`는 출시하는 사람이 채운다. 원어민 검토는 받지 않았다.
+상점에 그대로 넣을 영어 글이다. 한국어판과 수 확인 표는 `docs/store-page-ko.md`. 2026-12-31 빌드 기준. `[대괄호]`는 출시하는 사람이 채운다. 원어민 검토는 받지 않았다.
 
 ## 1. Title
 **Pop Club Survivors**
@@ -23,7 +23,8 @@ Every night, colorful bubbles swarm Bubble Land. Aim and throw a color ball, and
 - **27 weapons and 11 passives**: a maxed weapon evolves when you hold its matching passive
 - **Fifteen stages and three bosses**: Cotton Candy Giant, Full Moon Bubble, Rainbow King. A run takes 30 to 40 minutes
 - **No two runs alike**: six kinds of commotion, crossroads after bosses, a friend who drops by to help, a runaway gift bubble
-- **Late-game twists**: the Drum Bubble that hurries its neighbors, and a rainbow card at level 12
+- **Late-game twists**: the Drum Bubble that hurries its neighbors, a rainbow card at level 12, and a final prep before the King
+- **The winning moment**: the night turns to morning and every friend you have met gathers
 - **Reasons to return**: permanent upgrades, buddy missions and mastery stars, Endless Night, Hard Mode, Daily and Weekly Challenges, 52 achievements
 - **Comfort**: save mid-run and continue, rebindable keys, aim assist, colorblind colors, UI size, save export and import, English and Korean
 
@@ -32,7 +33,8 @@ Every night, colorful bubbles swarm Bubble Land. Aim and throw a color ball, and
 2. Survive and pop. On each level up, pick one of three cards.
 3. Between stages, heal and power up at the Pit Stop Shop with gold.
 4. Beat the bosses of stages 5 and 10 and choose your road at the crossroads.
-5. Pop the Rainbow King at stage 15 to win. Endless Night waits beyond.
+5. Clear stage 14 and choose your final prep.
+6. Pop the Rainbow King at stage 15 to win. Morning comes, friends gather, and Endless Night waits beyond.
 
 No in-app purchases, no ads. One purchase, everything can be unlocked by playing, and no internet connection is needed.
 
