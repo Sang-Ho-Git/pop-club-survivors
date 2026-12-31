@@ -1,6 +1,6 @@
 /**
  * 소리 견본과 견줌 표: 옛 소리(깃 역사)와 지금 소리를 OfflineAudioContext로 굽는다.
- *   node tools/sound-samples.mjs [옛 커밋]     (없으면 그림 52까지의 소리)
+ *   node tools/sound-samples.mjs [옛 커밋] [--music]    (없으면 그림 52까지의 소리)
  * 나오는 곳: assets/sound-samples/{old,new}-{sfx,music…}.mp3 와 표(LUFS·최고값·스펙트럼 중심·잔향)
  */
 import { build } from "esbuild";
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const OLD = process.argv[2] ?? "4273b74";
+const OLD = process.argv.slice(2).find((a) => !a.startsWith("--")) ?? "4273b74";
 const tmp = mkdtempSync(join(tmpdir(), "sound-"));
 const out = join(root, "assets/sound-samples");
 mkdirSync(out, { recursive: true });
@@ -51,10 +51,10 @@ const last = SHOW.at(-1)[0] + 2.4;
 const b = await chromium.launch();
 const p = await b.newPage();
 await p.setContent("<title>sound</title>");
-/** 굽기: 효과음 차례(calls) 또는 음악(mood). 앞에서 정한 때마다 멈춰 소리를 낸다 */
-const render = (code, { calls = [], music, stage = 1, seconds, volume }) =>
+/** 굽기: 효과음 차례(calls) 또는 음악(mood). scenes = [초, 판의 형편]: 그때부터 음악이 그 형편을 읽는다 */
+const render = (code, { calls = [], music, stage = 1, seed = 7, scenes = [], seconds, volume }) =>
   p.evaluate(
-    async ([code, calls, music, stage, seconds, volume]) => {
+    async ([code, calls, music, stage, seed, scenes, seconds, volume]) => {
       const rate = 44100;
       const ctx = new OfflineAudioContext(2, Math.ceil(rate * seconds), rate);
       window.AudioContext = function () { return ctx; };
@@ -65,7 +65,7 @@ const render = (code, { calls = [], music, stage = 1, seconds, volume }) =>
       const A = new Function(`${code}; return A;`)();
       A.unlock();
       if (volume) for (const [k, v] of Object.entries(volume)) A.setVolume(k, v);
-      if (music) { A.setMusicMood(music); A.setMusicStage(stage); A.musicUntil(seconds - 1.5); }
+      if (music) { A.setMusicMood(music); A.setMusicStage(stage, seed); for (const [t, scene] of scenes) { A.musicUntil(t); A.setMusicScene(scene); } A.musicUntil(seconds - 1.5); }
       const slots = new Map();
       for (const [t, name, ...args] of calls) {
         const q = Math.round((t * rate) / 128) * 128;
@@ -81,7 +81,7 @@ const render = (code, { calls = [], music, stage = 1, seconds, volume }) =>
       for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
       return btoa(s);
     },
-    [code, calls, music, stage, seconds, volume],
+    [code, calls, music, stage, seed, scenes, seconds, volume],
   ).then((s) => Buffer.from(s, "base64"));
 
 const loud = (pcmFile) => {
@@ -124,24 +124,31 @@ const encode = (file, name) => {
   return statSync(join(out, `${name}.mp3`)).size;
 };
 
-const FILE = { 효과음: "sfx", 배경음악: "music-hill", "배경음악-메뉴": "music-menu", "배경음악-젤리": "music-jelly", "배경음악-폭풍": "music-storm", "배경음악-성": "music-castle" };
+/** 파일로 남기는 것 (메뉴·상점은 표에만) */
+const FILE = { 효과음: "sfx", 배경음악: "music", 대장: "music-boss", 엘리트: "music-elite-in-out", 깜깜: "music-dark-in-out", 젤리: "music-jelly", 폭풍: "music-storm", 성: "music-castle" };
 let total = 0;
 console.log("| 견본 | 길이(초) | LUFS | 최고값(dBFS) | 중심(Hz) | 3kHz 위 |\n| --- | --- | --- | --- | --- | --- |");
 for (const [tag, code] of Object.entries(js)) {
-  const jobs = [["효과음", { calls: SHOW, seconds: last }], ["배경음악", { music: "play", seconds: 16 * 8 * 0.21 + 3 }]];
-  if (tag === "새") jobs.push(["배경음악-메뉴", { music: "menu", seconds: 24 }], ["배경음악-젤리", { music: "play", stage: 2, seconds: 22 }], ["배경음악-폭풍", { music: "play", stage: 7, seconds: 22 }], ["배경음악-성", { music: "play", stage: 5, seconds: 22 }]);
-  else jobs.push(["배경음악-메뉴", { music: "menu", seconds: 24 }]);
+  const jobs = [["효과음", { calls: SHOW, seconds: last }], ["배경음악", { music: "play", seconds: tag === "새" ? 64 * 8 * 0.21 + 2 : 29 }]];
+  if (tag === "새")
+    jobs.push(
+      ["대장", { music: "play", stage: 5, seconds: 72, scenes: [[0, { boss: true, bossHp: 1 }], [24, { boss: true, bossHp: 0.6 }], [48, { boss: true, bossHp: 0.3 }]] }],
+      ["엘리트", { music: "play", stage: 1, seed: 3, seconds: 40, scenes: [[13, { elite: true }], [26.5, {}]] }],
+      ["깜깜", { music: "play", stage: 7, seconds: 40, scenes: [[12, { dark: true }], [26, {}]] }],
+      ["젤리", { music: "play", stage: 2, seconds: 28 }], ["폭풍", { music: "play", stage: 8, seconds: 28 }], ["성", { music: "play", stage: 6, seconds: 28 }],
+      ["메뉴", { music: "menu", seconds: 28 }], ["상점", { music: "shop", seconds: 28 }],
+    );
   for (const [name, o] of jobs) {
     const buf = await render(code, o);
     const f = save(`${tag}-${name}`, buf);
     const L = loud(f), s = shape(buf);
-    // 옛 메뉴 음악은 표에만
-    if (!(tag === "옛" && name === "배경음악-메뉴")) total += encode(f, `${tag === "옛" ? "old" : "new"}-${FILE[name]}`);
+    if (FILE[name]) total += encode(f, `${tag === "옛" ? "old" : "new"}-${FILE[name]}`);
     console.log(`| ${tag} ${name} | ${o.seconds.toFixed(0)} | ${L.lufs} | ${L.peak} | ${Math.round(s.hz)} | ${(s.high * 100).toFixed(1)}% |`);
   }
 }
 console.log(`견본 합계 ${(total / 1024).toFixed(0)}KB\n`);
 
+if (process.argv.includes("--music")) { await b.close(); process.exit(0); }
 const EACH = [["팡 (작은)", "pop", 3, 0], ["팡 (큰)", "pop", 6, 0], ["연쇄 4단", "pop", 3, 4], ["쿠션 2", "cushion", 2], ["붙음", "stick"], ["던지기", "throwBall"], ["맞음", "hit"], ["코인", "coin", 0.5], ["레벨업", "levelUp"], ["별", "star"], ["업적", "achieve"], ["보스", "boss"], ["폭탄", "bomb"], ["메뉴 톡", "tap"], ["초점 이동", "move"], ["카드 고르기", "pick"], ["안 됨", "nope"], ["코인 셈", "tally", 0.5], ["클리어", "clear"], ["완주", "win"]];
 console.log("| 소리 | 최고값 옛 → 새 | LUFS 옛 → 새 | 중심 Hz 옛 → 새 | 30dB 주는 시간 옛 → 새 |\n| --- | --- | --- | --- | --- |");
 for (const [title, ...call] of EACH) {

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { highDrops, melody, musicPlace } from "../web/music.ts";
+import { CHORDS, compose, musicPlace, SONGS, type SongId } from "../web/music.ts";
 import { celesta, drip, glass, kalimba, marimba, Tape, thump, wood } from "../web/synth.ts";
 
 /** 만든 소리 노드를 세는 가짜 WebAudio */
@@ -7,7 +7,7 @@ const made: { type: string; onended: null | (() => void) }[] = [];
 const gains: { gain: { value: number } }[] = [];
 const param = () => ({ value: 0 });
 const node = () => {
-  const n = { type: "", onended: null, gain: param(), pan: param(), playbackRate: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), buffer: null, connect: (x: unknown) => x, start() {}, stop() {} };
+  const n = { type: "", onended: null, gain: param(), pan: param(), playbackRate: param(), frequency: param(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), buffer: null, connect: (x: unknown) => x, start() {}, stop() {} };
   return n;
 };
 class FakeContext {
@@ -17,6 +17,7 @@ class FakeContext {
   destination = {};
   createGain() { const g = node(); gains.push(g); return g; }
   createBufferSource() { const s = node(); made.push(s); return s; }
+  createBiquadFilter() { return node(); }
   createStereoPanner() { return node(); }
   createConvolver() {
     // 진짜와 같이 빠르기가 다른 표본은 거절한다
@@ -108,17 +109,45 @@ describe("넘치는 소리 누르기", () => {
 });
 
 describe("배경 음악", () => {
-  it("한 마디의 가락이 그 마디의 화음과 다투지 않고, 다장조를 벗어나지 않는다 (라 마디의 도#)", () => {
-    const scale = new Set([0, 2, 4, 5, 7, 9, 11]);
-    for (let bar = 0; bar < 16; bar++) {
-      const notes = [...melody(bar), ...(highDrops(bar) ?? [])].filter((n): n is number => n !== null);
-      expect(notes.length).toBeGreaterThan(2);
-      for (const n of notes) expect(scale.has(((n % 12) + 12) % 12), `${bar}마디 ${n}`).toBe(true);
+  const bars = (id: SongId, seed: number, n: number) => {
+    const it = compose(id, seed);
+    return Array.from({ length: n }, () => it.next().value);
+  };
+  const ids = Object.keys(SONGS) as SongId[];
+  it("모든 곡의 음이 제 음계 안에 있다 (라단조 마디의 도#은 실수였다)", () => {
+    for (const id of ids)
+      for (const b of bars(id, 7, 128)) {
+        const scale = new Set([0, 2, 4, 5, 7, 9, 11, ...(b.chord === "E" ? [8] : [])]);
+        const { root, third } = CHORDS[b.chord];
+        for (const n of [...b.notes, root, root + third, root + 7]) if (n !== null) expect(scale.has(((n % 12) + 12) % 12), `${id} ${b.chord} ${n}`).toBe(true);
+        expect(b.notes).toHaveLength(8);
+      }
+  });
+  it("가락의 첫 박은 화음과 다투지 않는다: 화음의 음이거나, 반음으로 부딪지 않는다", () => {
+    for (const id of ids)
+      for (const t of SONGS[id].tunes) {
+        expect(t.chords).toHaveLength(8);
+        expect(t.tune).toHaveLength(8);
+      }
+    for (const id of ids)
+      for (const b of bars(id, 3, 64)) {
+        const { root, third } = CHORDS[b.chord];
+        const n = b.notes[0];
+        if (n == null) continue;
+        for (const c of [root, root + third, root + 7]) expect([1, 11].includes((((n - c) % 12) + 12) % 12) && b.chord !== "F" && b.chord !== "C", `${id} ${b.chord} ${n}`).toBe(false);
+      }
+  });
+  it("같은 씨앗이면 같은 음악, 다른 씨앗이면 다른 음악이고, 64마디 안에서 여덟 마디 묶음이 똑같이 되풀이되지 않는다", () => {
+    for (const id of ids) {
+      expect(bars(id, 5, 128)).toEqual(bars(id, 5, 128));
+      expect(bars(id, 5, 64)).not.toEqual(bars(id, 6, 64));
+      const b = bars(id, 5, 128);
+      const parts = Array.from({ length: 16 }, (_, k) => JSON.stringify(b.slice(k * 8, k * 8 + 8)));
+      expect(new Set(parts).size, id).toBe(16);
     }
   });
   it("모든 스테이지에 제 음색이 있고, 끝없는 밤은 열다섯마다 되풀이한다", () => {
-    const kinds = new Set(Array.from({ length: 15 }, (_, i) => musicPlace(i + 1)));
-    expect(kinds.size).toBe(4);
+    expect(new Set(Array.from({ length: 15 }, (_, i) => musicPlace(i + 1))).size).toBe(4);
     expect(musicPlace(16)).toBe(musicPlace(1));
     expect(musicPlace(150)).toBe(musicPlace(15));
   });

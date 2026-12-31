@@ -91,7 +91,7 @@ import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -4609,6 +4609,29 @@ function screenToWorld(v: View, sx: number, sy: number): { x: number; y: number 
 }
 
 let view: View | null = null;
+/** 배경 음악이 읽는 판의 형편 (music.ts의 Scene). 매 프레임 부르므로 방울은 한 번만 훑는다 */
+function musicScene(game: Game): Parameters<typeof setMusicScene>[0] {
+  const st = game.stage;
+  const boss = st?.clear === "boss";
+  let [elite, bossHp, dim] = [false, 1, false];
+  for (const e of game.enemies) {
+    if (e.dead || e.rank === "normal") continue;
+    if (e.rank === "elite") elite = true;
+    else if (e.rank === "boss") {
+      bossHp = e.hp / e.maxHp;
+      dim = (e.boss?.eclipse ?? 0) > 0;
+    }
+  }
+  return {
+    boss,
+    bossHp,
+    elite,
+    dark: dim || (game.commotion?.id === "dark" && game.commotion.state === "on"),
+    chain: !!chainRun && chainRun.depth >= 5 && game.time - chainRun.t < 1.5,
+    lowHp: game.player.hp < game.player.maxHp * 0.3,
+    ending: !!st && !boss && (st.clear ?? "survive") === "survive" && st.duration - game.time < 8,
+  };
+}
 /** 소리의 좌우: 화면 가운데 0, 가장자리 ±0.6 */
 const sideOf = (x: number): number => (view ? Math.max(-1, Math.min(1, (x - view.camX) / Math.max(1, view.ox / view.scale))) * 0.6 : 0);
 
@@ -6133,8 +6156,12 @@ function frame(now: number): void {
   }
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
-  setMusicMood(screen === "play" && !paused ? "play" : "menu");
-  if (run && screen === "play") setMusicStage(run.stageIndex + 1);
+  // 멈춘 동안(일시정지·레벨업 카드)은 같은 곡이 먹먹하게 물러난다: 돌아오면 그 자리에서 이어진다
+  setMusicMood(screen === "play" ? (paused ? "hush" : "play") : screen === "shop" ? "shop" : "menu");
+  if (run && screen === "play") {
+    setMusicStage(run.stageIndex + 1, run.seed);
+    if (g) setMusicScene(musicScene(g));
+  }
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);

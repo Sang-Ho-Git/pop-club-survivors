@@ -1,6 +1,6 @@
 import { bakeVoice, musicTick, musicVoices, openMusic } from "./music.ts";
 import { celesta, drip, glass, kalimba, marimba, RATE, room, Tape, thump, wood } from "./synth.ts";
-export { musicUntil, setMusicMood, setMusicStage } from "./music.ts";
+export { musicUntil, setMusicMood, setMusicScene, setMusicStage } from "./music.ts";
 
 /**
  * 효과음 (트리 4.2 손맛). 파일 없이 합성한다: 재료는 synth.ts, 배경 음악은 music.ts.
