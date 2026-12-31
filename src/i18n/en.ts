@@ -1822,6 +1822,7 @@ export const EN: Record<string, string> = {
   "연달아 박수": "Double Clap",
   "큰 모래시계": "Grand Glass",
   "모래 수렁": "Quicksand",
+  "상자 열기": "Open chests",
   "마지막 준비": "Final prep",
   "다음은 무지개 대왕이다. 하나를 골라 가져간다": "The Rainbow King is next. Take one with you",
   "든든한 도시락": "Hearty Lunch",

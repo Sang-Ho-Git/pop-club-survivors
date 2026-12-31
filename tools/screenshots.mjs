@@ -145,8 +145,27 @@ const SCENES = [
   },
   // 13스테이지의 둥둥 방울(금빛 테·북)이 화면 가운데 쪽에 있고 둘레에 방울이 많을 때
   { name: "drum", file: "11-drum", show: "13스테이지의 둥둥 방울: 곁의 방울을 빠르게 한다", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: dense({ keep: 2, from: 18, secs: 90, ok: (v) => v.dx > 0.2 && v.dx < 0.8 && v.dy > 0.25 && v.dy < 0.75 && v.texts <= 3, score: (v, pops) => (v.on * (1 + Math.min(pops, 12) / 12)) / (1 + v.near) * (1.6 - Math.abs(v.dx - 0.5) - Math.abs(v.dy - 0.5)) }) },
+  // 완주의 순간 (그림 35): 15스테이지를 __pop.win()으로 깨고 상자를 넘기면 결과 창 앞에 나온다. 친구 스무 명이 다 모인 세이브
   {
-    name: "result", file: "12-result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
+    name: "ending", file: "12-ending", show: "완주의 순간: 밤이 밝고 스무 친구가 모인다", hash: "stage15-olly", seed: 9, save: { ...full, wins: 0 },
+    run: async (p, shot) => {
+      await skip(p, 3000);
+      await p.evaluate(() => window.__pop.win());
+      // 결과 창 앞의 장면이 뜰 때까지 (그 앞의 상자 창은 넘긴다)
+      const on = () => p.evaluate(() => window.__pop.peek().ending);
+      for (let i = 0; i < 300 && !(await on()); i++) {
+        await skip(p, 100);
+        await p.evaluate(() => document.querySelector("#overlay button[data-act^=chest]")?.click());
+      }
+      if (!(await on())) throw new Error("완주 장면이 뜨지 않았다");
+      // 친구들이 다 모여 글이 모두 나온 때 (장면은 4초)
+      await skip(p, 2800);
+      if (!(await on())) throw new Error("장면이 벌써 끝났다");
+      await shot();
+    },
+  },
+  {
+    name: "result", extra: true, file: "result", show: "15스테이지를 끝까지 지킨 결과 화면", hash: "auto-rec-x8-human",
     // 첫걸음을 마친 세이브(여러 판 한 사람): 소식 / 코인·다음 목표의 두 칸 화면이 된다
     save: { ...JSON.parse(save), runs: 30, wins: 3, firstSteps: undefined },
     run: async (p, shot) => {
