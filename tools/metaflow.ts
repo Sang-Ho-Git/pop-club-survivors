@@ -157,7 +157,7 @@ async function flow(): Promise<RunLog[]> {
     const ch = (rotate ? before.unlocked[(i - 1) % before.unlocked.length] : before.unlocked[before.unlocked.length - 1]) as string;
     if (i === 1 || before.unlocked.length !== prevUnlocked.length) await shot(p, `select-run${i}`);
     // 잠긴 캐릭터 카드는 꺼져 있어야 한다
-    const disabled = await p.$$eval("button.char", (bs: HTMLButtonElement[]) => bs.filter((b) => b.disabled).length);
+    const disabled = await p.$$eval("button.char.locked", (bs: HTMLButtonElement[]) => bs.length);
     if (disabled !== Object.keys(CHARACTERS).length - before.unlocked.length) issue(`run${i} 잠긴 카드 수 ${disabled} (열린 ${before.unlocked.length})`);
     // 앞 판 끝의 능력치가 남아 있지 않게 지운 뒤 시작
     await p.evaluate(() => {
@@ -167,10 +167,11 @@ async function flow(): Promise<RunLog[]> {
     });
     await press(p, `[data-char="${ch}"]`);
     // 판 시작 직후 능력치 (스테이지 1의 처음 1초 안: 레벨업 전)
-    await p.waitForFunction(() => {
-      const d = (globalThis as { __pop?: { player: unknown; time: number; screen: string } }).__pop!;
-      return d.player && d.screen === "play" && d.time < 1;
-    });
+    // 캐릭터까지 본다: 새 판의 첫 프레임 전에는 앞 판의 능력치가 남아 있을 수 있다
+    await p.waitForFunction((ch: string) => {
+      const d = (globalThis as { __pop?: { player: { character: string } | null; time: number; screen: string } }).__pop!;
+      return d.player?.character === ch && d.screen === "play" && d.time > 0 && d.time < 1;
+    }, ch);
     const got = await p.evaluate(() => (globalThis as { __pop?: { player: unknown } }).__pop!.player);
     const bad = checkStats(before, ch, got);
     if (bad.length) issue(`run${i} ${ch} 능력치: ${bad.join(", ")}`);
@@ -182,9 +183,8 @@ async function flow(): Promise<RunLog[]> {
     await p.waitForTimeout(300);
     const text: string = await p.$eval("#overlay", (o: HTMLElement) => o.innerText);
     const after = (await readSave(p))!;
-    // 친구 미션·첫걸음 코인은 결과 화면에 따로 한 줄씩 나온다
-    const extra = [...text.matchAll(/(?:친구 미션(?: \d+개)? 완료|첫걸음 완료):[^\n]*\+([\d,]+) 코인/g)].reduce((a, m) => a + Number(m[1]!.replace(/,/g, "")), 0);
-    const coinsShown = numIn(/코인 \+([\d,]+)/, text, -1) + extra;
+    // '코인 +N'(받은 코인)에 친구 미션·첫걸음 코인이 이미 들어 있다
+    const coinsShown = numIn(/코인 \+([\d,]+)/, text, -1);
     const fresh = after.unlocked.filter((x) => !before.unlocked.includes(x));
     const shownFresh = [...text.matchAll(/새로 열림: (\S+)/g)].map((m) => m[1]!).filter((x) => Object.values(NAME).includes(x)); // 모드가 열린 줄은 뺀다
     if (coinsShown !== after.coins - before.coins) issue(`run${i} 코인: 화면 +${coinsShown}, 세이브 +${after.coins - before.coins}`);
@@ -298,7 +298,7 @@ async function legacy(): Promise<void> {
   if (/돌려받았다/.test(t3)) issue("예전 세이브: 영구 강화 화면에 환불 안내가 또 뜸");
   await shot(p, "legacy-meta");
   await press(p, "select");
-  const open3 = await p.$$eval("button.char:not(:disabled) strong", (bs: HTMLElement[]) => bs.map((b) => b.textContent));
+  const open3 = await p.$$eval("button.char:not(.locked) strong", (bs: HTMLElement[]) => bs.map((b) => b.textContent));
   log(`  선택 화면에서 열린 캐릭터: ${open3.join(", ")}`);
   if (open3.length !== 3) issue(`예전 세이브: 선택 화면 열린 캐릭터 ${open3.length}`);
   await ctx.close();
