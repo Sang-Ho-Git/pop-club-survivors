@@ -340,7 +340,7 @@
   .daily-past { margin: 0; }
   /* 오늘의 도전: 달력 아이콘(단추, 날짜 줄), 덤과 장난은 아이콘 달린 알약 */
   .btn.daily, .panel.daily .eyebrow { --cal: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cg stroke=%22%23170f3a%22 stroke-width=%222.6%22 stroke-linejoin=%22round%22 stroke-linecap=%22round%22%3E%3Crect x=%223%22 y=%226%22 width=%2226%22 height=%2223%22 rx=%225%22 fill=%22%23fff6e0%22/%3E%3Cpath d=%22M3 13V11a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v2z%22 fill=%22%23ff5470%22/%3E%3Cpath d=%22M10 3v5M22 3v5%22/%3E%3Ccircle cx=%2216%22 cy=%2221%22 r=%224.6%22 fill=%22%23ffd43b%22/%3E%3C/g%3E%3C/svg%3E"); }
-  .btn.daily { background: linear-gradient(180deg, #3f8fe0 0%, #2a4fb0 100%); }
+  .btn.daily { background: linear-gradient(180deg, #2b6fc2 0%, #2447a6 100%); }
   .btn.daily::before, .panel.daily .eyebrow::before { content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin: -0.2em 0.4em -0.25em 0; background: var(--cal) center / contain no-repeat; }
   .panel.daily .daily-pic { border-color: #ffd43b; box-shadow: 0 0 0 3px var(--ink), 0 0 22px rgba(255,212,59,0.45); }
   .panel.daily .lede { box-sizing: border-box; padding: 5px 16px 5px 10px; font-size: 16px; line-height: 1.45; color: var(--cream); border: 2px solid #ff86c8; border-radius: 18px; background: linear-gradient(180deg, #6a3a8c 0%, #45246c 100%); }
@@ -1540,6 +1540,7 @@
     .panel.dex { gap: 8px; padding-top: 8px; }
     /* 길어서 굴려 보는 창: 단추 줄이 창의 아래 테두리를 지고 다닌다 (전에는 아래가 잘린 듯 끝났다) */
     .panel:has(> .meta-foot) { padding-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .panel > .sticky-coins.sticky-coins { margin-inline: -34px; padding-inline: 34px; border-radius: 22px 22px 0 0; }
     .panel > .meta-foot.meta-foot { margin: 0 -34px; padding: 8px 34px 12px; border-bottom: 4px solid var(--plank-edge); }
   }
   /* ── 제목 화면 (그림 58): 창틀을 걷고 풍경 위에 로고와 단추를 바로 놓는다 ── */
@@ -1548,7 +1549,10 @@
   .btn .today { display: inline-block; width: 11px; height: 11px; margin-left: 9px; vertical-align: middle; border-radius: 50%; background: #ffe14d; box-shadow: 0 0 0 2.5px var(--ink); }
   .btn .today.done { width: 15px; height: 9px; border-radius: 0; background: none; box-shadow: none; border: solid #b9ffd6; border-width: 0 0 4px 4px; rotate: -45deg; translate: 0 -3px; }
   @media (min-width: 900px) and (min-height: 480px) {
-    .panel.title:not(.daily) { border-color: transparent; box-shadow: none; padding-block: 12px; background: radial-gradient(closest-side, rgba(20,15,62,0.86) 0%, rgba(20,15,62,0.72) 58%, rgba(20,15,62,0) 100%); }
+    .panel.title:not(.daily) { position: relative; isolation: isolate; border-color: transparent; box-shadow: none; padding-block: 12px; background: none; }
+    /* 글자 뒤의 그늘: 가장자리가 번져 창처럼 보이지 않으면서, 어떤 배경 위에서도 글이 읽힌다 (tools/title-contrast.mjs) */
+    .panel.title:not(.daily)::before { content: ""; position: absolute; z-index: -1; inset: 6px -6px; border-radius: 90px; background: rgba(20,15,62,0.8); filter: blur(26px); }
+    .panel.title:not(.daily) .btn:disabled { opacity: 1; color: #bdb8ea; background: #2a2768; border-color: var(--ink); box-shadow: none; }
     .panel.title:not(.daily) h1.logo { font-size: 122px; }
     .panel.title:not(.daily) h1.logo.two { font-size: 108px; }
     .panel.title:not(.daily) :is(p, .eyebrow) { text-shadow: 0 0 6px #17103a, 0 1px 3px #17103a; }
