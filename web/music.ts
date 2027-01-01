@@ -304,6 +304,8 @@ let ends: number[] = [];
 const AFTER_JINGLE = { won: 2.7, lost: 1.2 };
 export function setMusicMood(m: Mood): void {
   if (m === mood) return;
+  // 징글을 비켜 기다리는 중에 결과 창을 떠나면 더 기다리지 않는다: 바로 다시 한 판이 2초 남짓 조용했다
+  if (ctx && (mood === "won" || mood === "lost")) nextBeat = Math.min(nextBeat, ctx.currentTime + 0.05);
   mood = m;
   if ((m === "won" || m === "lost") && ctx) {
     nextBeat = ctx.currentTime + AFTER_JINGLE[m];
