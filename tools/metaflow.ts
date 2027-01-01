@@ -165,14 +165,22 @@ async function flow(): Promise<RunLog[]> {
       d.player = null;
       d.result = null;
     });
-    await press(p, `[data-char="${ch}"]`);
-    // 판 시작 직후 능력치 (스테이지 1의 처음 1초 안: 레벨업 전)
-    // 캐릭터까지 본다: 새 판의 첫 프레임 전에는 앞 판의 능력치가 남아 있을 수 있다
-    await p.waitForFunction((ch: string) => {
-      const d = (globalThis as { __pop?: { player: { character: string } | null; time: number; screen: string } }).__pop!;
-      return d.player?.character === ch && d.screen === "play" && d.time > 0 && d.time < 1;
+    // 누르기 전에 지켜보기 시작한다: 8배속에서는 누른 뒤에 물으면 첫 1초를 놓치고, 2스테이지 첫머리(패시브가 붙은 값)를 읽었다
+    await p.evaluate((ch: string) => {
+      const w = globalThis as unknown as { __first?: unknown; __pop?: { player: { character: string } | null; time: number; screen: string; stage: number }; requestAnimationFrame(f: () => void): void };
+      w.__first = null;
+      const look = (): void => {
+        const d = w.__pop!;
+        // 캐릭터까지 본다: 새 판의 첫 프레임 전에는 앞 판의 능력치가 남아 있을 수 있다
+        if (d.player?.character === ch && d.screen === "play" && d.stage === 1 && d.time > 0) w.__first = d.player;
+        else w.requestAnimationFrame(look);
+      };
+      w.requestAnimationFrame(look);
     }, ch);
-    const got = await p.evaluate(() => (globalThis as { __pop?: { player: unknown } }).__pop!.player);
+    await press(p, `[data-char="${ch}"]`);
+    // 판 시작 직후 능력치 (스테이지 1의 첫 프레임: 레벨업 전)
+    await p.waitForFunction(() => (globalThis as { __first?: unknown }).__first);
+    const got = await p.evaluate(() => (globalThis as unknown as { __first: Parameters<typeof checkStats>[2] }).__first);
     const bad = checkStats(before, ch, got);
     if (bad.length) issue(`run${i} ${ch} 능력치: ${bad.join(", ")}`);
     if (!(await waitScreen(p, "result", 40 * 60_000, true))) {
