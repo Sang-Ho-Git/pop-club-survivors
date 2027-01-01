@@ -91,7 +91,7 @@ import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, soundTally, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, hushJingles, soundCount, soundTally, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -1271,6 +1271,7 @@ const stageGoal = (st: NonNullable<Game["stage"]>): string => (st.clear === "bos
 
 function beginStage(): void {
   if (!run) return;
+  hushJingles(); // 쓰러짐·완주 징글이 바로 다시 한 판에 남았다 (길게는 3초)
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
   setHeroPerks(perksOf(save, run.character));
