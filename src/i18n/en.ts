@@ -1080,7 +1080,7 @@ export const EN: Record<string, string> = {
   "3쿠션 이상 {0}": "3+ cushions {0}",
 
   /* ── 파직·새록·빙글 ── */
-  "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.": "Lightning fixer. Wires up bubbles that aren't touching. Pop one and the whole wire goes.",
+  "번개 수리공. 떨어져 있는 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.": "Lightning fixer. Wires up bubbles that aren't touching. Pop one and the whole wire goes.",
   "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.": "Gardener. Plants sprouts and holds the ground. Vines catch bubbles; flowerbeds heal you.",
   "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.": "Yo-yo ace. Steers a yo-yo with your aim. Bonk with it, sweep with the string.",
   "번개 수리공.": "Lightning fixer.",
@@ -1704,7 +1704,7 @@ export const EN: Record<string, string> = {
   "두근": "Thumpy",
   "두근 (용기)": "Thumpy (Brave)",
   "겁 없는 아이. 방울 갑옷이 접촉 피해를 대신 맞는다. 안 맞고 버틸수록 두근이 커져서 곁에 붙은 같은 색을 터뜨린다.": "Fearless kid. Bubble armor takes hits for them. The longer you go unhit, the bigger the heartbeat that pops touching same colors.",
-  "갑옷이 대신 맞고, 버틸수록 큰 두근": "Armor takes hits, heartbeat grows",
+  "갑옷이 대신 맞고 두근으로 터뜨린다": "Armor takes hits, heartbeat pops",
   "두근: 방울 갑옷이 한 대를 대신 맞는다. 분홍 호가 다 차면 두근, 붙은 같은 색 셋을 터뜨린다. 안 맞고 버티면 커진다": "Thumpy: bubble armor takes a hit for you. When the pink arc fills, a heartbeat pops three touching same colors. It grows while you stay unhit.",
   "막았다!": "Blocked!",
   "방울 갑옷": "Bubble Armor",
@@ -1741,7 +1741,7 @@ export const EN: Record<string, string> = {
   "넘실 (물결)": "Wavy (Splash)",
   "뜨개질쟁이. 같은 색 방울을 실에 묶어 끌고 다니다가 앞에 내려놓는다. 뭉친 무리를 묶으면 톡 터진다.": "Knitter. Ties same-color bubbles, drags them and sets them down in front. Tying into a big group pops it.",
   "물놀이 대장. 터진 자리에 잔물결을 남긴다. 물결 안에서 터지면 더 크게 번진다.": "Splash captain. Pops leave ripples; pops inside a ripple spread wider.",
-  "묶으며 톡, 모아 내려놓기": "Tie to pop, gather and drop",
+  "묶어서 터뜨리고 모아 놓는다": "Tie to pop, gather and drop",
   "터진 자리에 물결이 남는다": "Pops leave ripples",
   "주렁: 같은 색 방울이 실에 묶인다. 다섯 이상 뭉친 곳을 묶으면 톡 터진다. 내려놓은 묶음에는 그 색 공을 던지자": "Stringy: same-color bubbles join your thread. Tying into five or more pops them. Throw that color at what you set down.",
   "넘실: 잔물결 안에서 터뜨리면 더 크게 번진다. 물결 위를 노리자": "Wavy: pops inside a ripple spread wider. Aim for the ripples.",
