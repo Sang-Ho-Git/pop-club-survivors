@@ -5,6 +5,11 @@
  */
 import type { MatchColor } from "../src/core/types.ts";
 
+/** 판 안과 같은 별무늬·꼬리 (web/render.ts) */
+export interface ShowArt {
+  burst: (color: string, x: number, y: number, r: number, k: number, ang: number) => void;
+  tail: (x: number, y: number, ang: number, len: number, wide: number, color: string) => void;
+}
 const INK = "#170f3a";
 const LOOP = 5.2;
 const PAIRS: readonly (readonly [MatchColor, MatchColor])[] = [["red", "blue"], ["yellow", "green"], ["blue", "yellow"], ["green", "red"]];
@@ -19,15 +24,16 @@ export function showCheer(time: number): [number, number] {
   const n = Math.floor(time / LOOP);
   const t = time - n * LOOP;
   const hop = (at: number): number => (t > at && t < at + 0.46 ? Math.sin(((t - at) / 0.46) * Math.PI) : 0);
-  const k = Math.max(hop(POP1) * 0.7, hop(POP2));
+  // 던질 때도 작게 한 번 뛴다
+  const k = Math.max(hop(THROW - 0.12) * 0.45, hop(POP1) * 0.7, hop(POP2));
   return n % 2 ? [0, k] : [k, 0];
 }
 
 type Bubble = (color: MatchColor, x: number, y: number, r: number, face: boolean) => void;
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
-/** room은 판 옆의 빈 폭 (캔버스 px). 자리가 좁으면 그리지 않는다. pop은 "팡!"의 글, color는 방울 색 */
-export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: number, pop: string, palette: (c: MatchColor) => string, bubble: Bubble): void {
+/** room은 판 옆의 빈 폭 (캔버스 px), thrower는 공을 던지는 친구의 바깥쪽 끝에서 잰 자리. 자리가 좁으면 그리지 않는다. pop은 "팡!"의 글, color는 방울 색 */
+export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: number, pop: string, palette: (c: MatchColor) => string, bubble: Bubble, art: ShowArt, thrower: number): void {
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
@@ -57,7 +63,7 @@ export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: 
   if (t < POP2) pair(b, B, -70);
   ctx.globalAlpha = 1;
   // 날아오는 색 공: 아래쪽 친구가 던진 것처럼 포물선으로. 던지기 전에는 겨누는 점선
-  const from: [number, number] = [cx - dir * wide * 0.34, h * 0.86];
+  const from: [number, number] = [right ? w - thrower : thrower, h - 92 * u];
   const land: [number, number] = [A[0] - dir * r * 0.1, A[1] + r * 1.62];
   const at = (q: number): [number, number] => [from[0] + (land[0] - from[0]) * q, from[1] + (land[1] - from[1]) * q - Math.sin(q * Math.PI) * 70 * u];
   if (t >= 0.55 && t < STICK) {
@@ -77,14 +83,7 @@ export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: 
     const k = (t - THROW) / (STICK - THROW);
     const [x, y] = at(k);
     const [px, py] = at(Math.max(0, k - 0.16));
-    ctx.globalAlpha = 0.45;
-    ctx.strokeStyle = palette(a);
-    ctx.lineWidth = r * 1.05;
-    ctx.beginPath();
-    ctx.moveTo(px, py);
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    art.tail(x, y, Math.atan2(py - y, px - x), Math.hypot(px - x, py - y) * 1.7, r * 1.3, palette(a));
     bubble(a, x, y, r * 0.8, false);
   }
   // 붙었다: 셋이 한 덩이로 부풀고 흰 테가 둘러진다 (붙자마자 터지면 '셋이 모였다'가 안 보였다)
@@ -107,45 +106,22 @@ export function drawMenuShow(ctx: CanvasRenderingContext2D, time: number, room: 
     const k = (t - POP1) / (POP2 - POP1);
     const x = A[0] + (B[0] - A[0]) * k;
     const y = A[1] + (B[1] - A[1]) * k;
-    ctx.globalAlpha = 0.45;
-    ctx.strokeStyle = palette(b);
-    ctx.lineWidth = r * 1.3;
-    ctx.beginPath();
-    ctx.moveTo(x - (B[0] - A[0]) * 0.28 * Math.min(1, k * 3), y - (B[1] - A[1]) * 0.28 * Math.min(1, k * 3));
-    ctx.lineTo(x, y);
-    ctx.stroke();
-    ctx.globalAlpha = 1;
+    art.tail(x, y, Math.atan2(A[1] - B[1], A[0] - B[0]), Math.hypot(B[0] - A[0], B[1] - A[1]) * 0.5 * Math.min(1, k * 3), r * 1.9, palette(b));
     bubble(b, x, y, r, true);
   }
   // 글은 판 옆의 빈자리 안에 (영어는 길어 판 뒤로 잘렸다)
   const free: [number, number] = right ? [w - room + 14 * u, w - 14 * u] : [14 * u, room - 14 * u];
-  burst(ctx, A, t - POP1, palette(a), u, pop, 1, free);
-  burst(ctx, B, t - POP2, palette(b), u, `${pop} ×2`, 1.25, free);
+  burst(ctx, A, t - POP1, palette(a), u, pop, 1, free, art);
+  burst(ctx, B, t - POP2, palette(b), u, `${pop} ×2`, 1.25, free, art);
   ctx.restore();
 }
 
-/** 터지는 순간: 물감 자국, 고리, 껍질 조각, 글 */
-function burst(ctx: CanvasRenderingContext2D, [x, y]: [number, number], t: number, color: string, u: number, word: string, big: number, [from, to]: [number, number]): void {
+/** 터지는 순간: 별무늬, 껍질 조각, 글 */
+function burst(ctx: CanvasRenderingContext2D, [x, y]: [number, number], t: number, color: string, u: number, word: string, big: number, [from, to]: [number, number], art: ShowArt): void {
   if (t < 0 || t > 1.5) return;
   if (t < 0.5) {
     const k = t / 0.5;
-    ctx.globalAlpha = 0.5 * (1 - k);
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    for (let q = 0; q < 30; q++) {
-      const a = (q / 30) * Math.PI * 2;
-      const d = (44 + 34 * ease(k)) * big * u * (0.84 + 0.16 * Math.sin(a * 5 + x));
-      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
-    }
-    ctx.fill();
-    ctx.globalAlpha = 1 - k;
-    for (const [col, lw] of [[INK, 11], [color, 6]] as const) {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = lw * (1 - k * 0.6) * u;
-      ctx.beginPath();
-      ctx.arc(x, y, (28 + 74 * ease(k)) * big * u, 0, Math.PI * 2);
-      ctx.stroke();
-    }
+    art.burst(color, x, y, 74 * big * u, k, x % 6.283);
   }
   if (t < 0.85) {
     const k = t / 0.85;

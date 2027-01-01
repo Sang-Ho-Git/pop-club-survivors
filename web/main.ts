@@ -90,7 +90,7 @@ import { drawEnding, drawVictory } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, prepareFloor, setTextZones, setTextFloor, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, drawTail, menuSpots, stampBurst, prepareFloor, setTextZones, setTextFloor, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, hushJingles, soundCount, soundTally, unlock } from "./audio.ts";
@@ -1657,6 +1657,7 @@ function renderPrep(): void {
     }, "card");
     b.dataset.key = String(i + 1);
     b.dataset.prep = id;
+    b.dataset.kind = "prep";
     b.append(cardHead(icon(ic), PREP_NAME[id]), el("strong", "", gain), el("span", "", body));
     return b;
   };
@@ -1716,13 +1717,15 @@ function renderChestScreen(): void {
       const got = chestIcons[i] ?? [];
       const stage = i === chestFresh ? el("span", "evo-row") : null;
       for (const x of got) {
-        const ic = x.startsWith("evo:") ? icon(x.slice(4), true) : null;
+        const evo = x.startsWith("evo:");
+        const ic = evo ? icon(x.slice(4), true) : rewardIcon(x);
         if (!stage || !ic) continue;
-        const pic = el("span", "evo-pic");
+        // 진화가 아니어도 방금 얻은 것은 큰 그림으로 (글 한 줄 앞의 작은 그림 셋으로 지나갔다)
+        const pic = el("span", evo ? "evo-pic" : "got-pic");
         pic.append(ic);
         stage.append(pic);
       }
-      p.prepend(...got.filter((x) => !stage || !x.startsWith("evo:")).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      p.prepend(...(stage ? [] : got).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
       if (stage && stage.childElementCount > 0) p.prepend(stage);
       if (i === chestFresh) {
         const burst = el("span", "reward-burst");
@@ -2417,6 +2420,8 @@ function logoEl(text: string, sub = ""): HTMLElement {
     const s = el("span", "", ch);
     if (ch.trim()) {
       s.style.color = cols[k % cols.length]!;
+      s.dataset.c = ch;
+      s.style.setProperty("--side", ["#a3277a", "#b85f08", "#1f63b4", "#0f7a56", "#a63c12"][k % cols.length]!);
       s.style.setProperty("--tilt", `${k % 2 ? 4 : -4}deg`);
       s.style.setProperty("--d", `${k * 0.12}s`);
       k++;
@@ -2759,6 +2764,13 @@ function menuCast(): { id: string; skin: boolean; shy?: boolean }[] {
   // 친구가 몇 안 될 때는 곧 만날 친구들이 그림자로 지켜본다 (열리는 차례대로, 모두 여섯까지)
   const shy = here.length >= 6 ? [] : CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).slice(0, 6 - here.length).map((id) => ({ id, skin: false, shy: true }));
   return [...here, ...shy];
+}
+/** 팡 쇼의 공을 던지는 친구: 판 쪽 끝자리. 그림자 친구뿐인 쪽이면 첫 자리에서 */
+function showThrower(): number {
+  const u = Math.min(canvas.width, canvas.height) / 720;
+  const { side, gap } = menuSpots(menuRoom, u);
+  const near = Math.min(side, Math.max(1, Math.ceil(menuCast().filter((x) => !x.shy).length / 2)));
+  return side > 0 ? 16 * u + gap * (near - 0.5) : menuRoom * 0.3;
 }
 /** 캐릭터 그림 (새 옷이면 색을 돌려서) */
 function face(id: string): HTMLImageElement | null {
@@ -4011,6 +4023,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
     const btn = button("", () => onPick(b), "card", "branch");
     btn.dataset.key = String(k + 1);
     btn.dataset.weapon = w.def.id;
+    btn.dataset.kind = "branch";
     btn.append(cardHead(icon(w.def.id), "새 스타일", k + 1), el("strong", "", lv4.note.split(":")[0] ?? b), // 이름은 위에 있으니 설명 앞의 "이름:"은 뺀다 (영어는 옮긴 뒤에 뺀다)
     el("span", "", (currentLang() === "en" ? translate(lv4.note) : lv4.note).replace(/^[^:]+: /, "").replace(/^[a-z]/, (ch) => ch.toUpperCase())), el("span", "small", `끝까지 키우면: ${lv7.note}`));
     return btn;
@@ -5236,8 +5249,6 @@ function handleEvents(game: Game): void {
           for (const f of old.slice(0, Math.max(0, old.length - 5))) f.life = Math.min(f.life, f.t + 0.04);
           fx.push({ kind: "burst", x: e.x, y: e.y, t: 0, life: 0.3, color, radius: Math.min(104, 34 + e.size * 6 + e.chainDepth * 5), ang: (e.x * 0.37 + e.y * 0.61) % 6.283, still: REDUCED_MOTION?.matches ?? false });
         }
-        // 번쩍: 채운 색 원 (얇은 고리만으로는 후반의 어수선한 화면에서 팝이 안 보였다. 12/5)
-        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.2, color, radius: 34 + e.size * 9 });
         for (let k = 0; k < Math.min(16, e.size * 4); k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 120 + Math.random() * 260;
@@ -6880,7 +6891,6 @@ function frame(now: number): void {
         menuRoom = Math.max(0, ((panel?.left ?? 0) - box.left) * k);
         titleBox = panel ? [(panel.left - box.left) * k, (panel.top - box.top) * k, (panel.right - box.left) * k, (panel.bottom - box.top) * k] : null;
       }
-      if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
@@ -6901,8 +6911,10 @@ function frame(now: number): void {
       }
     }
     ctx.globalAlpha = 1;
+    // 친구들은 떠다니는 방울 앞에 선다 (방울이 얼굴을 덮고 지나갔다)
+    if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     // 제목 화면에서는 떠다니는 방울 위로 팡 쇼가 되풀이된다 (움직임·효과 줄이기면 없다)
-    if (screen === "title" && !stillMenu()) drawMenuShow(ctx, clock, menuRoom, currentLang() === "en" ? translate("팡!") : "팡!", (c) => PALETTE[c], (c, x, y, r, f) => void drawBubble(ctx, c, x, y, r, f));
+    if (screen === "title" && !stillMenu()) drawMenuShow(ctx, clock, menuRoom, currentLang() === "en" ? translate("팡!") : "팡!", (c) => PALETTE[c], (c, x, y, r, f) => void drawBubble(ctx, c, x, y, r, f), { burst: (...a) => stampBurst(ctx, ...a), tail: (...a) => drawTail(ctx, ...a) }, showThrower());
   }
   hud.hidden = screen !== "play";
   // 메뉴에서는 뒤 배경 그림이 보이게 덮개를 옅게 한다 (판 안에서는 방울이 가려지게 짙게)
