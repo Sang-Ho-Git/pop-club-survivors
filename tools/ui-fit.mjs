@@ -73,6 +73,8 @@ async function run([lang, [w, h]]) {
     await page.waitForTimeout(350);
     const m = await page.evaluate(() => {
       const o = document.getElementById("overlay");
+      // 등장 움직임은 끝난 모습으로 잰다: 4K는 그리기가 느려, 커졌다 작아지는 꼬리표가 단추 밖으로 나간 순간을 '잘린 글'로 적었다
+      for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
       const p = document.querySelector("#overlay .panel")?.getBoundingClientRect();
       const doc = document.documentElement;
       // 칸보다 넘치거나 숨김에 걸려 잘린 글 (제목 로고 h1은 글자를 기울여 늘 걸리므로 뺀다)

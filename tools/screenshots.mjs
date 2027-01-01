@@ -2,7 +2,7 @@
  * 스팀 상점용 스크린샷: 웹 빌드를 1920×1080으로 열어 자동 플레이 장면을 찍는다.
  *   node tools/screenshots.mjs [--lang ko|en] [--only early,card,select] [--out 폴더] [--save tools/saves/meta2500.json]
  * --lang en은 영어 화면으로 찍어 assets/store/screenshots-en/에 남긴다.
- * 장면마다 한 장을 상점에 올리는 이름(01-early …)으로 남긴다. 상점에 안 넣는 장면(evolve·shop·meta·dex)은 --only로 부를 때만 찍는다.
+ * 장면마다 한 장을 상점에 올리는 이름(01-early …)으로 남긴다. 상점에 안 넣는 장면(evolve·shop·dex)은 --only로 부를 때만 찍는다.
  * 장면이 무엇을 보여 주는지는 아래 SCENES의 show와 assets/store/README.md의 '장면 목록'.
  */
 import { createRequire } from "node:module";
@@ -45,6 +45,10 @@ full.weekly = { history: [{ date: "2026-12-14", reached: 15, won: true, time: 16
 const monday = ((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)))(new Date());
 const thisWeek = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
 const weeklyDone = { ...full, weekly: { history: [{ date: thisWeek, reached: 12, won: false, time: 1310, pops: 5400, character: "olly" }, ...full.weekly.history], stamps: [3, 3, 1] } };
+
+// 영구 강화 장면: 친구마다 다르게 키워 온 세이브. 몽글은 '두 번째 기회'(판마다 한 번 더 되살아난다)를 살 차례
+const MAX = { sturdy: 6, strength: 6, thrift: 6, chalk: 3, fleece: 2, focus: 3, crook: 2, boots: 4, lick: 4, shock: 4, purse: 5, quick_rack: 4, reach: 2, haggle: 2, clover: 2, second_chance: 2, first_move: 1 };
+const grown = { ...full, coins: 1240, meta: { ...Object.fromEntries(characters.map((id, i) => [id, Object.fromEntries(Object.entries(MAX).slice(0, 2 + ((i * 7) % 16)))])), olly: full.meta.olly } };
 
 const weak = JSON.stringify({ ...JSON.parse(save), meta: {}, coins: 0 });
 
@@ -226,7 +230,7 @@ const SCENES = [
   { name: "pick-stack", file: "06-stack", show: "차곡: 저금 팡에서 이어진 무지개 글씨 연쇄 ×7 (14스테이지)", hash: "auto-stack-s14-god-hard", save: weak, seed: 3, run: exact(3, 55.5) },
   { name: "pick-sprout", file: "02-cushion", show: "새록: 꽃밭 곁의 4쿠션 +120%, 한 색 소나기 (7스테이지)", hash: "auto-sprout-s7-god-hard", save: weak, seed: 4, run: exact(3, 70.5) },
   { name: "pick-gulp", extra: true, file: "pick-gulp", show: "후룩: 노란 방울이 부채꼴로 터지는 연쇄 ×4 (11스테이지)", hash: "auto-gulp-s11-god-hard", save: weak, seed: 4, run: exact(3, 40.5) },
-  { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
+  { name: "meta", file: "15-upgrades", show: "판이 끝나도 남는 영구 강화: 친구마다 다르게 자란 나무, 되살아나기를 살 차례", hash: "", save: grown, run: async (p, shot) => { await press(p, "meta"); await p.mouse.move(2, 2); await still(p, shot); } },
   { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 친구 미션", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
 ];
 

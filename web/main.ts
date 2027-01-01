@@ -2602,6 +2602,8 @@ let menuTick = 0;
 /** 이번에 켠 뒤로 새로 연 친구: 제목 화면에 먼저 나온다 */
 let newFriends: string[] = [];
 let menuRoom = 0;
+/** 제목 화면의 글과 단추가 놓인 자리 (캔버스 px): 떠다니는 방울이 비킨다 */
+let titleBox: [number, number, number, number] | null = null;
 function menuCast(): { id: string; skin: boolean; shy?: boolean }[] {
   const ids = Object.keys(CHARACTERS).filter((id) => save.unlocked.includes(id));
   // 넷씩 건너뛰며 뽑아 옆자리끼리 늘 같은 짝이 되지 않게 한다
@@ -6579,7 +6581,10 @@ function frame(now: number): void {
       if (menuTick++ % 20 === 0) {
         // 32:9에서는 캔버스가 창보다 좁아 양옆이 비니, 창이 아니라 캔버스의 왼쪽 끝에서 잰다
         const box = canvas.getBoundingClientRect();
-        menuRoom = Math.max(0, ((overlay.querySelector(".panel")?.getBoundingClientRect().left ?? 0) - box.left) * (canvas.width / box.width));
+        const k = canvas.width / box.width;
+        const panel = overlay.querySelector(".panel")?.getBoundingClientRect();
+        menuRoom = Math.max(0, ((panel?.left ?? 0) - box.left) * k);
+        titleBox = panel ? [(panel.left - box.left) * k, (panel.top - box.top) * k, (panel.right - box.left) * k, (panel.bottom - box.top) * k] : null;
       }
       drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
@@ -6593,6 +6598,9 @@ function frame(now: number): void {
       const span = canvas.height + r * 4;
       const y = canvas.height + r * 2 - ((i * 97 * ms + drift * (22 + (i % 5) * 8) * ms) % span);
       const x = ((i * 173 * ms) % canvas.width) + Math.sin(drift * 0.8 + i) * 14 * ms;
+      // 제목 화면은 창틀이 없다: 글과 단추 뒤를 지나는 방울은 스러졌다가 나와서 다시 또렷해진다
+      const away = screen === "title" && titleBox ? Math.max(titleBox[0] - x, x - titleBox[2], titleBox[1] - y, y - titleBox[3]) / (60 * ms) : 1;
+      ctx.globalAlpha = 0.6 * Math.min(1, Math.max(0.05, away));
       if (!drawBubble(ctx, colors[i % 4]!, x, y, r, true)) {
         ctx.fillStyle = PALETTE[colors[i % 4]!];
         ctx.beginPath();
