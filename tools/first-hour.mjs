@@ -143,7 +143,8 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     row.minutes = +(mins() - row.at).toFixed(1);
     won = data.wins > 0;
     const log = await p.evaluate(() => window.__pop.log.filter((l) => l.startsWith("사망")).at(-1) ?? "");
-    row.death = won ? "-" : (log.split(" · ")[1] ?? "?");
+    const why = log.split(" · ")[1] ?? "?";
+    row.death = won ? "-" : why.replace("attack:", "공격 ").replace("contact:boss", "접촉 대장").replace("contact:elite", "접촉 엘리트").replace("contact:normal", "접촉 방울");
     row.attack = won ? "-" : (/공격피해 (\d+\/\d+)/.exec(log)?.[1] ?? "?");
     row.items = [];
     row.result = won ? "완주" : /GAME OVER/.test(end.text) ? "쓰러짐" : end.title;

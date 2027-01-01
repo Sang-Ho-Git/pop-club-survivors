@@ -5086,7 +5086,8 @@ function autoLog(game: Game): void {
       const hit = game.events.find((x) => x.type === "hazard-hit");
       const p = game.player;
       const near = game.enemies.find((x) => !x.dead && x.rank !== "normal" && Math.hypot(x.x - p.x, x.y - p.y) <= p.radius + x.radius + 4);
-      const why = hit?.type === "hazard-hit" ? `공격 ${hit.act}` : near ? `접촉 ${near.rank === "boss" ? "대장" : "엘리트"}` : "접촉 방울";
+      // 글이 아니라 표시라 영어로 둔다 (tools/first-hour.mjs가 읽어 표에 옮긴다)
+      const why = hit?.type === "hazard-hit" ? `attack:${hit.act}` : `contact:${near?.rank ?? "normal"}`;
       dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)} · ${why}`);
     }
     else if (e.type === "groggy") dbg.log.push(`그로기 s${st} ${game.time.toFixed(1)} ${e.why}`);
