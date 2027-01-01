@@ -35,7 +35,7 @@ export async function buildGame() {
       b.onLoad({ filter: /web\/main\.ts$/ }, () => {
         let s = readFileSync(`${root}web/main.ts`, "utf8");
         s = put(s, "        step(g, readInput());\n", "        (globalThis as any).__pm?.before(g);\n        step(g, readInput());\n        (globalThis as any).__pm?.after(g);\n");
-        s = put(s, "    drawWorld(ctx, g, sv, fx, clock, aimCache);", "    if (!(globalThis as any).__blind) drawWorld(ctx, g, sv, fx, clock, aimCache);");
+        s = put(s, "    drawWorld(ctx, g, sv, dbg.bare === 2 ? [] : fx, clock, aimCache);", "    if (!(globalThis as any).__blind) drawWorld(ctx, g, sv, fx, clock, aimCache);");
         s = put(s, `    if (screen === "play") renderHud(g);`, `    if (screen === "play" && !(globalThis as any).__blind) renderHud(g);`);
         s = put(s, "const endless = auto?.endless === true;", "const endless = auto?.endless === true || (globalThis as any).__endless === true;");
         s = put(s, "hard: auto?.hard || undefined", "hard: auto?.hard || (globalThis as any).__hard || undefined");

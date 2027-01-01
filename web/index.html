@@ -150,6 +150,8 @@
   .panel.title p { word-break: keep-all; }
   .panel.title p, .panel.daily p:not(.lede), .panel.dex .dex-card span { text-wrap: balance; }
   .eyebrow { margin: 0; font-family: var(--display-sm); color: var(--sky); letter-spacing: 0.1em; font-size: 15px; text-shadow: 0 2px 0 var(--ink); }
+  /* 윈도우 고대비: 캔버스는 바뀌지 않아 글 뒤에만 흰 상자가 붙고 창이 비쳤다. 본디 어두운 바탕에 밝은 글이라 제 색을 지킨다 */
+  @media (forced-colors: active) { html { forced-color-adjust: none; } }
   h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap: balance; }
   h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; text-shadow: var(--outline); }
   h1.logo { font-size: clamp(52px, 10vw, 100px); line-height: 1.15; display: flex; flex-wrap: wrap; justify-content: center; padding-block: 6px;
@@ -1090,7 +1092,7 @@
   .panel.fit-tight .result-head p { margin: 0; }
   .panel.fit-tight .stat-row { gap: 6px; }
   .panel.fit-tight .stat-row > * { padding-block: 2px; }
-  .panel.fit-tight .rec-tag { top: -14px; right: -7px; padding: 0 5px; line-height: 1.15; }
+  .panel.fit-tight .rec-tag { top: -16px; right: -7px; padding: 0 5px; line-height: 1.15; }
   .panel.fit-tight .story { padding: 3px 12px; gap: 0; }
   .panel.fit-tight .unlock-new.line { font-size: 15px; padding-block: 1px; }
   .panel.fit-tight .unlock-new.line .ui { --u: 20px; }
@@ -1143,10 +1145,9 @@
   /* 결과: 신기록 칸은 금테에 딱지가 찍히고, 이번에 채운 솜씨 별은 하나씩 도장처럼 찍힌다 */
   .stat-tile.record { position: relative; border-color: var(--gold); background: linear-gradient(180deg, rgba(120,84,20,0.55), rgba(60,36,70,0.7)); }
   .stat-tile.record strong { color: #ffe27a; }
-  .stat-tile .by { position: absolute; right: 9px; bottom: 7px; font: 14px var(--display-sm); color: #8dffbf; }
-  .panel.fit-tight .stat-tile .by { bottom: 3px; }
+  .rec-tag .by { margin-left: 4px; font: inherit; color: #6a3a00; }
   .rec-tag, .new-tag, .new-count { font-family: var(--display-sm); font-weight: 400; color: var(--ink); background: linear-gradient(180deg, #fff29a, #ffc62e); border: 2px solid var(--ink); border-radius: 999px; line-height: 1.3; white-space: nowrap; }
-  .rec-tag { position: absolute; right: -5px; top: -15px; padding: 0 8px; font-size: 12px; rotate: 4deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) 1.1s backwards; }
+  .rec-tag { position: absolute; right: -5px; top: -19px; padding: 0 8px; font-size: 12px; rotate: 4deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) 1.1s backwards; }
   .result-stars { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-left: auto; padding-right: 6px; }
   .result-stars .stars { font-size: 34px; line-height: 38px; gap: 5px; }
   .result-stars > span:last-child:not(.stars) { font-family: var(--display-sm); font-size: 16px; color: var(--gold); }
