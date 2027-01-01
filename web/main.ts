@@ -6785,12 +6785,13 @@ function frame(now: number): void {
       ctx.fillStyle = banner.mood === "boss" ? "#ff8fa3" : "#ffe14d";
       ctx.fillText(banner.text, canvas.width / 2, cy);
       if (banner.pic) {
-        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 살짝 넘쳤다가 멈춘다
+        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 멈춘다
         const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px "Bagel Fat One", Jua, sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
         const q = (banner.mood === "boss" ? 196 : 150) * v.scale;
         const rest = Math.max(q * 0.5, canvas.width / 2 - Math.max(...words) / 2 - q * 0.56);
         const s = Math.min(1, age / 0.36) - 1;
-        const slide = 1 + 2.7 * s ** 3 + 1.7 * s ** 2;
+        // 넘쳤다 돌아오던 것은 뺀다: 넘친 0.3초 동안 얼굴이 설명 첫 글자를 가렸다
+        const slide = Math.min(1, 1 + 2.7 * s ** 3 + 1.7 * s ** 2);
         ctx.drawImage(banner.pic, -q + (rest + q) * slide - q / 2, cy - 17 * v.scale + (lines.length * lh) / 2 - q / 2, q, q);
       }
       const pic = banner.uproar && commotionPic(banner.uproar.id);
