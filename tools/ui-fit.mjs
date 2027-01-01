@@ -288,20 +288,23 @@ async function run([lang, [w, h]]) {
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");
-    // 상점에서 넘어온 스테이지의 첫 그림: 표시가 숨은 채 폭을 재면 자리가 남아도 무기 이름을 뺀다. 첫 0.6초에 보인 이름을 창 크기 신호로 다시 잰 것과 견준다
+    // 상점에서 넘어온 스테이지의 첫 그림: 표시가 숨은 채 폭을 재면 자리가 남아도 무기 이름을 뺀다. 처음 나타난 뒤 0.6초 동안 보인 이름을 창 크기 신호로 다시 잰 것과 견준다
+    // (누른 때부터 0.6초로 재면 느린 컴퓨터에서는 아직 그려지지 않은 것을 '이름이 비었다'고 적었다)
     const names = () => p.evaluate(() => [...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
     const seen = await p.evaluate(async () => {
       document.querySelector("#hud .weapons")?.remove();
       [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click();
       const out = new Set();
-      for (const end = performance.now() + 600; performance.now() < end; await new Promise((r) => requestAnimationFrame(r)))
-        if (!document.querySelector("#hud").hidden && document.querySelector("#hud .weapons")) out.add([...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
+      let end = 0;
+      for (const limit = performance.now() + 15000; performance.now() < (end || limit); await new Promise((r) => requestAnimationFrame(r)))
+        if (!document.querySelector("#hud").hidden && document.querySelector("#hud .weapons") && (end ||= performance.now() + 600)) out.add([...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
       return [...out];
     });
     await p.evaluate(() => dispatchEvent(new Event("resize")));
     await p.waitForTimeout(300);
     const again = await names();
-    if (!again.replaceAll("|", "") || !seen.length || seen.some((x) => x !== again)) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지 첫머리의 무기 이름 "${seen.join('" → "')}", 다시 재면 "${again}"`));
+    if (!seen.length) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지를 넘긴 뒤 15초 안에 무기 줄이 나타나지 않았다`));
+    else if (!again.replaceAll("|", "") || seen.some((x) => x !== again)) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지 첫머리의 무기 이름 "${seen.join('" → "')}", 다시 재면 "${again}"`));
     if (await until("[data-fork]")) await measure(p, "fork");
     await jump(13);
     await p.locator("#overlay .resume").click();

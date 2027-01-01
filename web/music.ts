@@ -51,6 +51,7 @@ interface Song {
   shimmer?: boolean;
   drips?: boolean;
   boss?: boolean;
+  king?: boolean;
   /** 첫 묶음은 아르페지오, 나머지는 가락들 */
   arp: Section;
   tunes: Section[];
@@ -61,6 +62,11 @@ const HILL = part(HOME, "g.e.g.1. a..ge... a.1.a.e. g..dg... 1..ge.g. a.1.3.1. a
 const HILL2 = part(HOME, "g.e.g.1. a..1a.g. f.a.1.a. g.a.b... 1.g.e.g. a.1.2.3. 1..af.a. g..b2...");
 /** 다리: 바에서 떠올라 다로 내려앉는다 */
 const HILL3 = part("F G Em Am F G C C", "a..a1.a. b..b2.b. g..gb.g. a...e... f.a.1.2. b.2.5... 3..1g.e. c.......");
+/** 대장 곡의 재료: 라단조. 대장마다 악기·빠르기와 여는 가락이 다르다 */
+const BOSS_ARP = part("Am Am F E Am Dm F E");
+const BOSS_A = part("Am Am F E Am Dm F E", "a..ae.a. 1.b.a.e. f..fa.1. x..xb... a..ae.a. 2.1.a.f. a.f.c.f. e.x.b...");
+const BOSS_B = part("Am Am F E Am Dm F E", "e.e.a... e.e.1... f.f.a... e.x.b.x. 1..b..a. a..f..d. 1.a.f.a. x.b.x.e.");
+const BOSS_C = part("Dm Am E Am Dm F E E", "2..af.a. 1..ae.a. b..xe.x. a...e... d.f.a.2. 1.a.f.a. x.b.e.b. x.......");
 /** 음악의 곡들. 스테이지 묶음 넷, 대장, 메뉴, 상점 */
 export const SONGS = {
   hill: { leads: ["kalimba", "celesta"], step: 0.21, swing: 0.16, drums: 1, pad: 1, arp: part(HOME), tunes: [HILL, HILL2, HILL3] },
@@ -91,15 +97,12 @@ export const SONGS = {
       HILL3,
     ],
   },
-  boss: {
-    leads: ["marimba", "celesta"], step: 0.186, swing: 0.03, drums: 1.2, pad: 1.3, shift: -12, boss: true,
-    arp: part("Am Am F E Am Dm F E"),
-    tunes: [
-      part("Am Am F E Am Dm F E", "a..ae.a. 1.b.a.e. f..fa.1. x..xb... a..ae.a. 2.1.a.f. a.f.c.f. e.x.b..."),
-      part("Am Am F E Am Dm F E", "e.e.a... e.e.1... f.f.a... e.x.b.x. 1..b..a. a..f..d. 1.a.f.a. x.b.x.e."),
-      part("Dm Am E Am Dm F E E", "2..af.a. 1..ae.a. b..xe.x. a...e... d.f.a.2. 1.a.f.a. x.b.e.b. x......."),
-    ],
-  },
+  /** 솜사탕 거인 */
+  boss: { leads: ["marimba", "celesta"], step: 0.19, swing: 0.03, drums: 1.2, pad: 1.3, shift: -12, boss: true, arp: BOSS_ARP, tunes: [BOSS_A, BOSS_B, BOSS_C] },
+  /** 보름달 방울: 느리고 차가운 유리와 첼레스타 */
+  bossMoon: { leads: ["celesta", "kalimba"], step: 0.204, swing: 0.06, drums: 1, pad: 1.5, boss: true, shimmer: true, arp: BOSS_ARP, tunes: [BOSS_C, BOSS_A, BOSS_B] },
+  /** 무지개 대왕: 가장 빠르고, 처음부터 한 층 두껍다 */
+  bossKing: { leads: ["marimba", "kalimba"], step: 0.18, swing: 0.02, drums: 1.35, pad: 1.3, shift: -12, boss: true, busy: true, king: true, arp: BOSS_ARP, tunes: [BOSS_B, BOSS_A, BOSS_C] },
   menu: { leads: ["kalimba", "celesta"], step: 0.3, swing: 0.1, drums: 0, pad: 1.1, arp: part(HOME), tunes: [HILL, HILL3, HILL2] },
   shop: { leads: ["celesta", "marimba"], step: 0.27, swing: 0.2, drums: 0, pad: 1, drips: true, arp: part("F G Em Am F G C C"), tunes: [HILL3, HILL2, HILL] },
 } satisfies Record<string, Song>;
@@ -251,8 +254,8 @@ const MUSIC_VOICES = 26;
 
 /** 판의 형편. 음악은 마디가 넘어갈 때 이것을 읽는다 */
 export interface Scene {
-  /** 대장 스테이지인가, 그리고 대장의 남은 체력(0~1, 아직 없으면 1) */
-  boss: boolean;
+  /** 대장 스테이지면 누구인가, 그리고 대장의 남은 체력(0~1, 아직 없으면 1) */
+  boss: false | "wool" | "moon" | "king";
   bossHp: number;
   elite: boolean;
   /** 깜깜 시간·월식: 먹먹해지고 심장 소리가 난다 */
@@ -359,11 +362,27 @@ function tone(strip: Strip, voice: string, semi: number, at: number, v: number):
   hit(strip, `${voice}${from}`, at, v, Math.pow(2, (semi - from) / 12));
 }
 
+/** 예약한 마디마다 언제부터 어느 화음인가 (효과음의 음을 맞추려고) */
+let heard: { at: number; chord: ChordId }[] = [];
+/** 반음 semi(도에서)가 화음의 음과 반음으로 부딪치면 그 화음의 음으로 옮긴다 */
+export function besideChord(semi: number, chord: ChordId): number {
+  const { root, third } = CHORDS[chord];
+  const pcs = [root, root + third, root + 7].map((x) => (((x - semi) % 12) + 12) % 12);
+  if (pcs.includes(0)) return semi;
+  return pcs.includes(1) ? semi + 1 : pcs.includes(11) ? semi - 1 : semi;
+}
+/** 지금 울리는 화음에 맞춘 음. 음악이 쉬면 그대로 */
+export function tuned(semi: number): number {
+  const now = ctx?.currentTime ?? 0;
+  const at = heard.filter((h) => h.at <= now).at(-1);
+  return at && mood === "play" ? besideChord(semi, at.chord) : semi;
+}
+
 /** 마디가 시작될 때: 곡이 바뀌었으면 갈아타고, 다음 마디를 받고, 형편을 읽는다 */
 function turnBar(): void {
   held = scene;
   const play = mood === "play" || mood === "hush";
-  const next: SongId = !play ? (mood === "shop" ? "shop" : "menu") : held.boss ? "boss" : musicPlace(stage);
+  const next: SongId = !play ? (mood === "shop" ? "shop" : "menu") : held.boss ? ({ wool: "boss", moon: "bossMoon", king: "bossKing" } as const)[held.boss] : musicPlace(stage);
   const k = play ? `${next}:${stage}:${seed}` : next;
   if (k !== key) {
     key = k;
@@ -375,12 +394,15 @@ function turnBar(): void {
 
 /** 8분음표 한 칸을 예약하고 그 길이를 돌려준다 */
 function stepAt(i: number, at: number): number {
-  if (i === 0) turnBar();
+  if (i === 0) {
+    turnBar();
+    heard = [...heard.slice(-2), { at, chord: bar.chord }];
+  }
   ends = ends.filter((e) => e > at);
   const th: Song = SONGS[song];
   const s = held;
   // 대장의 체력이 줄수록 층이 는다: 0 처음, 1 셋에 둘, 2 셋에 하나
-  const rage = th.boss ? (s.bossHp < 0.34 ? 2 : s.bossHp < 0.67 ? 1 : 0) : 0;
+  const rage = th.boss ? (s.bossHp < 0.34 ? 2 : s.bossHp < 0.67 || th.king ? 1 : 0) : 0;
   const step = th.step * (rage === 2 ? 0.95 : 1);
   const t = i % 2 ? at + step * th.swing : at;
   const hush = mood === "hush";
@@ -483,6 +505,7 @@ export function musicTick(silent: boolean): void {
   if (!ctx || ctx.state !== "running") return;
   if (mood === "off" || silent) {
     nextBeat = 0;
+    heard = [];
     return;
   }
   if (nextBeat < ctx.currentTime) nextBeat = ctx.currentTime + 0.05;
