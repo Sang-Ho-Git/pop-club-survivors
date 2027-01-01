@@ -159,6 +159,10 @@
   h1.logo.two { font-size: clamp(50px, 9.2vw, 92px); line-height: 1; margin-block: -2px; padding-block: 0; }
   h1.logo .logo-sub { flex-basis: 100%; margin: -0.14em 0 0 1.9em; font-size: 0.56em; line-height: 1; letter-spacing: 0.02em; color: #fff0bd; transform: none; }
   h1.logo .logo-sub b { display: inline-block; font-weight: 400; transform: rotate(var(--tilt, 0deg)); }
+  /* 스토어 로고와 같은 입체: 색 옆면 → 남색 덩어리, 앞면에는 위가 밝은 사탕빛 */
+  h1.logo span[data-c] { position: relative; text-shadow: 0 2px 0 var(--side), 0 4px 0 var(--side), 0 6px 0 var(--side), 0 8px 0 var(--side),
+    5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 -5px 0 var(--ink), 3.6px -3.6px 0 var(--ink), -3.6px -3.6px 0 var(--ink), 5px 8px 0 var(--ink), -5px 8px 0 var(--ink), 0 14px 0 var(--ink), 3.6px 12px 0 var(--ink), -3.6px 12px 0 var(--ink), 5px 4px 0 var(--ink), -5px 4px 0 var(--ink); }
+  h1.logo span[data-c]::after { content: attr(data-c); position: absolute; inset: 0; color: transparent; text-shadow: none; background: linear-gradient(180deg, rgba(255,255,255,0.78) 12%, rgba(255,255,255,0.3) 46%, rgba(255,255,255,0) 47%, rgba(60,0,60,0.16) 92%); background-clip: text; -webkit-background-clip: text; }
   /* 글자가 하나씩 톡 떨어져 납작해졌다 돌아오고, 그 뒤로는 통통 튄다 */
   @keyframes logoin { 0% { translate: 0 -90px; scale: 1; opacity: 0; } 45% { translate: 0 0; scale: 1.18 .74; opacity: 1; } 70% { translate: 0 -12px; scale: .94 1.08; } 100% { translate: 0 0; scale: 1; } }
   @keyframes logobob { 0%, 100% { translate: 0 0; scale: 1.03 .97; } 50% { translate: 0 -10px; scale: .985 1.02; } }
@@ -903,6 +907,7 @@
   .card[data-kind="fork-crowd"] { --k: #ff9a4a; }
   .card[data-kind="fork-pact"] { --k: #ff9ad2; }
   .card[data-kind="fork-pass"] { --k: #b9b6e8; }
+  .card[data-prep="lunch"] { --k: #7ff0b0; } .card[data-prep="bombs"] { --k: #ff9a4a; } .card[data-prep="crown"] { --k: #ffe14d; }
   .card[data-kind] .tag { padding: 2px 10px; border-radius: 999px; background: var(--k); color: var(--ink) !important; border: 2px solid var(--ink); line-height: 1.35; }
   /* 새것은 꽉 찬 딱지, 강화는 테만 두른 딱지와 단계 알약: 같은 색이라 별 하나로만 갈렸다 */
   .card:is([data-kind="weaponUp"], [data-kind="passiveUp"]) .tag { background: rgba(12,10,48,0.55); color: var(--k) !important; border-color: var(--k); }
@@ -1006,6 +1011,7 @@
   .evo-row { display: flex; justify-content: center; gap: 58px; padding: 26px 0 20px; }
   .evo-pic { position: relative; display: grid; place-items: center; }
   .evo-pic::before { content: ""; position: absolute; inset: -66px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,230,120,0.75) 0 9deg, transparent 9deg 24deg); -webkit-mask: radial-gradient(circle, #000 26%, transparent 69%); mask: radial-gradient(circle, #000 26%, transparent 69%); animation: unlockspin 12s linear infinite; }
+  .reward .got-pic .ico { --ico: 72px; margin: 2px 6px 4px; }
   .reward .evo-pic .ico.evo { --ico: 84px; margin: 0; animation: evoicon .9s cubic-bezier(.2, 1.7, .4, 1) both; }
   @keyframes evoicon { 0% { transform: scale(0.2) rotate(-200deg); filter: brightness(3); } 55% { filter: brightness(1.7); } 100% { transform: none; filter: none; } }
   body.low-fx .evo-pic .ico.evo { animation: none !important; } body.low-fx .evo-pic::before { display: none; }
@@ -1654,6 +1660,9 @@
     .panel.select.rookie > .eyebrow { align-self: center; }
     .panel.select.rookie > h2 { margin-bottom: 8px; }
     .short .panel:has(> .cards) { gap: 9px; }
+    /* 상자: 여는 순간이 보상이라 크게 */
+    html:not(.narrow) .chest { min-width: 168px; padding: 14px 16px 10px; font-size: 19px; border-radius: 20px; }
+    html:not(.narrow) .chest::before { width: 140px; height: 113px; }
     html:not(.narrow) .panel.shop .card[data-kind] .head .ico.ico { --ico: 48px; }
     /* 가진 골드와 체력은 제목 오른쪽에: 카드가 수치 한 줄만큼 높아진 자리를 여기서 낸다 */
     html:not(.narrow) .panel.shop:not(.fork) { position: relative; }
@@ -1661,10 +1670,10 @@
     .narrow .card .moves.moves.moves { display: none; } .narrow .card .said { display: inline; font-size: inherit; color: inherit; }
     .narrow .card .body .said + .evo-of { margin-top: 5px; padding-top: 4px; border-top: 1px solid rgba(190,185,245,0.22); }
     /* 레벨업 카드: 그림을 크게 가운데에. 글보다 그림과 수가 먼저 보인다 */
-    html:not(.narrow) .panel:has(> .cards):not(.shop) .card[data-kind] { align-items: center; gap: 7px; padding-top: 14px; text-align: center; }
-    html:not(.narrow) .panel:has(> .cards):not(.shop) .card[data-kind] .head { flex-direction: column; align-self: stretch; gap: 9px; }
-    html:not(.narrow) .panel:has(> .cards):not(.shop) .card[data-kind] .head .ico { --ico: 104px; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--k) 60%, transparent)); }
-    html:not(.narrow) .panel:has(> .cards):not(.shop) .card[data-kind] > strong { font-size: 25px; }
+    html:not(.narrow) .panel:has(> .cards):is(:not(.shop), .fork) .card[data-kind] { align-items: center; gap: 7px; padding-top: 14px; text-align: center; }
+    html:not(.narrow) .panel:has(> .cards):is(:not(.shop), .fork) .card[data-kind] .head { flex-direction: column; align-self: stretch; gap: 9px; }
+    html:not(.narrow) .panel:has(> .cards):is(:not(.shop), .fork) .card[data-kind] .head .ico { --ico: 104px; filter: drop-shadow(0 0 16px color-mix(in srgb, var(--k) 60%, transparent)); }
+    html:not(.narrow) .panel:has(> .cards):is(:not(.shop), .fork) .card[data-kind] > strong { font-size: 25px; }
     .panel:has(> .cards), .panel.shop.shop.shop { padding-block: 20px 24px; }
     .panel.settings { padding-block: 14px 20px; }
     /* 글자를 크게 키운 창: 종류 이름표가 두 줄로 꺾이고, 레벨업 창의 다시 뽑기가 화면 아래로 나갔다 */
