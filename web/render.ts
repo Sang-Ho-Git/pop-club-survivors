@@ -1340,7 +1340,7 @@ function drawRankRing(ctx: CanvasRenderingContext2D, v: View, e: Enemy, x: numbe
 function dangerHatch(u: number): HTMLCanvasElement | null {
   const s = Math.max(12, Math.round(30 * u));
   return stampOf("hatch", s, s, (c) => {
-    c.strokeStyle = "rgba(255,150,120,0.34)";
+    c.strokeStyle = "rgba(255,186,146,0.36)";
     c.lineWidth = s * 0.3;
     for (const d of [-s, 0, s]) {
       c.beginPath();
@@ -1407,6 +1407,7 @@ function drawHazardEdges(ctx: CanvasRenderingContext2D, g: Game, v: View, time: 
   const u = v.scale;
   const [px, py] = toScreen(v, g.player.x, g.player.y);
   if (g.hazards.length === 0) return;
+  // 밝은 속줄이 경계를 말한다: 적색약 눈에는 붉은 줄이 바닥과 비슷한 회색으로 가라앉는다 (tools/read-check.mjs)
   // 선이 주인공과 대장·엘리트의 얼굴을 가로지르지 않게 그 자리는 비운다
   const faces = new Path2D();
   faces.rect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -1428,7 +1429,7 @@ function drawHazardEdges(ctx: CanvasRenderingContext2D, g: Game, v: View, time: 
     ctx.globalAlpha = seen(x, y);
     hazardPath(ctx, h, u, 1);
     ctx.lineJoin = "round";
-    for (const [col, w] of [["rgba(23,15,58,0.55)", 6.5], [`rgba(255,${Math.round(74 + 40 * pulse)},92,0.95)`, 4], [`rgba(255,236,224,${(0.55 + 0.4 * k).toFixed(2)})`, 1.6]] as const) {
+    for (const [col, w] of [["rgba(23,15,58,0.55)", 6.5], [`rgba(255,${Math.round(74 + 40 * pulse)},92,0.95)`, 4], [`rgba(255,240,222,${(0.78 + 0.22 * k).toFixed(2)})`, 2.3]] as const) {
       ctx.strokeStyle = col;
       ctx.lineWidth = Math.max(1, w * u);
       ctx.stroke();
@@ -4466,7 +4467,14 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 친구는 주인공이 맞아 깜빡여도 그대로 서 있는다
   drawFriend(ctx, g, v, time);
   // 쓰러진 뒤에는 drawDowned가 맨 위에 그린다
-  if (!p.dead && !(p.iframes > 0 && Math.floor(time * 20) % 2 === 0)) {
+  const blink = p.iframes > 0 && Math.floor(time * 20) % 2 === 0;
+  // 맞은 뒤 깜빡이는 동안에도 사라지지 않고 비쳐 보인다 (통째로 빼니 가장 위험한 때에 제 자리를 놓쳤다)
+  if (!p.dead && blink) {
+    ctx.globalAlpha = 0.45;
+    drawHero(ctx, p.charId, px, py - heroLift * v.scale, pr, p.faceX, p.faceY, time);
+    ctx.globalAlpha = 1;
+  }
+  if (!p.dead && !blink) {
     drawPerks(ctx, g, v, pr, time);
     // 거품 방패: 차 있는 동안 몸을 감싼다
     if (p.prisms?.includes("shield") && g.time >= (g.prismShield ?? 0)) {
@@ -4582,6 +4590,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
   // 효과
   placedText.length = 0;
   // 그림 효과 → 위험의 테두리와 느낌표 → 글 차례. 위험이 색 줄기와 조각에 묻히지 않고, 글은 그 위에서 읽힌다
+  const face = g.player.dead ? null : [px - pr * 1.15, py - pr * 1.75 - heroLift * v.scale, px + pr * 1.15, py + pr * 0.9] as const;
   for (const f of [...fx.filter((q) => q.kind !== "text"), null, ...fx.filter((q) => q.kind === "text")]) {
     if (!f) {
       drawHazardEdges(ctx, g, v, time);
@@ -4617,7 +4626,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       glow.addColorStop(Math.max(0.02, 0.4 * (1 - k)), mix(f.color, "#ffffff", 0.35));
       glow.addColorStop(0.72, `${f.color}90`);
       glow.addColorStop(1, `${f.color}00`);
-      ctx.globalAlpha = (1 - k) * 0.85;
+      // 주인공 자리에서 터지는 빛(레벨업)은 옅게: 떼 한가운데서 제 몸이 하얗게 지워지지 않게
+      ctx.globalAlpha = (1 - k) * (face && Math.hypot(x - px, y - py) < rr ? 0.36 : 0.85);
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(x, y, rr, 0, Math.PI * 2);
@@ -4922,7 +4932,17 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
           if (!hit) break;
           at = hit[3] + up + 1;
         }
-        f.shift = at - rise > 90 * v.scale ? 0 : (at - rise) / v.scale;
+        // 주인공 얼굴 위에 뜨면 머리 위로 올려 쌓는다
+        const onFace = (y: number): boolean => !!face && tx + hw > face[0] && tx - hw < face[2] && y + down > face[1] && y - up < face[3];
+        if (onFace(at)) {
+          at = face![1] - down - 1;
+          for (let n = 0; n < 4; n++) {
+            const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && at + down > a && at - up < b);
+            if (!hit) break;
+            at = hit[1] - down - 1;
+          }
+        }
+        f.shift = Math.abs(at - rise) > 90 * v.scale ? 0 : (at - rise) / v.scale;
       }
       let ty = rise + f.shift * v.scale;
       // 위쪽 HUD·연쇄 총합·배너 자리는 비켜 그 아래로 (띠는 위에서 아래 차례)
@@ -4939,6 +4959,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         ty = hit[3] + up + 1;
       }
       placedText.push([tx - hw, ty - up, tx + hw, ty + down]);
+      // 떠 있는 글 밑으로 주인공이 지나가면 글이 비친다
+      if (face && tx + hw > face[0] && tx - hw < face[2] && ty + down > face[1] && ty - up < face[3]) ctx.globalAlpha *= 0.4;
       ctx.save();
       ctx.translate(tx, ty - px1 * 0.35);
       if (!lowFx) ctx.scale(pop, pop);
