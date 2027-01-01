@@ -86,6 +86,8 @@ async function one(kind, cut, clear = false) {
       if (!cleared) {
         cleared = true;
         await p.evaluate(() => window.__pop.win());
+        // win()은 목표만 채운다: 다음 프레임에 정말 깬 것이 된 뒤에 닫는다 (바쁜 컴퓨터에서는 깨기 전에 닫혀 그 스테이지를 세지 않은 것이 맞았다)
+        await p.waitForFunction(() => window.__pop.peek().phase === "cleared" || !document.querySelector("#overlay").hidden, null, { timeout: 20000, polling: 16 });
         if (cut?.[1] === "win" && !done) {
           await p.waitForTimeout(cut[2]);
           await reload();
