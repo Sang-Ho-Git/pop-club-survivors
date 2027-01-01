@@ -1001,7 +1001,9 @@
   @keyframes resultbubble { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 100% { transform: translateY(-620px); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .result-in > *, .result-in h1, .unlock-face, .unlock-back, .unlock-card .unlock-new, .unlock-bit, .unlock-pic::before, .reward-evo.reward-new, .reward .evo-pic .ico.evo, .evo-pic::before { animation: none; } .result-burst { display: none; } }
   /* 글 줄은 패널 폭 전체라 가운데 기준으로 키우면 왼쪽에 붙인 글자가 밖으로 밀렸다 */
-  .coins-done { animation: rewardpop .4s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
+  /* 다 센 알약은 보이던 채로 부푼다: rewardpop은 투명·작은 데서 시작해 한 프레임 비었다가 다시 나타났다 */
+  .coins-done { animation: coinsdone .4s cubic-bezier(.2, 1.6, .4, 1); transform-origin: left center; }
+  @keyframes coinsdone { 0% { transform: scale(1); filter: brightness(2.2); } 60% { transform: scale(1.12); } 100% { transform: scale(1); filter: none; } }
   .reward { align-self: center; box-sizing: border-box; width: min(100%, 640px); max-width: none; text-align: center; font-size: 18px; line-height: 1.5; color: var(--cream); margin: 2px 0; padding: 8px 16px; border: 2px solid var(--card-edge); border-radius: 16px; background: linear-gradient(180deg, #3a3799 0%, #272470 100%); word-break: keep-all; }
   .reward-new { position: relative; animation: rewardpop .45s cubic-bezier(.2, 1.6, .4, 1); }
   .reward-evo { font-family: var(--display); font-size: 21px; color: #ffe14d; text-shadow: var(--outline); border-color: #ffe14d; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,225,77,0.13) 0 10deg, transparent 10deg 20deg), linear-gradient(180deg, #6a4a9c 0%, #33246e 100%); }
