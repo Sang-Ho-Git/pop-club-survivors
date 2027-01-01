@@ -109,11 +109,11 @@ describe("두근", () => {
     expect(w.calm).toBe(0);
   });
 
-  it("해금: 넘긴 스테이지 누적 360", () => {
+  it("해금: 넘긴 스테이지 누적 65", () => {
     const s = newSave();
-    s.totals.reached = 359;
+    s.totals.reached = 64;
     expect(earnedUnlocks(s)).not.toContain("thump");
-    s.totals.reached = 360;
+    s.totals.reached = 65;
     expect(earnedUnlocks(s)).toContain("thump");
   });
 });
