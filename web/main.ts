@@ -3261,7 +3261,7 @@ function sparkleRow(ch: string, chName: string): HTMLElement {
   return box;
 }
 
-/** 권하는 강화를 아직 못 살 때('다음 목표'): 얼마를 더 모으면 무엇인지 한 줄. 판 수와 상관없이 보인다 */
+/** 권하는 강화를 아직 못 살 때('다음 목표'): 얼마를 더 모으면 무엇인지 한 줄. 처음 세 판에는 이 줄로, 그 뒤에는 제목 줄의 saveUpHead로 */
 function saveUpLine(ch: string, id: string, cost: number): HTMLElement {
   const n = nodesFor(ch).find((x: MetaNode) => x.id === id)!;
   const p = el("p", "notice first advice");
@@ -3272,6 +3272,15 @@ function saveUpLine(ch: string, id: string, cost: number): HTMLElement {
   top.append(el("b", "", "이것부터"), el("strong", "", `${cost - save.coins}코인만 더 모으면`), el("strong", "", n.name), el("span", "", stepNote(n, profileOf(save, ch)[id] ?? 0)));
   words.append(top);
   p.append(words);
+  return p;
+}
+
+/** 같은 말을 제목 줄에 (친구가 많으면 탭에 밀려 위의 줄이 첫 화면 아래로 갔다. 제목 줄은 굴려도 늘 보인다) */
+function saveUpHead(ch: string, id: string, cost: number): HTMLElement {
+  const p = el("strong", "can-line save-up");
+  const ic = icon(NODE_ICON[id] ?? id);
+  if (ic) p.append(ic);
+  p.append(el("span", "", `${cost - save.coins}코인만 더 모으면`), el("b", "", nodesFor(ch).find((x: MetaNode) => x.id === id)!.name));
   return p;
 }
 
@@ -3449,11 +3458,11 @@ function renderMeta(characterId?: string): void {
     ...(rookie || (cheapest === null && total === 0) ? [] : [el("span", "", `다른 친구가 이미 익힌 공통 강화는 ${Math.round((META.shareDiscount ?? 0) * 100)}% 싸다`)]),
   );
   show([
-    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "코인은 모든 친구가 함께 쓴다"), el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
+    row([el("h2", "", "영구 강화"), coinPill(), el("span", "small", "코인은 모든 친구가 함께 쓴다"), next && !next.buy && !rookie ? saveUpHead(ch, next.id, next.cost) : el("strong", total > 0 ? "can-line" : "can-line none", total > 0 ? `지금 살 수 있는 강화 ${total}개` : cheapest !== null ? `다음 강화까지 ${cheapest - save.coins}코인` : "모두 익혔다")], "meta-head sticky-coins"),
     ...refundNotice(),
     // 친구 탭: 누구를 키우는지와 퍼센트의 뜻을 바로 위에 (설명 없이 얼굴과 0%만 있어 무엇인지 몰랐다)
     ...(rookie && open.length === 1 ? [] : [tabsHead, tabs]),
-    ...(next && !next.buy ? [saveUpLine(ch, next.id, next.cost)] : rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
+    ...(next && !next.buy && rookie ? [saveUpLine(ch, next.id, next.cost)] : rookie && next?.buy && total > 1 ? [adviceLine(ch, next.id, next.cost)] : save.runs > 0 && save.runs <= 3 ? [noteLine(next?.buy ? "무엇을 살지 모를 때는 '추천'부터. 노란 값이 지금 살 수 있는 강화고, 다음 판부터 붙는다." : "노란 값이 지금 살 수 있는 강화다. 산 강화는 다음 판부터 붙는다.")] : []),
     // 다 익힌 뒤에는 남은 코인을 쓸 곳을 알린다 (쓸 곳이 모두 화면 아래나 다른 화면이라 안 보였다)
     ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : []),
     cols,
