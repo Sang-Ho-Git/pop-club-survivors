@@ -1816,12 +1816,20 @@ function fireSwap(g: Game, w: WeaponInstance, buf: number[]): number {
   const byDist = [...near].sort((a, b) => (a.x - p.x) ** 2 + (a.y - p.y) ** 2 - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2) || a.id - b.id);
   let made = 0;
   const ids: number[] = [];
+  // 이 스테이지의 첫 장난인데 같은 색 둘이 닿은 곳이 아직 없으면, 하나 옆에 데려와 둘이라도 만든다 (처음 30초 안에 장난이 보이게)
+  const pairs = byDist.some((a) => {
+    const group = touchingGroup(near, [a], slack);
+    return group.length === 2 && byDist.some((e) => e.color !== a.color && group.some((m) => touching(m, e))) && byDist.some((e) => e.color === a.color && !group.includes(e) && !group.some((m) => touching(m, e)));
+  });
+  const size = w.fires === 0 && !pairs ? 1 : 2;
   for (const a of byDist) {
     if (made >= param(lv, "swaps")) break;
     if (used.has(a)) continue;
     const group = touchingGroup(near, [a], slack);
-    if (group.length !== 2 || group.some((e) => used.has(e))) continue;
-    const x = byDist.find((e) => e.color !== a.color && !used.has(e) && group.some((m) => touching(m, e)));
+    if (group.length !== size || group.some((e) => used.has(e))) continue;
+    // 첫 장난(size 1)은 꼭 닿아 있지 않아도 가까이 있는 다른 색이면 된다
+    const beside = (m: Enemy, e: Enemy): boolean => (size === 1 ? Math.hypot(m.x - e.x, m.y - e.y) <= m.radius + e.radius + 80 : touching(m, e));
+    const x = byDist.find((e) => e.color !== a.color && !used.has(e) && group.some((m) => beside(m, e)));
     if (!x) continue;
     const y = byDist.find((e) => e.color === a.color && !used.has(e) && !group.includes(e) && !group.some((m) => touching(m, e)) && e !== x);
     if (!y) continue;

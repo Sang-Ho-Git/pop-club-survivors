@@ -217,6 +217,8 @@ export function startStage(
   prankGame(g, pranks, extra.prankScale);
   forkGame(g, fork);
   prepGame(g, prep);
+  // 첫 스테이지의 저금통은 3분의 2가 찬 채로 시작한다 (처음 30초 안에 첫 터뜨림이 보이게). 다음 스테이지부터는 빈 통
+  if (!carry) for (const w of g.weapons) if (w.level.params.bankpop) w.charge = Math.round(((w.level.params.need ?? 0) * 2) / 3);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };

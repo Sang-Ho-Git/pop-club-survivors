@@ -1,5 +1,9 @@
+import { bakeVoice, musicTick, musicVoices, openMusic, shiftFor, tuned } from "./music.ts";
+import { celesta, drip, glass, kalimba, marimba, RATE, room, Tape, thump, wood } from "./synth.ts";
+export { musicUntil, setMusicMood, setMusicScene, setMusicStage } from "./music.ts";
+
 /**
- * 효과음 (트리 4.2 손맛). 파일 없이 WebAudio로 합성한다.
+ * 효과음 (트리 4.2 손맛). 파일 없이 합성한다: 재료는 synth.ts, 배경 음악은 music.ts.
  * 브라우저는 사용자가 한 번 누른 뒤에야 소리를 낼 수 있으므로, 첫 클릭·키 입력 때 unlock()을 부른다.
  * 콤보 음정: 연쇄 단계마다 5음계로 한 칸씩 올라간다 (도 레 미 솔 라 …).
  */
@@ -30,10 +34,18 @@ const vol = (() => {
   }
 })();
 let musicBus: GainNode | null = null;
+/** 방 울림으로 보내는 두 갈래 (볼륨을 따른다)와, 울림이 나가는 칸 */
+let sfxSend: GainNode | null = null;
+let musicSend: GainNode | null = null;
+let wetOut: GainNode | null = null;
 const applyGain = (): void => {
   // 효과음 0.7이 전과 같은 크기(0.5)다
   if (master) master.gain.value = muted ? 0 : vol.sfx / 1.4;
   if (musicBus) musicBus.gain.value = muted ? 0 : vol.music * 0.5;
+  if (sfxSend) sfxSend.gain.value = muted ? 0 : vol.sfx / 1.4;
+  if (musicSend) musicSend.gain.value = muted ? 0 : vol.music * 0.5;
+  // 끄면 남은 꼬리도 바로 멎는다
+  if (wetOut) wetOut.gain.value = muted ? 0 : 1;
 };
 export function getVolume(kind: "sfx" | "music"): number {
   return vol[kind];
@@ -79,7 +91,7 @@ export const softClip = (v: number): number => {
 };
 /**
  * 스피커 앞의 마지막 칸. 볼륨을 끝까지 올리고 효과음이 몰리면 겹치는 운에 따라 1.0을 넘어 찢어지는 소리가 났다 (tools/sound-check.mjs, 최고 1.06).
- * 압축기(DynamicsCompressor)는 평소 소리까지 키우고 늦춰서 쓰지 않는다. 곡선은 -1~1만 받으므로 4배까지의 소리를 줄여 넣는다.
+ * 효과음은 그 앞에서 압축기(squeeze)로 먼저 고르게 누르고, 여기는 음악까지 더한 뒤의 안전판이다. 곡선은 -1~1만 받으므로 4배까지의 소리를 줄여 넣는다.
  */
 function softLimit(ctx: AudioContext): AudioNode {
   const pre = ctx.createGain();
@@ -92,6 +104,38 @@ function softLimit(ctx: AudioContext): AudioNode {
   return pre;
 }
 
+/** 효과음끼리 몰릴 때 고르게 눌러 한 덩이로 들리게. 압축기는 스스로 1.8배쯤 키우므로 그만큼 뒤에서 되돌린다 */
+function squeeze(ctx: AudioContext): [AudioNode, AudioNode] {
+  const c = ctx.createDynamicsCompressor();
+  c.threshold.value = -16;
+  c.knee.value = 14;
+  c.ratio.value = 3;
+  c.attack.value = 0.004;
+  c.release.value = 0.16;
+  const back = ctx.createGain();
+  back.gain.value = 0.56;
+  c.connect(back);
+  return [c, back];
+}
+
+/**
+ * 전체 크기. 전에는 실제 판이 -30 LUFS로 다른 게임(-16~-14)보다 훨씬 작았다. 올린 만큼 튀어나오는 봉우리는 리미터가 누른다
+ * (tools/sound-mix.mjs로 잰다). 리미터도 스스로 1.5배쯤 키우므로 LOUD에는 그 몫이 빠져 있다.
+ */
+const LOUD = 2.2;
+function loudness(ctx: AudioContext, out: AudioNode): AudioNode {
+  const up = ctx.createGain();
+  up.gain.value = LOUD;
+  const lim = ctx.createDynamicsCompressor();
+  lim.threshold.value = -6;
+  lim.knee.value = 0;
+  lim.ratio.value = 20;
+  lim.attack.value = 0.001;
+  lim.release.value = 0.12;
+  up.connect(lim).connect(out);
+  return up;
+}
+
 export function unlock(): void {
   if (ac) {
     if (ac.state === "suspended") void ac.resume();
@@ -100,12 +144,31 @@ export function unlock(): void {
   try {
     ac = new AudioContext();
     master = ac.createGain();
-    const out = softLimit(ac);
-    master.connect(out);
+    const out = loudness(ac, softLimit(ac));
+    const [into, from] = squeeze(ac);
+    master.connect(into);
+    from.connect(out);
     musicBus = ac.createGain();
     musicBus.connect(out);
+    // 방 울림 하나를 모두가 나눠 쓴다: 보내는 양만 소리마다 다르다
+    sfxSend = ac.createGain();
+    musicSend = ac.createGain();
+    wetOut = ac.createGain();
+    const conv = ac.createConvolver();
+    conv.normalize = false;
+    const [l, r] = room(0.9, ac.sampleRate);
+    const ir = ac.createBuffer(2, l.length, ac.sampleRate);
+    ir.getChannelData(0).set(l);
+    ir.getChannelData(1).set(r);
+    conv.buffer = ir;
+    sfxSend.connect(conv);
+    musicSend.connect(conv);
+    conv.connect(wetOut);
+    wetOut.connect(out);
     applyGain();
-    setInterval(musicTick, 120);
+    openMusic(ac, musicBus, musicSend);
+    setInterval(() => musicTick(muted || vol.music <= 0), 120);
+    warmUp();
   } catch {
     ac = null;
   }
@@ -115,7 +178,7 @@ export function unlock(): void {
 export const MAX_VOICES = 32;
 let voices = 0;
 export const voiceCount = (): number => voices;
-function hold(node: OscillatorNode | AudioBufferSourceNode): void {
+function hold(node: AudioBufferSourceNode): void {
   voices++;
   node.onended = () => {
     voices--;
@@ -136,56 +199,86 @@ const lastPlayed: Record<string, number> = {};
 let started = 0;
 /** 지금까지 낸 효과음 수: 단추를 누른 뒤 그대로면 '제 소리가 없는 단추'라 기본 "톡"을 낸다 */
 export const soundCount = (): number => started;
+/** 이름마다 낸 수 (점검용: 너무 잦은 소리를 찾는다. tools/sound-mix.mjs) */
+export const soundTally: Record<string, number> = {};
 function gate(name: string): boolean {
   const now = performance.now();
   if (now - (lastPlayed[name] ?? -1e9) < (SOUND_GAP[name] ?? 0)) return false;
   lastPlayed[name] = now;
   started++;
+  soundTally[name] = (soundTally[name] ?? 0) + 1;
   return true;
 }
 
-function tone(freq: number, dur: number, type: OscillatorType, vol: number, slideTo?: number, delay = 0): void {
-  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= MAX_VOICES) return;
-  const t = ac.currentTime + delay;
-  const o = ac.createOscillator();
-  const gn = ac.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(freq, t);
-  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  gn.gain.setValueAtTime(0.0001, t);
-  gn.gain.exponentialRampToValueAtTime(vol, t + 0.008);
-  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(gn).connect(master);
-  hold(o);
-  o.start(t);
-  o.stop(t + dur + 0.02);
+/** 구워 둔 소리. 처음 쓸 때 굽고(한 개 몇 ms), 켜진 뒤 한가할 때 미리 다 굽는다 */
+const baked = new Map<string, AudioBuffer>();
+function buffer(key: string): AudioBuffer | null {
+  if (!ac) return null;
+  let b = baked.get(key);
+  if (!b) {
+    const make = RECIPES[key];
+    if (!make) return null;
+    const d = make();
+    b = ac.createBuffer(1, d.length, RATE);
+    b.getChannelData(0).set(d);
+    baked.set(key, b);
+  }
+  return b;
+}
+function warmUp(): void {
+  const jobs = [...musicVoices().map((k) => () => bakeVoice(k)), ...Object.keys(RECIPES).map((k) => () => buffer(k))];
+  const next = (): void => {
+    const job = jobs.shift();
+    if (!job) return;
+    job();
+    setTimeout(next, 12);
+  };
+  setTimeout(next, 60);
 }
 
-/** 걸러 낸 잡음. sweepTo를 주면 거르는 높이가 그쪽으로 미끄러진다 (입바람 "후-") */
-function noise(dur: number, vol: number, freq: number, sweepTo?: number, delay = 0, q = 1): void {
-  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= MAX_VOICES) return;
-  const t = ac.currentTime + delay;
-  const len = Math.floor(ac.sampleRate * dur);
-  const buf = ac.createBuffer(1, len, ac.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+interface Play {
+  /** 크기 (표본의 가장 큰 값 기준) */
+  v: number;
+  /** 높이 배수 */
+  rate?: number;
+  delay?: number;
+  /** 좌우 -1~1 */
+  pan?: number;
+  /** 방 울림으로 보내는 양 */
+  wet?: number;
+  /** 높이를 흩는 폭 (0.03 = ±3%). 음이 있는 소리는 거의 흩지 않는다 */
+  loose?: number;
+  /** 이만큼 울리고 있으면 양보한다: 자주 나는 소리가 칸을 다 채워 보스·레벨업 소리가 빠지지 않게 */
+  yieldAt?: number;
+}
+/** 구운 소리 하나를 튼다: 버퍼 → 크기 → (좌우) → 효과음 줄기, 그리고 방 울림으로 조금 */
+function play(key: string, { v, rate = 1, delay = 0, pan = 0, wet = 0.12, loose = 0.004, yieldAt = MAX_VOICES }: Play): void {
+  if (!ac || !master || muted || getVolume("sfx") <= 0 || asleep || voices >= Math.min(MAX_VOICES, yieldAt)) return;
+  const b = buffer(key);
+  if (!b) return;
   const src = ac.createBufferSource();
-  src.buffer = buf;
-  const f = ac.createBiquadFilter();
-  f.type = "bandpass";
-  f.Q.value = q;
-  f.frequency.setValueAtTime(freq, t);
-  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+  src.buffer = b;
+  // 같은 소리가 되풀이돼도 기계 같지 않게 높이와 세기를 조금씩 흩는다
+  src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * loose);
   const gn = ac.createGain();
-  gn.gain.value = vol;
-  src.connect(f).connect(gn).connect(master);
+  // (좌우 칸은 가운데에서 한쪽마다 0.71배로 주므로 그만큼 되돌린다)
+  gn.gain.value = v * (0.9 + Math.random() * 0.2) * (pan ? Math.SQRT2 : 1);
+  src.connect(gn);
+  let out: AudioNode = gn;
+  if (pan) {
+    const p = ac.createStereoPanner();
+    p.pan.value = Math.max(-0.75, Math.min(0.75, pan));
+    gn.connect(p);
+    out = p;
+  }
+  out.connect(master);
+  if (wet > 0 && sfxSend) {
+    const w = ac.createGain();
+    w.gain.value = wet;
+    out.connect(w).connect(sfxSend);
+  }
   hold(src);
-  src.start(t);
-}
-
-/** 물방울 소리 "뽁": 사인파가 짧게 위로 솟는다. 방울 나라 소리의 기본 재료 */
-function blip(freq: number, dur: number, vol: number, delay = 0, rise = 1.9): void {
-  tone(freq, dur, "sine", vol, freq * rise, delay);
+  src.start(ac.currentTime + delay);
 }
 
 /** 음이 오르는 마지막 단계 (3옥타브, 약 4.2kHz). 그보다 긴 연쇄는 끝없는 밤에서 들리지 않는 높이(25kHz)까지 올라가 브라우저가 잘랐다 */
@@ -199,406 +292,623 @@ export function comboPitch(step: number): number {
   return 523.25 * Math.pow(2, semis / 12);
 }
 
+/** 도(C5)에서 반음 s만큼 */
+const note = (s: number): number => 523.25 * Math.pow(2, s / 12);
+const tape = (sec: number, fill: (t: Tape) => void, soft = 0): (() => Float32Array) => () => {
+  const t = new Tape(sec);
+  fill(t);
+  if (soft) t.soften(soft);
+  return t.bake();
+};
+/** 차례로 울리는 음들 */
+const run = (t: Tape, voice: typeof kalimba, steps: number[], gap: number, amp = 1, at = 0): void => steps.forEach((s, i) => voice(t, at + i * gap, note(s), amp * (0.86 + 0.14 * (i / Math.max(1, steps.length - 1)))));
+
+/** 팡 하나: 몸통(f0 → f1), 막, 물기, 물방울 drops개. k마다 물방울의 자리와 높이가 다르다 */
+const burst = (sec: number, f0: number, f1: number, glide: number, tau: number, drops: number, k: number): (() => Float32Array) => tape(sec, (t) => {
+  t.slide(0, f0, f1, glide, tau, 1, 0.0012).slide(0, f0 * 2, f1 * 2, glide, tau * 0.8, 0.26, 0.0012).slide(0, f0 * 3, f1 * 3, glide, tau * 0.6, 0.09, 0.0012);
+  t.hiss(0, 0.014, 1.5, 4200, 3600, 0.6, 0.04, 3);
+  t.hiss(0.004, 0.12 + tau, 0.62, 3200, 2000, 0.6, 0.04, 3);
+  for (let i = 0; i < drops; i++) {
+    const at = 0.018 + (((i * 5 + k * 3) % drops) / drops) * (0.09 + tau) + (k % 3) * 0.004;
+    const f = 700 * Math.pow(3, ((i * 0.618 + k * 0.37) % 1));
+    drip(t, at, f, 0.17 - 0.1 * (i / drops), 1.45, 0.012 + 0.008 * ((i + k) % 3));
+  }
+}, 12000);
+
+/** 연쇄 음의 표본: 옥타브마다 하나를 굽고 사이는 높이를 바꿔 튼다 */
+const NOTE_BASES = [523.25, 1046.5, 2093];
+
 /**
- * 12/4 방울 나라 소리: 네모·톱니파(딱딱한 전자음)를 빼고 사인파 물방울 "뽁"과 부드러운 잡음으로 바꿨다.
- * 콤보 음정(연쇄 단계마다 5음계 한 칸)은 그대로다.
+ * 1/1 소리의 재료: 단순한 파형(삼각·사인)만 겹치던 것을, 물방울·나무·칼림바·종으로 다시 만들었다.
+ * 이름마다 한 번 굽는다. 크기는 1로 맞춰 두고 틀 때 정한다.
  */
+const RECIPES: Record<string, () => Float32Array> = {
+  // 팡: 막이 찢기는 짧은 결 + 높이가 뚝 떨어지는 둥근 "폭" + 물기 + 흩어지는 물방울. 넷을 돌려 쓴다.
+  // 이야기 영상의 팡(docs/2026-12-31-이야기-영상-소리.md)과 같은 층이고, 작은 스피커에서도 들리게 몸통만 조금 높다
+  ...Object.fromEntries([0, 1, 2, 3].map((k) => [`pop${k}`, burst(0.3, 400 + k * 25, 118 + k * 6, 0.02, 0.042, 5, k)])),
+  // 큰 팡: 더 낮고 길게, 물방울도 많이
+  ...Object.fromEntries([0, 1].map((k) => [`popBig${k}`, burst(0.55, 320 + k * 25, 80 + k * 6, 0.028, 0.1, 8, k + 4)])),
+  // 연쇄: 마림바의 몸에 유리의 반짝임
+  ...Object.fromEntries(NOTE_BASES.map((f, i) => [`chain${i}`, tape(0.95 - i * 0.2, (t) => {
+    marimba(t, 0, f, 0.8);
+    kalimba(t, 0.002, f, 0.42);
+    glass(t, 0.006, f * 2, 0.17);
+  })])),
+  // 가장 자주 나는 둘(던지기는 초당 두 번)은 셋씩 만들어 돌려 쓴다
+  ...Object.fromEntries([0, 1, 2].flatMap((k) => [
+    [`throw${k}`, tape(0.24, (t) => {
+      t.hiss(0, 0.16 + k * 0.012, 1, 620 + k * 110, 2400 - k * 260, 1.1, 0.38 + k * 0.08, 1.6);
+      t.slide(0, 290 + k * 26, 440 + k * 40, 0.05, 0.05, 0.3 - k * 0.05, 0.012);
+    }, 5000)],
+    [`stick${k}`, tape(0.14, (t) => {
+      t.slide(0, 430 + k * 45, 250 + k * 22, 0.014, 0.034 - k * 0.004, 1, 0.002);
+      t.hiss(0, 0.02, 0.3 + k * 0.1, 1200 + k * 300, 700, 0.8);
+    })],
+  ])),
+  cushion: tape(0.2, (t) => {
+    wood(t, 0, 880, 1);
+    t.ring(0, 440, 0.35, 0.03);
+  }, 9000),
+  hit: tape(0.42, (t) => {
+    thump(t, 0, 78, 0.8, 0.12);
+    t.slide(0, 330, 165, 0.03, 0.06, 0.95, 0.002);
+    t.hiss(0, 0.07, 1.3, 850, 300, 0.7, 0.03);
+  }, 3200),
+  whistle: tape(0.5, (t) => {
+    t.hiss(0, 0.42, 1, 650, 2100, 0.8, 0.35, 1.5);
+    t.hiss(0.02, 0.34, 0.35, 1500, 4200, 1.4, 0.4, 1.6);
+    [[0.12, 620], [0.19, 850], [0.26, 1130]].forEach(([d, f]) => drip(t, d!, f!, 0.2, 1.5, 0.028));
+  }, 7000),
+  levelUp: tape(1.3, (t) => {
+    run(t, celesta, [0, 4, 7, 12], 0.075);
+    [12, 16, 19].forEach((s) => glass(t, 0.31, note(s), 0.26));
+    t.hiss(0.26, 0.4, 0.1, 5200, 8200, 1.5, 0.3);
+  }),
+  tick: tape(0.16, (t) => {
+    wood(t, 0, 620, 1);
+    drip(t, 0, 620, 0.4, 1.2, 0.03);
+  }, 7000),
+  warn: tape(0.6, (t) => {
+    [0, 0.17].forEach((d) => {
+      t.slide(d, 330, 225, 0.05, 0.075, 1, 0.006);
+      t.ring(d, 165, 0.4, 0.08, 0.006);
+      wood(t, d, 330, 0.25);
+    });
+  }, 3800),
+  // 보스: 낮은 패드가 부풀고, 부드러운 큰북 둘이 받친다
+  boss: tape(1.7, (t) => {
+    // 작은 스피커는 100Hz 아래를 못 낸다: 두 옥타브 위까지 겹쳐 어디서나 들리게
+    [65.4, 130.8, 196, 261.6, 311.1].forEach((f, i) => {
+      t.ring(0, f, 0.42 - i * 0.04, 0.6, 0.28);
+      t.ring(0, f * 1.006, 0.3 - i * 0.03, 0.6, 0.3);
+    });
+    thump(t, 0, 62, 0.8, 0.2);
+    thump(t, 0.42, 70, 0.55, 0.16);
+    thump(t, 0.6, 62, 0.75, 0.22);
+    t.hiss(0, 0.9, 0.2, 180, 620, 0.7, 0.6);
+    [0.66, 0.8].forEach((d, i) => drip(t, d, 280 + i * 90, 0.18, 1.6, 0.05));
+  }, 3600),
+  chest: tape(1, (t) => {
+    run(t, kalimba, [7, 12, 16, 19], 0.06);
+    [24, 28].forEach((s, i) => glass(t, 0.2 + i * 0.06, note(s), 0.16));
+  }),
+  clear: tape(1.9, (t) => {
+    run(t, kalimba, [0, 4, 7, 12, 16, 19], 0.08, 0.9);
+    [0, 4, 7, 12].forEach((s) => celesta(t, 0.5, note(s), 0.4));
+    [12, 16, 19].forEach((s) => glass(t, 0.5, note(s), 0.16));
+    thump(t, 0.5, 65, 0.4, 0.2);
+    t.hiss(0.44, 0.6, 0.08, 4800, 8000, 1.4, 0.15);
+  }),
+  evolve: tape(1.9, (t) => {
+    t.slide(0, 130, 523, 0.2, 0.32, 0.5, 0.05);
+    t.hiss(0, 0.52, 0.42, 500, 4600, 1, 0.8);
+    [0, 7, 12, 16].forEach((s) => celesta(t, 0.46, note(s), 0.45));
+    run(t, glass, [16, 19, 24, 28], 0.07, 0.3, 0.56);
+    thump(t, 0.46, 60, 0.6, 0.22);
+  }),
+  bomb: tape(0.85, (t) => {
+    thump(t, 0, 58, 0.9, 0.16);
+    t.slide(0, 420, 150, 0.04, 0.09, 0.6, 0.002);
+    t.hiss(0, 0.42, 1.5, 1500, 260, 0.6, 0.02, 2.6);
+    [0.06, 0.1, 0.15, 0.21, 0.28].forEach((d, i) => drip(t, d, 620 + ((i * 410) % 700), 0.2 - i * 0.02, 1.6, 0.026));
+  }, 5200),
+  boom: tape(0.5, (t) => {
+    thump(t, 0, 62, 1, 0.12);
+    t.hiss(0, 0.24, 0.8, 1500, 320, 0.6, 0.02, 2.4);
+  }, 5000),
+  heal: tape(0.9, (t) => {
+    [[0, 4], [0.09, 7], [0.18, 12]].forEach(([d, s]) => {
+      celesta(t, d!, note(s! - 12), 0.8);
+      drip(t, d!, note(s! - 12), 0.18, 1.3, 0.05);
+    });
+  }, 6000),
+  death: tape(1.7, (t) => {
+    [[0, 3], [0.24, 0], [0.48, -4]].forEach(([d, s]) => {
+      marimba(t, d!, note(s! - 12), 0.9);
+      t.slide(d!, note(s! - 12), note(s! - 14), 0.16, 0.2, 0.3, 0.02);
+    });
+    thump(t, 0.72, 49, 0.9, 0.26);
+  }, 3600),
+  revive: tape(1.4, (t) => {
+    t.slide(0, 180, 720, 0.14, 0.24, 0.45, 0.05);
+    t.hiss(0, 0.3, 0.2, 700, 3600, 1, 0.75);
+    run(t, celesta, [7, 12, 16, 19], 0.07, 0.8, 0.24);
+  }),
+  unlock: tape(1.5, (t) => {
+    run(t, celesta, [0, 4, 7], 0.11, 0.85);
+    [12, 16, 19].forEach((s) => glass(t, 0.33, note(s), 0.36));
+    kalimba(t, 0.33, note(12), 0.6);
+  }),
+  win: tape(3, (t) => {
+    run(t, kalimba, [0, 4, 7, 12, 7, 12, 16], 0.13, 0.85);
+    [-12, 0, 4, 7, 12, 16].forEach((s) => celesta(t, 0.95, note(s), 0.36));
+    run(t, glass, [19, 24, 28, 31], 0.1, 0.16, 1.05);
+    thump(t, 0, 65, 0.35, 0.18);
+    thump(t, 0.95, 52, 0.55, 0.26);
+    t.hiss(0.85, 1.1, 0.08, 4600, 8200, 1.3, 0.12);
+  }),
+  buy: tape(0.7, (t) => {
+    celesta(t, 0, note(16), 0.8);
+    celesta(t, 0.065, note(21), 1);
+    t.hiss(0, 0.02, 0.2, 5200, 4200, 1.5);
+  }),
+  moon: tape(1.9, (t) => run(t, glass, [19, 23, 26], 0.18, 0.8, 0.3)),
+  eclipse: tape(1.3, (t) => {
+    t.slide(0, 640, 98, 0.3, 0.42, 1, 0.03);
+    t.slide(0.04, 430, 73, 0.3, 0.42, 0.5, 0.03);
+    t.hiss(0, 0.8, 0.4, 1700, 200, 0.7, 0.1);
+  }, 3000),
+  eclipseEnd: tape(1.3, (t) => {
+    t.slide(0, 200, 780, 0.14, 0.22, 0.6, 0.05);
+    run(t, glass, [12, 16, 19], 0.08, 0.7, 0.28);
+  }),
+  beam: tape(0.7, (t) => {
+    t.slide(0, 520, 1500, 0.16, 0.3, 0.55, 0.12);
+    t.hiss(0, 0.5, 0.34, 2600, 6200, 2, 0.8);
+    glass(t, 0.36, note(24), 0.4);
+  }),
+  altar: tape(1.3, (t) => {
+    thump(t, 0, 82, 1, 0.16);
+    thump(t, 0.2, 82, 1, 0.16);
+    marimba(t, 0.4, note(-10), 0.9);
+    marimba(t, 0.4, note(-3), 0.6);
+    t.ring(0.4, note(-22), 0.4, 0.3, 0.05);
+  }, 3600),
+  parade: tape(0.9, (t) => [0, 4, 7, 4, 9, 12].forEach((s, i) => {
+    marimba(t, i * 0.09, note(s), 0.8);
+    drip(t, i * 0.09, note(s), 0.3, 1.4, 0.03);
+  })),
+  dailyStart: tape(1.1, (t) => {
+    [0, 0.16].forEach((d) => marimba(t, d, note(0), 0.8));
+    [7, 12, 16].forEach((s) => celesta(t, 0.32, note(s), 0.55));
+  }),
+  dailyDone: tape(1.4, (t) => {
+    run(t, kalimba, [0, 4, 7, 12], 0.1);
+    glass(t, 0.3, note(24), 0.2);
+  }),
+  toggle: tape(0.16, (t) => {
+    drip(t, 0, 520, 1, 1.45, 0.032);
+    wood(t, 0, 760, 0.35);
+  }, 6000),
+  star: tape(1.5, (t) => {
+    run(t, celesta, [12, 16, 19], 0.1, 0.8);
+    glass(t, 0.3, note(24), 0.4);
+  }),
+  found: tape(0.7, (t) => run(t, kalimba, [9, 14], 0.1, 0.9)),
+  frost: tape(0.6, (t) => {
+    t.hiss(0, 0.22, 0.7, 4600, 7000, 2.4, 0.2);
+    [0.02, 0.06, 0.11].forEach((d, i) => glass(t, d, 1850 + i * 520, 0.26));
+  }),
+  zap: tape(0.3, (t) => {
+    [0, 0.022, 0.05].forEach((d, i) => t.hiss(d, 0.03, 0.9 - i * 0.2, 3600 + i * 900, 2600, 2.6, 0.04));
+    t.slide(0, 1300, 480, 0.02, 0.05, 0.4, 0.001);
+  }, 8000),
+  starfall: tape(0.8, (t) => run(t, glass, [19, 24], 0.06, 0.8)),
+  swap: tape(0.34, (t) => {
+    t.slide(0, 440, 820, 0.03, 0.06, 1, 0.006);
+    t.slide(0.09, 880, 520, 0.03, 0.06, 0.8, 0.006);
+  }, 5000),
+  gulp: tape(0.36, (t) => {
+    t.slide(0, 340, 140, 0.035, 0.06, 1, 0.006);
+    drip(t, 0.12, 230, 0.9, 2.1, 0.045);
+    t.hiss(0, 0.1, 0.25, 700, 300, 0.8, 0.2);
+  }, 3600),
+  echo: tape(0.9, (t) => [0, 0.14, 0.28].forEach((d, i) => kalimba(t, d, note(6 - 12 + 12), 0.9 * Math.pow(0.48, i)))),
+  armorBreak: tape(0.7, (t) => {
+    t.slide(0, 700, 330, 0.02, 0.045, 0.7, 0.001);
+    [2100, 2940, 3700, 4500].forEach((f, i) => glass(t, 0.008 + i * 0.022, f, 0.34 - i * 0.05));
+    t.hiss(0, 0.12, 0.7, 4600, 2600, 1.6, 0.03);
+  }),
+  bank: tape(1, (t) => {
+    run(t, celesta, [16, 19, 24, 21, 28], 0.045, 0.7);
+    t.hiss(0.04, 0.24, 0.3, 5600, 3600, 1.8, 0.2);
+  }),
+  forkOpen: tape(1.4, (t) => {
+    t.ring(0, note(-17), 0.6, 0.3, 0.16);
+    t.ring(0, note(-10), 0.35, 0.3, 0.2);
+    run(t, celesta, [4, 7, 11], 0.12, 0.6, 0.2);
+  }),
+  forkBusy: tape(0.8, (t) => run(t, marimba, [0, 2, 4, 7, 9], 0.045, 0.9)),
+  forkPact: tape(1.3, (t) => {
+    thump(t, 0, 78, 0.9, 0.16);
+    t.slide(0, 330, 165, 0.07, 0.12, 0.5, 0.004);
+    [7, 11, 14].forEach((s) => celesta(t, 0.2, note(s), 0.36));
+  }),
+  forkWay: tape(0.8, (t) => run(t, kalimba, [7, 12], 0.09, 0.9)),
+  coin: tape(0.6, (t) => {
+    celesta(t, 0, note(19), 0.6);
+    celesta(t, 0.045, note(24), 1);
+  }),
+  bankFull: tape(1, (t) => run(t, celesta, [19, 24, 28], 0.07, 0.9)),
+  armorUp: tape(0.8, (t) => {
+    t.slide(0, 360, 720, 0.07, 0.11, 0.8, 0.02);
+    glass(t, 0.14, note(12), 0.4);
+  }),
+  stampDown: tape(0.5, (t) => {
+    thump(t, 0, 70, 1, 0.11);
+    wood(t, 0, 300, 0.5);
+    t.hiss(0, 0.06, 0.6, 1100, 380, 0.7);
+  }, 4200),
+  stampUp: tape(0.9, (t) => celesta(t, 0, note(0), 1)),
+  milestone: tape(1.9, (t) => {
+    run(t, kalimba, [0, 7, 12], 0.14, 0.9);
+    [0, 4, 7].forEach((s) => celesta(t, 0.45, note(s + 12), 0.34));
+    run(t, glass, [19, 24, 28], 0.11, 0.2, 0.6);
+    thump(t, 0.45, 65, 0.4, 0.2);
+  }),
+  achieve: tape(1.2, (t) => {
+    celesta(t, 0, note(12), 0.9);
+    celesta(t, 0.13, note(19), 1);
+    glass(t, 0.13, note(24), 0.2);
+  }),
+  card: tape(1.1, (t) => {
+    t.hiss(0, 0.16, 0.5, 1800, 6000, 1.4, 0.6);
+    run(t, celesta, [12, 16, 19, 24], 0.06, 0.7, 0.08);
+  }),
+  clap: tape(0.3, (t) => [0, 0.09].forEach((d) => [0, 0.007, 0.015].forEach((e, i) => t.hiss(d + e, 0.05, 0.6 + i * 0.2, 1500, 1100, 1.3, 0.02, 3)))),
+  sand: tape(0.5, (t) => {
+    t.hiss(0, 0.42, 0.8, 4200, 2400, 1.2, 0.3, 1.5);
+    t.slide(0, 480, 260, 0.1, 0.12, 0.5, 0.03);
+  }, 6000),
+  thread: tape(0.4, (t) => {
+    t.pluck(0, 330, 1, 0.12, 0.72);
+    t.slide(0, 340, 560, 0.05, 0.07, 0.4, 0.004);
+  }, 4200),
+  drum: tape(0.4, (t) => thump(t, 0, 66, 1, 0.11), 2600),
+  drumCome: tape(1.1, (t) => [0, 0.26, 0.4].forEach((d, i) => thump(t, d, 58, i === 1 ? 0.75 : 1, 0.17)), 2600),
+  gust: tape(0.34, (t) => t.hiss(0, 0.32, 1, 420, 1500, 0.8, 0.4, 1.6), 4200),
+  // 메뉴: 한 가족의 작은 물방울과 나무
+  tap: tape(0.14, (t) => {
+    drip(t, 0, 560, 1, 1.35, 0.026);
+    wood(t, 0, 900, 0.28);
+  }, 6000),
+  back: tape(0.16, (t) => {
+    drip(t, 0, 560, 1, 0.66, 0.03);
+    wood(t, 0, 620, 0.25);
+  }, 5000),
+  move: tape(0.07, (t) => wood(t, 0, 1050, 1), 6000),
+  pick: tape(0.8, (t) => run(t, kalimba, [2, 7], 0.06, 0.9)),
+  start: tape(0.9, (t) => run(t, kalimba, [-5, 0, 4], 0.055, 0.9)),
+  nope: tape(0.3, (t) => {
+    wood(t, 0, 235, 1);
+    wood(t, 0.085, 196, 1);
+    t.ring(0, 118, 0.4, 0.04).ring(0.085, 98, 0.4, 0.05);
+  }, 2600),
+  tally: tape(0.12, (t) => {
+    wood(t, 0, 1180, 0.6);
+    t.ring(0, 2360, 0.5, 0.022);
+  }),
+  tallyEnd: tape(0.9, (t) => {
+    celesta(t, 0, note(19), 0.7);
+    celesta(t, 0.06, note(24), 1);
+  }),
+  pause: tape(0.18, (t) => {
+    drip(t, 0, 520, 1, 0.66, 0.04);
+    wood(t, 0, 520, 0.3);
+  }, 4200),
+  resume: tape(0.18, (t) => {
+    drip(t, 0, 440, 1, 1.5, 0.04);
+    wood(t, 0, 660, 0.3);
+  }, 5000),
+};
+
+/** 변형 돌려 쓰기: 소리마다 따로 센다 (함께 세면 던지기·붙음·팡이 늘 같은 짝으로 맞물린다) */
+const turns: Record<string, number> = {};
+const next = (name: string, n: number): string => `${name}${(turns[name] = ((turns[name] ?? 0) + 1) % n)}`;
+/** 배경 음악의 화음과 반음으로 부딪치지 않게 옮긴 높이 */
+function inTune(f: number): number {
+  const s = Math.round(12 * Math.log2(f / 523.25));
+  return f * Math.pow(2, (tuned(s) - s) / 12);
+}
+/** 높이 f의 연쇄 음을 가까운 표본으로 */
+function chime(hz: number, p: Play): void {
+  const f = inTune(hz);
+  const i = f < 880 ? 0 : f < 1760 ? 1 : 2;
+  play(`chain${i}`, { yieldAt: 22, ...p, rate: f / NOTE_BASES[i]! });
+}
+/** 구운 소리 하나를 그대로 */
+const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay, rate: toChord(key, delay) });
+/** 화음이 들어 있는 긴 소리와 그 바탕음(도에서 반음): 지금 울리는 화음 위로 옮겨 튼다 */
+const TRIADS: Record<string, number> = { levelUp: 0, chest: 0, clear: 0, evolve: 0, heal: 0, revive: 0, unlock: 0, star: 0, milestone: 0, achieve: 0, card: 0, bank: 0, bankFull: 0, buy: 0, coin: 0, tallyEnd: 0, dailyStart: 0, dailyDone: 0, eclipseEnd: 0, parade: 0, starfall: 0, start: 0, moon: 7, forkOpen: 7, forkPact: 7 };
+const toChord = (key: string, delay = 0): number => (key in TRIADS ? Math.pow(2, shiftFor(TRIADS[key]!, delay) / 12) : 1);
+
+/** 소리마다의 크기(v)는 전과 비슷하게 맞췄다 (tools/sound-measure.mjs) */
 export const sfx = {
-  /** 팝: 방울이 터지는 "뽁!" + 톡 터지는 막 소리. 큰 무리일수록 길고 낮은 울림이 붙는다 */
-  pop(size: number, chainDepth: number): void {
-    const f = comboPitch(chainDepth);
-    blip(f * 0.6, 0.07 + size * 0.008, 0.34, 0, 1.7);
-    tone(f, 0.14 + size * 0.015, "triangle", 0.2, undefined, 0.02);
-    noise(0.035, 0.22, 3200, 1200, 0, 0.8);
-    if (size >= 5) tone(f * 0.5, 0.3, "sine", 0.22, f * 0.35, 0.02);
+  /** 팡: 물방울 "폭". 연쇄가 이어지면 마림바·유리 음이 5음계로 한 칸씩 오른다. 큰 무리는 낮고 길게. pan은 화면의 좌우 */
+  pop(size: number, chainDepth: number, pan = 0): void {
+    const big = size >= 5;
+    play(big ? next("popBig", 2) : next("pop", 4), { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
+    if (chainDepth > 0) chime(comboPitch(chainDepth), { v: Math.max(0.17, 0.32 - chainDepth * 0.011), pan: pan * 0.6, wet: 0.3, delay: 0.012 });
+    // 몰려 있을 때는 첫 팡의 여린 음을 뺀다
+    else if (voices < 20) chime(comboPitch(0), { v: 0.08, pan, wet: 0.12, delay: 0.01 });
   },
-  /** 공 던지기: 빨대로 "퐁" */
+  /** 공 던지기: 부드러운 "슉" */
   throwBall(): void {
-    tone(620, 0.09, "sine", 0.22, 300);
-    noise(0.05, 0.1, 1400, 700);
+    play(next("throw", 3), { v: 0.15, wet: 0.05, loose: 0.06 });
   },
   /** 공이 무리에 붙음: 말랑한 "톡" */
-  stick(): void {
-    blip(420, 0.06, 0.18, 0, 1.35);
+  stick(pan = 0): void {
+    play(next("stick", 3), { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
   },
-  /** 쿠션: 유리구슬이 벽에 "딱" 부딪히는 소리. 쿠션 수가 늘수록 음이 올라간다 */
-  cushion(n: number): void {
-    const f = comboPitch(Math.min(9, n + 1)) * 1.5;
-    tone(f, 0.09, "triangle", 0.2, f * 0.7);
-    noise(0.03, 0.14, 2600, 1800, 0, 1.2);
+  /** 쿠션: 나무 "톡". 쿠션 수가 늘수록 음이 올라간다 */
+  cushion(n: number, pan = 0): void {
+    const raw = comboPitch(Math.min(9, n + 1)) * 1.5;
+    const f = inTune(raw);
+    play("cushion", { v: 0.27, rate: f / 880 / 1.2, pan, wet: 0.2, loose: 0.01 });
+    if (n >= 2) chime(raw / 1.5, { v: 0.12, pan, wet: 0.25 });
   },
-  /** 내가 맞음: 둔한 "붕" (물속에서 부딪힌 느낌) */
+  /** 내가 맞음: 둔한 "툭"과 낮은 울림 */
   hit(): void {
-    tone(210, 0.2, "sine", 0.34, 80);
-    noise(0.08, 0.16, 500, 200);
+    play("hit", { v: 0.46, wet: 0.08, loose: 0.05 });
   },
   /** 입바람: "후-" 하는 바람에 물방울이 뒤따라 떠오른다 */
   whistle(): void {
-    noise(0.32, 0.3, 900, 2600, 0, 0.7);
-    blip(700, 0.06, 0.12, 0.1);
-    blip(980, 0.06, 0.11, 0.17);
-    blip(1320, 0.07, 0.1, 0.24);
+    play("whistle", { v: 0.26, wet: 0.16, loose: 0.04 });
   },
-  /** 레벨업: 물방울 셋이 올라가고 끝에 반짝 */
+  /** 레벨업: 첼레스타가 올라가고 유리 화음이 남는다 */
   levelUp(): void {
-    [0, 2, 4].forEach((s, i) => blip(comboPitch(s + 5) * 0.75, 0.12, 0.22, i * 0.07, 1.34));
-    tone(comboPitch(12), 0.3, "sine", 0.14, undefined, 0.22);
+    one("levelUp", 0.3, 0.3);
   },
-  /** 스테이지 끝 카운트다운: 물방울 틱 (마지막 1초는 한 음 높게) */
+  /** 스테이지 끝 카운트다운 (마지막 1초는 높게) */
   tick(last = false): void {
-    blip(last ? 780 : 560, 0.07, 0.2, 0, 1.25);
+    play("tick", { v: 0.2, rate: last ? 1.4 : 1, wet: 0.12 });
   },
-  /** 보스 공격 예고: 낮은 물방울 두 번 (아래로 떨어지는 음이라 팝과 구별된다) */
+  /** 보스 공격 예고: 낮은 두 번 (아래로 떨어지는 음이라 팡과 구별된다) */
   warn(): void {
-    tone(330, 0.13, "triangle", 0.2, 220);
-    tone(330, 0.13, "triangle", 0.2, 220, 0.16);
+    one("warn", 0.27, 0.12);
   },
-  /** 보스 등장: 깊은 물속에서 큰 방울이 올라오는 소리 */
+  /** 보스 등장: 낮은 패드와 북 */
   boss(): void {
-    tone(70, 0.9, "sine", 0.4, 150);
-    tone(105, 0.9, "triangle", 0.14, 225);
-    noise(0.7, 0.12, 200, 600, 0, 0.6);
-    blip(300, 0.1, 0.12, 0.55);
-    blip(420, 0.1, 0.1, 0.7);
+    one("boss", 0.5, 0.25);
   },
-  /** 상자·보상: 반짝이는 물방울 네 개 */
+  /** 상자·보상: 칼림바 넷과 반짝임 */
   chest(): void {
-    [4, 7, 9, 12].forEach((s, i) => {
-      blip(comboPitch(s) * 0.8, 0.1, 0.18, i * 0.06, 1.25);
-      tone(comboPitch(s) * 2, 0.16, "sine", 0.06, undefined, i * 0.06 + 0.02);
-    });
+    one("chest", 0.24, 0.26);
   },
-  /** 스테이지 클리어: 물방울 여섯이 차례로 올라가고 마지막에 화음 */
+  /** 스테이지 클리어: 칼림바가 차례로 올라가고 마지막에 화음 */
   clear(): void {
-    [0, 2, 4, 7, 9, 12].forEach((s, i) => blip(comboPitch(s) * 0.8, 0.13, 0.2, i * 0.08, 1.25));
-    [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.5, "sine", 0.1, undefined, 0.5));
+    one("clear", 0.34, 0.3);
   },
-  /** 무기 진화: 아래에서 솟아오르는 긴 음 뒤에 높은 화음과 반짝임 */
+  /** 무기 진화: 바람이 차오르다 종의 화음이 터진다 */
   evolve(): void {
-    tone(130, 0.5, "sine", 0.26, 520);
-    noise(0.45, 0.14, 500, 4000, 0, 0.7);
-    [12, 16, 19, 24].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.6, "triangle", 0.1, undefined, 0.45));
-    [10, 12, 14].forEach((s, i) => blip(comboPitch(s), 0.08, 0.12, 0.55 + i * 0.07, 1.3));
+    one("evolve", 0.36, 0.3);
   },
   /** 색 폭탄: 낮게 "펑" 하고 물방울이 흩어진다 */
   bomb(): void {
-    tone(160, 0.35, "sine", 0.34, 50);
-    noise(0.25, 0.3, 700, 200, 0, 0.6);
-    [6, 9, 11].forEach((s, i) => blip(comboPitch(s), 0.06, 0.12, 0.05 + i * 0.04, 1.6));
+    play("bomb", { v: 0.44, wet: 0.2, loose: 0.04 });
   },
-  /** 폭죽 통 폭발: 짧은 "펑" (입바람의 "후-"와 구별) */
-  boom(): void {
-    tone(120, 0.22, "sine", 0.3, 55);
-    noise(0.14, 0.24, 1100, 300, 0, 0.7);
+  /** 폭죽 통 폭발: 짧은 "펑" */
+  boom(pan = 0): void {
+    play("boom", { v: 0.38, pan, wet: 0.16, loose: 0.06 });
   },
-  /** 우유 회복: 부드럽게 올라가는 두 음 */
+  /** 우유 회복: 부드럽게 올라가는 세 음 */
   heal(): void {
-    tone(440, 0.14, "sine", 0.18, 550);
-    tone(660, 0.2, "sine", 0.16, 830, 0.1);
+    one("heal", 0.22, 0.22);
   },
-  /** 쓰러짐: 천천히 내려가는 세 음 */
+  /** 쓰러짐: 천천히 내려가는 세 음과 낮은 북 */
   death(): void {
-    [0, 1, 2].forEach((i) => tone(330 / Math.pow(1.3, i), 0.35, "sine", 0.24, 250 / Math.pow(1.3, i), i * 0.22));
-    noise(0.4, 0.14, 400, 120);
+    one("death", 0.34, 0.24);
   },
-  /** 두 번째 기회: 내려갔다가 다시 솟는다 */
+  /** 두 번째 기회: 솟아오르며 반짝인다 */
   revive(): void {
-    tone(200, 0.4, "sine", 0.26, 800);
-    [7, 9, 12].forEach((s, i) => blip(comboPitch(s), 0.1, 0.16, 0.25 + i * 0.08, 1.25));
+    one("revive", 0.32, 0.3);
   },
-  /** 새로 열림·업적: 짧은 "따라란" */
+  /** 새로 열림: "따라란" */
   unlock(): void {
-    [0, 4, 7].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.14, 0.2, i * 0.11, 1.15));
-    tone(comboPitch(0) * 2, 0.45, "triangle", 0.14, undefined, 0.33);
+    one("unlock", 0.26, 0.3);
   },
   /** 완주: 긴 팡파르 */
   win(): void {
-    [0, 4, 7, 12, 7, 12, 16].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.16, 0.2, i * 0.13, 1.12));
-    [0, 4, 7, 12].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 1.1, "triangle", 0.09, undefined, 0.95));
+    one("win", 0.36, 0.32);
   },
-  /** 상점·영구 강화에서 삼: 동전 "짤랑" */
+  /** 상점·영구 강화에서 삼: 맑은 두 음 */
   buy(): void {
-    tone(1320, 0.07, "triangle", 0.16);
-    tone(1760, 0.14, "triangle", 0.14, undefined, 0.06);
+    one("buy", 0.18, 0.22);
   },
-  /** 보름달 방울 등장: 보스 소리 위에 높고 긴 달빛 음 셋 */
+  /** 보름달 방울 등장: 보스 소리 위에 높고 긴 유리 음 셋 */
   moon(): void {
-    [19, 23, 26].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.7, "sine", 0.08, undefined, 0.35 + i * 0.18));
+    one("moon", 0.13, 0.4);
   },
   /** 월식 시작: 빛이 꺼지듯 길게 내려간다 */
   eclipse(): void {
-    tone(660, 0.8, "sine", 0.22, 110);
-    tone(445, 0.8, "triangle", 0.1, 74, 0.05);
-    noise(0.6, 0.1, 1800, 200, 0, 0.7);
+    one("eclipse", 0.3, 0.24);
   },
   /** 월식 끝: 빛이 돌아오듯 올라가며 반짝 (이제 때릴 수 있다) */
   eclipseEnd(): void {
-    tone(220, 0.4, "sine", 0.2, 880);
-    [9, 12].forEach((s, i) => blip(comboPitch(s), 0.09, 0.16, 0.3 + i * 0.09, 1.25));
+    one("eclipseEnd", 0.25, 0.3);
   },
-  /** 달빛 줄 예고: 높은 데서 빛이 모이는 소리 (다른 예고의 낮은 두 방울과 구별) */
+  /** 달빛 줄 예고: 높은 데서 빛이 모이는 소리 */
   beam(): void {
-    tone(520, 0.4, "triangle", 0.14, 1560);
-    noise(0.35, 0.06, 3000, 6000, 0, 2);
+    one("beam", 0.18, 0.22);
   },
-  /** 위험 제단이 열림: 낮게 두 번 두드리고 올라간다 */
+  /** 위험 제단이 열림: 낮게 두 번 두드리고 울린다 */
   altar(): void {
-    tone(196, 0.18, "triangle", 0.24);
-    tone(196, 0.18, "triangle", 0.24, undefined, 0.2);
-    tone(294, 0.4, "sine", 0.2, 392, 0.4);
+    one("altar", 0.32, 0.22);
   },
-  /** 무지개 소풍: 통통 튀는 물방울 행렬 */
+  /** 무지개 소풍: 통통 튀는 마림바 행렬 */
   parade(): void {
-    [5, 7, 9, 7, 10, 12].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.09, 0.15, i * 0.09, 1.35));
+    one("parade", 0.2, 0.2);
   },
   /** 오늘의 도전 시작: "준비, 땅!" */
   dailyStart(): void {
-    [0, 0, 7].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.12, 0.2, i * 0.16, 1.2));
+    one("dailyStart", 0.26, 0.26);
   },
   /** 오늘의 도전을 마침 (완주가 아니어도) */
   dailyDone(): void {
-    [0, 4, 7, 12].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.14, 0.18, i * 0.1, 1.15));
+    one("dailyDone", 0.24, 0.28);
   },
-  /** 켜고 끄기 (장난·장식): 켜면 올라가고 끄면 내려간다 */
+  /** 켜고 끄기 (장난·장식): 켜면 높고 끄면 낮다 */
   toggle(on: number): void {
-    blip(on ? 520 : 700, 0.07, 0.18, 0, on ? 1.5 : 0.65);
+    play("toggle", { v: 0.17, rate: on ? 1.12 : 0.8, wet: 0.08 });
   },
   /** 솜씨 별 달성: 높은 반짝임 셋 (앞의 팡파르와 겹치지 않게 조금 늦게) */
   star(): void {
-    [12, 16, 19].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12) * 2, 0.25, "sine", 0.12, undefined, 0.5 + i * 0.1));
+    one("star", 0.18, 0.34, 0.5);
   },
-  /** 도감 새 항목: 조용한 두 방울 */
+  /** 도감 새 항목: 조용한 두 음 */
   found(): void {
-    blip(880, 0.08, 0.1, 0.45, 1.3);
-    blip(1175, 0.09, 0.1, 0.55, 1.3);
+    one("found", 0.11, 0.26, 0.45);
   },
   /** 얼음 숨: 맑게 사각거린다 */
   frost(): void {
-    noise(0.16, 0.12, 5200, 6800, 0, 2);
-    blip(1760, 0.08, 0.07, 0.03, 1.2);
+    play("frost", { v: 0.14, wet: 0.22, loose: 0.04 });
   },
   /** 번개 줄을 타고 터짐: 짧게 "지직" */
   zap(): void {
-    noise(0.09, 0.14, 3800, 7000, 0, 3);
-    tone(1500, 0.07, "triangle", 0.1, 600);
+    play("zap", { v: 0.17, wet: 0.12, loose: 0.08 });
   },
   /** 별가루가 떨어짐: 높은 "띵" */
   starfall(): void {
-    blip(1568, 0.1, 0.1, 0, 1.25);
-    blip(2093, 0.12, 0.07, 0.06, 1.15);
+    play("starfall", { v: 0.12, wet: 0.34, loose: 0.006 });
   },
   /** 바꿔치기: 오르락내리락 "뾰롱" */
   swap(): void {
-    tone(520, 0.1, "sine", 0.16, 900);
-    tone(900, 0.1, "sine", 0.13, 520, 0.08);
+    play("swap", { v: 0.17, wet: 0.14, loose: 0.03 });
   },
   /** 볼주머니: 낮게 "후룩" */
   gulp(): void {
-    tone(330, 0.11, "sine", 0.24, 150);
-    blip(240, 0.09, 0.2, 0.11, 2.2);
+    play("gulp", { v: 0.26, wet: 0.08, loose: 0.05 });
   },
-  /** 메아리: 두 번 작아지며 울린다 */
+  /** 메아리: 작아지며 세 번 울린다 */
   echo(): void {
-    tone(740, 0.12, "triangle", 0.13, 620);
-    tone(740, 0.12, "triangle", 0.06, 620, 0.14);
+    one("echo", 0.15, 0.36);
   },
   /** 방울 갑옷이 깨짐: 유리처럼 "퐁-쨍" */
   armorBreak(): void {
-    blip(880, 0.1, 0.22, 0, 0.6);
-    noise(0.1, 0.16, 4200, 2000, 0.02, 2);
+    play("armorBreak", { v: 0.22, wet: 0.22, loose: 0.03 });
   },
-  /** 저금통: 동전이 쏟아지듯 "짤랑" */
+  /** 저금통: 동전이 쏟아진다 */
   bank(): void {
-    [1319, 1568, 2093].forEach((f, k) => blip(f, 0.09, 0.14, k * 0.05, 1.15));
-    noise(0.12, 0.12, 2400, 900, 0.12);
+    one("bank", 0.19, 0.24);
   },
-  /** 갈림길 창이 뜸: 낮게 부풀었다가 세 방울이 갈라져 퍼진다 */
+  /** 갈림길 창이 뜸: 낮게 부풀었다가 세 음이 퍼진다 */
   forkOpen(): void {
-    tone(196, 0.45, "triangle", 0.2, 294);
-    [4, 7, 11].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.14, 0.16, 0.18 + i * 0.12, 1.25));
+    one("forkOpen", 0.24, 0.3);
   },
-  /** 길을 고름. 0 붐비는 길: 몰려오는 잰 방울, 1 대가를 치르는 길: 내렸다가 힘 있게 오름, 2 곧장 가기: 가벼운 두 음 */
+  /** 길을 고름. 0 붐비는 길: 몰려오는 잰 음, 1 대가를 치르는 길: 내렸다가 힘 있게 오름, 2 곧장 가기: 가벼운 두 음 */
   forkPick(path: number): void {
-    if (path === 0) [0, 2, 4, 7, 9].forEach((s, i) => blip(comboPitch(s), 0.07, 0.19, i * 0.045, 1.5));
-    else if (path === 1) {
-      tone(330, 0.18, "sine", 0.28, 165);
-      noise(0.08, 0.14, 700, 300);
-      [7, 11, 14].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.35, "triangle", 0.1, undefined, 0.2));
-    } else [7, 12].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12), 0.12, "sine", 0.18, undefined, i * 0.09));
+    one(path === 0 ? "forkBusy" : path === 1 ? "forkPact" : "forkWay", 0.25, 0.24);
   },
-  /** 저금통에 동전이 쌓임: 작은 "칭". 찰수록(fill 0~1) 음이 오른다 */
+  /** 저금통에 동전이 쌓임: 맑은 종 두 음. 찰수록(fill 0~1) 높아진다 */
   coin(fill: number): void {
-    const f = 1568 * Math.pow(2, Math.round(Math.min(1, Math.max(0, fill)) * 7) / 12);
-    tone(f, 0.05, "triangle", 0.09);
-    tone(f * 1.5, 0.07, "sine", 0.05, undefined, 0.025);
+    play("coin", { v: 0.09, rate: toChord("coin") * Math.pow(2, [-5, -3, 0, 2, 4, 7, 9, 12][Math.round(Math.min(1, Math.max(0, fill)) * 7)]! / 12), wet: 0.2 });
   },
   /** 저금통이 가득 참: 다음 공에 터진다는 신호 */
   bankFull(): void {
-    [1568, 2093, 2637].forEach((f, k) => tone(f, 0.16, "triangle", 0.13, undefined, k * 0.07));
+    one("bankFull", 0.16, 0.26);
   },
-  /** 방울 갑옷이 한 겹 다시 참: 부드럽게 차오르는 "뽀옹" */
+  /** 방울 갑옷이 한 겹 다시 참: 부드럽게 차오른다 */
   armorUp(): void {
-    tone(392, 0.2, "sine", 0.2, 784);
-    blip(1047, 0.08, 0.1, 0.14, 1.2);
+    one("armorUp", 0.2, 0.2);
   },
   /** 주간 도장: 쿵 찍고, 도장이 높을수록(0 동, 1 은, 2 금) 음이 많아진다 */
   stamp(tier: number): void {
     const after = 0.9; // 결과 팡파르 뒤에
-    tone(110, 0.14, "sine", 0.36, 70, after);
-    noise(0.05, 0.22, 900, 300, after);
-    [0, 4, 7, 12].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => blip(comboPitch(5) * Math.pow(2, s / 12), 0.14, 0.17, after + 0.12 + i * 0.09, 1.15));
+    one("stampDown", 0.42, 0.14, after);
+    [12, 16, 19, 24].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => play("stampUp", { v: 0.2, rate: Math.pow(2, (s + shiftFor(0, after)) / 12), wet: 0.3, delay: after + 0.12 + i * 0.09 }));
   },
-  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 반음 위 */
+  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 조금 크게 (반음씩 올리면 배경 음악과 어긋난다) */
   milestone(stage: number): void {
-    const up = Math.pow(2, Math.max(0, Math.floor(stage / 10) - 2) / 12);
-    [0, 7, 12].forEach((s, i) => tone(comboPitch(0) * Math.pow(2, s / 12) * up, 0.3, "triangle", 0.15, undefined, i * 0.14));
-    [12, 16, 19].forEach((s) => tone(comboPitch(0) * Math.pow(2, s / 12) * up, 0.7, "sine", 0.09, undefined, 0.45));
-    [19, 24].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12) * up, 0.1, 0.1, 0.6 + i * 0.12, 1.2));
+    play("milestone", { v: 0.28 + 0.03 * Math.min(4, Math.max(0, Math.floor(stage / 10) - 2)), rate: toChord("milestone"), wet: 0.32 });
   },
   /** 업적 알림: 맑은 종 두 번 (새로 열림의 "따라란"과 구별) */
   achieve(): void {
-    [0, 0.13].forEach((d, i) => {
-      const f = i === 0 ? 1047 : 1568;
-      tone(f, 0.3, "sine", 0.18, undefined, d);
-      tone(f * 2.01, 0.18, "sine", 0.05, undefined, d);
-    });
+    one("achieve", 0.24, 0.34);
   },
   /** 결과 화면에 새 친구 카드: 팡파르 뒤에 카드가 뒤집히듯 "샤랑" */
   card(): void {
-    noise(0.14, 0.12, 2000, 6000, 1.1, 1.5);
-    [12, 16, 19, 24].forEach((s, i) => blip(comboPitch(0) * Math.pow(2, s / 12), 0.1, 0.13, 1.18 + i * 0.06, 1.15));
+    one("card", 0.18, 0.3, 1.1);
+  },
+  /** 손뼉: 마른 두 번 */
+  clap(): void {
+    play("clap", { v: 0.16, wet: 0.2, loose: 0.05 });
+  },
+  /** 모래시계: 사르르 내려앉는다 */
+  sand(): void {
+    play("sand", { v: 0.15, wet: 0.14, loose: 0.04 });
   },
   /** 실타래: 묶음을 당기는 "뽀잉" */
-  /** 손뼉: 짧고 마른 두 번 */
-  clap(): void {
-    blip(900, 0.05, 0.14, 0, 0.6);
-    blip(1100, 0.05, 0.12, 0.08, 0.6);
-  },
-  /** 모래시계: 사르르 내려앉는 낮은 음 */
-  sand(): void {
-    tone(520, 0.25, "sine", 0.14, 260);
-  },
   thread(): void {
-    tone(380, 0.12, "triangle", 0.2, 620);
-    blip(520, 0.08, 0.12, 0.09, 1.4);
+    play("thread", { v: 0.22, wet: 0.12, loose: 0.04 });
   },
-  /** 둥둥 방울의 북소리: 낮게 "둥". 곁에 있는 동안 박자마다 나므로 팝보다 작게 */
+  /** 둥둥 방울의 북소리: 낮게 "둥". 곁에 있는 동안 박자마다 나므로 팡보다 작게 */
   drum(): void {
-    tone(150, 0.2, "sine", 0.2, 62);
-    noise(0.045, 0.07, 420, 180);
+    play("drum", { v: 0.26, wet: 0.12, loose: 0.02 });
   },
   /** 둥둥 방울이 왔다: 큰 북 "둥, 둥-둥" */
   drumCome(): void {
-    [0, 0.26, 0.4].forEach((d, i) => {
-      tone(165, i === 1 ? 0.14 : 0.3, "sine", 0.36, 55, d);
-      tone(98, 0.24, "triangle", 0.14, 49, d);
-      noise(0.06, 0.16, 500, 160, d);
-    });
+    one("drumCome", 0.44, 0.2);
   },
   /** 부채 바람: 낮은 "휙" */
   gust(): void {
-    noise(0.18, 0.14, 500, 1500, 0, 0.8);
+    play("gust", { v: 0.13, wet: 0.08, loose: 0.08 });
   },
 
   /* ── 메뉴: 판 안의 소리보다 작고 짧게 ── */
   /** 단추: 말랑한 "톡" */
   tap(): void {
-    blip(620, 0.05, 0.13, 0, 1.4);
+    play("tap", { v: 0.13, wet: 0.08, loose: 0.02 });
   },
   /** 뒤로·닫기: 톡보다 낮게 내려간다 */
   back(): void {
-    blip(560, 0.06, 0.12, 0, 0.68);
+    play("back", { v: 0.12, wet: 0.08, loose: 0.02 });
   },
   /** 방향키·패드로 초점을 옮김: 거의 숨소리만큼 */
   move(): void {
-    blip(880, 0.025, 0.05, 0, 1.15);
+    play("move", { v: 0.055, wet: 0.05, loose: 0.03 });
   },
-  /** 카드 고르기: 두 방울이 겹쳐 오른다 */
+  /** 카드 고르기: 칼림바 두 음 */
   pick(): void {
-    blip(comboPitch(1), 0.07, 0.16, 0, 1.3);
-    blip(comboPitch(3), 0.1, 0.15, 0.06, 1.25);
+    one("pick", 0.18, 0.22);
   },
-  /** 판으로 들어감: 세 방울이 도르르 */
+  /** 판으로 들어감: 칼림바 셋이 도르르 */
   start(): void {
-    [0, 2, 4].forEach((s, i) => blip(comboPitch(s) * 0.75, 0.09, 0.16, i * 0.055, 1.35));
+    one("start", 0.19, 0.24);
   },
-  /** 안 됨 (잠긴 카드): 낮은 두 번 "두둑" */
+  /** 안 됨 (잠긴 카드): 낮은 나무 "두둑" */
   nope(): void {
-    tone(233, 0.07, "triangle", 0.17, 196);
-    tone(196, 0.1, "triangle", 0.17, 165, 0.085);
+    one("nope", 0.19, 0.06);
   },
   /** 코인을 세는 동안의 "딸깍". k는 0~1로, 다 셀수록 높아진다 */
   tally(k: number): void {
-    tone(1180 + 620 * k, 0.03, "sine", 0.09, 1400 + 700 * k);
-    noise(0.012, 0.05, 5200, undefined, 0, 2);
+    play("tally", { v: 0.09, rate: 1 + 0.5 * k, wet: 0.08 });
   },
-  /** 다 셌다: 동전 하나가 "챙" */
+  /** 다 셌다: 맑은 종 두 음 */
   tallyEnd(): void {
-    tone(comboPitch(9), 0.09, "sine", 0.12);
-    tone(comboPitch(12), 0.24, "sine", 0.12, undefined, 0.06);
+    one("tallyEnd", 0.14, 0.28);
   },
   /** 일시정지(0)와 계속하기(1) */
   pause(on: number): void {
-    blip(on ? 440 : 660, 0.08, 0.15, 0, on ? 1.5 : 0.66);
+    one(on ? "resume" : "pause", 0.16, 0.1);
   },
 };
 
 // 모든 효과음은 같은 간격 문을 지난다
 for (const name of Object.keys(sfx) as (keyof typeof sfx)[]) {
-  const play = sfx[name] as (...args: number[]) => void;
+  const make = sfx[name] as (...args: number[]) => void;
   (sfx as unknown as Record<string, (...args: number[]) => void>)[name] = (...args) => {
-    if (gate(name)) play(...args);
+    if (gate(name)) make(...args);
   };
 }
 
 
-/* ───────── 배경 음악: 파일 없이 합성한 잔잔한 5음계 돌림 ─────────
- * 네 마디 화음(도·라·파·솔)을 돌며 낮은 음 + 물방울 아르페지오 + 가끔 높은 방울.
- * mood "play"는 조금 빠르고 아르페지오가 촘촘하다. */
-let mood: "menu" | "play" | "off" = "menu";
-let nextBeat = 0;
-let beat = 0;
-export function setMusicMood(m: "menu" | "play" | "off"): void {
-  mood = m;
-}
-const ROOTS = [0, -3, -7, -5]; // 도 라 파 솔 (반음)
-const ARP = [0, 7, 12, 16, 12, 7, 19, 12];
-function mnote(semi: number, dur: number, v: number, t: number, type: OscillatorType = "sine"): void {
-  if (!ac || !musicBus) return;
-  const o = ac.createOscillator();
-  const gn = ac.createGain();
-  o.type = type;
-  o.frequency.value = 261.63 * Math.pow(2, semi / 12);
-  gn.gain.setValueAtTime(0.0001, t);
-  gn.gain.exponentialRampToValueAtTime(v, t + 0.02);
-  gn.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(gn).connect(musicBus);
-  o.start(t);
-  o.stop(t + dur + 0.05);
-}
-function musicTick(): void {
-  if (!ac || !musicBus || ac.state !== "running") return;
-  if (mood === "off" || muted || vol.music <= 0) {
-    nextBeat = 0;
-    return;
-  }
-  const step = mood === "play" ? 0.21 : 0.3; // 8분음표 길이(초)
-  if (nextBeat < ac.currentTime) nextBeat = ac.currentTime + 0.05;
-  while (nextBeat < ac.currentTime + 0.3) {
-    const bar = Math.floor(beat / 8) % 4;
-    const i = beat % 8;
-    const root = ROOTS[bar] as number;
-    if (i === 0) {
-      mnote(root - 12, step * 7, 0.22, nextBeat, "triangle");
-      mnote(root + 7 - 12, step * 7, 0.1, nextBeat);
-    }
-    if (mood === "play" || i % 2 === 0) mnote(root + (ARP[i] as number), step * 1.8, i % 4 === 0 ? 0.16 : 0.11, nextBeat);
-    // 두 마디에 한 번 높은 방울 두 개
-    if (i === 6 && bar % 2 === 1) {
-      mnote(root + 24, 0.25, 0.07, nextBeat);
-      mnote(root + 28, 0.3, 0.06, nextBeat + step);
-    }
-    beat++;
-    nextBeat += step;
-  }
-}

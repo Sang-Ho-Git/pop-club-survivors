@@ -355,7 +355,7 @@ async function keys(win, run, errors) {
     return { outside: out.length, width: innerWidth };`);
   await run(`localStorage.removeItem("pop-club-survivors-ui-scale");`);
   await reload();
-  await run(`await wait(800); window.__made = 0; const real = BaseAudioContext.prototype.createOscillator; BaseAudioContext.prototype.createOscillator = function (...a) { window.__made++; return real.apply(this, a); }; localStorage.setItem("pop-club-survivors-volume", JSON.stringify({ sfx: 0.7, music: 0 }));`);
+  await run(`await wait(800); window.__made = 0; const real = BaseAudioContext.prototype.createBufferSource; BaseAudioContext.prototype.createBufferSource = function (...a) { window.__made++; return real.apply(this, a); }; localStorage.setItem("pop-club-survivors-volume", JSON.stringify({ sfx: 0.7, music: 0 }));`);
   const made = () => run(`return window.__made;`);
   const walk = async () => {
     for (let i = 0; i < 6; i++) await key(i % 2 ? "Up" : "Down");

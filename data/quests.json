@@ -270,9 +270,9 @@
     },
     {
      "stat": "weaponFires",
-     "n": 700,
+     "n": 600,
      "mode": "best",
-     "text": "한 판에 장난 700번 치기"
+     "text": "한 판에 장난 600번 치기"
     },
     {
      "stat": "bigPops",
