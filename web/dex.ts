@@ -50,7 +50,7 @@ export interface DexUi {
 const num = (n: number): string => n.toLocaleString("ko-KR");
 
 const TABS = [
-  ["characters", "캐릭터"],
+  ["characters", "친구"],
   ["weapons", "무기"],
   ["enemies", "방울"],
   ["achievements", "업적"],
@@ -60,7 +60,7 @@ type Tab = (typeof TABS)[number][0];
 const TAB_ICON: Record<Tab, UiIcon> = { characters: "level", weapons: "burst", enemies: "bubble", achievements: "trophy", records: "clock" };
 /** 탭의 분모가 무엇을 세는지 */
 const COUNTS: Record<Tab, string> = {
-  characters: "캐릭터마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션을 하나 끝낼 때마다 코인과 꾸미기",
+  characters: "친구마다 세 칸: 열기 · 완주 · 하드 완주 · 친구 미션을 하나 끝낼 때마다 코인과 꾸미기",
   weapons: "무기마다: 써 보기 · 진화 · 두 가지 스타일 모두 끝까지 키우기",
   enemies: "만난 방울의 종류",
   achievements: "달성한 업적",
