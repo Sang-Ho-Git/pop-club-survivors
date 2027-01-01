@@ -2866,7 +2866,10 @@ function renderSelect(endless = false): void {
           b.append(el("span", "cond-progress", conditionText(sorted[0]!)));
           const bar = el("i", "near-bar");
           bar.setAttribute("aria-hidden", "true");
-          bar.style.setProperty("--p", `${Math.round(conditionProgress(save, sorted[0]!) * 100)}%`);
+          // 막대 길이만으로는 어두운 카드에서 얼마나 남았는지 견주기 어려웠다: 몫을 숫자로도 (다 차기 전에는 100%라고 쓰지 않는다)
+          const done = `${Math.floor(conditionProgress(save, sorted[0]!) * 100)}%`;
+          bar.style.setProperty("--p", done);
+          bar.append(el("b", "", done));
           b.append(bar);
           // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나에 글 꼬리표 (색에만 기대지 않는다)
           if (near?.id === id) {
@@ -5986,7 +5989,14 @@ function renderHud(game: Game): void {
     }
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
-    mid.append(tag, goalEl);
+    // PC: 대장 체력 줄을 숫자와 한 덩이로 위에. 아래에서 경험치 줄과 나란히 길게 놓여 헷갈렸다 (파란 대장은 색까지 닮았다)
+    const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
+    const bossOnTop = bossBar !== null && innerWidth >= 900 && innerHeight >= 480;
+    if (bossOnTop) {
+      const box = el("div", "boss-top");
+      box.append(bossBar.root, uiIcon("skull"), goalEl);
+      mid.append(tag, box);
+    } else mid.append(tag, goalEl);
     let uproarEl: HTMLElement | null = null;
     if (uproar) {
       uproarEl = el("div", uproar.c.state === "warn" ? "uproar soon" : "uproar");
@@ -5999,8 +6009,7 @@ function renderHud(game: Game): void {
     if (uproarEl) mid.append(uproarEl);
     top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
-    const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
-    if (bossBar) bottom.append(bossBar.root);
+    if (bossBar && !bossOnTop) bottom.append(bossBar.root);
     const lv = bar(`Lv${p.level}`, lvFrac, "#7ee8ff", "");
     lv.root.classList.add("xp");
     bottom.append(lv.root);
@@ -6068,6 +6077,10 @@ function renderHud(game: Game): void {
   if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
   setBar(r.lv, lvFrac, `Lv${p.level} `);
   setText(r.whistle, whistleText);
+  // 입바람: 차오르는 만큼 밝은 바탕이 밀려오고, 다 차면 칩이 통째로 밝아진다 (글만 바뀌어 곁눈으로는 몰랐다)
+  r.whistle.classList.toggle("ready", p.whistleCd <= 0);
+  const blown = `${Math.round((1 - p.whistleCd / (RULES.whistle.cooldown * (1 - p.stats.cooldown))) * 50) * 2}%`;
+  if (r.whistle.style.getPropertyValue("--p") !== blown) r.whistle.style.setProperty("--p", blown);
   if (game.ball && r.cur && r.next) {
     // 색만으로 알리지 않게 점 안에 모양 표식 (● ■ ▲ ◆, web/index.html)
     if (r.cur.dataset.c !== game.ball.current) r.cur.dataset.c = game.ball.current;

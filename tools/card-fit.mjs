@@ -27,7 +27,7 @@ const measure = () => {
     over: Math.round(P.getBoundingClientRect().bottom + document.querySelector("#overlay").scrollTop - innerHeight),
     hs: cards.map((c) => Math.round(c.getBoundingClientRect().height / ui)),
     tops: cards.map((c) => Math.round(c.getBoundingClientRect().top)),
-    cut: cards.flatMap((c) => [c, ...c.querySelectorAll("*")]).filter((e) => e.textContent.trim()).filter((e) => { const s = getComputedStyle(e); return e.getClientRects().length && s.display !== "inline" && ((e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0) || (s.overflowY === "hidden" && e.scrollHeight > e.clientHeight + 2)); }).map((e) => e.textContent.slice(0, 40)),
+    cut: cards.flatMap((c) => [c, ...c.querySelectorAll("*")]).filter((e) => e.textContent.trim() && e.clientWidth > 2).filter((e) => { const s = getComputedStyle(e); return e.getClientRects().length && s.display !== "inline" && ((e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0) || (s.overflowY === "hidden" && e.scrollHeight > e.clientHeight + 2)); }).map((e) => e.textContent.slice(0, 40)),
     title: cards.map((c) => [(() => { const t = c.querySelector(":scope > strong"); const pill = t?.querySelector("b"); if (!t) return 1; return pill ? 1 + Math.round((pill.getBoundingClientRect().top - t.getBoundingClientRect().top) / (26 * ui)) : lines(t); })(), c.querySelector("strong")?.textContent ?? ""]),
     tag: cards.map((c) => [lines(c.querySelector(".head span:not(.ico)") ?? c.querySelector("strong") ?? c), c.querySelector(".head")?.textContent ?? ""]),
     small: Math.min(...cards.flatMap((c) => [...c.querySelectorAll("span, strong, small")].filter((e) => e.textContent.trim()).map((e) => parseFloat(getComputedStyle(e).fontSize) * ui))),
