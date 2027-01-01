@@ -2450,7 +2450,16 @@ function freshFriends(b: HTMLButtonElement): HTMLButtonElement {
   if (n > 0) b.append(el("b", "new-tag friends", n === 1 ? "새 친구" : `새 친구 ${n}명`));
   return b;
 }
+/** 제목 화면을 그린 날: 밤새 켜 두어 날이 바뀌면 어제의 '마쳤다' 표시를 다시 그린다 */
+let titleDay = "";
+function titleNewDay(): void {
+  if (screen !== "title" || overlay.hidden || !overlay.querySelector("h1.logo") || titleDay === dailyKey(new Date())) return;
+  const act = (document.activeElement as HTMLElement | null)?.dataset?.act;
+  renderTitle();
+  if (act) overlay.querySelector<HTMLElement>(`button[data-act="${act}"]`)?.focus({ preventScroll: true });
+}
 function renderTitle(): void {
+  titleDay = dailyKey(new Date());
   nightMenu = false;
   screen = "title";
   g = null;
@@ -6333,6 +6342,7 @@ function frame(now: number): void {
   }
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
+  titleNewDay();
   // 멈춘 동안(일시정지·레벨업 카드)은 같은 곡이 먹먹하게 물러난다: 돌아오면 그 자리에서 이어진다
   // 쓰러진 순간에는 멎고, 결과 창에서는 징글이 끝난 뒤 그 결과에 맞는 곡이 든다
   setMusicMood(screen === "play" ? (g?.player.dead ? "off" : paused ? "hush" : "play") : screen === "shop" ? "shop" : screen === "result" ? (lastOutcome.won ? "won" : "lost") : "menu");
@@ -6710,8 +6720,10 @@ function frame(now: number): void {
     tHud = performance.now() - h0;
   } else {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
-    drawMenuBackdrop(ctx, clock, nightMenu);
-    drawDecor(ctx, shownDecor(save), clock);
+    // 움직임 줄이기면 아주 느리게 (별똥별·반짝임도)
+    const slow = clock * (REDUCED_MOTION?.matches ? 0.15 : 1);
+    drawMenuBackdrop(ctx, slow, nightMenu);
+    drawDecor(ctx, shownDecor(save), slow);
     if (screen === "title" || screen === "select") {
       // 판의 자리는 가끔만 잰다 (프레임마다 재면 배치를 다시 셈한다)
       if (menuTick++ % 20 === 0) {
@@ -6727,13 +6739,11 @@ function frame(now: number): void {
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
     ctx.globalAlpha = 0.6;
-    // 움직임 줄이기면 아주 느리게
-    const drift = clock * (REDUCED_MOTION?.matches ? 0.15 : 1);
     for (let i = 0; i < 28; i++) {
       const r = (18 + (i % 3) * 7) * ms;
       const span = canvas.height + r * 4;
-      const y = canvas.height + r * 2 - ((i * 97 * ms + drift * (22 + (i % 5) * 8) * ms) % span);
-      const x = ((i * 173 * ms) % canvas.width) + Math.sin(drift * 0.8 + i) * 14 * ms;
+      const y = canvas.height + r * 2 - ((i * 97 * ms + slow * (22 + (i % 5) * 8) * ms) % span);
+      const x = ((i * 173 * ms) % canvas.width) + Math.sin(slow * 0.8 + i) * 14 * ms;
       // 제목 화면은 창틀이 없다: 글과 단추 뒤를 지나는 방울은 스러졌다가 나와서 다시 또렷해진다
       const away = (screen === "title" || screen === "select") && titleBox ? Math.max(titleBox[0] - x, x - titleBox[2], titleBox[1] - y, y - titleBox[3]) / (60 * ms) : 1;
       ctx.globalAlpha = 0.6 * Math.min(1, Math.max(0.05, away));
