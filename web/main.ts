@@ -5081,7 +5081,15 @@ function autoLog(game: Game): void {
     if (e.type === "boss-spawn") dbg.log.push(`보스 등장 s${st} ${game.time.toFixed(1)}`);
     else if (e.type === "special-killed") dbg.log.push(`${e.rank === "boss" ? "보스" : "엘리트"} 처치 s${st} ${game.time.toFixed(1)} ${e.kind}`);
     else if (e.type === "stage-clear") dbg.log.push(`클리어 s${st} ${game.time.toFixed(1)} 체력 ${Math.round(game.player.hp)}/${Math.round(game.player.maxHp)} 쿠션 ${game.stats.cushionPops}`);
-    else if (e.type === "player-dead") dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)}`);
+    else if (e.type === "player-dead") {
+      // 마지막 한 대: 예고 공격이면 그 동작, 아니면 닿음 (대장·엘리트가 붙어 있었으면 함께)
+      const hit = game.events.find((x) => x.type === "hazard-hit");
+      const p = game.player;
+      const near = game.enemies.find((x) => !x.dead && x.rank !== "normal" && Math.hypot(x.x - p.x, x.y - p.y) <= p.radius + x.radius + 4);
+      // 글이 아니라 표시라 영어로 둔다 (tools/first-hour.mjs가 읽어 표에 옮긴다)
+      const why = hit?.type === "hazard-hit" ? `attack:${hit.act}` : `contact:${near?.rank ?? "normal"}`;
+      dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)} · ${why}`);
+    }
     else if (e.type === "groggy") dbg.log.push(`그로기 s${st} ${game.time.toFixed(1)} ${e.why}`);
   }
 }
