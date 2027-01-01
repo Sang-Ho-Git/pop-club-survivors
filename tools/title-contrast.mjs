@@ -1,7 +1,7 @@
 /**
- * 제목 화면의 글이 뒤의 풍경 위에서 읽히는지: 글을 지운 화면을 여러 때에 찍어, 글자 자리의 배경과 글자색의 대비를 잰다 (WCAG 식).
- *   npm run build:web && node tools/title-contrast.mjs [--html 다른 빌드.html] [--min 4.5]
- * 그림자와 외곽선은 셈에 넣지 않는다(실제로는 더 잘 읽힌다). 글자 자리의 화소 가운데 가장 나쁜 5%의 값으로 본다. 로고는 뺀다.
+ * 창틀이 없는 화면(제목, 캐릭터 고르기)의 글이 뒤의 풍경 위에서 읽히는지: 글을 지운 화면을 여러 때에 찍어, 글자 자리의 배경과 글자색의 대비를 잰다 (WCAG 식).
+ *   npm run build:web && node tools/title-contrast.mjs [--html 다른 빌드.html] [--min 4.5] [--only 제목,고르기]
+ * 그림자와 외곽선은 셈에 넣지 않는다(실제로는 더 잘 읽힌다). 글자 자리의 화소 가운데 가장 나쁜 5%의 값으로 본다. 로고·큰 제목과 별 그림 글자는 뺀다.
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -21,6 +21,18 @@ const STATES = [
   ["다 엶", { ...base, runs: 40, wins: 9, unlocked: ids, characters: played(18), endlessBest: 31 }],
   ["장식 다 놓음", { ...base, runs: 90, wins: 30, hardWins: 3, unlocked: ids, characters: played(20), endlessBest: 104, decor: { owned: decorIds, off: [] } }],
 ];
+const only = arg("only", "").split(",").filter(Boolean);
+/** 볼 화면: [이름, 세이브, 들어가는 길] */
+const go = (act) => async (p) => { await p.locator(`#overlay [data-act="${act}"]`).first().click(); await p.waitForTimeout(700); };
+const VIEWS = [
+  ...STATES.map(([n, s]) => [`제목 · ${n}`, s, null]),
+  ["고르기 · 첫 판", null, go("start")],
+  ["고르기 · 몇 판 뒤", STATES[1][1], go("start")],
+  ["고르기 · 다 엶", STATES[2][1], go("start")],
+  ["고르기 · 장식 다 놓음", STATES[3][1], go("start")],
+  ["고르기 · 끝없는 밤", STATES[3][1], go("endless")],
+  ["고르기 · 장난 펼침", STATES[2][1], async (p) => { await go("start")(p); await p.locator("#overlay .pranks button").first().click(); await p.waitForTimeout(500); }],
+].filter(([n]) => !only.length || only.some((o) => n.startsWith(o)));
 const b = await chromium.launch();
 const reader = await (await b.newContext()).newPage();
 /** 그림에서 자리마다의 대비 (가장 나쁜 5%) */
@@ -45,17 +57,18 @@ const contrast = (png, items) =>
   }, [`data:image/png;base64,${png.toString("base64")}`, items]);
 let bad = 0;
 const rows = [];
-for (const [state, save] of STATES) for (const lang of ["ko", "en"]) for (const [w, h] of [[1280, 720], [1920, 1080]]) {
+for (const [state, save, enter] of VIEWS) for (const lang of ["ko", "en"]) for (const [w, h] of [[1280, 720], [1920, 1080]]) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, locale: lang === "en" ? "en-US" : "ko-KR" })).newPage();
   if (save) await p.addInitScript((s) => localStorage.setItem("pop-club-survivors-save-v1", s), JSON.stringify({ ...save, lang }));
   await p.goto(html);
   await p.waitForTimeout(1500);
+  if (enter) await enter(p);
   const items = await p.evaluate(() => {
     const out = [];
     const walk = document.createTreeWalker(document.querySelector("#overlay .panel"), NodeFilter.SHOW_TEXT);
     for (let n = walk.nextNode(); n; n = walk.nextNode()) {
       const e = n.parentElement;
-      if (!n.textContent.trim() || e.closest("h1")) continue;
+      if (!/[^\s★☆]/.test(n.textContent) || e.closest("h1, h2") || !e.getClientRects().length) continue;
       const r = document.createRange();
       r.selectNodeContents(n);
       let alpha = 1;
@@ -64,7 +77,7 @@ for (const [state, save] of STATES) for (const lang of ["ko", "en"]) for (const 
     }
     return out;
   });
-  await p.addStyleTag({ content: "#overlay .panel :not(h1, h1 *) { color: transparent !important; text-shadow: none !important; } #overlay .panel .btn { outline: none !important; } #overlay .panel .new-tag { visibility: visible; }" });
+  await p.addStyleTag({ content: "#overlay .panel :not(h1, h1 *, h2) { color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; } #overlay .panel .btn { outline: none !important; } #overlay .panel .new-tag { visibility: visible; }" });
   const worst = items.map(() => 99);
   for (let t = 0; t < 8; t++) {
     await p.waitForTimeout(650);
@@ -74,6 +87,7 @@ for (const [state, save] of STATES) for (const lang of ["ko", "en"]) for (const 
   const low = items.map((q, i) => [worst[i], q.text]).sort((m, n) => m[0] - n[0]);
   const under = low.filter(([v]) => v < MIN);
   bad += under.length;
+  if (process.argv.includes("--list")) console.log(state, lang, w, under.map(([v, t]) => `${v.toFixed(1)} ${t}`).join(" / "));
   rows.push(`| ${state} | ${lang} ${w}×${h} | ${low[0][0].toFixed(1)} (${low[0][1]}) | ${under.length}/${items.length} |`);
 }
 await b.close();
