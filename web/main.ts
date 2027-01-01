@@ -2951,7 +2951,7 @@ function renderShop(): void {
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
-    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
+    shopPurse(g),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
     firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 창을 닫아도 첫 화면의 이어 하기로 하던 자리부터 한다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
@@ -3108,6 +3108,16 @@ function affordable(ch: string): number {
 /** 영구 강화 화면에서 보고 있는 캐릭터 */
 let metaChar = "";
 
+/** 상점의 지갑: 강화 화면의 코인 알약과 같은 모양으로 가진 골드와 체력을 */
+function shopPurse(game: Game): HTMLElement {
+  const pill = (name: string, text: string): HTMLElement => {
+    const p = el("strong", "coin-pill", text);
+    const ic = icon(name);
+    if (ic) p.prepend(ic);
+    return p;
+  };
+  return row([pill("gold", `골드 ${Math.floor(game.player.gold)}`), pill("vigor", `체력 ${hpNumbers(game.player.hp, game.player.maxHp)}`)], "row purse");
+}
 /** 가진 코인 */
 function coinPill(): HTMLElement {
   const c = el("strong", "coin-pill", `코인 ${num(save.coins)}`);
@@ -3763,8 +3773,9 @@ function rerollRow(): HTMLElement[] {
     renderChoice();
     saveLive();
   }, "btn ghost later redraw");
-  if (!COARSE) b.append(...byInput("R", "Y", "kbd"));
+  // 키 이름은 다른 단추처럼 글 뒤에
   b.append(el("span", "", "다시 뽑기"), el("small", "", `${g.player.cardRerolls}번 남음`));
+  if (!COARSE) b.append(...byInput("R", "Y", "kbd"));
   b.disabled = !canReroll(g);
   b.dataset.key = "r";
   return [row([b])];
@@ -6330,7 +6341,7 @@ function frame(now: number): void {
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
     const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
-    const sv = calm || !shakeOn || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
+    const sv = calm || !shakeOn || shake <= 0 || dbg.bare ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
       if (!aimCache || aimTick % 6 === 0) {
@@ -6354,7 +6365,7 @@ function frame(now: number): void {
     setTextZones(zones.all);
     const d0 = performance.now();
     setBossIntro(banner?.boss && screen === "play" ? banner.boss : null, banner?.age ?? 9, calm);
-    drawWorld(ctx, g, sv, fx, clock, aimCache);
+    drawWorld(ctx, g, sv, dbg.bare === 2 ? [] : fx, clock, aimCache);
     tDraw = performance.now() - d0;
     // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
     if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
@@ -6623,6 +6634,8 @@ const botOnly = (): boolean => !!auto && !auto.human;
 interface PopDebug {
   /** 점검용: 사건 종류마다 마지막으로 일어난 판 시각 */
   seen?: Record<string, number>;
+  /** 점검용: 1이면 화면을 흔들지 않고, 2면 효과도 빼고 그린다 (같은 순간을 견줘 주인공이 얼마나 덮이는지 잰다. tools/read-check.mjs) */
+  bare?: 0 | 1 | 2;
   screen: string;
   stage: number;
   time: number;
@@ -6672,7 +6685,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
+  shot?: { /** 이어지는 연쇄의 단계 */ chain: number; on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -7060,6 +7073,7 @@ function autoTick(dt: number): void {
       const beat = g.drums.find((e) => !e.dead && !e.broken);
       const [dx, dy] = beat ? at(beat.x, beat.y) : [-1, -1];
       dbg.shot = {
+        chain: chainRun && g.time - chainRun.t < 1 ? chainRun.depth : 0,
         friend: g.visit?.state === "here",
         gift: g.gift?.state === "here",
         dx,
