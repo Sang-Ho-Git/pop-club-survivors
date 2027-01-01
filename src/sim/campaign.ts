@@ -20,7 +20,6 @@ import { hardStage } from "../progression/hard.ts";
 import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
 import { planVisits, rollVisits } from "../combat/visits.ts";
-import { planLull } from "../combat/lull.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
 import { startWeaponUse } from "../progression/quests.ts";
@@ -218,6 +217,8 @@ export function startStage(
   prankGame(g, pranks, extra.prankScale);
   forkGame(g, fork);
   prepGame(g, prep);
+  // 첫 스테이지의 저금통은 3분의 2가 찬 채로 시작한다 (처음 30초 안에 첫 터뜨림이 보이게). 다음 스테이지부터는 빈 통
+  if (!carry) for (const w of g.weapons) if (w.level.params.bankpop) w.charge = Math.round(((w.level.params.need ?? 0) * 2) / 3);
   if (carry) {
     g.player.level = carry.level;
     g.player.passives = { ...carry.passives };
@@ -266,7 +267,6 @@ export function startStage(
     g.player.visits = carry?.visits ?? rollVisits(seed, characterId);
     planVisits(g);
   }
-  planLull(g, !!extra.endless);
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;
   g.player.cushionBonusUp = meta?.specials.cushionBonusUp ?? 0;

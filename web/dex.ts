@@ -30,6 +30,8 @@ export interface DexUi {
   charName: (id: string) => string;
   /** 잠긴 캐릭터의 조건과 진행 글 */
   lockText: (id: string) => string;
+  /** 체력·방어 같은 수치 한 줄 */
+  stats: (id: string) => string;
   /** 잠긴 캐릭터를 여는 조건 한 줄 */
   condition: (id: string) => string;
   /** 입고 있는 옷까지 넣은 얼굴 색 (CSS filter, 기본이면 빈 글) */
@@ -119,13 +121,6 @@ function marks(ui: DexUi, list: [boolean, string, string?][]): HTMLElement {
   );
 }
 
-/** 조각마다 꺾이지 않는 한 줄 (lines면 조각마다 한 줄씩). 자리가 모자라면 조각째 다음 줄로 (가운뎃점이 줄 앞에 홀로 남지 않게) */
-function nowrapJoin(ui: DexUi, parts: string[], lines = false): HTMLElement {
-  const box = ui.el("span", lines ? "bits lines" : "bits");
-  box.append(...parts.map((t) => ui.el("i", "", t)));
-  return box;
-}
-
 function card(ui: DexUi, cls: string, parts: (HTMLElement | null)[]): HTMLElement {
   const c = ui.el("div", `dex-card ${cls}`.trim());
   for (const p of parts) if (p) c.append(p);
@@ -159,47 +154,94 @@ function sortButton(ui: DexUi, save: SaveData): HTMLElement[] {
   return [b];
 }
 
+/** 캐릭터 탭에서 펼쳐 둔 친구 */
+let opened = "";
+
+function characterFace(ui: DexUi, id: string, cls: string): HTMLElement | null {
+  const face = portrait(id);
+  if (!face) return null;
+  const img = document.createElement("img");
+  img.src = face.src;
+  img.alt = "";
+  img.className = cls;
+  const filter = ui.faceFilter(id);
+  if (filter) img.style.filter = filter;
+  return img;
+}
+
+/** 캐릭터 탭: 작은 카드 스무 장(얼굴·이름·별, 잠긴 친구는 별 대신 막대)과, 고른 한 명만 펼친 칸. 전에는 카드마다 미션 셋까지 적어 글이 빽빽했다 */
 function characterCards(ui: DexUi, save: SaveData): HTMLElement[] {
   const ids = ui.order.filter((id) => CHARACTERS[id]);
   const shut = lockedOnes(ui, save);
   const list = nearFirst && shut.length > 1 ? [...shut.sort((a, b) => unlockRate(save, b) - unlockRate(save, a)), ...ids.filter((id) => save.unlocked.includes(id))] : ids;
-  return list.map((id) => {
-    const open = save.unlocked.includes(id);
-    const r = save.characters[id];
-    const face = portrait(id);
-    let pic: HTMLElement | null = null;
-    if (face) {
-      const img = document.createElement("img");
-      img.src = face.src;
-      img.alt = "";
-      img.className = "dex-pic";
-      const filter = ui.faceFilter(id);
-      if (filter) img.style.filter = filter;
-      pic = img;
+  if (!list.includes(opened)) opened = list[0] ?? "";
+  const box = ui.el("div", "dex-open");
+  const tiles = new Map<string, HTMLElement>();
+  const open = (id: string): void => {
+    opened = id;
+    for (const [k, t] of tiles) {
+      t.classList.toggle("on", k === id);
+      t.setAttribute("aria-pressed", String(k === id));
     }
-    const stars = starsOf(save, id);
-    const got = stars.filter((s) => s.done).length;
-    const next = stars.find((s) => !s.done);
-    return tagFresh(ui, "characters", id, card(ui, open ? (got >= FULL_STARS ? "mastered" : "") : "locked", [
-      pic,
-      ui.charTitle(ui.charName(id), got >= FULL_STARS),
-      ...(open
-        ? [
-            ui.el("span", "dex-tip", ui.tip(id)),
-            // 읽는 차례: 요령 → 전적 → 별 → 완주와 밤 딱지 → 다음 별 → 친구 미션
-            ui.el("span", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
-            ui.starRow(got),
-            marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"]]),
-            ...(r?.endlessBest ? [marks(ui, NIGHTS.map((n) => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]))] : []),
-            // 끝없는 밤과 장난 기록은 한 줄에 (카드가 길어지지 않게)
-            ...(r?.endlessBest || r?.prankBest ? [nowrapJoin(ui, [...(r.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])])] : []),
-            ...(next ? [ui.el("span", "marks", `다음 별 · ${next.text}${next.goal !== undefined ? ` ${num(next.value ?? 0)}/${num(next.goal)}` : ""}`)] : []),
-            // 친구 미션 셋과 보상 (깬 것은 ✔)
-            ui.row(questsOf(save, id).map((q) => ui.el("span", q.done ? "quest done" : "quest", `${q.done ? "✔" : "·"} ${q.text}${q.done ? "" : ` ${num(q.value)}/${num(q.n)}`}`)), "quests"),
-          ]
-        : [nowrapJoin(ui, ui.lockText(id).split(" · "), true), ui.el("span", "marks", `${unlockRate(save, id)}%`), meter(ui, unlockRate(save, id), 100)]),
-    ]));
-  });
+    box.replaceChildren(...characterOpen(ui, save, id));
+    box.classList.toggle("locked", !save.unlocked.includes(id));
+  };
+  for (const id of list) {
+    const has = save.unlocked.includes(id);
+    const got = starsOf(save, id).filter((s) => s.done).length;
+    const t = ui.button("", () => open(id), has ? (got >= FULL_STARS ? "dex-tile mastered" : "dex-tile") : "dex-tile locked");
+    t.dataset.friend = id;
+    const pic = characterFace(ui, id, "tile-face");
+    if (pic) t.append(pic);
+    t.append(ui.charTitle(ui.charName(id), got >= FULL_STARS), has ? ui.starRow(got) : meter(ui, unlockRate(save, id), 100));
+    // 방향키·패드로는 옮겨 가는 대로 펼쳐진다
+    t.addEventListener("focus", () => open(id));
+    tiles.set(id, tagFresh(ui, "characters", id, t));
+  }
+  open(opened);
+  return [ui.row([...tiles.values()], "dex-tiles"), box];
+}
+
+/** 펼친 한 명: 누구인가 · 전적과 수치 | 솜씨 별 다섯 | 친구 미션 셋. 잠긴 친구는 여는 조건과 저마다의 진행 */
+function characterOpen(ui: DexUi, save: SaveData, id: string): HTMLElement[] {
+  const has = save.unlocked.includes(id);
+  const r = save.characters[id];
+  const pic = characterFace(ui, id, "open-face");
+  const who = ui.el("div", "open-who");
+  if (!has) {
+    const [rule = "", ...ways] = ui.lockText(id).split(" · ");
+    who.append(ui.el("strong", "", ui.charName(id)), ui.el("p", "open-rule", rule), ...ways.map((w) => ui.el("p", "", w)), ui.el("p", "marks", `${unlockRate(save, id)}%`), meter(ui, unlockRate(save, id), 100));
+    return [...(pic ? [pic] : []), who];
+  }
+  const stars = starsOf(save, id);
+  const got = stars.filter((s) => s.done).length;
+  const night = [...(r?.endlessBest ? [`끝없는 밤 ${r.endlessBest}스테이지`] : []), ...(r?.prankBest ? [`장난 ${r.prankBest}개 완주`] : [])];
+  who.append(
+    ui.charTitle(ui.charName(id), got >= FULL_STARS),
+    ui.el("p", "dex-tip", ui.tip(id)),
+    ui.el("p", "", r?.runs ? `${r.runs}판 · 최고 ${r.bestStage}스테이지` : "아직 해 본 적 없다"),
+    ...(night.length > 0 ? [ui.el("p", "", night.join(" · "))] : []),
+    marks(ui, [[(r?.wins ?? 0) > 0, `완주 ${r?.wins ?? 0}`], [save.feats.hardWinners.includes(id), "하드 완주"], ...(r?.endlessBest ? NIGHTS.map((n): [boolean, string] => [(r.endlessBest ?? 0) >= n.from, `밤 ${n.from}`]) : [])]),
+    ui.el("p", "open-stats", ui.stats(id)),
+  );
+  const task = (done: boolean, text: string, value?: number, goal?: number): HTMLElement => {
+    const p = ui.el("p", done ? "task done" : "task");
+    p.append(ui.el("span", "", text));
+    if (!done && goal !== undefined) p.append(ui.el("b", "", `${num(value ?? 0)}/${num(goal)}`));
+    return p;
+  };
+  const col = (title: string, list: HTMLElement[]): HTMLElement => {
+    const c = ui.el("div", "open-col");
+    c.append(ui.el("h3", "", title), ...list);
+    return c;
+  };
+  return [
+    ...(pic ? [pic] : []),
+    who,
+    col(`솜씨 별 ${got}/${stars.length}`, stars.map((s) => task(s.done, s.text, s.value, s.goal))),
+    // 친구 미션 셋: 하나 깰 때마다 코인과 꾸미기
+    col("친구 미션", questsOf(save, id).map((q) => task(q.done, q.text, q.value, q.n))),
+  ];
 }
 
 /** 아직 안 들어 본 무기: 누가 들고 시작하는지, 아니면 카드에서 나온다고 */
@@ -226,22 +268,59 @@ function emptyHint(ui: DexUi, save: SaveData): HTMLElement[] {
   return [];
 }
 
-function weaponCards(ui: DexUi, save: SaveData): HTMLElement[] {
+/** 작은 칸 여럿과 고른 하나만 펼친 칸 (캐릭터 탭과 같은 문법). 방향키·패드로는 옮겨 가는 대로 펼쳐진다 */
+const chosen: Record<string, string> = {};
+function tilesAndOpen(ui: DexUi, group: Tab, ids: string[], tile: (id: string) => HTMLElement[], cls: (id: string) => string, detail: (id: string) => HTMLElement[]): HTMLElement[] {
+  const box = ui.el("div", "dex-open one");
+  const tiles = new Map<string, HTMLElement>();
+  const open = (id: string): void => {
+    chosen[group] = id;
+    for (const [k, t] of tiles) {
+      t.classList.toggle("on", k === id);
+      t.setAttribute("aria-pressed", String(k === id));
+    }
+    box.replaceChildren(...detail(id));
+  };
+  for (const id of ids) {
+    const t = ui.button("", () => open(id), `dex-tile ${cls(id)}`.trim());
+    t.dataset.item = id;
+    t.append(...tile(id));
+    t.addEventListener("focus", () => open(id));
+    tiles.set(id, tagFresh(ui, group, id, t));
+  }
+  open(ids.includes(chosen[group] ?? "") ? chosen[group]! : ids[0]!);
+  return [ui.row([...tiles.values()], `dex-tiles of-${group}`), box];
+}
+
+function weaponTiles(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
   // 들어 본 무기가 먼저: 처음에는 물음표만 앞줄을 채웠다
-  return obtainableWeapons().sort((a, b) => Number(d.used.includes(b)) - Number(d.used.includes(a))).map((id) => {
+  const ids = obtainableWeapons().sort((a, b) => Number(d.used.includes(b)) - Number(d.used.includes(a)));
+  const pic = (id: string): HTMLElement[] => {
+    const ic = icon(id, save.feats.evolved.includes(id));
+    if (ic && !d.used.includes(id)) ic.classList.add("unseen");
+    return ic ? [ic] : [];
+  };
+  /** 스타일 둘과 진화 [해 봤나, 글] */
+  const steps = (id: string): [boolean, string][] => {
     const def = WEAPONS[id]!;
+    return [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), weaponLevel(def, BRANCH_LEVEL, b).note]), ...(canEvolve(id) ? [[save.feats.evolved.includes(id), def.levels.find((l) => l.lv === "evo")?.note ?? ""] as [boolean, string]] : [])];
+  };
+  return tilesAndOpen(ui, "weapons", ids, (id) => {
+    const dots = ui.el("span", "tile-dots");
+    for (const [on] of steps(id)) dots.append(ui.el("i", on ? "on" : ""));
+    return [...pic(id), ui.el("strong", "", d.used.includes(id) ? WEAPONS[id]!.name : "?"), dots];
+  }, (id) => (d.used.includes(id) ? "" : "locked"), (id) => {
     const used = d.used.includes(id);
-    const evolved = save.feats.evolved.includes(id);
-    const ic = icon(id, evolved);
-    if (ic && !used) ic.classList.add("unseen");
-    return tagFresh(ui, "weapons", id, card(ui, used ? "" : "locked", [
-      ic,
-      ui.el("strong", "", used ? def.name : "?"),
-      ui.el("span", "", used ? (def.levels[0]?.note ?? "") : owner(ui, id)),
-      // 스타일 둘과 진화는 이름으로. 아직 안 들어 본 무기는 가린다
-      marks(ui, [...branchesOf(id).map((b): [boolean, string] => [d.branches.includes(`${id}:${b}`), used ? (weaponLevel(def, BRANCH_LEVEL, b).note.split(":")[0] ?? b) : "?"]), ...(canEvolve(id) ? [[evolved, used ? (def.levels.find((l) => l.lv === "evo")?.note.split(" (")[0] ?? "") : "?", "evo"] as [boolean, string, string]] : [])]),
-    ]));
+    const who = ui.el("div", "open-who");
+    who.append(ui.el("strong", "", used ? WEAPONS[id]!.name : "?"), ui.el("p", "open-rule", used ? (WEAPONS[id]!.levels[0]?.note ?? "") : owner(ui, id)), ...(used ? [ui.el("p", "", owner(ui, id))] : []));
+    const col = ui.el("div", "open-col");
+    col.append(ui.el("h3", "", "스타일 둘과 진화"), ...steps(id).map(([on, text]) => {
+      const p = ui.el("p", on ? "task done" : "task");
+      p.append(ui.el("span", "", used ? text : "?"));
+      return p;
+    }));
+    return [...pic(id), who, col];
   });
 }
 
@@ -267,22 +346,23 @@ function duoCards(ui: DexUi, save: SaveData): HTMLElement[] {
   });
 }
 
-function enemyCards(ui: DexUi, save: SaveData): HTMLElement[] {
+function enemyTiles(ui: DexUi, save: SaveData): HTMLElement[] {
   const d = knownDex(save);
-  const shown = [...new Set([...obtainableEnemies(), ...d.seen.filter((id) => ENEMIES[id])])];
-  return shown.map((id) => {
-    const seen = d.seen.includes(id);
+  const ids = [...new Set([...obtainableEnemies(), ...d.seen.filter((id) => ENEMIES[id])])];
+  const pic = (id: string): HTMLElement => {
     const def = ENEMIES[id]!;
-    const pic = enemyPortrait(id, def.rank ?? "normal", def.trait ?? null, 144);
-    pic.className = "dex-foe";
-    pic.setAttribute("aria-hidden", "true");
-    if (!seen) pic.classList.add("unseen");
-    return tagFresh(ui, "enemies", id, card(ui, seen ? "" : "locked", [
-      pic,
-      ui.el("strong", "", seen ? ENEMIES[id]!.name : "?"),
-      ui.el("span", "", seen ? enemyDesc(id) : metAt(firstStage(id))),
-      seen ? ui.el("span", "marks", `쓰러뜨림 ${(d.defeated[id] ?? 0).toLocaleString("ko-KR")}`) : null,
-    ]));
+    const c = enemyPortrait(id, def.rank ?? "normal", def.trait ?? null, 144);
+    c.className = "dex-foe";
+    c.setAttribute("aria-hidden", "true");
+    if (!d.seen.includes(id)) c.classList.add("unseen");
+    return c;
+  };
+  return tilesAndOpen(ui, "enemies", ids, (id) => [pic(id), ui.el("strong", "", d.seen.includes(id) ? ENEMIES[id]!.name : "?")], (id) => (d.seen.includes(id) ? "" : "locked"), (id) => {
+    const seen = d.seen.includes(id);
+    const who = ui.el("div", "open-who");
+    who.append(ui.el("strong", "", seen ? ENEMIES[id]!.name : "?"), ui.el("p", "open-rule", seen ? enemyDesc(id) : metAt(firstStage(id))));
+    if (seen) who.append(ui.el("p", "marks", `쓰러뜨림 ${(d.defeated[id] ?? 0).toLocaleString("ko-KR")}`), ui.el("p", "", metAt(firstStage(id))));
+    return [pic(id), who];
   });
 }
 
@@ -461,9 +541,9 @@ function recordCards(ui: DexUi, save: SaveData): [HTMLElement[], HTMLElement[]] 
 }
 
 const BUILD: Record<Tab, (ui: DexUi, save: SaveData) => HTMLElement[]> = {
-  characters: characterCards,
-  weapons: weaponCards,
-  enemies: enemyCards,
+  characters: () => [],
+  weapons: () => [],
+  enemies: () => [],
   achievements: () => [],
   records: (ui, save) => recordCards(ui, save)[0],
 };
@@ -490,7 +570,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   );
   const head = ui.el("div", "dex-head");
   const whole = ui.row([ui.el("h2", "", `도감 · 수집률 ${percent(save)}%`), meter(ui, percent(save), 100)], "dex-title");
-  head.append(whole, tabs, ui.el("p", "small by-pad dex-pad", "LB · RB로 탭을 넘기고, 오른쪽 스틱으로 아래를 본다"), ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`));
+  head.append(whole, tabs, ui.el("p", "small by-pad dex-pad", "LB · RB로 탭을 넘기고, 오른쪽 스틱으로 아래를 본다"), ui.row([ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`), ...sortButton(ui, save)], "dex-count-row"));
   // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
   const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
     card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
@@ -499,8 +579,8 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
   const nights = tab === "records" ? recordCards(ui, save)[1] : [];
   const extra = tab === "records" ? [...friendRecords(ui, save), ...(nights.length > 0 ? [ui.el("h3", "dex-sub", "끝없는 밤 순위 · 가장 멀리 간 친구부터"), ui.row(nights, "dex-grid dex-records")] : [])] : [...duos, ...guests];
-  const body = tab === "achievements" ? achievementGroups(ui, save).flatMap(([title, list]) => [ui.el("h3", "dex-sub", title), ui.row(list, "dex-grid dex-achievements")]) : [ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`)];
-  ui.show([head, ...emptyHint(ui, save), ...sortButton(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")], "row meta-foot")], "panel dex");
+  const body = tab === "characters" ? characterCards(ui, save) : tab === "weapons" ? weaponTiles(ui, save) : tab === "enemies" ? enemyTiles(ui, save) : tab === "achievements" ? achievementGroups(ui, save).flatMap(([title, list]) => [ui.el("h3", "dex-sub", title), ui.row(list, "dex-grid dex-achievements")]) : [ui.row(BUILD[tab](ui, save), `dex-grid dex-${tab}`)];
+  ui.show([head, ...emptyHint(ui, save), ...body, ...extra, ui.row([ui.button("뒤로", ui.back, "btn ghost", "back")], "row meta-foot")], "panel dex");
   // 고른 탭에 초점 (LB·RB로 바꿔도 패드 A가 보이는 탭을 누른다)
   document.querySelector<HTMLElement>(".dex-tabs .on")?.focus({ preventScroll: true });
 }

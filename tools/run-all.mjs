@@ -28,12 +28,14 @@ const STEPS = [
   ["check", npm, ["run", "check"]],
   // 빌드는 경고를 내고도 0으로 끝난다 (글꼴에 없는 한글 등)
   ["build", npm, ["run", "build:web"], /글꼴에 없는|▲ \[WARNING\]|\bwarning\b/i],
+  // 20MB 넘는 파일 알림 (막지 않는다. '!' 줄은 통과해도 보여 준다)
+  ["big-files", process.execPath, ["tools/big-files.mjs"]],
   // 나란히 돌려도 되는 것 (긴 것부터)
   ...(full ? [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "200", "--workers", "2"], undefined, true]] : []),
-  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "quit-check", "safe-focus-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
+  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "quit-check", "safe-focus-check", "deck-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
   ...(full ? [] : [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "30"], undefined, true]]),
   // 누른 것이 먹는지 시간을 재며 보는 것은 다른 것과 함께 돌리지 않는다
-  ...["input-check", "keys-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
+  ...["input-check", "keys-check", "tap-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),
 ].filter(([name]) => !only || only.includes(name));
 const jobs = Math.max(1, Number(arg("jobs") ?? 3));
 
@@ -71,6 +73,7 @@ const step = async ([name, cmd, args, forbid]) => {
   if (!ok) failed.push(name);
   const lines = out.trim().split("\n");
   console.log(`${ok ? "✓" : "✗"} ${name.padEnd(12)} ${clock(Date.now() - at).padEnd(8)} ${lines.at(-1)?.trim().slice(0, 100) ?? ""}${again}`);
+  if (ok) for (const l of lines.filter((l) => l.startsWith("! "))) console.log(`    ${l.slice(0, 200)}`);
   if (!ok) console.log(lines.filter((l) => /✗|✘|FAIL|Error|error|실패|warning|글꼴에 없는/.test(l)).slice(0, 8).map((l) => `    ${l.trim().slice(0, 200)}`).join("\n"));
 };
 for (let i = 0; i < STEPS.length; ) {
