@@ -91,7 +91,7 @@ import notices from "../assets/THIRD-PARTY-NOTICES.txt";
 import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, soundTally, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -4632,7 +4632,7 @@ function musicScene(game: Game): Parameters<typeof setMusicScene>[0] {
     }
   }
   return {
-    boss,
+    boss: boss && (({ wool_giant: "wool", moon_bubble: "moon", rainbow_king: "king" } as const)[st?.boss?.kind ?? ""] ?? "wool"),
     bossHp,
     elite,
     dark: dim || (game.commotion?.id === "dark" && game.commotion.state === "on"),
@@ -6166,7 +6166,8 @@ function frame(now: number): void {
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   // 멈춘 동안(일시정지·레벨업 카드)은 같은 곡이 먹먹하게 물러난다: 돌아오면 그 자리에서 이어진다
-  setMusicMood(screen === "play" ? (paused ? "hush" : "play") : screen === "shop" ? "shop" : "menu");
+  // 쓰러진 순간에는 멎고, 결과 창에서는 징글이 끝난 뒤 그 결과에 맞는 곡이 든다
+  setMusicMood(screen === "play" ? (g?.player.dead ? "off" : paused ? "hush" : "play") : screen === "shop" ? "shop" : screen === "result" ? (lastOutcome.won ? "won" : "lost") : "menu");
   if (run && screen === "play") {
     setMusicStage(run.stageIndex + 1, run.seed);
     if (g) setMusicScene(musicScene(g));
@@ -6887,7 +6888,7 @@ function gateMutators(): void {
 Object.assign(dbg, {
   peek: () => ({ screen, ending: endingOn(), paused, choice: choiceShown, x: g?.player.x, y: g?.player.y, aim: g?.player.aim, aimAt: ((a) => (a && g ? { x: a.x - g.player.x, y: a.y - g.player.y } : null))(aimPoint()), balls: g?.balls.length ?? 0, ball: g?.ball?.current, next: g?.ball?.next, whistleCd: g?.player.whistleCd, time: g?.time, gold: g?.player.gold }),
 });
-Object.assign(dbg, { perf, perfReset });
+Object.assign(dbg, { perf, perfReset, sounds: soundTally });
 /**
  * 점검용(데스크톱 스모크, 읽기만): 판 그림(바닥·주인공·보스·기믹)이 모두 풀리고 실제로 그려지는가.
  * 못 읽는 형식이면 판에서는 조용히 빈 칸이 된다 (AVIF를 못 읽는 Electron)

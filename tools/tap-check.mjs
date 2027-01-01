@@ -83,10 +83,16 @@ async function after({ how = "mouse", cut = "none", aim = "off", wait = 0.45 }) 
       for (let i = 0; i < 1800; i++) {
         await frame();
         const at = peek().screen;
+<<<<<<< HEAD
         if (at !== "play") {
           // 판을 처음 벗어난 때부터 센다. 상점에 머무는 동안은 단추를 누를 때까지 돈다
           if (!left) { left = true; fired = 0; }
         } else if (left) break;
+=======
+        if (at !== "play" && !left) { left = true; fired = 0; }
+        // 다음 스테이지에 들어설 때까지 기다린다 (전에는 상점에 들어간 바로 다음 프레임에 그만두어, 아래의 누르는 때가 우연히 맞아야 통과했다)
+        else if (left && at === "play") break;
+>>>>>>> origin/claude/keen-fermi-kozt4p
         if (i % 30 === 29) {
           const list = [...document.querySelectorAll("#overlay:not([hidden]) button")].filter((b) => !b.disabled && !b.classList.contains("later"));
           (list.find((b) => b.dataset.act === "next-stage") ?? list[0])?.click();

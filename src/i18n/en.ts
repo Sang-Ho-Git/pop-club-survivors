@@ -138,7 +138,7 @@ export const EN: Record<string, string> = {
   뒤로: "Back",
 
   /* ── 해금 ── */
-  "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 12개 넘기기)": "Clear stage 5, the first boss (or 12 stages in total)",
+  "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 10개 넘기기)": "Clear stage 5, the first boss (or 10 stages in total)",
   "쿠션 팡 모두 180번 또는 3쿠션 팡 모두 20번 (또는 6판 하기)": "180 total bank pops or 20 three-cushion pops (or play 6 runs)",
   "방울 모두 30000개 터뜨리기": "Pop 30,000 bubbles in total",
   "몽글로 스테이지 10 클리어 (또는 10판 하기)": "Clear stage 10 as Puffy (or play 10 runs)",
@@ -1204,12 +1204,12 @@ export const EN: Record<string, string> = {
   "주운 체리": "Cherries",
   "안 맞고 넘긴 스테이지": "No-hit stages",
 
-  "쿠션 팡 모두 150번": "150 bank pops in total",
-  "엘리트 방울 모두 160마리 쓰러뜨리기": "Defeat 160 elite bubbles in total",
-  "색 폭탄 모두 250번 터뜨리기": "Pop 250 color bombs in total",
+  "쿠션 팡 모두 60번 (또는 스테이지 22개)": "60 bank pops in total (or 22 stages)",
+  "엘리트 방울 모두 100마리 쓰러뜨리기": "Defeat 100 elite bubbles in total",
+  "색 폭탄 모두 130번 터뜨리기 (또는 스테이지 35개)": "Pop 130 color bombs (or 35 stages)",
   "한 번에 8개 이상 터뜨리기 1800번": "Pop 8+ bubbles at once 1,800 times",
-  "안 맞고 30스테이지 (또는 스테이지 170개)": "30 no-hit stages (or 170 stages cleared)",
-  "연쇄 ×8까지 잇기 80번": "Reach a ×8 chain 80 times",
+  "안 맞고 30스테이지 (또는 스테이지 110개)": "30 no-hit stages (or 110 stages cleared)",
+  "연쇄 ×8까지 잇기 45번": "Reach a ×8 chain 45 times",
   "8명으로 완주 (또는 스테이지 260개)": "Win with 8 characters (or 260 stages cleared)",
 
   /* ── 다음 목표 ── */
@@ -1240,7 +1240,7 @@ export const EN: Record<string, string> = {
   "한 판에 새순 380번 심기": "Plant sprouts 380 times in one run",
   "한 판에 요요로 6,800번 치기": "6,800 yo-yo hits in one run",
   "한 판에 별로 18,000번 맞히기": "18,000 star hits in one run",
-  "한 판에 장난 700번 치기": "Play 700 tricks in one run",
+  "한 판에 장난 600번 치기": "Play 600 tricks in one run",
   "한 판에 2,400개 삼키기": "Swallow 2,400 in one run",
   "한 판에 메아리 960번": "Echo 960 throws in one run",
   "한 판에 저금통 140번 터뜨리기": "Crack the bank 140 times in one run",
@@ -1622,7 +1622,7 @@ export const EN: Record<string, string> = {
   "산울림 (길잡이 별로 진화): 던질 때마다 메아리 네 개가 무리를 찾아간다": "Mountain Echo (with Guiding Star): four echoes hunt groups on every throw",
   "돌림노래": "Round song",
   "체리 모두 600개 줍기 (또는 한 판에 97개)": "Pick up 600 cherries (or 97 in one run)",
-  "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번)": "50 three-cushion pops (or 25 in one run, or 2,500 bank pops)",
+  "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번, 스테이지 48개)": "50 three-cushion pops (or 25 in one run, 2,500 bank pops, 48 stages)",
   "한 판에 3쿠션 팡 4번": "4 three-cushion pops in one run",
   "턱받이": "Bib",
   "말랑 볼": "Soft cheeks",
@@ -1857,7 +1857,7 @@ export const EN: Record<string, string> = {
   "큰 팡 모두 2,200번": "2,200 big pops in total",
   "모래에 18,000개 담기": "Catch 18,000 bubbles in sand",
   "큰 팡 모두 1,400번": "1,400 big pops in total",
-  "소동 모두 합쳐 110번 버티기": "Survive 110 commotions in total",
+  "소동 모두 합쳐 90번 버티기": "Survive 90 commotions in total",
   "도장 12번 (또는 하드 2번, 스테이지 330개)": "12 stamps (or win Hard twice, or 330 stages cleared)",
   "박수": "Hand Clap",
   "박수를 치면 둘레의 방울이 가까운 같은 색 쪽으로 한 걸음 다가간다": "A clap makes nearby bubbles hop toward their own color",
