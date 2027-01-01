@@ -1154,6 +1154,8 @@ interface Tip {
   keys?: () => BothChips;
   hurt?: boolean;
   again?: boolean;
+  /** 시키는 것을 벌써 해 보았는지 (그러면 일찍 걷는다) */
+  done?: () => boolean;
 }
 /**
  * 첫 판의 조작 안내. 한 번에 하나, 사이를 띄운다: 전에는 첫 1분 내내 안내가 떠 있었고, 급할 때 쓰는 입바람은 48초에야 나와
@@ -1162,6 +1164,7 @@ interface Tip {
 const HINTS_BALL: Tip[] = [
   // 시작 배너(3초)가 걷힌 뒤에: 둘이 함께 뜨면 어느 쪽도 안 읽힌다
   { at: 3, text: () => (COARSE ? "화면을 누르고 끌면 움직인다. 톡 치면 그곳으로 색 공을 던진다 (무기는 저절로 나간다)" : "색 공은 직접 던지고, 무기는 저절로 나간다"),
+    done: () => (g?.stats.ballsThrown ?? 0) >= 2,
     keys: chips([["왼쪽 스틱", "이동"], ["오른쪽 스틱", "조준"], ["RT · A", "던지기"]], () => [[[binds.up, binds.left, binds.down, binds.right].map(keyLabel).join(""), "이동"], ["마우스", "조준"], ["클릭", "던지기"]]) },
   { at: 10, text: () => "같은 색 무리에 맞혀 공까지 3개가 되면 터진다. 바닥이 빛나는 무리는 지금 공으로 터뜨릴 수 있다" },
   { at: 16, text: () => "색 공은 던진 뒤 잠깐 있어야 다시 나간다. 마구 던지기보다 무리를 겨눈다" },
@@ -2171,9 +2174,22 @@ function finishRun(won: boolean): RunNews | null {
     const firstCoins = [row([
       row([
         gotAll === gift && gift > 0 ? countCoins(gift, (n) => `첫 판 선물 +${n} 코인`) : countCoins(gotAll, (n) => `받은 코인 +${num(n)}`),
-        row([...(listed.length > 1 ? [detail] : []), ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []), el("p", "small", nextUpgradeText(played))], "coin-side"),
+        // 내기로 더 받은 것은 접지 않는다
+        ...(crownCoins > 0 ? [el("p", "small", `왕관 내기 +${crownCoins}`)] : []),
+        el("p", "small", nextUpgradeText(played)),
       ], "coin-box"),
+      ...nextFriendCard(beforeRun),
     ], "result-coins")];
+    const story = rookie ? [] : storyNodes(r0.story ?? emptyStory(), firsts);
+    // 처음 판들: 받은 코인과 다음에 만날 친구만 크게. 나머지는 접어 둔다 (작은 글 여섯 줄이 같은 무게로 늘어섰다)
+    const fold = el("details", "contrib");
+    fold.append(
+      el("summary", "", "이번 판 자세히"),
+      ...(listed.length > 1 ? [detail] : []),
+      ...(pranks.length > 0 ? [el("p", "small", `장난 ${pranks.length}개 · 코인 ×${prankCoinMul(pranks)}`)] : []),
+      ...bundle([...nextStepLine(), ...stepNews(beforeRun, save), ...foundLine], "result-more"),
+      ...story.filter((x) => x.tagName === "DETAILS").flatMap((x) => [...x.querySelectorAll<HTMLElement>(".contrib-row")]),
+    );
     show([
       resultHead(played, `${r0.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${r0.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !r0.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined, g0.player.cardRerolls < RULES.cards.rerolls ? ` · 카드 다시 뽑기 ${RULES.cards.rerolls - g0.player.cardRerolls}번` : ""),
       row([
@@ -2198,12 +2214,12 @@ function finishRun(won: boolean): RunNews | null {
         ...(simple ? [] : stepNews(beforeRun, save)),
         ...(desktop ? achievementNews(achievedNow) : []),
         // 처음 몇 판에 일찍 쓰러지면 숫자 이야기 대신 다음에 해 볼 것 하나
-        ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(r0.thrown ?? 0, r0.popped, "touch"))] : byInput(rookieTip(r0.thrown ?? 0, r0.popped, "key"), rookieTip(r0.thrown ?? 0, r0.popped, "pad"))))] : storyNodes(r0.story ?? emptyStory(), firsts)),
+        ...(rookie ? [tipBox(...(COARSE ? [el("span", "", rookieTip(r0.thrown ?? 0, r0.popped, "touch"))] : byInput(rookieTip(r0.thrown ?? 0, r0.popped, "key"), rookieTip(r0.thrown ?? 0, r0.popped, "pad"))))] : story.filter((x) => !simple || x.tagName !== "DETAILS")),
         ...(endless && !r0.dev ? endlessNight(played, beforeRun.characters[played]?.endlessBest ?? 0, reached) : []),
         ...(simple ? [] : foundLine),
         ...(records.length > 0 ? [newsLine(uiIcon("level"), `신기록! ${records.join(" · ")}`, "record-new")] : []),
       ], "result-news"),
-      ...(simple ? bundle([...nextStepLine(), ...nextUnlockLine(), ...stepNews(beforeRun, save), ...foundLine], "result-more") : []),
+      ...(simple ? [fold] : []),
       ...(simple ? [] : bundle([
         // 코인은 한 묶음: 왼쪽에 받은 코인, 오른쪽에 내역과 가진 코인 (작은 줄이 넷까지 늘어져 어수선했다)
         row([
@@ -2939,7 +2955,7 @@ function renderSelect(endless = false): void {
   const cards = rookieSelect()
     ? [
         row(all.filter((id) => isCharacterUnlocked(save, id)).map(makeCard), "chars"),
-        ...(lockedFriends() > 0 ? [el("p", "small hush-head", `기다리는 친구 ${lockedFriends()}명`)] : []),
+        ...(lockedFriends() > 0 ? [el("p", "small hush-head", `곧 만날 친구 ${lockedFriends()}명`)] : []),
         hush,
       ]
     : [row(all.map(makeCard), "chars")];
@@ -2963,7 +2979,7 @@ function renderSelect(endless = false): void {
     ...(rookieSelect() ? nextUnlockLine() : []),
     ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost", "back")]),
-  ], rookieSelect() ? "panel select rookie" : "panel select");
+  ], rookieSelect() ? `panel select rookie${firstPick ? " solo" : ""}` : "panel select");
   // 처음 초점은 위의 장난 단추가 아니라 첫 열린 캐릭터에 (패드·키보드로 바로 고르게). 설명 줄도 그 캐릭터로
   if (entering) overlay.querySelector<HTMLElement>("button.char:not(.locked)")?.focus({ preventScroll: true });
   const first = all.find((id) => isCharacterUnlocked(save, id));
@@ -3159,6 +3175,22 @@ function nextUnlockLine(): HTMLElement[] {
   if (pic) line.append(pic);
   line.append(el("span", "", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", `${num(Math.min(c.n, statValue(save, c.kind, c.stat, c.char)))}/${num(c.n)}`));
   return [line];
+}
+
+/** 처음 판들의 결과: 다음에 만날 친구를 크게. 막대는 이번 판에 나아간 만큼 차오른다 */
+function nextFriendCard(before: SaveData): HTMLElement[] {
+  const near = nextUnlock(save);
+  if (!near) return [];
+  const c = near.cond;
+  const box = el("div", "friend-card");
+  const pic = faceImg(near.id, "cface");
+  if (pic) box.append(pic);
+  const at = (s: SaveData): number => Math.min(c.n, statValue(s, c.kind, c.stat, c.char));
+  const bar = el("span", "friend-bar");
+  bar.style.setProperty("--was", `${Math.round((100 * at(before)) / c.n)}%`);
+  bar.style.setProperty("--p", `${Math.round((100 * at(save)) / c.n)}%`);
+  box.append(el("b", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}`), el("span", "how", UNLOCKS.characters[near.id]?.text ?? conditionText(c)), bar, el("em", "", `${num(at(save))}/${num(c.n)}`));
+  return [box];
 }
 
 function affordable(ch: string): number {
@@ -5474,7 +5506,7 @@ function handleEvents(game: Game): void {
         if (stageDare) fx.push({ kind: "text", x: game.player.x, y: game.player.y - 60, t: 0, life: 2, color: "#ff9d5c", text: `도전 카드 성공! ${stageDare === "tough" ? "엘리트 상자 +1" : `골드 +${RULES.dare.spicyGold}`}`, size: 1.2 });
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
-        let sign: NonNullable<typeof banner> = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날아갔다!` : "", t: CLEAR_HOLD + 0.2 };
+        let sign: NonNullable<typeof banner> = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: game.stats.poppedEnemies > 0 ? `방울 ${num(game.stats.poppedEnemies)}개 팡!` : "", t: CLEAR_HOLD + 0.2 };
         // 번 골드를 한마디로 (상점에 들어서면 그만큼 불어난다)
         const earned = stageGold(game);
         if (earned > 0) sign.sub = [sign.sub, `골드 +${earned}`].filter(Boolean).join(" · ");
@@ -6469,13 +6501,15 @@ function frame(now: number): void {
     if (k >= 0) {
       tipNow = hintQueue.splice(k, 1)[0]!;
       const keys = tipNow.keys?.() ?? null;
-      hint = { text: tipNow.text(), t: keys && tipNow.at < 10 ? 7 : 6, keys };
+      hint = { text: tipNow.text(), t: keys && tipNow.at < 10 ? 6 : 5, keys };
     }
   }
   const playShown = screen === "play" && overlay.hidden;
   if (playShown && !hint && toasts.length > 0) hint = { text: toasts.shift()!, t: 4, toast: true };
   if (hint && playShown) {
     hint.t -= dt;
+    // 시키는 것을 벌써 해 보았거나 스테이지를 깼으면 오래 두지 않는다
+    if (tipNow && !hint.toast && hint.t < 4 && (tipNow.done?.() || g?.phase === "cleared")) hint.t = Math.min(hint.t, 0.3);
     if (hint.t <= 0) {
       hint = tipNow = null;
       tipEnded = g?.time ?? tipEnded;
