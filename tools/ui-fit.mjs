@@ -36,6 +36,8 @@ const LONG = /^(meta|dex|decor|about)/;
 const browser = await chromium.launch();
 let bad = 0;
 const jobs = [];
+/** [언어, 창, 14px보다 작은 글의 가짓수] */
+const lowSeen = [];
 /** 판 안의 창 (글자 크기를 따로 정한다) */
 const IN_RUN = /^(hud|levelup|shop|chest|fork|ending|prep|branch)/;
 for (const lang of langs) for (const size of sizes) jobs.push([lang, size]);
@@ -104,19 +106,20 @@ async function run([lang, [w, h]]) {
       }
       return { tiny: [...new Set(tiny)].slice(0, 6), smallest, clip: [...new Set(clip)].slice(0, 4), wide: Math.max(o.scrollWidth - o.clientWidth, doc.scrollWidth - innerWidth), tall: o.hidden ? 0 : Math.max(o.scrollHeight - innerHeight, doc.scrollHeight - innerHeight), fill: o.hidden || !p ? 0 : Math.round((p.width / innerWidth) * 100) };
     });
-    // 판 밖 화면의 글은 1280×720에서 14px 밑으로 내려가지 않는다 (별 그림의 자리 글자와, 넘칠 때 창째 줄이는 결과 화면은 뺀다)
-    if (w === 1280 && h === 720 && !IN_RUN.test(name)) {
+    // 판 밖 화면의 글은 1280×720 이상에서 (글자 배율을 곱해) 14px 밑으로 내려가지 않는다 (별 그림의 자리 글자와, 넘칠 때 창째 줄이는 결과 화면은 뺀다)
+    if (w >= 1280 && h >= 720 && !IN_RUN.test(name)) {
       const low = await page.evaluate(() => {
         const out = {};
         const walk = document.createTreeWalker(document.querySelector("#overlay"), NodeFilter.SHOW_TEXT);
         for (let n = walk.nextNode(); n; n = walk.nextNode()) {
           const e = n.parentElement;
           if (!n.textContent.trim() || !e.getClientRects().length || e.closest(".stars, .new-count")) continue;
-          const px = parseFloat(getComputedStyle(e).fontSize);
-          if (px < 14) out[`${px}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
+          const px = parseFloat(getComputedStyle(e).fontSize) * (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1);
+          if (px < 13.95) out[`${Math.round(px * 10) / 10}px ${e.className || e.tagName}`] ??= n.textContent.trim().slice(0, 16);
         }
         return Object.entries(out).map(([k, v]) => `${k} "${v}"`);
       });
+      lowSeen.push([lang, `${w}×${h}`, low.length]);
       if (low.length) (bad++, console.log(`✗ 14px보다 작은 글 ${lang} ${name}: ${low.slice(0, 8).join(" / ")}`));
     }
     if (m.tiny.length) console.log(`작은 글 ${lang} ${w}×${h} ${name}: ${m.tiny.join(" / ")}`);
@@ -146,6 +149,10 @@ async function run([lang, [w, h]]) {
   await menu(p, "weekly", ".btn.weekly");
   await menu(p, "decor", ".btn.deco");
   await menu(p, "settings", byAct("settings"));
+  for (const [i, t] of [[1, "view"], [2, "keys"], [3, "ease"]]) {
+    await p.locator(".set-tab").nth(i).click();
+    await measure(p, `settings-${t}`);
+  }
   await p.locator(byAct("about")).first().click();
   await measure(p, "about");
   await menu(p, "meta", byAct("meta"));
@@ -205,6 +212,32 @@ async function run([lang, [w, h]]) {
   await p.locator(byAct("meta")).first().click();
   await measure(p, "meta-first");
   await p.context().close();
+
+  // '○코인만 더 모으면' 줄: 1280×720에서 UI 크기를 200%로 골라도 글이 잘리거나 옆으로 나가지 않는다
+  // (친구를 다 연 세이브에서는 첫 화면 아래에 있어 내려야 보인다: 강화 화면은 원래 내려 보는 화면이다)
+  if (w === 1280 && h === 720) {
+    p = await open({ ...base, runs: 20, coins: 60, meta: {} });
+    await p.evaluate(() => localStorage.setItem("pop-club-survivors-ui-scale", "2"));
+    await p.reload();
+    await p.waitForTimeout(600);
+    await p.locator(byAct("meta")).first().click();
+    await p.waitForTimeout(350);
+    // 처음 열린 그대로 본다 (measure는 아래로 내려 본다)
+    const cut = await p.evaluate(() => {
+      const line = document.querySelector("#overlay .notice.advice");
+      if (!line) return "줄이 없다";
+      const box = line.getBoundingClientRect();
+      const out = [...line.querySelectorAll("*")].filter((e) => e.getClientRects().length).filter((e) => {
+        const r = e.getBoundingClientRect();
+        return e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 ? true : r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1;
+      });
+      if (box.left < 0 || box.right > innerWidth) return `줄이 화면 밖 (${Math.round(box.right)}×${Math.round(box.bottom)})`;
+      return out.map((e) => e.textContent.slice(0, 30)).join(" / ");
+    });
+    if (cut) (bad++, console.log(`✗ ${lang} ${w}×${h} 200%: '모으면' 줄 ${cut}`));
+    await measure(p, "meta-saveup-200");
+    await p.context().close();
+  }
 
   // 진짜 판: 1스테이지를 넘기면 저장되는 '이어 하기'의 스테이지를 고쳐 갈림길(5 뒤)과 결과(15 뒤)로 건너뛴다
   p = await open(base);
@@ -344,6 +377,9 @@ async function run([lang, [w, h]]) {
 }
 for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(run));
 await browser.close();
+const lowSum = {};
+for (const [l, z, n] of lowSeen) lowSum[`${l} ${z}`] = (lowSum[`${l} ${z}`] ?? 0) + n;
+if (lowSeen.length) console.log(`14px보다 작은 글(판 밖, 가짓수): ${Object.entries(lowSum).map(([k, n]) => `${k} ${n}`).join(" · ")}`);
 for (const lang of langs) {
   console.log(`\n[${lang}] 화면 너비를 채우는 비율 % (↓ 아래로 넘친 px, → 옆으로 넘친 px)`);
   const names = [...new Set(rows.map((r) => r.name))];

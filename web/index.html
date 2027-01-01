@@ -67,6 +67,10 @@
     /* 남색 굵은 외곽 + 안쪽 윗줄 윤기 + 바닥 그림자 */
     box-shadow: 0 0 0 4px var(--ink), inset 0 3px 0 rgba(255,255,255,0.22), 0 12px 0 4px rgba(4,4,20,0.55);
   }
+  /* 울트라와이드(21:9): 도감만 창을 넓혀 업적·무기를 한 번에 더 본다. 영구 강화는 넓혀도 거의 그대로라 두었다 */
+  @media (min-aspect-ratio: 2/1) and (min-width: 1800px) {
+    #overlay .panel.dex { width: min(100%, 1500px); }
+  }
   /* 캐릭터 7장: 넓은 화면에서는 4+3 두 줄, 초상을 왼쪽에 작게 둔 낮은 카드 (1280×720에 한 화면) */
   @media (min-width: 900px) {
     /* 영구 강화: 넓은 화면에서는 패널을 넓혀 설명 줄바꿈과 세로 스크롤을 줄인다 */
@@ -192,7 +196,7 @@
     background: linear-gradient(180deg, #34328e 0%, var(--card) 100%); border: 3px solid var(--card-edge); border-radius: 18px; padding: 14px 16px; line-height: 1.45;
     box-shadow: 0 0 0 3px var(--ink), inset 0 2px 0 rgba(255,255,255,0.18), 0 6px 0 3px rgba(4,4,20,0.5);
   }
-  .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled) { border-color: var(--gold); transform: translateY(-2px); }
+  .card:hover:not(:disabled), .char:hover:not(:disabled), .node:hover:not(:disabled, [aria-disabled]) { border-color: var(--gold); transform: translateY(-2px); }
   .card strong, .char strong, .node strong { font-family: var(--display); font-weight: 400; font-size: 20px; color: var(--cream); text-shadow: 0 2px 0 var(--ink); }
   .card span, .char span, .node span { font-size: 14px; color: var(--mute); white-space: pre-line; }
   /* 작은 그림표 (시트 8×10칸. 그림 주소는 web/art.ts가 넣는다) */
@@ -453,7 +457,8 @@
   .dex-card.stat { justify-content: center; }
   .dex-card.stat strong { font-size: 26px; }
   /* 도감의 캐릭터 탭: 작은 카드 스무 장과 펼친 한 명 */
-  .dex-tiles { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 7px; }
+  /* 칸 수의 상한만 정한다: 글자를 키워 자리가 좁아지면 줄이 늘고 이름이 잘리지 않는다 */
+  .dex-tiles { --most: 10; --least: 98px; display: grid; grid-template-columns: repeat(auto-fill, minmax(max(var(--least), calc((100% - (var(--most) - 1) * 7px) / var(--most) - 0.1px)), 1fr)); gap: 7px; }
   .dex-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 6px 4px 6px; font: inherit; color: var(--cream); border: 2.5px solid #6562c4; border-radius: 15px; background: linear-gradient(180deg, rgba(64,60,160,0.55), rgba(11,13,42,0.5)); box-shadow: 0 0 0 2px var(--ink); cursor: pointer; }
   .dex-tile strong { font-family: var(--display-sm); font-weight: 400; font-size: 17px; line-height: 1.15; white-space: nowrap; letter-spacing: -0.02em; }
   .dex-tile .stars { font-size: 14px; line-height: 16px; }
@@ -465,8 +470,7 @@
   .dex-tile.on { border-color: #ffe14d; border-style: solid; background: #403dab; }
   .dex-tile .new-tag { left: -5px; top: -9px; }
   .tile-face { width: 64px; height: 50px; object-fit: cover; border-radius: 12px; border: 2.5px solid var(--ink); box-sizing: border-box; }
-  .dex-open { display: grid; grid-template-columns: 116px minmax(0, 1.5fr) minmax(0, 1.12fr) minmax(0, 1.12fr); gap: 6px 18px; align-items: start; min-height: 196px; box-sizing: border-box; padding: 10px 18px; border: 2.5px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.42); font-size: 15.5px; line-height: 1.35; word-break: keep-all; }
-  .dex-open.locked { grid-template-columns: 116px minmax(0, 1fr); }
+  .dex-open { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: start; min-height: 196px; box-sizing: border-box; padding: 10px 18px; border: 2.5px solid #ffe14d; border-radius: 18px; background: rgba(11,13,42,0.42); font-size: 15.5px; line-height: 1.35; word-break: keep-all; }
   :lang(en) .dex-open { font-size: 14.5px; line-height: 1.28; }
   .open-face { width: 116px; height: 96px; object-fit: cover; border-radius: 17px; border: 3px solid var(--ink); box-sizing: border-box; }
   .dex-open p { margin: 0; }
@@ -479,11 +483,34 @@
   .open-who .tbar { display: block; width: min(100%, 420px); height: 9px; border-radius: 5px; background: linear-gradient(to right, #7ee8ff var(--p), rgba(8,8,40,0.6) var(--p)); }
   .open-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
   .open-col h3 { margin: 0 0 2px; font-family: var(--display-sm); font-weight: 400; font-size: 17px; color: var(--sky); }
-  .open-col .task { display: flex; justify-content: space-between; gap: 10px; }
+  .dex-open > :not(.open-who, .open-col) { flex: none; }
+  .dex-open > .open-who { flex: 1.4 1 240px; }
+  .dex-open > .open-col { flex: 1.1 1 230px; }
+  .dex-open.one > .open-col { flex: 1.25 1 300px; }
+  .open-col .task { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
   .open-col .task b { flex: none; font-weight: 400; color: #8fd8f0; font-variant-numeric: tabular-nums; }
-  .open-col .task.done { color: var(--gold); justify-content: flex-start; }
+  .open-col .task span { flex: 0 1 auto; min-width: 0; }
+  .open-col .task.done { flex-wrap: nowrap; color: var(--gold); justify-content: flex-start; }
   .open-col .task.done::before { content: ""; flex: none; width: 17px; height: 17px; margin: 2px -4px 0 0; background: var(--ui-check) center / contain no-repeat; }
-  @media (max-width: 900px) { .dex-tiles { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); } .dex-open, .dex-open.locked { grid-template-columns: 84px minmax(0, 1fr); } .open-face { width: 84px; height: 70px; } .open-col { grid-column: 1 / -1; } }
+  .dex-tile .ico { --ico: 52px; }
+  .dex-tile .dex-foe { width: 58px; height: 58px; }
+  .dex-tile .ico.unseen, .dex-open .ico.unseen { filter: grayscale(0.9) brightness(0.42) !important; }
+  .dex-tiles.of-weapons { --most: 9; --least: 112px; }
+  .dex-tiles.of-enemies { --most: 8; --least: 116px; }
+  .dex-tiles.of-enemies strong { white-space: normal; text-align: center; line-height: 1.1; word-break: keep-all; }
+  .dex-tiles.of-weapons strong { font-size: 16px; }
+  .dex-tiles.of-weapons .dex-tile { gap: 2px; padding: 5px 3px 5px; }
+  .dex-tiles.of-weapons .ico { --ico: 40px; }
+  .dex-tile .dex-foe.unseen, .dex-open .dex-foe.unseen { filter: brightness(0) invert(0.36) sepia(1) saturate(3.4) hue-rotate(205deg) opacity(0.75) !important; }
+  .tile-dots { display: flex; gap: 5px; height: 10px; }
+  .tile-dots i { width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #6a67b4; }
+  .tile-dots i.on { border-color: var(--ink); background: #3ddc84; }
+  .dex-open.one { min-height: 142px; }
+  .dex-open.one > .ico { --ico: 92px; }
+  .dex-open.one > .dex-foe { width: 96px; height: 96px; }
+  .dex-open.one .task { font-size: 16px; }
+  .node.nope { animation: nope .34s ease-out; }
+  @media (max-width: 900px) { .open-face { width: 84px; height: 70px; } }
   /* 정보: 게임 이름을 가운데 크게, 고지는 접는 줄로 */
   .panel.about { align-items: center; text-align: center; }
   .panel.about > :is(.eyebrow, h2) { align-self: flex-start; }
@@ -590,7 +617,7 @@
   .nfoot .price { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 1px 11px 1px 3px; font-size: 15px !important; line-height: 1.35; color: var(--ink) !important; border: 2px solid var(--ink); border-radius: 999px; background: linear-gradient(180deg, #fff29a, #ffce3a 55%, #ffb92e); word-break: keep-all; }
   .nfoot .price::before { content: ""; flex: none; width: 21px; height: 21px; background: var(--ui-coin) center / contain no-repeat; }
   .nfoot .off { font-size: 12.5px !important; color: #9ff0c4; font-family: var(--display-sm); }
-  .branch .node:disabled { opacity: 1; }
+  .branch .node[aria-disabled] { opacity: 1; cursor: default; }
   .node.short .nfoot .price { color: var(--cream) !important; background: #2b2871; }
   .node.short .nfoot .price::before { filter: grayscale(0.7) brightness(0.85); }
   .node.short .nfoot .off { color: #ffb3a6; }
@@ -766,6 +793,7 @@
   .dex-tabs .ctab.on { background: linear-gradient(180deg, #5f5bd6, #403dab); }
   .dex-count-row { display: flex; align-items: center; justify-content: space-between; gap: 6px 18px; }
   .dex-count-row p { margin: 0; }
+  .set-group[hidden], .keytable[hidden] { display: none !important; }
   .btn.dex-sort { flex: none; margin: -3px 0; padding: 4px 16px; font-size: 15px; }
   .dex-card.locked > .marks + .tbar { margin-top: 2px; }
   .dex-card.locked:not(.ach) > .marks { margin-top: auto; }
@@ -1345,6 +1373,71 @@
     :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.pw.pw, .way) { font-size: 15.5px; }
     :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail .mine :is(.next-star, .quest, .rec) { font-size: 16px !important; }
     @media (max-height: 600px) { .panel.select:not(.rookie, :has(.prank-list)) .char-detail { min-height: 140px; gap: 6px; margin-top: 6px; } }
+    /* 강화 칸: 이름·단계·값만. 하는 일은 아래 설명 줄에 */
+    .panel.meta .branch .node { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 8px; padding: 5px 9px 6px; }
+    .panel.meta .branch .node .nhead { grid-column: 1 / -1; }
+    .panel.meta .branch .node .nhead strong { font-size: 19px; }
+    .panel.meta .branch .node :is(.nhead .lv, .note, .nfoot .off) { display: none; }
+    .panel.meta .branch .node .pips { height: 10px; }
+    .panel.meta .branch { gap: 9px; }
+    .panel.meta .tree { grid-template-columns: repeat(auto-fit, minmax(min(208px, 100%), 1fr)); }
+    .panel.meta .branch .node .nhead .ico { --ico: 30px; }
+    .panel.meta .branch .node .pips i.tail { height: 5px; }
+    .panel.meta .branch .node .nfoot { margin: 0; padding: 0; }
+    .panel.meta .branch .node .nfoot .price.price { font-size: 16px !important; }
+    .panel.meta .branch .node:is(.shut, .done) .nfoot .price.price { padding: 0; }
+    .panel.meta .branch .node .nfoot .why { display: none; }
+    .panel.meta .branch .node .nfoot .price span { font-size: inherit !important; color: inherit; }
+    .panel.meta .branch .node.pick.short { padding-bottom: 15px; }
+    .panel.meta .node-open { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 6px 18px; border-radius: 16px; background: rgba(8,8,40,0.5); }
+    .node-open .ico { --ico: 46px; flex: none; }
+    .node-open .what { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: baseline; min-width: 0; }
+    .node-open .what strong { font-family: var(--display); font-weight: 400; font-size: 22px; line-height: 1.2; color: #ffe14d; }
+    .node-open .lv { font-family: var(--display-sm); font-size: 17px; color: var(--mute); }
+    .node-open .does { grid-column: 1 / -1; margin: 0; font-size: 18px; line-height: 1.3; color: var(--cream); word-break: keep-all; }
+    .node-open .sum { margin-left: 12px; font-weight: 400; color: #ffd76a; }
+    .node-open .state { flex: none; margin: 0; text-align: right; font-family: var(--display-sm); font-size: 20px; color: #ffe27a; }
+    .node-open .state small { display: block; font-size: 16px; color: #ffb3a6; }
+    .node-open .state.shut { font-size: 17px; color: #d9d6ff; }
+    .node-open .state.done { color: #9ff0c4; }
+    .panel.meta > .meta-foot { display: flex; flex-direction: column; gap: 8px; }
+    :lang(en) .panel.meta .branch .node .nhead strong { font-size: 17.5px; }
+    .panel.meta .node, .panel.meta .ctab { scroll-margin-block: 90px 170px !important; }
+    /* 설정: 묶음 하나씩 크게 */
+    .panel.settings:has(.set-tabs) { width: min(100%, 860px); }
+    .panel.settings:has(.set-tabs) .set-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .panel.settings:has(.set-tabs) .set-tab.set-tab { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 8px 6px; font-size: 19px; }
+    .panel.settings:has(.set-tabs) .set-tab.on { border-color: #ffe14d; background: #4a47b8; }
+    .panel.settings:has(.set-tabs) .set-tab .ui { --u: 28px; }
+    .panel.settings:has(.set-tabs) .set-grid { display: flex; flex-direction: column; min-height: 236px; }
+    .panel.settings:has(.set-tabs) .set-group h3 { display: none; }
+    .panel.settings:has(.set-tabs) .set-group { gap: 8px; }
+    .panel.settings:has(.set-tabs) .set-row { height: 70px; padding-inline: 18px; gap: 15px; }
+    .panel.settings:has(.set-tabs) .set-row .ui { --u: 40px; }
+    .panel.settings:has(.set-tabs) .set-label.set-label { font-size: 21px; }
+    .panel.settings:has(.set-tabs) .set-help.set-help { margin-top: 3px; font-size: 16px; line-height: 19px; }
+    .panel.settings:has(.set-tabs) .set-ctl .btn { height: 42px; min-width: 104px; font-size: 18px; }
+    .panel.settings:has(.set-tabs) .set-ctl:has(.set-value) .btn { width: 52px; min-width: 0; }
+    .panel.settings:has(.set-tabs) .set-value { height: 28px; }
+    .panel.settings:has(.set-tabs) .set-value i { width: 11px; }
+    .panel.settings:has(.set-tabs) .set-always { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr); gap: 8px; padding-top: 9px; border-top: 2px solid rgba(160,155,230,0.25); }
+    .panel.settings:has(.set-tabs) .set-always .set-row { height: 58px; padding-inline: 14px; gap: 10px; }
+    .panel.settings:has(.set-tabs) .set-always .set-row .ui { --u: 32px; }
+    .panel.settings:has(.set-tabs) .set-always .set-label.set-label { font-size: 18px; }
+    .panel.settings:has(.set-tabs) .set-always .set-help.set-help { font-size: 14px; line-height: 16px; margin-top: 1px; }
+    .panel.settings:has(.set-tabs) .set-always .set-ctl .btn { height: 38px; min-width: 0; font-size: 16.5px; }
+    .panel.settings:has(.set-tabs) .set-always .set-row:has(.set-ctl > :nth-child(3)) { grid-column: 1 / -1; }
+    /* 친구 탭: 얼굴 옆에 이름과 %. 높이를 반으로 줄여 강화 칸이 더 보인다. 열 명이 넘으면 두 줄 */
+    .panel.meta .ctabs.ctabs { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(max(88px, calc((100% - (var(--n, 10) - 1) * 6px) / var(--n, 10) - 0.1px)), 1fr)); gap: 6px; }
+    .panel.meta .ctabs.ctabs .ctab { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 0 6px; padding: 4px 4px 6px 5px; text-align: left; line-height: 1.15; }
+    .panel.meta .ctabs.ctabs .cface { grid-row: 1 / span 2; width: 34px; height: 34px; margin: 0; }
+    .panel.meta .ctabs.ctabs .ctab strong { font-size: 16.5px; letter-spacing: -0.03em; }
+    .panel.meta .ctabs.ctabs .ctab .tbar { grid-column: 1 / -1; width: 100%; margin-top: 3px; }
+    .panel.meta .ctabs.ctabs .ctab:disabled::after { top: 9px; left: 22px; }
+    .panel.meta .ctabs.ctabs .ctab-rest { font-size: 14.5px !important; }
+    :lang(en) .panel.meta .ctabs.ctabs .ctab strong { font-size: 14.5px; letter-spacing: -0.04em; }
+    /* 기록의 수 칸: 넓은 창에서 칸이 늘며 좁아져 일곱 자리 수가 잘렸다 */
+    .panel.dex .dex-grid.dex-records { grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); }
     /* 판 밖 글의 하한 14px (720p). ui-fit이 지킨다 */
     .panel .small { font-size: 14px; }
     .panel.settings .set-help { font-size: 14px; line-height: 15px; }
@@ -1353,9 +1446,6 @@
     .panel.dex .dex-card.stat.night .night-title, .panel.result-in .stat-tile span, .panel.result-in small { font-size: 14px; }
     .panel.result-in:not(.fit-plain) .stat-tile span { font-size: 15px; }
     .panel.result-in:not(.fit-plain) .next-targets .left small { font-size: 16.5px; }
-    :lang(en) .panel.meta.meta .ctabs { gap: 3px; }
-    :lang(en) .panel.meta.meta .ctabs .ctab { padding-inline: 0; }
-    :lang(en) .panel.meta.meta .ctabs .ctab strong { font-size: 14px; letter-spacing: -0.06em; }
   }
   .toggle { font-family: var(--display-sm); font-size: 16px !important; }
   .waiting { outline: 3px solid #ffe14d; }
