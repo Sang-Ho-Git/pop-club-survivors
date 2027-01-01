@@ -83,15 +83,15 @@ import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale, chosenUiScale } from "./uiscale.ts";
 import { keepTap } from "./tapbuffer.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
-import { drawMenuShow } from "./menu-show.ts";
+import { drawMenuShow, showCheer } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
-import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, soundTally, unlock } from "./audio.ts";
+import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, hushJingles, soundCount, soundTally, unlock } from "./audio.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -388,6 +388,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const fresh = overlay.hidden && !!g && (screen === "play" || screen === "shop");
   // 결과 창은 크기를 재어 맞추므로(result-fit.ts) 키우지 않고 떠오르기만 한다
   const rise = screen === "result" && shownScreen !== "result";
+  const turn = !g && shownScreen !== "" && shownScreen !== screen && !overlay.hidden;
   const y = keep ? window.scrollY : 0;
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? koText(document.activeElement) : null;
@@ -396,7 +397,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const hadQuick = !overlay.hidden && !!overlay.querySelector(".quick");
   const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
-  const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : cls);
+  const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : turn ? `${cls} turn` : cls);
   for (const n of nodes) p.append(n);
   overlay.append(p);
   overlay.hidden = false;
@@ -568,7 +569,8 @@ function cardTitle(title: string): HTMLElement {
   const m = /^(.+) (Lv\S+ → \S+)$/.exec(title);
   if (!m) return el("strong", "", title);
   const e = el("strong", "", `${m[1]} `);
-  e.append(el("b", "", m[2]!));
+  // "Lv2 → 3": 뒤의 Lv까지 쓰면 알약이 길어 좁은 칸(상점, 글자 200%)에서 이름 아래로 밀렸다
+  e.append(el("b", "", m[2]!.replace("→ Lv", "→ ")));
   return e;
 }
 
@@ -762,6 +764,9 @@ const soon = (t: number, run: () => void): void => {
 /** 새 스테이지가 열리는 전환이 흐른 시간. 끝났으면 null */
 let wipe: number | null = null;
 let hitFlash = 0;
+/** 붉은 가장자리가 사라지는 초, 그 가운데 주인공이 희게 번쩍이는 앞부분(두세 프레임) */
+const HIT_FLASH = 0.3;
+const HIT_WHITE = 0.05;
 let shake = 0;
 /** 마지막 팝 자리와 시각 (연쇄 선: 앞 팝에서 새 팝으로 잇는다) */
 let lastPop: { x: number; y: number; t: number } | null = null;
@@ -1266,6 +1271,7 @@ const stageGoal = (st: NonNullable<Game["stage"]>): string => (st.clear === "bos
 
 function beginStage(): void {
   if (!run) return;
+  hushJingles(); // 쓰러짐·완주 징글이 바로 다시 한 판에 남았다 (길게는 3초)
   setHeroStars(starCount(save, run.character));
   setHeroSkin(wearsSkin(run.character));
   setHeroPerks(perksOf(save, run.character));
@@ -2400,6 +2406,21 @@ function newMode(b: HTMLButtonElement, id: ModeId): HTMLButtonElement {
  * 제목 화면: 위에서부터 시작(가장 크게) → 다른 판 방식(끝없는 밤·하드) → 둘러보기(영구 강화·도감·설정).
  * 글은 지금 알아야 하는 한두 줄만. 조작은 설정 화면과 첫 판 안내, 기록은 도감의 기록 탭에 있다.
  */
+/** 도전 단추: 오늘(이번 주) 것을 마쳤으면 체크를 단다. 안 했으면 점으로 알린다 */
+function todayMark(b: HTMLButtonElement, done: boolean): HTMLButtonElement {
+  if (b.classList.contains("is-new")) return b;
+  const m = el("i", done ? "today done" : "today");
+  m.setAttribute("aria-hidden", "true");
+  b.append(m);
+  b.title = done ? "마쳤다" : "아직 안 했다";
+  return b;
+}
+/** 열렸는데 아직 한 번도 놀지 않은 친구가 있으면 시작 단추에 알린다 */
+function freshFriends(b: HTMLButtonElement): HTMLButtonElement {
+  const n = save.runs === 0 ? 0 : CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id) && !(save.characters[id]?.runs)).length;
+  if (n > 0) b.append(el("b", "new-tag friends", n === 1 ? "새 친구" : `새 친구 ${n}명`));
+  return b;
+}
 function renderTitle(): void {
   nightMenu = false;
   screen = "title";
@@ -2435,7 +2456,7 @@ function renderTitle(): void {
       currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
-      row([...(pending ? [resumeButton(pending)] : []), button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
+      row([...(pending ? [resumeButton(pending)] : []), freshFriends(button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start"))], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
         endlessOpen ? newMode(button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless"), "endless") : locked("끝없는 밤"),
         hardOpen
@@ -2444,8 +2465,8 @@ function renderTitle(): void {
               renderTitle();
             }, "btn ghost hardmode"), "hard")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly") : locked("주간 도전")] : []),
+        isDailyUnlocked(save) ? todayMark(newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily"), save.daily.history.some((r) => r.date === dailyKey(new Date()))) : locked("오늘의 도전"),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? todayMark(newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly"), stampsOf(save.weekly.history.find((x) => x.date === weekKey(new Date()))) >= 3) : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
@@ -2583,6 +2604,8 @@ let menuTick = 0;
 /** 이번에 켠 뒤로 새로 연 친구: 제목 화면에 먼저 나온다 */
 let newFriends: string[] = [];
 let menuRoom = 0;
+/** 제목 화면의 글과 단추가 놓인 자리 (캔버스 px): 떠다니는 방울이 비킨다 */
+let titleBox: [number, number, number, number] | null = null;
 function menuCast(): { id: string; skin: boolean; shy?: boolean }[] {
   const ids = Object.keys(CHARACTERS).filter((id) => save.unlocked.includes(id));
   // 넷씩 건너뛰며 뽑아 옆자리끼리 늘 같은 짝이 되지 않게 한다
@@ -2951,7 +2974,7 @@ function renderShop(): void {
   show([
     el("p", "eyebrow", `STAGE ${run.stageIndex + 1} CLEAR!`),
     el("h2", "", "정비 상점"),
-    el("p", "lede", `골드 ${Math.floor(g.player.gold)} · 체력 ${hpNumbers(g.player.hp, g.player.maxHp)}`),
+    shopPurse(g),
     // 첫 판에는 코인 셈 대신 골드가 무엇인지부터
     firstTime("@shop") || save.runs === 0 ? noteLine("방울을 터뜨려 모은 골드로 산다. 창을 닫아도 첫 화면의 이어 하기로 하던 자리부터 한다") : el("p", "small", `남은 골드는 판이 끝나면 영구 강화 코인이 된다. 멀리 갈수록 더 많이 바뀐다 (지금 끝나면 코인 +${runCoins(Math.min(run.stageIndex + 1, CAMPAIGN.length), 0, g.player.gold).fromGold})`),
     items,
@@ -3108,6 +3131,16 @@ function affordable(ch: string): number {
 /** 영구 강화 화면에서 보고 있는 캐릭터 */
 let metaChar = "";
 
+/** 상점의 지갑: 강화 화면의 코인 알약과 같은 모양으로 가진 골드와 체력을 */
+function shopPurse(game: Game): HTMLElement {
+  const pill = (name: string, text: string): HTMLElement => {
+    const p = el("strong", "coin-pill", text);
+    const ic = icon(name);
+    if (ic) p.prepend(ic);
+    return p;
+  };
+  return row([pill("gold", `골드 ${Math.floor(game.player.gold)}`), pill("vigor", `체력 ${hpNumbers(game.player.hp, game.player.maxHp)}`)], "row purse");
+}
 /** 가진 코인 */
 function coinPill(): HTMLElement {
   const c = el("strong", "coin-pill", `코인 ${num(save.coins)}`);
@@ -3763,8 +3796,9 @@ function rerollRow(): HTMLElement[] {
     renderChoice();
     saveLive();
   }, "btn ghost later redraw");
-  if (!COARSE) b.append(...byInput("R", "Y", "kbd"));
+  // 키 이름은 다른 단추처럼 글 뒤에
   b.append(el("span", "", "다시 뽑기"), el("small", "", `${g.player.cardRerolls}번 남음`));
+  if (!COARSE) b.append(...byInput("R", "Y", "kbd"));
   b.disabled = !canReroll(g);
   b.dataset.key = "r";
   return [row([b])];
@@ -5187,7 +5221,7 @@ function handleEvents(game: Game): void {
           guardSaid = game.time;
           fx.push({ kind: "text", x: game.player.x, y: game.player.y - 40, t: 0, life: 1, color: "#ffe14d", text: "방패로 덜 아프다" });
         }
-        hitFlash = 0.25;
+        hitFlash = HIT_FLASH;
         shake = Math.min(14, shake + 6);
         if (!game.player.dead) sfx.hit();
         break;
@@ -6171,7 +6205,7 @@ function frame(now: number): void {
   if (run && screen === "play") {
     setMusicStage(run.stageIndex + 1, run.seed);
     if (g) setMusicScene(musicScene(g));
-  }
+  } else setMusicScene({}); // 판을 벗어나면 판의 형편을 지운다: 낮은 체력으로 쓰러지면 결과·제목의 곡에 심장 소리가 남았다
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);
@@ -6330,7 +6364,7 @@ function frame(now: number): void {
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
     const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
-    const sv = calm || !shakeOn || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
+    const sv = calm || !shakeOn || shake <= 0 || dbg.bare ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
       if (!aimCache || aimTick % 6 === 0) {
@@ -6354,12 +6388,24 @@ function frame(now: number): void {
     setTextZones(zones.all);
     const d0 = performance.now();
     setBossIntro(banner?.boss && screen === "play" ? banner.boss : null, banner?.age ?? 9, calm);
-    drawWorld(ctx, g, sv, fx, clock, aimCache);
+    setHeroHit(calm ? 0 : Math.max(0, hitFlash - (HIT_FLASH - HIT_WHITE)) > 0 ? 0.92 : 0);
+    drawWorld(ctx, g, sv, dbg.bare === 2 ? [] : fx, clock, aimCache);
     tDraw = performance.now() - d0;
     // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
-    if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
-      ctx.fillStyle = `rgba(255,60,60,${calm ? hitFlash * 0.5 : hitFlash})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (hitFlash > 0 && screen === "play") {
+      // 맞은 순간: 가장자리만 붉게 (전에는 화면 전체를 덮어 방울과 예고까지 붉어졌다). 줄였으면 옅은 띠로 알린다
+      const k = hitFlash / HIT_FLASH;
+      if (lowEffects(quality, fxMode)) {
+        ctx.strokeStyle = `rgba(255,50,80,${(0.5 * k).toFixed(3)})`;
+        ctx.lineWidth = Math.min(canvas.width, canvas.height) * 0.03;
+        ctx.strokeRect(0, 0, canvas.width, canvas.height);
+      } else {
+        const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.5, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
+        grd.addColorStop(0, "rgba(255,40,70,0)");
+        grd.addColorStop(1, `rgba(255,40,70,${((calm ? 0.35 : 0.72) * k).toFixed(3)})`);
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     }
     if (g && screen === "play" && !g.player.dead && g.player.hp < g.player.maxHp * 0.3) {
       // 체력 30% 아래: 화면 가장자리가 붉게 맥박친다 (낮을수록 진하게)
@@ -6532,14 +6578,17 @@ function frame(now: number): void {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
     drawMenuBackdrop(ctx, clock, nightMenu);
     drawDecor(ctx, shownDecor(save), clock);
-    if (screen === "title") {
+    if (screen === "title" || screen === "select") {
       // 판의 자리는 가끔만 잰다 (프레임마다 재면 배치를 다시 셈한다)
       if (menuTick++ % 20 === 0) {
         // 32:9에서는 캔버스가 창보다 좁아 양옆이 비니, 창이 아니라 캔버스의 왼쪽 끝에서 잰다
         const box = canvas.getBoundingClientRect();
-        menuRoom = Math.max(0, ((overlay.querySelector(".panel")?.getBoundingClientRect().left ?? 0) - box.left) * (canvas.width / box.width));
+        const k = canvas.width / box.width;
+        const panel = overlay.querySelector(".panel")?.getBoundingClientRect();
+        menuRoom = Math.max(0, ((panel?.left ?? 0) - box.left) * k);
+        titleBox = panel ? [(panel.left - box.left) * k, (panel.top - box.top) * k, (panel.right - box.left) * k, (panel.bottom - box.top) * k] : null;
       }
-      drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode));
+      if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
@@ -6551,6 +6600,9 @@ function frame(now: number): void {
       const span = canvas.height + r * 4;
       const y = canvas.height + r * 2 - ((i * 97 * ms + drift * (22 + (i % 5) * 8) * ms) % span);
       const x = ((i * 173 * ms) % canvas.width) + Math.sin(drift * 0.8 + i) * 14 * ms;
+      // 제목 화면은 창틀이 없다: 글과 단추 뒤를 지나는 방울은 스러졌다가 나와서 다시 또렷해진다
+      const away = (screen === "title" || screen === "select") && titleBox ? Math.max(titleBox[0] - x, x - titleBox[2], titleBox[1] - y, y - titleBox[3]) / (60 * ms) : 1;
+      ctx.globalAlpha = 0.6 * Math.min(1, Math.max(0.05, away));
       if (!drawBubble(ctx, colors[i % 4]!, x, y, r, true)) {
         ctx.fillStyle = PALETTE[colors[i % 4]!];
         ctx.beginPath();
@@ -6623,6 +6675,8 @@ const botOnly = (): boolean => !!auto && !auto.human;
 interface PopDebug {
   /** 점검용: 사건 종류마다 마지막으로 일어난 판 시각 */
   seen?: Record<string, number>;
+  /** 점검용: 1이면 화면을 흔들지 않고, 2면 효과도 빼고 그린다 (같은 순간을 견줘 주인공이 얼마나 덮이는지 잰다. tools/read-check.mjs) */
+  bare?: 0 | 1 | 2;
   screen: string;
   stage: number;
   time: number;
@@ -6672,7 +6726,7 @@ interface PopDebug {
   yoyos?: number;
   fans?: number;
   /** 점검용(촬영 시점 고르기): 화면 안 방울 수, 누적 팝, 예고 띠, 주인공 자리(0~1), 화면 글의 겹침과 가장자리 */
-  shot?: { on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
+  shot?: { /** 이어지는 연쇄의 단계 */ chain: number; on: number; popped: number; banner: boolean; hx: number; hy: number; texts: number; overlap: number; edge: number; claps: number; /** 모래 자리 하나에 든 방울 수(가장 많은 곳), 소동이 벌어지는 중 */ sand: number; uproar: boolean; /** 화면 안에 대장이 있는가 */ boss: boolean; /** 스테이지의 남은 초 */ left: number; /** 주인공 둘레(1080p 110px)에 있는 방울, 방금 맞았는가 */ near: number; hit: boolean; /** 대장 자리(0~1)와 남은 체력 비율 */ bx: number; by: number; bhp: number; /** 떠 있는 공격 예고 수 */ warn: number; /** 방울이 가장 많이 든 모래 자리의 자리와 그 안의 색 수 */ sx: number; sy: number; scolors: number; /** 연쇄 가장자리 빛의 세기(0~1) */ glow: number; /** 둥둥 방울 자리(0~1, 없으면 -1) */ dx: number; dy: number; /** 중반의 손님이 와 있는가 */ friend: boolean; gift: boolean };
   /** 점검용(촬영): 무기를 앞의 n개만 남긴다 (방울이 쌓이게) */
   keep: (n: number) => void;
   /** 점검용: 지금 판에 무기를 준다 (스크린샷용, 예: give("whirlwind", 6, "A")) */
@@ -7060,6 +7114,7 @@ function autoTick(dt: number): void {
       const beat = g.drums.find((e) => !e.dead && !e.broken);
       const [dx, dy] = beat ? at(beat.x, beat.y) : [-1, -1];
       dbg.shot = {
+        chain: chainRun && g.time - chainRun.t < 1 ? chainRun.depth : 0,
         friend: g.visit?.state === "here",
         gift: g.gift?.state === "here",
         dx,

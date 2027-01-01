@@ -156,11 +156,15 @@ export function unlock(): void {
     wetOut = ac.createGain();
     const conv = ac.createConvolver();
     conv.normalize = false;
-    const [l, r] = room(0.9, ac.sampleRate);
-    const ir = ac.createBuffer(2, l.length, ac.sampleRate);
-    ir.getChannelData(0).set(l);
-    ir.getChannelData(1).set(r);
-    conv.buffer = ir;
+    // 울림의 꼴은 처음 누른 일이 끝난 뒤에 만든다: 저사양에서 첫 누름이 그만큼 덜 걸린다 (그 사이 몇 ms는 울림만 없다)
+    const made = ac;
+    setTimeout(() => {
+      const [l, r] = room(0.9, made.sampleRate);
+      const ir = made.createBuffer(2, l.length, made.sampleRate);
+      ir.getChannelData(0).set(l);
+      ir.getChannelData(1).set(r);
+      conv.buffer = ir;
+    }, 0);
     sfxSend.connect(conv);
     musicSend.connect(conv);
     conv.connect(wetOut);
@@ -178,10 +182,11 @@ export function unlock(): void {
 export const MAX_VOICES = 32;
 let voices = 0;
 export const voiceCount = (): number => voices;
-function hold(node: AudioBufferSourceNode): void {
+function hold(node: AudioBufferSourceNode, done?: () => void): void {
   voices++;
   node.onended = () => {
     voices--;
+    done?.();
   };
 }
 
@@ -236,6 +241,14 @@ function warmUp(): void {
   setTimeout(next, 60);
 }
 
+/** 몇 초씩 이어지는 징글. 새 판이 시작되면 남은 꼬리를 줄여 끈다 */
+const JINGLES = new Set(["win", "death", "unlock", "dailyDone"]);
+const jingles = new Set<() => void>();
+export function hushJingles(): void {
+  for (const hush of jingles) hush();
+  jingles.clear();
+}
+
 interface Play {
   /** 크기 (표본의 가장 큰 값 기준) */
   v: number;
@@ -272,12 +285,22 @@ function play(key: string, { v, rate = 1, delay = 0, pan = 0, wet = 0.12, loose 
     out = p;
   }
   out.connect(master);
+  let done: (() => void) | undefined;
+  if (JINGLES.has(key)) {
+    const ctx = ac;
+    const hush = (): void => {
+      gn.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      src.stop(ctx.currentTime + 0.3);
+    };
+    jingles.add(hush);
+    done = () => void jingles.delete(hush);
+  }
   if (wet > 0 && sfxSend) {
     const w = ac.createGain();
     w.gain.value = wet;
     out.connect(w).connect(sfxSend);
   }
-  hold(src);
+  hold(src, done);
   src.start(ac.currentTime + delay);
 }
 
