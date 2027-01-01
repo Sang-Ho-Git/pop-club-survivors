@@ -598,6 +598,10 @@
   .branch h3 .can { min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 999px; background: linear-gradient(180deg, #ffe98a, #ffc62e); color: var(--ink); font-size: 14px; line-height: 18px; text-align: center; text-shadow: none; }
   .meta-head .can-line { margin-left: auto; font-family: var(--display-sm); font-weight: 400; font-size: 17px; color: #ffe14d; text-shadow: 0 2px 0 var(--ink); }
   .meta-head .can-line.none { color: #c9c5f2; }
+  .meta-head .save-up { display: flex; align-items: center; gap: 8px; padding: 2px 14px 2px 4px; border-radius: 999px; border: 2px solid #ffe14d; color: #fff; background: rgba(20, 16, 64, 0.5); }
+  .meta-head:has(.save-up) > .small { display: none; } /* 글자를 키우면 두 줄이 되던 자리를 비켜 준다 */
+  .meta-head .save-up .ico { --ico: 32px; flex: none; }
+  .meta-head .save-up b { font-weight: 400; color: #ffe14d; }
   .branch .node.buy { background: linear-gradient(180deg, #4b48bd, #36339c); box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 4.5px color-mix(in srgb, var(--b) 45%, transparent), inset 0 2px 0 rgba(255,255,255,0.3), 0 5px 0 2px rgba(4,4,20,0.5); }
   .node .note .sum { margin-left: 7px; font-weight: 700; color: #ffd76a; white-space: nowrap; }
   .node.done .note .sum { color: #9ff7d2; }
