@@ -10,6 +10,7 @@ import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
 import { drawSparkle } from "./sparkle-fx.ts";
+import { firefly, fireflyCount } from "./fireflies.ts";
 import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
@@ -2390,6 +2391,29 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
   ctx.globalAlpha = 1;
 }
 
+/** 끝없는 밤 20~29의 반딧불이 (web/fireflies.ts). 바닥 바로 위에 옅게 그려 방울·예고를 가리지 않는다 */
+function drawFireflies(ctx: CanvasRenderingContext2D, g: Game, ax: number, ay: number, scale: number): void {
+  const count = lowFx ? 0 : fireflyCount(g.stage?.endless, stageNo(g));
+  if (!count) return;
+  for (let i = 0; i < count; i++) {
+    const f = firefly(i, g.time, g.arena.w, g.arena.h);
+    const x = ax + f.x * scale;
+    const y = ay + f.y * scale;
+    if (x < 0 || y < 0 || x > ctx.canvas.width || y > ctx.canvas.height) continue;
+    ctx.fillStyle = "#b6ff5c";
+    ctx.globalAlpha = f.a * 0.28;
+    ctx.beginPath();
+    ctx.arc(x, y, 17 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = f.a;
+    ctx.fillStyle = "#edffa8";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 사탕 마루, 16~ 끝없는 밤) */
 const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
 /**
@@ -3933,6 +3957,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
   drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale, time, !!grass);
+  drawFireflies(ctx, g, ax, ay, v.scale);
   // 울타리
   const [FENCE, FENCE_LIGHT, FENCE_DARK] = FENCES[Math.min(FENCES.length - 1, theme)]!;
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄

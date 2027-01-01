@@ -20,6 +20,8 @@ export const ENDLESS = RULES.endless;
 const GIMMICKS = ["fog", "stream", "wind", "blocks", "bumpers"] as const;
 type Gimmick = (typeof GIMMICKS)[number];
 const GIMMICK_NAME: Record<Gimmick, string> = { fog: "안개", stream: "포도 젤리", wind: "돌풍", blocks: "블록", bumpers: "꽃 범퍼" };
+/** 받침이 있으면 '과', 없으면 '와' ('돌풍와 블록'으로 나오던 것) */
+const joinNames = (names: string[]): string => names.reduce((a, b) => `${a}${(a.charCodeAt(a.length - 1) - 0xac00) % 28 ? "과" : "와"} ${b}`);
 
 /**
  * 깊은 밤: 30·40·50스테이지부터 이름·바닥 색이 바뀌고 새 방울 떼가 지나가며, 10의 배수에는 보스 둘이 함께 온다.
@@ -107,12 +109,12 @@ export function endlessStage(n: number, seed: number): StageDef {
   const theme = NIGHTS[night - 1];
   const twin = boss && night > 0 && n % 10 === 0 ? BOSS_CYCLE[(n / ENDLESS.bossEvery + 1) % 3]! : undefined;
   // 깊은 밤의 첫 스테이지에서 한 번 알린다
-  const note = theme && theme.from === n ? `${theme.name}: 바닥 색이 바뀌고 새 방울 떼가 지나간다` : undefined;
+  const note = theme && theme.from === n ? `${theme.name}: 바닥 색이 바뀌고 새 방울 떼가 지나간다` : n === 21 ? "반딧불이 밤: 방울이 터지면 흩날린다" : undefined;
   // 보스 판에는 방울 떼가 없다 (화면이 이미 가득하다)
   const events = theme && !boss ? theme.events.map((e, i) => ({ at: 20 + i * 28, enemy: e.enemy, pairs: 4, name: e.name, sub: e.sub })) : undefined;
   return {
     id,
-    name: `끝없는 밤 · ${theme ? `${theme.name} · ` : ""}${picked.map((x) => GIMMICK_NAME[x]).join("와 ")}`,
+    name: `끝없는 밤 · ${theme ? `${theme.name} · ` : ""}${joinNames(picked.map((x) => GIMMICK_NAME[x]))}`,
     ...(night ? { night } : {}),
     ...(twin ? { twin, bossHpMul: TWIN_HP } : {}),
     ...(note ? { note } : {}),
