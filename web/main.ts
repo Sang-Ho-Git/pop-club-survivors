@@ -2039,7 +2039,10 @@ function countStat(ic: UiIcon, label: string, value: number, by?: number): HTMLE
 function markRecord(c: HTMLElement, by?: number): HTMLElement {
   if (by === undefined) return c;
   c.classList.add("record");
-  c.append(el("b", "rec-tag", "신기록"), el("small", "by", `+${num(by)}`));
+  // 넘은 만큼은 딱지 안에: 칸 아래에 두면 다섯 자리 수와 겹친다
+  const tag = el("b", "rec-tag", "신기록");
+  tag.append(el("small", "by", `+${num(by)}`));
+  c.append(tag);
   return c;
 }
 /** 결과 화면 머리의 솜씨 별: 이번 판에 채운 별은 하나씩 도장처럼 찍힌다 */
