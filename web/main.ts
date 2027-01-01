@@ -24,6 +24,7 @@ import { addStage, contributions, emptyStory, LOW_HP, rookieTip, storyLines } fr
 import type { RunStory } from "../src/progression/story.ts";
 import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocked, recordDaily } from "../src/progression/daily.ts";
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
+import { ECLIPSE_AT } from "../src/combat/bosses.ts";
 import { prismBlock } from "../src/combat/prism.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
@@ -1269,6 +1270,12 @@ function resetStageView(): void {
 /** 스테이지를 깨는 조건 한 줄 (시작 띠와 일시정지) */
 const stageGoal = (st: NonNullable<Game["stage"]>): string => (st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration));
 
+/** 이번 스테이지를 시작할 때 든 골드: 깬 순간의 "골드 +N"과 상점에 들어설 때의 셈에 쓴다 (그림만) */
+let goldFrom: { game: Game; gold: number } | null = null;
+/** 이번 스테이지에서 번 골드 (이어 한 판이면 이어 한 뒤로 주운 것) */
+function stageGold(game: Game): number {
+  return Math.max(0, Math.floor(game.player.gold) - Math.floor(goldFrom?.game === game ? goldFrom.gold : game.player.gold - game.stats.goldPicked));
+}
 function beginStage(): void {
   if (!run) return;
   hushJingles(); // 쓰러짐·완주 징글이 바로 다시 한 판에 남았다 (길게는 3초)
@@ -1276,6 +1283,7 @@ function beginStage(): void {
   setHeroSkin(wearsSkin(run.character));
   setHeroPerks(perksOf(save, run.character));
   g = stageGame(run, run.meta, darePick, true, ballMode, !auto?.nonews);
+  goldFrom = { game: g, gold: g.player.gold };
   run.stageFork = run.fork ?? null;
   stageDare = darePick;
   darePick = null;
@@ -1481,6 +1489,27 @@ function endStage(): void {
   shop = openShop(g, { extraSlots: run.meta.specials.shopSlots, freeRerolls: run.meta.specials.freeRerolls });
   screen = "shop";
   renderShop();
+  countPurse(stageGold(g));
+}
+
+/** 상점에 들어설 때 골드가 번 만큼 차르르 불어난다 (0.45초. 그사이에도 살 수 있다) */
+function countPurse(earned: number): void {
+  const pill = overlay.querySelector<HTMLElement>(".purse .coin-pill");
+  const num = pill?.lastChild;
+  if (!g || !pill || !num || earned < 1 || REDUCED_MOTION?.matches || lowEffects(quality, fxMode)) return;
+  const to = Math.floor(g.player.gold);
+  const text = num.textContent ?? "";
+  if (!text.includes(String(to))) return;
+  const from = performance.now();
+  pill.classList.add("counting");
+  const step = (): void => {
+    const k = Math.min(1, (performance.now() - from) / 450);
+    // 그사이 사거나 나가면 창이 새로 그려져 이 알약은 버려진다
+    num.textContent = k < 1 ? text.replace(String(to), String(Math.round(to - earned * (1 - k) ** 2))) : text;
+    if (k < 1 && pill.isConnected) requestAnimationFrame(step);
+    else pill.classList.remove("counting");
+  };
+  step();
 }
 
 const COLOR_WORD: Record<MatchColor, string> = { red: "빨강", blue: "파랑", yellow: "노랑", green: "초록" };
@@ -5437,6 +5466,9 @@ function handleEvents(game: Game): void {
         stageDare = null;
         const clearKind = game.stage?.clear ?? "survive";
         let sign: NonNullable<typeof banner> = { text: clearKind === "boss" ? "BOSS CLEAR!" : clearKind === "elites" ? "ELITE CLEAR!" : "STAGE CLEAR!", sub: e.vanished > 0 ? `남은 방울 ${e.vanished}개도 둥실 날아갔다!` : "", t: CLEAR_HOLD + 0.2 };
+        // 번 골드를 한마디로 (상점에 들어서면 그만큼 불어난다)
+        const earned = stageGold(game);
+        if (earned > 0) sign.sub = [sign.sub, `골드 +${earned}`].filter(Boolean).join(" · ");
         // 끝없는 밤의 20·30·40·50: 작은 축하
         if (run?.endless && (MILESTONES as readonly number[]).includes(run.stageIndex + 1)) {
           sign = { text: `끝없는 밤 ${run.stageIndex + 1}스테이지!`, sub: "밤이 더 깊어진다", t: CLEAR_HOLD + 0.6 };
@@ -5907,6 +5939,33 @@ function setBar(b: BarRefs, frac: number, text: string, color?: string): void {
  * HUD는 구조(무기 목록, 보스 막대, 색 공 칸)가 바뀔 때만 새로 만들고, 그 밖에는 글자·막대 길이만 바꾼다.
  * 예전에는 10Hz마다 통째로 다시 만들어 폰에서 스타일·배치 계산이 프레임을 가끔 늦췄다 (docs/2026-11-24-성능.md). 보이는 것은 같다.
  */
+/** 대장 한 마리의 체력 줄 */
+interface BossBar {
+  id: number;
+  bar: BarRefs;
+  /** 방금 깎인 만큼 하얗게 남았다 따라 줄어드는 줄 */
+  trail: HTMLElement;
+  /** 지나온 눈금 수 (-1: 아직 모른다) */
+  passed: number;
+}
+/** 대장의 몸짓이 바뀌는 체력 선: 반 아래면 빨라지고, 보호막·월식이 있는 대장은 그 선에서도 (src/combat/bosses.ts) */
+function bossMarks(b: Enemy): number[] {
+  const p = b.boss?.params;
+  return [0.5, ...(p?.shieldNeed ? [p.shieldAt1, p.shieldAt2] : []), ...(p?.eclipseTime ? ECLIPSE_AT : [])].filter((m): m is number => m !== undefined);
+}
+function bossBarOf(b: Enemy): BossBar {
+  const refs = bar("BOSS", b.hp / b.maxHp, PALETTE[b.color === "rainbow" ? "yellow" : b.color], "");
+  const trail = el("i", "trail");
+  refs.root.classList.add("boss");
+  refs.root.prepend(trail);
+  for (const m of bossMarks(b)) {
+    const tick = el("i", "mark");
+    tick.style.left = `${m * 100}%`;
+    refs.label.before(tick);
+  }
+  return { id: b.id, bar: refs, trail, passed: -1 };
+}
+
 interface HudRefs {
   sig: string;
   hp: BarRefs;
@@ -5914,7 +5973,7 @@ interface HudRefs {
   gold: HTMLElement;
   chests: HTMLElement;
   chestText: HTMLElement;
-  boss: BarRefs | null;
+  bosses: BossBar[];
   lv: BarRefs;
   whistle: HTMLElement;
   cur: HTMLElement | null;
@@ -5933,19 +5992,21 @@ function renderHud(game: Game): void {
   const lvFrom = xpTotalFor(p.level);
   const lvTo = xpTotalFor(p.level + 1);
   let goal: string;
+  // 끝없는 밤 깊은 곳(20·30·40…)에서는 대장 둘이 함께 나온다: 줄도 둘
+  const bosses = game.enemies.filter((e) => e.rank === "boss" && !e.dead);
+  const boss = bosses[0];
+  const twins = bosses.length > 1;
   // 쓰러진 뒤에는 위쪽 안내를 지운다 (쓰러지는 연출 위에 "BOSS 등장까지"가 남았다)
   if (game.player.hp <= 0) goal = "";
   else if (game.phase === "wrapup") goal = `마무리 ${Math.max(0, Math.ceil(game.wrapUpAt + RULES.stage.wrapUpSeconds - game.time))}초`;
   else if (st.clear === "boss") {
-    const boss = game.enemies.find((e) => e.rank === "boss");
     goal = boss
-      ? `BOSS ${hpNumbers(boss.hp, boss.maxHp)}`
+      ? twins ? "BOSS ×2" : `BOSS ${hpNumbers(boss.hp, boss.maxHp)}`
       : game.stats.bossKilled > 0
         ? "BOSS CLEAR!"
         : `BOSS 등장까지 ${Math.max(0, Math.ceil((st.boss?.at ?? 0) - game.time))}초`;
   } else if (st.clear === "elites") goal = `ELITE ${game.stats.elitesKilled}/${st.elites?.length ?? 0}`;
   else goal = `${Math.floor(Math.max(0, st.duration - game.time) / 60)}:${String(Math.floor(Math.max(0, st.duration - game.time) % 60)).padStart(2, "0")}`;
-  const boss = game.enemies.find((e) => e.rank === "boss");
   // 갈래 이름은 일시정지 화면에서 본다: 이름·갈래·단계가 같은 크기로 늘어서 정작 단계가 안 읽혔다. 폰에서는 "Lv"도 뺀다
   const narrow = innerWidth <= 520;
   const weaponTexts = game.weapons.map((w) => (narrow ? `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : w.level.lv}` : `${weaponName(w.def.id)} ${w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`}`));
@@ -5954,10 +6015,9 @@ function renderHud(game: Game): void {
   const reward = !uproar && p.hp > 0 && uproarGold && uproarGold.until > game.time && uproarGold.until - game.time < 3 ? uproarGold.gold : 0;
   const uproarKey = uproar ? `${uproar.c.id}${uproar.c.state}` : reward ? "gold" : "";
   // 배율이 바뀌면 한 줄에 드는 길이도 다시 잰다
-  const sig = `${document.documentElement.style.getPropertyValue("--ui")}|${boss ? "B" : ""}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
+  const sig = `${document.documentElement.style.getPropertyValue("--ui")}|${bosses.map((b) => b.id).join("+")}|${game.ball ? "ball" : ""}|${run?.stageIndex ?? 0}|${forkNow() ?? ""}|${uproarKey}|${weaponTexts.join(",")}`;
   const hpText = hpNumbers(p.hp, p.maxHp);
   const lvFrac = (game.stats.xp - lvFrom) / Math.max(1, lvTo - lvFrom);
-  const bossColor = boss ? PALETTE[boss.color === "rainbow" ? "yellow" : boss.color] : "";
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
@@ -5990,11 +6050,16 @@ function renderHud(game: Game): void {
     missionEl = el("span", "news", missionText());
     tag.append(missionEl);
     // PC: 대장 체력 줄을 숫자와 한 덩이로 위에. 아래에서 경험치 줄과 나란히 길게 놓여 헷갈렸다 (파란 대장은 색까지 닮았다)
-    const bossBar = boss ? bar("BOSS", boss.hp / boss.maxHp, bossColor, "") : null;
-    const bossOnTop = bossBar !== null && innerWidth >= 900 && innerHeight >= 480;
+    const bossBars = bosses.map(bossBarOf);
+    const bossOnTop = boss !== undefined && innerWidth >= 900 && innerHeight >= 480;
     if (bossOnTop) {
-      const box = el("div", "boss-top");
-      box.append(bossBar.root, uiIcon("skull"), goalEl);
+      const box = el("div", twins ? "boss-top twins" : "boss-top");
+      for (const b of bossBars) {
+        const one = el("div", "one");
+        one.append(b.bar.root, uiIcon("skull"));
+        box.append(one);
+      }
+      box.append(goalEl);
       mid.append(tag, box);
     } else mid.append(tag, goalEl);
     let uproarEl: HTMLElement | null = null;
@@ -6009,7 +6074,7 @@ function renderHud(game: Game): void {
     if (uproarEl) mid.append(uproarEl);
     top.append(hp.root, mid, right);
     const bottom = el("div", "bottom");
-    if (bossBar && !bossOnTop) bottom.append(bossBar.root);
+    if (!bossOnTop) bottom.append(...bossBars.map((b) => b.bar.root));
     const lv = bar(`Lv${p.level}`, lvFrac, "#7ee8ff", "");
     lv.root.classList.add("xp");
     bottom.append(lv.root);
@@ -6059,7 +6124,7 @@ function renderHud(game: Game): void {
       if (!fits()) ws.classList.add("tight");
       if (!fits()) write((w) => (w.level.lv === "evo" ? "★" : `Lv${w.level.lv}`));
     }
-    hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, boss: bossBar, lv, whistle, cur, next, uproar: uproarEl };
+    hudRefs = { sig, hp, goal: goalEl, gold: goldEl, chests: chestsEl, chestText, bosses: bossBars, lv, whistle, cur, next, uproar: uproarEl };
     hudTop = Math.max(top.getBoundingClientRect().bottom, uproarEl?.getBoundingClientRect().bottom ?? 0);
     // 터치 버튼(입바람·바꾸기)은 아래 HUD 위에 놓는다 (보스 막대·무기 두 줄이면 입바람 버튼이 보스 막대를 가리던 것)
     document.documentElement.style.setProperty("--hud-bottom", `${Math.ceil(innerHeight - bottom.getBoundingClientRect().top)}px`);
@@ -6071,10 +6136,27 @@ function renderHud(game: Game): void {
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
   const heldElite = game.held.length - heldBoss;
+  // 좁은 화면과 글자를 크게 키운 창에서는 "보스"를 빼 대장 줄·체력 줄과 겹치지 않게
+  const tightTop = innerWidth <= 560 || document.documentElement.classList.contains("narrow");
   r.chests.hidden = game.held.length === 0;
-  setText(r.chestText, `${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? ` ★보스×${heldBoss}` : ""}`);
+  setText(r.chestText, `${heldElite > 0 ? `×${heldElite}` : ""}${heldBoss > 0 ? (tightTop ? ` ★×${heldBoss}` : ` ★보스×${heldBoss}`) : ""}`);
   r.chests.classList.toggle("has-boss", heldBoss > 0);
-  if (r.boss && boss) setBar(r.boss, boss.hp / boss.maxHp, "BOSS ", bossColor);
+  bosses.forEach((b, k) => {
+    const one = r.bosses[k];
+    if (!one) return;
+    const frac = b.hp / b.maxHp;
+    setBar(one.bar, frac, twins ? `BOSS ${Math.ceil(b.hp)}` : "BOSS ", PALETTE[b.color === "rainbow" ? "yellow" : b.color]);
+    if (one.trail.style.width !== one.bar.fill.style.width) one.trail.style.width = one.bar.fill.style.width;
+    // 보호막·월식: 때려도 안 깎이는 동안 줄이 은빛으로 잠긴다
+    one.bar.root.classList.toggle("guard", (b.boss?.shield ?? 0) > 0 || (b.boss?.eclipse ?? 0) > 0);
+    const passed = bossMarks(b).filter((m) => frac <= m + 1e-6).length;
+    if (one.passed >= 0 && passed > one.passed) {
+      one.bar.root.classList.remove("crack");
+      void one.bar.root.offsetWidth;
+      one.bar.root.classList.add("crack");
+    }
+    one.passed = passed;
+  });
   setBar(r.lv, lvFrac, `Lv${p.level} `);
   setText(r.whistle, whistleText);
   // 입바람: 차오르는 만큼 밝은 바탕이 밀려오고, 다 차면 칩이 통째로 밝아진다 (글만 바뀌어 곁눈으로는 몰랐다)
@@ -6766,6 +6848,8 @@ interface PopDebug {
   prism: (id: PrismId, fire?: boolean) => void;
   /** 점검용(촬영): 손님을 지금 부른다 (gift를 다시 부르면 와 있는 선물 방울을 주인공 곁으로 옮긴다). gold·milk·bomb는 그 선물이 막 나온 장면 */
   guest: (kind: "friend" | "gift" | "gold" | "milk" | "bomb" | "drum" | "wind" | "cushion" | "three", who?: string, rule?: boolean) => void;
+  /** 점검용: 나와 있는 대장들의 체력을 이 비율로 */
+  bossHp: (frac: number) => void;
   /** 점검용: 정비 상점을 연다 */
   shop: () => void;
   /** 점검용: 캐릭터로 새 판을 시작한다 */
@@ -6865,6 +6949,9 @@ const dbg: PopDebug = {
       g.tick = Math.floor(t * RULES.tickHz);
       g.time = g.tick / RULES.tickHz;
     }
+  },
+  bossHp: (frac) => {
+    for (const e of g?.enemies ?? []) if (e.rank === "boss") e.hp = e.maxHp * frac;
   },
   shop: () => {
     if (!g || !run) return;

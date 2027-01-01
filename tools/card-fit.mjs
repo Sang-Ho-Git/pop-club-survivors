@@ -1,6 +1,6 @@
 /**
  * 레벨업·상점 카드의 글이 길어질 때: 카드마다 줄 수, 잘림, 셋의 높이 차이, 창이 화면을 넘는지를 여러 번 뽑아 잰다.
- *   npm run build:web && node tools/card-fit.mjs [--html 다른 빌드.html] [--rounds 40] [--shots 폴더]
+ *   npm run build:web && node tools/card-fit.mjs [--html 다른 빌드.html] [--rounds 40] [--shots 폴더] [--more (단골 강화로 상점 칸 +1)] [--only 상점]
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -13,6 +13,8 @@ const ROUNDS = Number(arg("rounds", "40"));
 const shots = arg("shots", "");
 if (shots) mkdirSync(shots, { recursive: true });
 const save = JSON.parse(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8"));
+if (process.argv.includes("--more")) for (const who of ["olly", "cue", "boomer"]) save.meta[who] = { ...save.meta[who], thrift: 4, haggle: 2, regular: 1 };
+const ONLY = arg("only", "");
 const b = await chromium.launch();
 let bad = 0;
 const measure = () => {
@@ -44,6 +46,7 @@ const job = async ([lang, ui, w, h]) => {
     await p.reload();
     await p.waitForTimeout(900);
     for (const kind of ["레벨업", "상점"]) {
+      if (ONLY && ONLY !== kind) continue;
       const box = { kind, n: 0, over: -999, gap: 0, max: 0, cuts: new Set(), two: new Map(), tags: new Map(), small: 99 };
       if (kind === "상점") { await p.evaluate(() => window.__pop.shop()); await p.waitForTimeout(400); }
       for (let i = 0; i < ROUNDS / 2; i++) {
@@ -72,7 +75,7 @@ const job = async ([lang, ui, w, h]) => {
     await p.close();
   }
   await ctx.close();
-  return ["레벨업", "상점"].map((kind) => {
+  return ["레벨업", "상점"].filter((k) => !ONLY || k === ONLY).map((kind) => {
     const all = out.filter((x) => x.kind === kind);
     const join = (k) => [...new Set(all.flatMap((x) => [...(x[k] instanceof Map ? x[k].keys() : x[k])]))];
     const cuts = join("cuts"), two = join("two"), tags = join("tags");
