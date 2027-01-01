@@ -225,11 +225,12 @@ describe("스테이지 접촉 피해 배율", () => {
     expect(1 - hitBy(1, 2, 2) / hitBy(1, 2, 0)).toBeCloseTo(0.2);
   });
 
-  it("스테이지별 계획표는 1.0에서 시작해 줄지 않고 오른다", () => {
+  // 1/1 초반 완화(사용자 결정): 2~5스테이지를 ×0.7 해서 2스테이지만 1스테이지보다 낮다
+  it("스테이지별 계획표는 1.0에서 시작하고, 2스테이지부터는 줄지 않고 오른다", () => {
     const v = BALANCE.stageContactMul.values;
     expect(v).toHaveLength(CAMPAIGN.length);
     expect(v[0]).toBe(1);
-    for (let i = 1; i < v.length; i++) expect(v[i]!).toBeGreaterThanOrEqual(v[i - 1]!);
+    for (let i = 2; i < v.length; i++) expect(v[i]!).toBeGreaterThanOrEqual(v[i - 1]!);
     expect(stage("stage01").contactMul).toBe(v[0]);
   });
 });

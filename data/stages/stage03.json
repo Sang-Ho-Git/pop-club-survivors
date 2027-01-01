@@ -10,7 +10,7 @@
   "grayRatio": 0.04,
   "maxAlive": 105,
   "enemyHpMul": 1,
-  "contactMul": 1.36,
+  "contactMul": 0.952,
   "spawn": [
     {
       "from": 0.0,
