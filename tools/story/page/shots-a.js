@@ -1,6 +1,6 @@
 /** 컷 1~4: 밤 언덕, 방울 하나, 떼, 젤리 길 */
-import { W, H, TAU, HEX, COLORS, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, pal, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, PAL, star4, put } from "./kit.js";
-import { backdrop, land, jelly, vignette } from "./sets.js";
+import { W, H, TAU, HEX, COLORS, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, pal, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, PAL, star4, put, gait } from "./kit.js";
+import { backdrop, fore, land, jelly, vignette } from "./sets.js";
 
 /** 언덕의 땅 */
 export const hill = (x) => 800 + ((x - 960) / 1500) ** 2 * 170;
@@ -79,6 +79,7 @@ const night = {
       if (away) pal(ctx, { x: jump.x, y: jump.y, r: (PAL.r * R) / 100 + 0.01, sq: jump.sq, shadow: hill(jump.x), look: palLook, rot: clamp(jump.vx / 5200, -0.25, 0.25) + (u > 3.9 && u < 5.2 ? 0.12 : 0), eyes: u > 5.9 && u < 6.55 ? "happy" : "dot", wide: u < 3.9 ? 1.2 : 1, mouth: u > 3.9 && u < 5.2 ? "flat" : "smile" }, u);
       for (const [t0, x] of [[3.66, 430], [4.32, 620], [4.96, 985], [5.3, 1122]]) dust(ctx, x, hill(x), u - t0, 0.5, 5);
     });
+    fore(ctx, "night", cam, { left: -360, right: 1900, y: 560 });
     vignette(ctx, 0.45);
     veil(ctx, "#0a0726", 1 - ramp(u, 0.1, 1.1, E.lin));
   },
@@ -174,27 +175,44 @@ function ride(F, t, x) {
 const PX = 1120;
 const HOUSE = 690;
 const JUMP = 3.35;
+/** 넘어짐: 마지막으로 딛고 선 방울이 발밑에서 빠져나가고(SLIP), 엉덩방아(SIT), 되튀어 주저앉는다 */
+const SLIP = 4.78;
+const SIT = 5.04;
 const swarm = {
   name: "3 떼",
   // 빈 머리를 더듬는 데서 조금 더 머문다
-  warp: [[0, 0.2], [5.8, 6.0], [6.55, 6.5], [7.05, 6.9], [8.2, 8.05]],
+  warp: [[0, 0.2], [5.2, 5.4], [6.1, 6.0], [6.85, 6.5], [7.35, 6.9], [8.5, 8.05]],
   caps: [[0.35, 2.4, { ko: ["밤이면 방울이 몰려온다."], en: ["Every night, the bubbles come rolling in."] }]],
-  cues: [[0, "flood", 4.6], [0.35, "step", 2], [0.62, "step", 3], [0.88, "step", 4], [2.75, "gleam"], [JUMP, "hop"], [JUMP + 0.34, "tap"], [JUMP + 0.72, "tap"], [5.36, "thud"], [6.02, "pat"], [6.3, "pat"], [7.02, "gasp"], [7.42, "hop"]],
+  cues: [[0, "flood", 4.6], [0.35, "step", 2], [0.62, "step", 3], [0.88, "step", 4], [2.75, "gleam"], [JUMP, "hop"], [JUMP + 0.34, "tap"], [JUMP + 0.72, "tap"], [4.5, "tap"], [SLIP, "slide"], [SIT, "plop"], [SIT + 0.27, "land"], [5.62, "scrape"], [6.02, "pat"], [6.3, "pat"], [7.02, "gasp"], [7.42, "hop"]],
   draw(ctx, u) {
     const F = getFlood();
     const close = ramp(u, 2.42, 2.62, E.io) * (1 - ramp(u, 4.3, 4.85, E.io));
     const rumble = u < 4.6 ? 3.5 * Math.sin(u * 1.4 + 0.4) ** 2 : 0;
     const y0 = ride(F, u, PX);
-    const float = u < 4.9;
+    const float = u < SLIP;
     // 떼가 빠지면 물에 뜬 것처럼 있다가 떨어진다 (4.9초에 툭 끊기지 않게 미리 잇는다)
-    const py = float ? lerp(Math.min(valley(PX), y0 + 26), valley(PX), ramp(u, 4.45, 4.9, E.in)) : valley(PX);
-    const cam = { x: lerp(kf(u, [[0, 800], [1.3, 860], [2.2, 960], [4.6, 1080], [5.4, 1120], [7.5, 1130]]), PX + kf(u, [[2.6, 60], [3.1, 90], [3.7, 190], [4.3, 215]]), close), y: lerp(kf(u, [[0, 500], [2.2, 560], [4.6, 600], [5.4, 690], [8, 690]]), py - kf(u, [[2.6, 190], [3.2, 170]]), close), z: lerp(kf(u, [[0, 0.86], [2.2, 1.06], [4.4, 1.1], [5.5, 1.62], [7.2, 1.66]]), kf(u, [[2.6, 2.35], [3.2, 2.2], [3.6, 1.72], [4.4, 1.66]]), close), sx: rumble * Math.sin(u * 61), sy: rumble * Math.cos(u * 53) };
+    const py = float ? lerp(Math.min(valley(PX), y0 + 26), valley(PX) - 98, ramp(u, 4.15, 4.62, E.io)) : valley(PX);
+    const cam = { x: lerp(kf(u, [[0, 800], [1.3, 860], [2.2, 960], [4.6, 1080], [5.4, 1120], [7.5, 1130]]), PX + kf(u, [[2.6, 60], [3.1, 90], [3.7, 190], [4.3, 215]]), close), y: lerp(kf(u, [[0, 500], [2.2, 560], [4.6, 610], [5.1, 660], [8, 690]]), py - kf(u, [[2.6, 190], [3.2, 170]]), close), z: lerp(kf(u, [[0, 0.86], [2.2, 1.06], [4.4, 1.36], [5.05, 1.6], [7.2, 1.66]]), kf(u, [[2.6, 2.35], [3.2, 2.2], [3.6, 1.72], [4.4, 1.66]]), close), sx: rumble * Math.sin(u * 61) + shake(u, [[SIT, 9]]).sx, sy: rumble * Math.cos(u * 53) + shake(u, [[SIT, 14]]).sy };
     // 떼가 빠진 뒤: 빈 자리를 바짝, 그리고 떼가 간 쪽으로
     const miss = ramp(u, 5.62, 5.95) * (1 - ramp(u, 7.3, 7.6));
     cam.x = lerp(cam.x, kf(u, [[5.9, PX + 10], [6.75, PX + 20], [7.05, PX + 150, E.out]]), miss);
     cam.y = lerp(cam.y, 668, miss);
     cam.z = lerp(cam.z, 2.35, miss);
     backdrop(ctx, "night", cam, u + 12, { moon: [1420, 30, 1.05] });
+    // 멀리 실려 가는 분홍 리본 한 점: 뒤 언덕의 등을 넘어간다
+    if (u > 6.1 && u < 8.05)
+      layer(ctx, cam, 0.62, () => {
+        const far = (u - 6.1) / 1.95;
+        const back = (x) => 640 + ((x - 1330) / 330) ** 2 * 90;
+        for (let k = 6; k >= 0; k--) {
+          const fx = 960 + far * 545 + (k - 1) * 33; // 몽글 등 뒤에서 나온다
+          const q = Math.abs(Math.sin(u * 6.4 + k * 1.1));
+          const r = 19 - far * 4;
+          const y = back(fx) - q * 15 - r;
+          bubble(ctx, { color: ["red", "blue", "red", "yellow", "green", "blue", "red"][k], x: fx, y, r, look: [1, 0], sq: 0.12 * (0.5 - q) }, u);
+          if (k === 1) pal(ctx, { x: fx, y: y - r * 0.8, r: r * 1.05, look: [-1, 0], wide: 1.4, mouth: "o" }, u);
+        }
+      });
     layer(ctx, cam, 1, () => {
       // 떼가 지나가며 집을 덮는다. 창의 불이 꺼지고, 지나간 뒤에도 어둡다
       put(ctx, "house", HOUSE - 200, valley(HOUSE) - 372);
@@ -207,7 +225,8 @@ const swarm = {
       }
       const many = (front) => {
         for (let i = 0; i < FLOOD; i++) {
-          if ((rnd(i + 77) < 0.36) !== front) continue;
+          // 뒤따라오는 끝물은 몽글 뒤로 지나간다 (넘어지는 몸을 가리지 않게)
+          if ((rnd(i + 77) < 0.36 && (u < 4.1 || F.get(4.1, i).x > PX - 60)) !== front) continue;
           const q = F.get(u, i);
           if (q.x < -700 || q.x > 2700) continue;
           const r = 34 + rnd(i) * 30;
@@ -215,17 +234,6 @@ const swarm = {
         }
       };
       many(false);
-      // 멀리 실려 가는 분홍 리본 한 점
-      if (u > 6.2 && u < 8) {
-        const far = (u - 6.2) / 1.8;
-        const fx = PX + 205 + far * 250;
-        for (let k = 5; k >= 0; k--) {
-          const q = Math.abs(Math.sin(u * 7 + k * 1.1));
-          const r = 17 - far * 5;
-          bubble(ctx, { color: ["red", "blue", "red", "yellow", "green", "blue"][k], x: fx + (k - 1) * r * 1.8, y: 700 + (k % 2) * 9 - q * 12 - r, r, look: [1, 0] }, u);
-          if (k === 0) pal(ctx, { x: fx, y: 700 - q * 12 - r * 2.5, r: 17 - far * 5, look: [-1, 0], wide: 1.4, mouth: "o" }, u);
-        }
-      }
       // 도망가는 파랑
       const run = hop(u, [820, valley(820)], [[0.1, 0.24, 930, valley(930), 60, 0.08], [0.38, 0.24, 1060, valley(1060), 66, 0.04], [0.64, 0.24, 1210, valley(1210), 70, 0.03], [0.9, 0.24, 1370, valley(1370), 72, 0.03], [1.16, 0.24, 1540, valley(1540), 74, 0.03], [1.42, 0.24, 1720, valley(1720), 74, 0.03], [1.68, 0.24, 1910, valley(1910), 74, 0.03]]);
       if (u < 2) bubble(ctx, { tag: "파랑", color: "blue", x: run.x, y: run.y - 52, r: 52, sq: run.sq, look: [-0.7, -0.1], wide: 1.22, shadow: valley(run.x) }, u);
@@ -243,37 +251,76 @@ const swarm = {
       if (u > 1.9 && r1.x < 2500) for (const b of mark) bubble(ctx, { ...b, sq: b === r1 ? 0.2 * ring(u, JUMP + 0.34, 4, 7) : 0.2 * ring(u, JUMP + 0.72, 4, 7) }, u);
       if (gone && pl.x < 2500) pal(ctx, { x: pl.x, y: pl.y, r: 34, sq: pl.sq, look: u > JUMP + 0.9 ? [-1, 0] : [1, 0.4], eyes: "dot", wide: u > JUMP + 0.95 ? 1.35 : 1.15, mouth: u > JUMP + 0.95 ? "o" : "smile", rot: 0.1 * Math.sin(u * 9) }, u);
 
-      // 몽글
-      const spin = float && u > 1.3 ? 0.16 * Math.sin(u * 3.3) + (u > 4.3 ? (u - 4.3) * 1.7 : 0) : 0;
-      const down = u > 4.9;
-      // 거꾸로 떨어져 앉았다가 벌떡
-      const stand = hop(u, [PX, valley(PX)], [[5.36, 0.3, PX, valley(PX), 70, 0.12], [7.42, 0.3, PX + 60, valley(PX), 54, 0.22], [7.74, 0.24, PX + 260, valley(PX + 260), 40, 0.04], [7.98, 0.24, PX + 480, valley(PX + 480), 40, 0.03]]);
-      const turn = down ? lerp(1.02 + 0.2 * wob(u, 4.9, 3, 5), 0, ramp(u, 5.36, 5.6)) : spin;
-      const pat = [6.02, 6.3].reduce((s, t0) => s + (u > t0 - 0.13 ? Math.max(0, 1 - Math.abs(u - t0) / 0.13) : 0), 0);
-      const reach = gone && !down ? ramp(u, JUMP + 0.05, JUMP + 0.3) : 0;
-      const up = ramp(u, 5.7, 5.9) * (1 - ramp(u, 6.95, 7.1));
-      const flail = float && u > 0.95 && u < 2.4 ? 1 : 0;
+      // 몽글: 떼에 떠 있다가 → 마지막 방울 위에서 휘청 → 미끄덩 → 엉덩방아 → 되튐 → 주저앉아 고개를 턴다 → 머리를 더듬는다 → 벌떡
+      const down = !float;
+      const sitX = PX - 34;
+      const gy = valley(sitX);
+      const seat = gy + 11; // 앉으면 발이 앞으로 나가 몸이 낮아진다
+      const stand = hop(u, [sitX, seat], [[7.42, 0.32, PX + 60, valley(PX), 74, 0.26], [7.76, 0.24, PX + 260, valley(PX + 260), 40, 0.04], [8.0, 0.24, PX + 480, valley(PX + 480), 40, 0.03]]);
+      const slip = clamp((u - SLIP) / (SIT - SLIP));
+      // 버티는 휘청: 갈수록 커지고 빨라진다
+      const tot = ramp(u, 4.12, 4.7, E.in) * (u < SLIP ? 1 : 0);
+      const totter = tot * Math.sin(Math.max(0, u - 4.12) ** 1.35 * 19);
+      const bounce = u > SIT && u < SIT + 0.27 ? 4 * 44 * ((u - SIT) / 0.27) * (1 - (u - SIT) / 0.27) : 0;
       const run2 = u > 7.4;
+      const sitting = u >= SIT && u < 7.42;
+      let px = PX + 26 * totter;
+      let pyy = py;
+      let spin = float && u > 1.3 ? 0.14 * Math.sin(u * 3.3) * (1 - tot) + 0.3 * totter : 0;
+      let sq = 0.05 * Math.sin(u * 9) * (1 - tot);
+      if (down) {
+        px = u < SIT ? lerp(PX, sitX, slip) : stand.x;
+        // 발이 먼저 들리고 몸이 떨어진다: 처음엔 살짝 떴다가 점점 빨라진다
+        pyy = u < SIT ? lerp(valley(PX) - 98, seat, slip * slip) - 26 * Math.sin(slip * Math.PI) : stand.y - bounce;
+        spin = u < SIT ? lerp(0.3 * Math.sin((SLIP - 4.12) ** 1.35 * 19), -0.52, E.out(slip)) : run2 ? 0 : -0.52 * Math.exp(-(u - SIT) * 9) - 0.07 * (1 - ramp(u, 7.2, 7.42)) + 0.05 * wob(u, SIT, 2.4, 4);
+        sq = u < SIT ? -0.13 * slip : u < SIT + 0.27 ? (u < SIT + 0.045 ? 0.17 : lerp(0.17, -0.1, ramp(u, SIT + 0.045, SIT + 0.11))) : u < 7.1 ? 0.2 * ring(u, SIT + 0.27, 3.4, 7) + 0.05 : stand.sq;
+      }
+      // 고개를 부르르 턴다: 얼굴이 먼저, 머리털이 뒤늦게
+      const shakeK = u > 5.6 && u < 6.05 ? Math.sin(((u - 5.6) / 0.45) * Math.PI) : 0;
+      const shook = shakeK * Math.sin((u - 5.6) * 41);
+      const shookLag = shakeK * Math.sin((u - 5.655) * 41);
+      const pat = [6.02 + 0.14, 6.44].reduce((s, t0) => s + (u > t0 - 0.11 ? Math.max(0, 1 - Math.abs(u - t0) / 0.11) : 0), 0);
+      const reach = gone && u < 4.2 ? ramp(u, JUMP + 0.05, JUMP + 0.3) * (1 - ramp(u, 4.0, 4.2)) : 0;
+      const up = ramp(u, 6.0, 6.12) * (1 - ramp(u, 6.95, 7.1));
+      const flail = float && u > 0.95 && u < 2.4 ? 1 : 0;
+      // 팔: 떼 위에서 허우적 → 휘청이며 풍차 → 넘어지며 위로 → 바닥을 짚음 → 머리로
+      const mill = [Math.cos(u * 23), Math.sin(u * 23)];
+      const air = u >= SLIP && u < SIT + 0.27 ? 1 : 0;
+      let hands = [[-14 * flail * Math.sin(u * 17), -60 * flail - 20 * flail * Math.sin(u * 13)], [lerp(14 * flail * Math.sin(u * 15), 74, reach), lerp(-60 * flail - 20 * flail * Math.cos(u * 14), -46 + 8 * Math.sin(u * 20), reach)]];
+      if (tot > 0) hands = [[-26 * tot + 30 * tot * mill[0], -54 * tot + 34 * tot * mill[1]], [26 * tot - 30 * tot * mill[1], -54 * tot + 34 * tot * mill[0]]];
+      if (air) hands = [[-26, lerp(-58, -96, slip) + (u > SIT ? 90 * ramp(u, SIT + 0.02, SIT + 0.2) : 0)], [26, lerp(-58, -96, slip) + (u > SIT ? 90 * ramp(u, SIT + 0.05, SIT + 0.24) : 0)]];
+      else if (sitting) hands = [[-6, 24], [lerp(6, -44, up), lerp(24, -164 + pat * 30, up)]];
+      else if (run2) hands = [[8, -22], [-8, -22]];
+      const kick = u >= SLIP && u < SIT ? Math.sin(slip * Math.PI * 0.5) : 0;
       who(ctx, "olly", {
-        x: down ? stand.x : PX, y: down ? stand.y : py, r: R, shadow: float ? undefined : valley(stand.x),
-        rot: turn, sq: down ? stand.sq + 0.1 * pat : 0.05 * Math.sin(u * 9), lean: run2 ? 0.16 : reach * 0.1,
+        x: px, y: pyy, r: R, shadow: float ? undefined : valley(px), spin, sq: sq + 0.09 * pat, lean: run2 ? 0.16 : reach * 0.1, still: u < 5.4,
         buddy: gone ? false : { look: pick(u, [[0, [-1, 0]], [2.62, [0.2, 0]], [2.75, [1, 0.35]]]), wide: pick(u, [[0, 1.25], [2.3, 1.1], [2.75, 1.5]]), sq: kf(u, [[2.7, 0], [2.78, 0.14], [2.9, -0.2], [3.1, 0]]) + (u > JUMP - 0.2 ? 0.24 * ramp(u, JUMP - 0.2, JUMP) : 0) + 0.06 * Math.sin(u * 11), mouth: u > 2.75 ? "smile" : "o", rot: 0.08 * Math.sin(u * 8) },
-        hat: [0, pat * 20, gone ? wob(u, JUMP, 2.5, 4) * 0.12 : 0],
-        hands: down ? [[0, 0], [lerp(0, -44, up), lerp(0, -164 + pat * 30, up)]] : [[-14 * flail * Math.sin(u * 17), -60 * flail - 20 * flail * Math.sin(u * 13)], [lerp(14 * flail * Math.sin(u * 15), 74, reach), lerp(-60 * flail - 20 * flail * Math.cos(u * 14), -46 + 8 * Math.sin(u * 20), reach)]],
-        feet: run2 ? [Math.sin(u * 30) * 20, -Math.max(0, Math.cos(u * 30)) * 26, -Math.sin(u * 30) * 20, -Math.max(0, -Math.cos(u * 30)) * 26] : undefined,
+        hat: [-9 * totter - 11 * shookLag, pat * 20 - 24 * kick + (u > SIT ? 12 * Math.exp(-(u - SIT) * 5) * Math.cos((u - SIT - 0.03) * 24) : 0), (gone ? wob(u, JUMP, 2.5, 4) * 0.12 : 0) - 0.12 * totter - 0.08 * shookLag + (u > SIT ? 0.1 * wob(u, SIT, 3, 4) : 0)],
+        hands,
+        // 미끄러질 때 두 발이 앞으로 치솟고, 앉으면 앞으로 뻗는다
+        feet: run2 && stand.air ? [18, -14, -22, -4] : kick ? [40 * kick, -34 * kick, 62 * kick, -52 * kick] : sitting ? [30, -20 - 10 * Math.max(0, ring(u, SIT, 4, 6)), 34, -12 - 10 * Math.max(0, ring(u, SIT + 0.05, 4, 6))] : tot ? [-14 * totter, -16 * Math.max(0, totter), 14 * totter, -16 * Math.max(0, -totter)] : undefined,
         face: {
-          eyes: down && u < 5.5 ? "dizzy" : "open",
-          look: pick(u, [[0, [-1, -0.2]], [1.2, [0, -0.3]], [2.45, [0.2, 0.3]], [JUMP + 0.02, [1, -0.1]], [5.5, [0, 0]], [5.8, [0.2, -1]], [6.5, [0, 0]], [6.78, [-1, 0]], [7.0, [1, 0]]]),
-          turn: pick(u, [[0, -0.6], [1.2, 0], [JUMP + 0.05, 0.8], [5.4, 0], [6.8, -0.4], [7.02, 0.8]]),
-          mouth: pick(u, [[0, "O"], [2.4, "wavy"], [JUMP + 0.1, "yell"], [4.6, "O"], [5.4, "flat"], [6.5, "o"], [7.02, "O"]]),
-          wide: pick(u, [[0, 1.12], [2.4, 1], [JUMP, 1.18], [5.4, 1], [6.5, 1.1], [7.02, 1.22]]), lid: u > 5.5 && u < 7 ? pick(u, [[0, 0], [6.62, 1], [6.7, 0]]) : 0,
-          brow: reach ? "worry" : u > 7.02 ? "worry" : null,
+          eyes: u >= SIT && u < SIT + 0.2 ? "squeeze" : u >= SIT + 0.2 && u < 5.58 ? "dizzy" : shakeK > 0.05 ? "squeeze" : "open",
+          look: pick(u, [[0, [-1, -0.2]], [1.2, [0, -0.3]], [2.45, [0.2, 0.3]], [JUMP + 0.02, [1, -0.1]], [4.15, [0, 1]], [SLIP, [0.3, -0.6]], [5.5, [0, 0]], [6.05, [0.2, -1]], [6.5, [0, 0]], [6.78, [-1, 0]], [7.0, [1, 0]]]),
+          turn: shook * 0.9 + pick(u, [[0, -0.6], [1.2, 0], [JUMP + 0.05, 0.8], [4.15, 0], [6.78, -0.4], [7.02, 0.8]]),
+          mouth: pick(u, [[0, "O"], [2.4, "wavy"], [JUMP + 0.1, "yell"], [4.15, "wavy"], [SLIP, "yell"], [SIT, "tight"], [SIT + 0.27, "wavy"], [5.6, "tight"], [6.05, "flat"], [6.5, "o"], [7.02, "O"]]),
+          wide: pick(u, [[0, 1.12], [2.4, 1], [JUMP, 1.18], [4.15, 1.12], [SLIP, 1.3], [6.05, 1], [6.5, 1.1], [7.02, 1.22]]), lid: u > 6 && u < 7 ? pick(u, [[0, 0], [6.06, 1], [6.13, 0], [6.62, 1], [6.7, 0]]) : 0,
+          brow: reach || tot > 0.1 || u > 7.02 ? "worry" : null,
         },
       }, u);
+      // 발밑에서 빠져나가는 마지막 방울
+      if (u > 4.0 && u < 6.2) {
+        const go = Math.max(0, u - SLIP + 0.04);
+        const bx = PX + 20 * totter + 900 * go * go + 520 * go;
+        bubble(ctx, { tag: "발밑노랑", color: "yellow", x: bx, y: valley(bx) - 52 + 60 * (1 - ramp(u, 4.0, 4.5)), r: 52, sq: u < SLIP ? 0.13 + 0.06 * Math.abs(totter) : -0.1 * Math.exp(-go * 5), rot: 0.4 * totter + go * 3, look: u < SLIP ? [0, -1] : [-1, -0.2], wide: 1.15 }, u);
+      }
+      for (const [t0, k, n] of [[SIT, 1.7, 12], [SIT + 0.27, 0.9, 7]]) dust(ctx, sitX, gy, u - t0, k, n);
       alert(ctx, stand.x + 10, stand.y - 215, u - 7.02, 0.9);
-      if (u > 5.6) for (const [t0, x] of [[7.44, PX], [7.76, PX + 90], [8, PX + 280]]) dust(ctx, x, valley(x), u - t0, 0.8);
+      if (u > 5.6) for (const [t0, x] of [[7.44, sitX], [7.76, PX + 60], [8.01, PX + 260]]) dust(ctx, x, valley(x), u - t0, 0.8);
       many(true);
     });
+    // 떼가 달을 가리는 동안 땅이 어두워진다
+    veil(ctx, "#0c0638", 0.24 * ramp(u, 0.7, 1.7) * (1 - ramp(u, 4.0, 4.9)));
     vignette(ctx, lerp(0.4, 0.62, ramp(u, 5.4, 6.4)));
   },
 };
@@ -322,17 +369,17 @@ const jellyRoad = {
       snore(ctx, nap.x + 34, ny - 196, u, 5.0);
       // 몽글
       const fast = !deep;
-      const ph = u * 29;
+      const ph = ((u - 0.05) / 0.215) * Math.PI * 2;
       const heavy = ring(u, 2.05, 1.5, 2.5);
       const pull = stepsAt.reduce((s, [t0]) => s + (u > t0 - 0.3 && u < t0 ? Math.sin(((u - t0 + 0.3) / 0.3) * Math.PI) : 0), 0);
       const watch = nap.x > x - 330 && u > 3.2;
       const wl = toward(x, 0, nap.x, 0)[0];
       who(ctx, "olly", {
-        x, y: fast ? road(x) - Math.abs(Math.sin(ph * 0.5)) * 13 : skin(x) + 4, r: R, shadow: fast ? road(x) : undefined, buddy: false,
+        x, y: fast ? road(x) - Math.abs(Math.sin(((u - 0.05) / 0.215) * Math.PI)) * 13 : skin(x) + 4, r: R, shadow: fast ? road(x) : undefined, buddy: false,
         sq: fast ? 0.05 * Math.sin(ph) : 0.16 * heavy + 0.1 * dent - 0.16 * pull, lean: fast ? 0.17 : 0.07 + 0.1 * pull,
         hat: [fast ? -5 : 0, fast ? 5 * Math.sin(ph) : -10 * dent, fast ? -0.05 : 0.05 * dent],
         hands: fast ? [[16 * Math.sin(ph * 0.5), -10 - 10 * Math.cos(ph * 0.5)], [-16 * Math.sin(ph * 0.5), -10 + 10 * Math.cos(ph * 0.5)]] : [[-6, -16 - 26 * pull], [8, -16 - 26 * pull]],
-        feet: fast ? [Math.sin(ph) * 24, -Math.max(0, Math.cos(ph)) * 30, -Math.sin(ph) * 24, -Math.max(0, -Math.cos(ph)) * 30] : [0, -14 * pull, 0, 0],
+        feet: fast ? gait((u - 0.05) / 0.215, 29, 32) : [0, -14 * pull, 0, 0],
         face: {
           eyes: "open", mouth: pick(u, [[0, "joy"], [2.05, "O"], [2.6, "wavy"], [3.9, "flat"]]), brow: fast ? "brave" : u < 3.6 ? "worry" : null,
           look: u > 5.95 ? [0, 0.1] : watch ? [wl, -0.5] : [1, 0], turn: u > 5.95 ? 0 : watch ? clamp((nap.x - x) / 260, -0.8, 0.8) : 0.7,
@@ -350,6 +397,7 @@ const jellyRoad = {
       }
       if (fast) for (let k = 0; k < 8; k++) dust(ctx, X(0.1 + k * 0.215) - 50, 800, u - 0.1 - k * 0.215, 0.5, 4);
     });
+    fore(ctx, "grape", cam, { left: -700, right: null, y: 560 });
     vignette(ctx, 0.45);
   },
 };

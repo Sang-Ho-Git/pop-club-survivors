@@ -188,7 +188,11 @@ const angle = {
     const faces = u >= 2.42 && u < SHOOT - 0.1;
     const hush = u >= 5.12 && u < COME + 0.2;
     const smug = u >= 8.42;
-    const cam = faces
+    // 첫머리는 겨누는 눈부터
+    const eye = u < 1.12;
+    const cam = eye
+      ? { x: kf(u, [[0.3, 660], [1.12, 690, E.lin]]), y: 716, z: 2.35 }
+      : faces
       ? { x: kf(u, [[2.42, 420], [SHOOT, 470, E.lin]]), y: 690, z: kf(u, [[2.42, 1.92], [SHOOT, 2.0, E.lin]]) }
       : hush
         ? { x: 400, y: 672, z: 1.78, ...jolt }
