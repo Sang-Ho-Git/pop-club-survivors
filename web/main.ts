@@ -6706,7 +6706,8 @@ function frame(now: number): void {
       const age = calm ? 9 : (banner.age ?? 9);
       const open = Math.min(1, age / 0.14);
       const land = Math.min(1, age / 0.24);
-      const full = 66 * v.scale + lines.length * lh;
+      // 굵은 줄(대장·진화·소동)의 띠는 그만큼 아래를 늘린다 (부제의 아랫부분이 줄에 닿았다)
+      const full = (66 + (banner.mood || banner.uproar ? 6 : 0)) * v.scale + lines.length * lh;
       const h = full * (1 - (1 - open) ** 2);
       const top = cy - 50 * v.scale + (full - h) / 2;
       ctx.fillStyle = "rgba(16,12,48,0.72)";
