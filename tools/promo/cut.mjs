@@ -98,7 +98,7 @@ const panOf = (log, f, name) => { const e = name === "pop" || name === "cushion"
 const plan = {
   voice: arg("voice", cut.voice ?? "new"),
   secs: frames / 60 + 0.05,
-  sfx: arg("voice", cut.voice ?? "new") === "new" ? 0.5 : 1.8,
+  sfx: arg("voice", cut.voice ?? "new") === "new" ? 0.5 : 0.42,
   clips: clips.map((c) => ({ end: (c.at + c.len) / 60, gain: c.gain ?? 1, ring: c.ring, events: logs[c.shot].sounds.flatMap(([f, name, args]) => {
     if (f < c.first || f > c.map.at(-1) || (c.mute ?? []).includes(name)) return [];
     // 그 프레임이 화면에 나오는 때 (덜어낸 자리의 소리는 바로 뒤에)

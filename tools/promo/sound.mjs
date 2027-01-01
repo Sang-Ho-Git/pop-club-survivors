@@ -56,7 +56,7 @@ export async function renderSound(browser, plan, out) {
       const track = (node, end) => live.push({ node, end });
       const ac = {
         get currentTime() { return clock.now; }, sampleRate: rate, state: "running", destination: bus, resume() {}, suspend() {},
-        createGain: () => ctx.createGain(), createWaveShaper: () => ctx.createWaveShaper(), createBiquadFilter: () => ctx.createBiquadFilter(), createBuffer: (...x) => ctx.createBuffer(...x),
+        createGain: () => ctx.createGain(), createWaveShaper: () => ctx.createWaveShaper(), createDynamicsCompressor: () => ctx.createDynamicsCompressor(), createConvolver: () => ctx.createConvolver(), createStereoPanner: () => ctx.createStereoPanner(), createBiquadFilter: () => ctx.createBiquadFilter(), createBuffer: (...x) => ctx.createBuffer(...x),
         createOscillator: () => { const o = ctx.createOscillator(); const stop = o.stop.bind(o); o.stop = (t) => { track(o, t); stop(t); }; return o; },
         createBufferSource: () => { const o = ctx.createBufferSource(); const start = o.start.bind(o); o.start = (t) => { track(o, t + o.buffer.duration); start(t); }; return o; },
       };

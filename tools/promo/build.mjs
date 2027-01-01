@@ -49,7 +49,7 @@ export async function buildGame() {
       });
       b.onLoad({ filter: /web\/audio\.ts$/ }, () => {
         let s = readFileSync(`${root}web/audio.ts`, "utf8");
-        s = put(s, "    if (gate(name)) play(...args);", "    if (gate(name)) {\n      (globalThis as any).__heard?.(name, args);\n      play(...args);\n    }");
+        s = put(s, "    if (gate(name)) make(...args);", "    if (gate(name)) {\n      (globalThis as any).__heard?.(name, args);\n      make(...args);\n    }");
         return { contents: s, loader: "ts", resolveDir: `${root}web` };
       });
     },
