@@ -321,7 +321,7 @@ export const EN: Record<string, string> = {
   "마무리 {0}초 · 경험치 +{1}%": "{0}s wrap-up · XP +{1}%",
   마무리: "Wrap-up",
   "{0}초 동안 경험치 +{1}%": "XP +{1}% for {0}s",
-  "남은 방울 {0}개도 둥실 날아갔다!": "The last {0} bubbles floated away!",
+  "방울 {0}개 팡!": "{0} bubbles popped!",
   "마무리 {0}초": "Wrap-up {0}s",
   "BOSS 등장까지 {0}초": "BOSS in {0}s",
   "입바람 {0}초": "Puff {0}s",
@@ -437,7 +437,7 @@ export const EN: Record<string, string> = {
   "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 방향 패드로 옮기고 A로 고른다": "Pop bubbles to fill the XP bar. Pick one card to grow stronger (move with the D-pad, choose with A).",
   "방울을 터뜨려 경험치가 차면 하나를 골라 세진다. 카드를 톡 치면 고른다": "Pop bubbles to fill the XP bar. Tap one card to grow stronger.",
   "아직 못 만난 친구 {0}명이 기다린다": "{0} friends are waiting to meet you",
-  "기다리는 친구 {0}명": "Friends still to meet: {0}",
+  "곧 만날 친구 {0}명": "{0} friends to meet",
   "받은 코인으로 {0} 강화하기": "Spend coins to upgrade {0}",
   "엘리트와 보스가 떨어뜨린 상자다. 열면 무기와 패시브가 자라고, 조건이 맞으면 진화한다": "Elites and bosses drop chests. They level up weapons and passives, and can evolve them.",
   "방울을 터뜨려 모은 골드로 산다. 창을 닫아도 첫 화면의 이어 하기로 하던 자리부터 한다": "Spend the gold you pop out of bubbles. If you close the game, Continue on the title screen picks up where you left off",
@@ -542,6 +542,8 @@ export const EN: Record<string, string> = {
   "· {0}개 살 수 있음": " · can buy {0}",
   "같은 캐릭터로 바로 다시": "Play again",
   "캐릭터 고르기": "Characters",
+  "다음에 만날 친구 · {0}": "Next friend · {0}",
+  "이번 판 자세히": "Run details",
   "다음에 열리는 캐릭터 · {0}: {1}": "Next unlock · {0}: {1}",
 
   /* ── 영구 강화 ── */
