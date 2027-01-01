@@ -15,9 +15,13 @@
           "stat": "reached",
           "n": 5
         },
-        { "kind": "total", "stat": "reached", "n": 12 }
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 10
+        }
       ],
-      "text": "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 12개 넘기기)",
+      "text": "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 10개 넘기기)",
       "at": 3
     },
     "cue": {
@@ -26,9 +30,14 @@
           "kind": "total",
           "stat": "cushionPops",
           "n": 60
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 22
         }
       ],
-      "text": "쿠션 팡 모두 60번",
+      "text": "쿠션 팡 모두 60번 (또는 스테이지 22개)",
       "at": 8
     },
     "frost": {
@@ -36,10 +45,10 @@
         {
           "kind": "total",
           "stat": "elites",
-          "n": 100
+          "n": 55
         }
       ],
-      "text": "엘리트 방울 모두 100마리 쓰러뜨리기",
+      "text": "엘리트 방울 모두 55마리 쓰러뜨리기",
       "at": 16
     },
     "pale": {
@@ -48,9 +57,14 @@
           "kind": "total",
           "stat": "bombPops",
           "n": 130
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 35
         }
       ],
-      "text": "색 폭탄 모두 130번 터뜨리기",
+      "text": "색 폭탄 모두 130번 터뜨리기 (또는 스테이지 35개)",
       "at": 12
     },
     "boomer": {
@@ -126,8 +140,14 @@
       "at": 52
     },
     "clap": {
-      "any": [{ "kind": "total", "stat": "commotions", "n": 110 }],
-      "text": "소동 모두 합쳐 110번 버티기",
+      "any": [
+        {
+          "kind": "total",
+          "stat": "commotions",
+          "n": 90
+        }
+      ],
+      "text": "소동 모두 합쳐 90번 버티기",
       "at": 47
     },
     "sand": {
@@ -141,8 +161,29 @@
       "at": 29
     },
     "echo": {
-      "any": [{ "kind": "total", "stat": "threeCushions", "n": 50 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 25}],
-      "text": "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번)",
+      "any": [
+        {
+          "kind": "total",
+          "stat": "threeCushions",
+          "n": 50
+        },
+        {
+          "kind": "total",
+          "stat": "cushionPops",
+          "n": 2500
+        },
+        {
+          "kind": "best",
+          "stat": "threeCushions",
+          "n": 25
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 48
+        }
+      ],
+      "text": "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번, 스테이지 48개)",
       "at": 12
     },
     "twinkle": {
