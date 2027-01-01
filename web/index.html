@@ -150,6 +150,8 @@
   .panel.title p { word-break: keep-all; }
   .panel.title p, .panel.daily p:not(.lede), .panel.dex .dex-card span { text-wrap: balance; }
   .eyebrow { margin: 0; font-family: var(--display-sm); color: var(--sky); letter-spacing: 0.1em; font-size: 15px; text-shadow: 0 2px 0 var(--ink); }
+  /* 윈도우 고대비: 캔버스는 바뀌지 않아 글 뒤에만 흰 상자가 붙고 창이 비쳤다. 본디 어두운 바탕에 밝은 글이라 제 색을 지킨다 */
+  @media (forced-colors: active) { html { forced-color-adjust: none; } }
   h1, h2, h3 { margin: 0; font-family: var(--display); font-weight: 400; text-wrap: balance; }
   h1 { font-size: clamp(36px, 6vw, 64px); line-height: 1.05; text-shadow: var(--outline); }
   h1.logo { font-size: clamp(52px, 10vw, 100px); line-height: 1.15; display: flex; flex-wrap: wrap; justify-content: center; padding-block: 6px;
