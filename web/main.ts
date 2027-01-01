@@ -93,6 +93,7 @@ import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, soundTally, unlock } from "./audio.ts";
 import { bossSong, nightPlace } from "./music.ts";
+import { fireflyBurst } from "./fireflies.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -5025,6 +5026,7 @@ function handleEvents(game: Game): void {
     switch (e.type) {
       case "pop": {
         lastPopAt = game.time;
+        fireflyBurst(e.x, e.y, game.time);
         if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
           praisedChain = true;
           // 덮인 안내는 다 못 읽었으면 뒤에 다시 나온다

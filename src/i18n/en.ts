@@ -301,6 +301,7 @@ export const EN: Record<string, string> = {
   "끝없는 밤 · {0}": "Endless Night · {0}",
   와: " and ",
   과: " and ",
+  "반딧불이 밤: 방울이 터지면 흩날린다": "Firefly night: pops send them scattering",
   "{0}와 {1}": "{0} and {1}",
   "{0}과 {1}": "{0} and {1}",
   "돌풍 {0}": "Gust {0}",

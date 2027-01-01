@@ -109,7 +109,7 @@ export function endlessStage(n: number, seed: number): StageDef {
   const theme = NIGHTS[night - 1];
   const twin = boss && night > 0 && n % 10 === 0 ? BOSS_CYCLE[(n / ENDLESS.bossEvery + 1) % 3]! : undefined;
   // 깊은 밤의 첫 스테이지에서 한 번 알린다
-  const note = theme && theme.from === n ? `${theme.name}: 바닥 색이 바뀌고 새 방울 떼가 지나간다` : undefined;
+  const note = theme && theme.from === n ? `${theme.name}: 바닥 색이 바뀌고 새 방울 떼가 지나간다` : n === 21 ? "반딧불이 밤: 방울이 터지면 흩날린다" : undefined;
   // 보스 판에는 방울 떼가 없다 (화면이 이미 가득하다)
   const events = theme && !boss ? theme.events.map((e, i) => ({ at: 20 + i * 28, enemy: e.enemy, pairs: 4, name: e.name, sub: e.sub })) : undefined;
   return {
