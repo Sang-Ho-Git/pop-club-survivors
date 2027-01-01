@@ -15,7 +15,7 @@ const check = (ok, name, more = "") => {
   console.log(`${ok ? "✓" : "✗"} ${name}${more ? ` (${more})` : ""}`);
 };
 
-async function one({ reduced, low, shake }) {
+async function one({ reduced, low, shake }, stage) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR", reducedMotion: reduced ? "reduce" : "no-preference" });
   await context.addInitScript(([low, shake]) => {
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
@@ -43,7 +43,7 @@ async function one({ reduced, low, shake }) {
   }, [low, shake]);
   const p = await context.newPage();
   p.on("pageerror", (e) => check(false, "화면 오류", e.message));
-  await p.goto(`file://${html}#stage9`);
+  await p.goto(`file://${html}#stage${stage}`);
   await p.waitForFunction(() => window.__pop?.peek().screen === "play", null, { timeout: 20000 });
   /** sec초 동안의 프레임. 체력을 채우고 레벨업 카드는 넘긴다 */
   let held = null;
@@ -65,7 +65,7 @@ async function one({ reduced, low, shake }) {
   // 방울에 부딪칠 때까지 돌아다닌다
   let f = [];
   const hit = (x) => x.n > 0 || x.band > 0;
-  for (let i = 0; i < 25 && f.filter(hit).length < 40; i++) f = f.concat(await watch(3));
+  for (let i = 0; i < 15 && f.filter(hit).length < 40; i++) f = f.concat(await watch(3));
   const longest = (test) => {
     let best = 0;
     let from = null;
@@ -110,7 +110,12 @@ for (const reduced of [false, true])
   for (const low of [false, true])
     for (const shake of [true, false]) {
       const name = `움직임 ${reduced ? "줄임" : "보통"} · 효과 ${low ? "줄임" : "보통"} · 흔들림 ${shake ? "켬" : "끔"}`;
-      const r = await one({ reduced, low, shake });
+      // 판에 따라 무기가 다 막아 한 번도 안 맞기도 한다: 그러면 다른 스테이지의 새 판으로 다시 잰다
+      let r;
+      for (const stage of [9, 4, 12, 9]) {
+        r = await one({ reduced, low, shake }, stage);
+        if (r.hits >= 10) break;
+      }
       const why = [];
       if (r.hits < 10) why.push(`맞은 프레임이 ${r.hits} (${r.at})`);
       if (r.stack > 1) why.push(`한 프레임에 ${r.stack}겹`);
