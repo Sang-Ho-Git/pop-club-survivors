@@ -94,9 +94,14 @@
           "kind": "total",
           "stat": "longChains",
           "n": 45
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 85
         }
       ],
-      "text": "연쇄 ×8까지 잇기 45번",
+      "text": "연쇄 ×8까지 잇기 45번 (또는 스테이지 85개)",
       "at": 24
     },
     "sprout": {
@@ -125,8 +130,8 @@
       "at": 49
     },
     "thump": {
-      "any": [{ "kind": "total", "stat": "reached", "n": 360 }, {"kind": "best", "stat": "cleanStages", "n": 7}],
-      "text": "스테이지 360개 (또는 한 판에 안 맞고 7개)",
+      "any": [{ "kind": "total", "stat": "reached", "n": 65 }, {"kind": "best", "stat": "cleanStages", "n": 7}],
+      "text": "스테이지 65개 (또는 한 판에 안 맞고 7개)",
       "at": 43
     },
     "string": {
@@ -145,9 +150,14 @@
           "kind": "total",
           "stat": "commotions",
           "n": 90
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 135
         }
       ],
-      "text": "소동 모두 합쳐 90번 버티기",
+      "text": "소동 모두 합쳐 90번 버티기 (또는 스테이지 135개)",
       "at": 45
     },
     "sand": {
@@ -156,8 +166,8 @@
       "at": 47
     },
     "gulp": {
-      "any": [{ "kind": "total", "stat": "cherries", "n": 600 }, {"kind": "best", "stat": "cherries", "n": 97}],
-      "text": "체리 모두 600개 줍기 (또는 한 판에 97개)",
+      "any": [{ "kind": "total", "stat": "cherries", "n": 600 }, {"kind": "best", "stat": "cherries", "n": 97}, { "kind": "total", "stat": "reached", "n": 95 }],
+      "text": "체리 모두 600개 줍기 (또는 한 판에 97개, 스테이지 95개)",
       "at": 31
     },
     "echo": {
