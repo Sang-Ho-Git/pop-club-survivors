@@ -357,7 +357,7 @@ export const RULES = {
   hard: {
     enemyHpMul: 1.85, earlyEnemyHpMul: 1.7, contactMul: 1.75, earlyContactMul: 1.25, speedMul: 1.07, earlyStages: 5, coinMul: 2,
     /** 하드에서 유독 쉽거나 어려운 캐릭터의 방울 체력·접촉 피해에 더 곱한다 (6스테이지부터, 일반 모드에는 없다) */
-    charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93, thump: 1.07, boomer: 1.07, olly: 0.93 } as Record<string, number>,
+    charMul: { pale: 1.07, cue: 0.95, yoyo: 0.93, thump: 1.07, boomer: 1.07, olly: 0.93, string: 1.07, fizzy: 1.07, spark: 0.93, echo: 0.95 } as Record<string, number>,
   },
 
   /**
