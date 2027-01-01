@@ -3891,6 +3891,11 @@ let textZones: readonly (readonly [number, number])[] = [];
 export function setTextZones(z: readonly (readonly [number, number])[]): void {
   textZones = z;
 }
+/** 글이 내려갈 수 있는 끝 (캔버스 픽셀): 아래의 경험치 줄과 무기 줄 위. 큰 연쇄 글이 무기 줄에 겹쳐 둘 다 안 읽혔다 */
+let textFloor = 1e9;
+export function setTextFloor(y: number): void {
+  textFloor = y;
+}
 /** 이번 프레임에 놓은 글 자리 [왼쪽, 위, 오른쪽, 아래] */
 const placedText: [number, number, number, number][] = [];
 /** 점검용: 이번 프레임의 글 상자들과, 글에 가운데가 가려진 방울 수 */
@@ -5047,6 +5052,14 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && ty + down > a && ty - up < b);
         if (!hit) break;
         ty = hit[3] + up + 1;
+      }
+      if (ty + down > textFloor) {
+        ty = textFloor - down;
+        for (let n = 0; n < 4; n++) {
+          const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && ty + down > a && ty - up < b);
+          if (!hit) break;
+          ty = hit[1] - down - 1;
+        }
       }
       placedText.push([tx - hw, ty - up, tx + hw, ty + down]);
       // 떠 있는 글 밑으로 주인공이 지나가면 글이 비친다
