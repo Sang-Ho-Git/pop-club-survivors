@@ -1,5 +1,7 @@
+import { stage } from "../src/data/index.ts";
+import { endlessStage } from "../src/progression/endless.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { besideChord, CHORDS, type ChordId, compose, friendly, musicPlace, SONGS, type SongId } from "../web/music.ts";
+import { besideChord, CHORDS, type ChordId, compose, bossSong, friendly, musicPlace, nightPlace, SONGS, type SongId } from "../web/music.ts";
 import { celesta, drip, glass, kalimba, marimba, Tape, thump, wood } from "../web/synth.ts";
 
 /** 만든 소리 노드를 세는 가짜 WebAudio */
@@ -185,5 +187,26 @@ describe("소리 재료", () => {
       expect(Math.max(...d.map(Math.abs))).toBeCloseTo(1, 5);
       expect(Math.abs(d[d.length - 1]!)).toBe(0);
     }
+  });
+});
+
+describe("끝없는 밤의 곡 고르기", () => {
+  it("일반 1~15는 번호대로, 끝없는 밤 1~15도 같다", () => {
+    for (let n = 1; n <= 15; n++) {
+      expect(nightPlace(endlessStage(n, 7), n)).toBeUndefined();
+      expect(bossSong(endlessStage(n, 7))).toBe(bossSong(stage(`stage${String(n).padStart(2, "0")}`)));
+    }
+  });
+  it("16부터는 지형을 따르고, 대장 판은 누가 오든 대왕이 끼면 대왕 곡", () => {
+    for (let seed = 1; seed <= 20; seed++)
+      for (let n = 16; n <= 55; n++) {
+        const st = endlessStage(n, seed);
+        const place = nightPlace(st, n);
+        expect(place).toBeDefined();
+        if (st.wind || st.rocks?.some((r) => !r.bumper)) expect(place).toBe("storm");
+        const who = [st.boss?.kind, st.twin];
+        if (st.clear === "boss") expect(bossSong(st) === "king").toBe(who.includes("rainbow_king"));
+        else expect(bossSong(st)).toBe(false);
+      }
   });
 });

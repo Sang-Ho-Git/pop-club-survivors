@@ -270,7 +270,7 @@
   .panel.select.rookie .chars:not(.hush) .char strong { font-size: 25px; }
   .panel.select.rookie .chars:not(.hush) .char span { font-size: 14px; }
   .panel.select.rookie > :is(.eyebrow, h2) { align-self: center; }
-  .panel.select.rookie .chars .char .go { grid-column: 2; grid-row: 6; justify-self: start; margin-top: 5px; padding: 3px 26px 4px; font-family: var(--display); font-size: 19px !important; line-height: 1.3; color: var(--ink) !important; background: linear-gradient(180deg, #fff29a, #ffce3a 55%, #ffb21e); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
+  .panel.select.rookie .chars .char .go { text-align: center; grid-column: 2; grid-row: 6; justify-self: start; margin-top: 5px; padding: 3px 26px 4px; font-family: var(--display); font-size: 19px !important; line-height: 1.3; color: var(--ink) !important; background: linear-gradient(180deg, #fff29a, #ffce3a 55%, #ffb21e); border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
   .panel.select.rookie .hush-head { margin: 8px 0 0; font-family: var(--display-sm); font-size: 15px; color: #ffe27a; }
   .panel.select.rookie .chars.hush .char:disabled { pointer-events: none; }
   .panel.select.rookie .chars.hush { cursor: help; }
@@ -725,10 +725,14 @@
   .result-head h1 { font-size: clamp(34px, 5vw, 56px); }
   .result-head .who { margin: 2px 0 0; font-family: var(--display-sm); font-size: 18px; color: var(--mute); }
   .result-face { width: 156px; aspect-ratio: 4 / 3; object-fit: cover; flex: none; border-radius: 22px; border: 3px solid var(--ink); box-sizing: border-box; box-shadow: 0 0 0 3px #7f7cc9; }
-  .result-head.won .result-face { box-shadow: 0 0 0 3.5px var(--gold), 0 0 30px rgba(255,212,59,0.65); transform: rotate(-3deg); }
-  .result-head.won h1 { color: var(--gold); }
+  /* 이긴 결과: 친구들이 모인 머리 그림이 창 너비를 채우고, 큰 금색 제목이 그 아래 끝에 걸친다 */
+  .result-head.won { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0 14px; }
+  .result-head.won .victory { grid-column: 1 / -1; display: block; width: 100%; height: 150px; box-sizing: border-box; border: 3px solid var(--gold); border-radius: 20px; box-shadow: 0 0 26px rgba(255,212,59,0.4); }
+  .result-head.won h1 { position: relative; margin-top: -20px; font-size: clamp(34px, 5.4vw, 64px); text-align: center; color: var(--gold); }
+  .result-head.won .result-stars { margin: 6px 0 0 auto; }
+  .panel.fit-tight .result-head.won .victory { height: 118px; } .panel.fit-aside .result-head.won .victory { height: 84px; } .panel.fit-aside .result-head.won h1 { font-size: 40px; }
   .result-head.lost .result-face { filter: saturate(0.45) brightness(0.78); transform: rotate(5deg); }
-  @media (max-width: 560px) { .result-face { width: 96px; } .result-head { gap: 12px; } }
+  @media (max-width: 560px) { .result-face { width: 96px; } .result-head { gap: 12px; } .result-head.won { grid-template-columns: 1fr auto; } .result-head.won h1 { grid-column: 1 / -1; grid-row: 2; } }
   .coins-count { align-self: flex-start; padding: 2px 18px 2px 8px; border: 3px solid var(--ink); border-radius: 999px; background: #17134a; box-shadow: 0 0 0 2px #ffc62e; }
   .coins-count::before { content: ""; display: inline-block; width: 30px; height: 30px; margin: -4px 7px -8px 0; background: var(--ui-coin) center / contain no-repeat; }
 
@@ -992,6 +996,8 @@
   @keyframes evoglow { 0% { box-shadow: 0 0 0 0 #fff8e7, 0 0 40px 16px rgba(255,225,77,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,225,77,0), 0 0 0 0 rgba(255,225,77,0); } }
   .unlock-card { display: flex; align-items: center; justify-content: center; gap: 12px; }
   .unlock-row { gap: 10px 28px; }
+  .result-in > .unlock-row:not(:has(.unlock-card + .unlock-card)) .unlock-new.unlock-new { font: 30px var(--display); }
+  .night-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 18px; }
   /* 결과 화면: 알림이 많아 길어져도 단추는 늘 화면 아래에 보인다 */
   .coin-box { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px 16px; }
   .coin-box .coins-count { align-self: center; }
@@ -1017,6 +1023,18 @@
   .coin-parts > span + span::before { content: " · "; white-space: pre; }
   .panel.result-first .stat-row .stat-tile { padding-block: 3px; opacity: 0.9; }
   .panel.result-first .result-face { width: 120px; }
+  /* 처음 판들의 결과: 다음에 만날 친구를 받은 코인만큼 크게 */
+  .friend-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 3px 16px; padding: 12px 18px 12px 12px; border-radius: 20px; border: 3px solid #7ee8ff; background: linear-gradient(90deg, rgba(126,232,255,0.24), rgba(8,8,40,0.4) 75%); text-align: left; }
+  .friend-card .cface { grid-row: 1 / span 3; width: 84px; height: 84px; border: 3px solid #7ee8ff; border-radius: 18px; filter: brightness(.72) saturate(.85); }
+  .friend-card b { grid-column: 2 / -1; font: 24px/1.2 var(--display); color: #bff4ff; text-shadow: var(--outline); }
+  .friend-card .how { grid-column: 2 / -1; font-size: 15.5px; line-height: 1.3; color: var(--cream); word-break: keep-all; }
+  .friend-bar { height: 14px; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 0 0 1.5px rgba(255,255,255,0.3); background: linear-gradient(90deg, #7ee8ff var(--was), #ffe14d var(--was) var(--p), rgba(8,8,40,0.7) var(--p)); animation: friendfill .9s ease-out .5s backwards; }
+  @keyframes friendfill { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px); } }
+  .friend-card .left { display: flex; align-items: baseline; gap: 8px; } .friend-card .left small { color: var(--mute); }
+  .friend-card em { font: 18px var(--display-sm); color: #ffe27a; }
+  .panel.result-first .result-coins { gap: 12px; }
+  .panel.result-first .contrib > .small { margin: 4px 0; }
+  .panel.fit-tight .friend-card { padding-block: 6px; } .panel.fit-tight .friend-card .cface { width: 62px; height: 62px; }
   .result-more { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); align-items: center; gap: 3px 22px; padding: 0 6px; }
   @media (min-width: 900px) { .result-more { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
   .panel.result-first .result-more > p { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 26px; margin: 0; padding: 0; border: 0; box-shadow: none; background: none; font-size: 14px; line-height: 1.25; color: #cfcbf3; text-align: left; text-shadow: none; word-break: keep-all; }
@@ -1024,6 +1042,9 @@
   .result-more .ui { --u: 20px; flex: none; }
   .result-more .cface { width: 26px !important; height: 26px !important; flex: none; }
   .panel.result-first .result-foot .btn:first-child { padding: 12px 30px; font-size: 1.62em; }
+  @media (max-width: 560px) { .panel.result-first .result-foot .btn:first-child { padding-inline: 18px; font-size: 1.4em; } }
+  .panel.result-first.fit-tight:not(.fit-aside) .result-head h1 { font-size: 42px; }
+  .panel.result-in.fit-tight:not(.fit-aside) .result-head.won h1 { margin-top: -18px; font-size: 52px; }
   .panel.result-first.fit-tight .coin-box { padding-block: 5px; }
   .panel.result-first.fit-tight .coins-count { font-size: 27px; padding-block: 1px; }
   .panel.result-first.fit-tight .result-face { width: 92px; }
@@ -1053,7 +1074,7 @@
   .panel.fit-tight .unlock-new.line .ui { --u: 20px; }
   .panel.fit-tight .unlock-new.line .ico { --ico: 20px; }
   .panel.fit-tight .unlock-new.line .step-mark { width: 20px; height: 20px; }
-  .panel.fit-tight .unlock-face { width: 52px; height: 52px; }
+  .panel.fit-tight .unlock-face { width: 52px; height: 52px; } .panel.fit-tight .unlock-pic { height: 62px; }
   .panel.fit-tight .unlock-card .unlock-new { font-family: var(--display-sm); font-size: 17px; }
   .panel.fit-tight p { margin-block: 0; }
   .panel.fit-tight .coins-count { padding-block: 0; }
@@ -1067,40 +1088,32 @@
   .result-news, .result-coins { display: flex; flex-direction: column; gap: inherit; }
   .result-news .night-ranks, .result-news .endless-build { align-self: stretch; }
   /* 다음에 노릴 것: 목표 하나가 두 줄 (이름과 할 일 / 막대와 수) */
-  .result-foot > .next-targets { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(8,8,40,0.36); }
-  .result-foot > .next-targets .head { font-family: var(--display-sm); font-size: 15px; color: #ffe27a; opacity: 1; }
-  .result-foot > .next-targets .target { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 9px; row-gap: 3px; align-items: center; }
-  .result-foot > .next-targets .bar { grid-column: 1 / 3; }
+  :is(.result-foot, .result-coins) > .next-targets { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 14px 12px; border-radius: 16px; background: rgba(8,8,40,0.36); }
+  :is(.result-foot, .result-coins) > .next-targets .head { font-family: var(--display-sm); font-size: 15px; color: #ffe27a; opacity: 1; }
+  :is(.result-foot, .result-coins) > .next-targets .target { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 9px; row-gap: 3px; align-items: center; }
+  :is(.result-foot, .result-coins) > .next-targets .bar { grid-column: 1 / 3; }
   /* 이번 판에 는 수가 없으면 그 자리까지 글이 쓴다 (영어 목표가 자리가 남는데도 두세 줄로 꺾였다) */
-  .result-foot > .next-targets .what:has(+ em:empty) { grid-column: 2 / 4; }
-  .result-foot > .next-targets em:empty { display: none; }
-  .result-foot > .next-targets .left { justify-self: end; }
-  .result-foot > .next-targets .target.unlock > b, .result-foot > .next-targets .target.unlock .what { font-size: 1em; }
-  .result-foot > .next-targets :is(.bar, .left small) { display: revert; }
-  .result-foot > .next-targets .bar { display: block; }
+  :is(.result-foot, .result-coins) > .next-targets .what:has(+ em:empty) { grid-column: 2 / 4; }
+  :is(.result-foot, .result-coins) > .next-targets em:empty { display: none; }
+  :is(.result-foot, .result-coins) > .next-targets .left { justify-self: end; }
+  :is(.result-foot, .result-coins) > .next-targets .target.unlock > b, :is(.result-foot, .result-coins) > .next-targets .target.unlock .what { font-size: 1em; }
+  :is(.result-foot, .result-coins) > .next-targets :is(.bar, .left small) { display: revert; }
+  :is(.result-foot, .result-coins) > .next-targets .bar { display: block; }
   @media (min-width: 900px) {
-    .panel.result-cols:has(.next-targets) { display: grid; width: min(100%, 1120px); grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 16px; align-items: start; align-content: start; }
-    .panel.result-cols:has(.next-targets) > * { grid-column: 1 / -1; min-width: 0; }
-    .panel.result-cols:has(.next-targets) > .result-foot { display: contents; }
-    .panel.result-cols:has(.next-targets) .result-foot > .next-targets { grid-column: 2; margin: 0; }
-    .panel.result-cols:has(.next-targets) .result-foot > :last-child { grid-column: 1 / -1; margin-top: 4px; }
-    .panel.result-cols:has(.next-targets) > .result-news { grid-column: 1; grid-row: span 2; align-self: stretch; gap: 7px; padding: 12px 14px; border-radius: 16px; background: rgba(8,8,40,0.36); }
-    .panel.result-cols:has(.next-targets) > .result-coins { grid-column: 2; gap: 6px; }
-    /* 소식이 없거나 접어 둔 무기 표뿐이면 코인과 다음 목표를 나란히 (빈 상자가 생기지 않게) */
-    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) > .result-coins { grid-column: 1; order: 1; }
-    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) .result-foot > .next-targets { order: 1; grid-row: span 2; }
-    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) > .result-news { order: 2; grid-row: auto; padding: 0 6px; background: none; }
-    .panel.result-cols:has(.next-targets):not(:has(.result-news > :not(.contrib))) .result-foot > :last-child { order: 3; }
+    .panel.result-in .result-foot > .next-targets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+    .result-foot > .next-targets .head { grid-column: 1 / -1; }
+    .panel.result-in .result-foot > .next-targets > .target + .target { padding-left: 16px; }
+    .panel.result-in .result-foot > .next-targets:not(:has(.target + .target)), .panel.fit-one.result-in .result-foot > .next-targets { grid-template-columns: 1fr; }
     /* 소식 줄: 바탕 띠를 걷고 그림만 색을 둔다. 신기록과 친구 미션만 금색 글 */
     .result-cols .result-news > .unlock-new.line { padding: 2px 4px; font-size: 16px; background: none; color: var(--cream); text-shadow: none; }
-    .result-cols .result-news > .unlock-new.line:is(.record-new, .quest-new) { color: #ffe27a; }
+    .result-cols .result-news > .unlock-new.line.quest-new { color: #ffe27a; }
     .result-cols .result-coins > .unlock-new.line { padding: 0 4px; font-size: 14.5px; background: none; color: #ffe9a6; text-shadow: none; }
     .result-cols .result-coins > .unlock-new.line .ui { --u: 20px; }
     .result-cols .coin-box { padding: 10px 12px; border-radius: 16px; background: rgba(8,8,40,0.36); }
     .result-cols .coin-side { flex: 1 1 200px; text-wrap: pretty; word-break: keep-all; }
     .panel.fit-tight.result-cols > .result-news { gap: 3px; padding: 7px 10px; }
     .panel.fit-tight.result-cols .result-news > .unlock-new.line { font-size: 14.5px; }
-    .panel.fit-tight .result-foot > .next-targets { gap: 4px; padding: 6px 12px 7px; }
+    .panel.fit-tight :is(.result-foot, .result-coins) > .next-targets { gap: 4px; padding: 6px 12px 7px; }
     .panel.fit-tight.result-cols .coin-box { padding: 5px 10px; }
   }
   .notices { margin: 8px 0 0; text-align: left; white-space: pre-wrap; font: 12px/1.45 var(--body, sans-serif); opacity: .85; }
@@ -1108,14 +1121,15 @@
   /* 결과: 신기록 칸은 금테에 딱지가 찍히고, 이번에 채운 솜씨 별은 하나씩 도장처럼 찍힌다 */
   .stat-tile.record { position: relative; border-color: var(--gold); background: linear-gradient(180deg, rgba(120,84,20,0.55), rgba(60,36,70,0.7)); }
   .stat-tile.record strong { color: #ffe27a; }
+  .stat-tile .by { position: absolute; right: 9px; bottom: 7px; font: 14px var(--display-sm); color: #8dffbf; }
+  .panel.fit-tight .stat-tile .by { bottom: 3px; }
   .rec-tag, .new-tag, .new-count { font-family: var(--display-sm); font-weight: 400; color: var(--ink); background: linear-gradient(180deg, #fff29a, #ffc62e); border: 2px solid var(--ink); border-radius: 999px; line-height: 1.3; white-space: nowrap; }
-  .rec-tag { position: absolute; right: -5px; top: -11px; padding: 0 8px; font-size: 12px; rotate: 4deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) 1.1s backwards; }
+  .rec-tag { position: absolute; right: -5px; top: -15px; padding: 0 8px; font-size: 12px; rotate: 4deg; animation: stampin .4s cubic-bezier(.3, 1.4, .5, 1) 1.1s backwards; }
   .result-stars { display: flex; flex-direction: column; align-items: center; gap: 5px; margin-left: auto; padding-right: 6px; }
   .result-stars .stars { font-size: 34px; line-height: 38px; gap: 5px; }
   .result-stars > span:last-child:not(.stars) { font-family: var(--display-sm); font-size: 16px; color: var(--gold); }
   .result-stars .fresh { animation: stampin .45s cubic-bezier(.3, 1.4, .5, 1) calc(.7s + var(--k) * .22s) backwards; }
   @keyframes stampin { 0% { opacity: 0; transform: scale(2.6); } 60% { opacity: 1; transform: scale(.86); } 100% { transform: none; } }
-  .unlock-new.line.record-new { color: #ffe27a; background: linear-gradient(90deg, rgba(255,198,46,0.3), rgba(255,198,46,0) 75%); }
   .panel.fit-tight .result-stars .stars { font-size: 26px; line-height: 28px; }
   .panel.fit-tight .result-stars { gap: 1px; }
   @media (max-width: 560px) { .result-stars .stars, .panel.fit-tight .result-stars .stars { font-size: 15px; line-height: 17px; gap: 1px; } .result-stars > span:last-child:not(.stars) { font-size: 12px; } }
@@ -1374,6 +1388,34 @@
     .panel.select.rookie .next-friend { font-size: 16px; }
     :lang(en) .panel.select.rookie .chars.hush .char strong { font-size: 13px; }
     :lang(en) .panel.select.rookie .chars:not(.hush) .char span.weapon { font-size: 16px; }
+    /* 첫 화면: 왼쪽에 주인공을 크게, 오른쪽에 곧 만날 친구들. 창이 가운데로 몰려 양옆이 비고 친구들은 어두운 점 같았다 */
+    html:not(.narrow) .panel.select.rookie { display: grid; width: min(100%, 1120px); grid-template-columns: 372px minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr auto; gap: 8px 30px; padding-block: 8px; }
+    html:not(.narrow) .panel.select.rookie > :is(.eyebrow, h2, .row:last-child) { grid-column: 1 / -1; justify-self: center; }
+    html:not(.narrow) .panel.select.rookie > h2 { margin-bottom: 2px; font-size: 42px; }
+    html:not(.narrow) .panel.select.rookie > .chars:not(.hush) { grid-area: 3 / 1 / span 2; align-content: start; }
+    html:not(.narrow) .panel.select.rookie > .char-detail { grid-area: 5 / 1; margin: 2px 0 0; align-self: start; }
+    html:not(.narrow) .panel.select.rookie > .hush-head { grid-area: 3 / 2; margin: 0; font-size: 22px; }
+    html:not(.narrow) .panel.select.rookie > .hush { grid-area: 4 / 2; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin: 0; align-content: start; }
+    html:not(.narrow) .panel.select.rookie > .next-friend { grid-area: 5 / 2; align-self: start; margin-top: 2px; }
+    html:not(.narrow) .panel.select.rookie .hush .char { padding: 7px 4px 5px; border-width: 2.5px; border-color: #6f6cd6; background: linear-gradient(180deg, rgba(72,62,160,0.8), rgba(26,22,84,0.8)); }
+    html:not(.narrow) .panel.select.rookie .hush .char .portrait { width: 66px; height: 58px; filter: brightness(.76) saturate(.9); opacity: 1; }
+    html:not(.narrow) .panel.select.rookie .hush .char strong { font-size: 17px; opacity: 1; }
+    html:not(.narrow) .panel.select.rookie .hush .char.near { border-color: #ffe14d; padding-bottom: 12px; } html:not(.narrow) .panel.select.rookie .hush .char.near .portrait { filter: brightness(.9); }
+    /* 벌써 몇 명이 열렸으면 왼쪽에 작게 쌓고, 설명은 아래 한 줄로 */
+    html:not(.narrow) .panel.select.rookie:not(.solo) { grid-template-rows: auto auto auto auto 1fr auto auto; row-gap: 5px; padding-block: 2px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .hush { gap: 7px 9px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .hush .char .portrait { height: 50px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .chars:not(.hush) { gap: 8px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) > .chars:not(.hush) { grid-row: 3 / span 3; gap: 10px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) > .char-detail { grid-area: 6 / 1 / auto / -1; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .chars:not(.hush) .char { width: 100%; grid-template-columns: 82px minmax(0, 1fr); padding: 5px 14px; row-gap: 1px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .chars:not(.hush) .char .portrait { width: 82px; }
+    html:not(.narrow) .panel.select.rookie:not(.solo) .chars:not(.hush) .char strong { font-size: 24px; }
+    html:not(.narrow) .panel.select.solo .chars:not(.hush) .char { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 7px; padding: 18px 20px 20px; text-align: center; }
+    html:not(.narrow) .panel.select.solo .chars:not(.hush) .char .portrait { width: 252px; max-width: none; aspect-ratio: 1.12; border-radius: 26px; margin-bottom: 6px; }
+    html:not(.narrow) .panel.select.solo .chars:not(.hush) .char strong { align-self: center; font-size: 42px; line-height: 1.1; }
+    html:not(.narrow) .panel.select.solo .chars:not(.hush) .char span { align-self: center; font-size: 19px; }
+    html:not(.narrow) .panel.select.solo .chars:not(.hush) .char .go { margin-top: 8px; padding: 6px 62px 8px; font-size: 27px !important; }
     #hint .hint-text { font-size: 1.1em; }
     /* 첫 판들의 결과: 금테 줄이 둘이라 노란 단추보다 먼저 보였고, 줄마다 정렬이 달랐다. 왼쪽을 맞추고 테를 걷는다 */
     .panel.result-cols:not(:has(.next-targets)) > .result-foot { gap: 8px; background: none; box-shadow: none; }
@@ -1386,6 +1428,11 @@
     .panel.result-cols:not(:has(.next-targets)) > .result-coins { flex-direction: row; flex-wrap: wrap; gap: 6px 22px; }
     .panel.result-cols:not(:has(.next-targets)) > .result-coins > .coin-box { flex: 1 0 100%; box-sizing: border-box; }
     .panel.result-cols:not(:has(.next-targets)) > .result-coins > .unlock-new.line { font-size: 16px; }
+    .panel.result-first.result-cols > .result-coins:has(> :nth-child(2)) { display: grid; grid-template-columns: minmax(max-content, 1fr) minmax(0, 1.2fr); align-items: stretch; }
+    .panel.result-first.result-cols > .result-coins:has(> :nth-child(2)) > .coin-box { flex-direction: column; justify-content: center; gap: 6px; }
+    .panel.result-first .coins-count { white-space: nowrap; }
+    .panel.result-first:not(.fit-tight) .coins-count { padding-right: 20px; font-size: 32px; }
+    .panel.result-first .coin-box > .small { font-size: 17px; color: #ffe9a6; }
     /* 영어는 줄이 더 길다 */
     :lang(en) .panel.select:not(.rookie, :has(.prank-list)) .char-detail :is(.intro, .stats, .rec, .quest, .pw) { font-size: 14px; }
     :lang(en) .panel.select:not(.rookie) .char .trait { font-size: 14px; line-height: 1.22; }
@@ -1506,8 +1553,8 @@
     position: fixed; left: 50%; transform: translateX(-50%);
     /* HUD 배율을 따라 커지고, 아래 HUD(무기 줄이 두 줄이어도)를 덮지 않는다 */
     bottom: max(calc(96px * var(--ui, 1) + env(safe-area-inset-bottom, 0px)), calc(var(--hud-bottom, 0px) + 10px));
-    width: min(calc(100% - 32px), calc(640px * var(--ui, 1))); margin: 0; padding: 10px 16px; text-align: center; pointer-events: none; box-sizing: border-box; word-break: keep-all; text-wrap: balance;
-    background: rgba(31,29,92,0.92); border: 3px solid var(--plank-edge); border-radius: 18px; font-size: calc(16px * var(--ui, 1)); line-height: 1.5; box-shadow: 0 0 0 3px var(--ink);
+    width: fit-content; max-width: min(calc(100% - 32px), calc(600px * var(--ui, 1))); margin: 0; padding: calc(7px * var(--ui, 1)) calc(18px * var(--ui, 1)); text-align: center; pointer-events: none; box-sizing: border-box; word-break: keep-all; text-wrap: balance;
+    background: rgba(24,20,76,0.78); border: 2px solid rgba(255,122,195,0.75); border-radius: 22px; font-size: calc(15.5px * var(--ui, 1)); line-height: 1.4; box-shadow: 0 0 0 3px var(--ink);
   }
   /* 조작 안내: 키를 단추 모양으로 크게, 글은 그 아래. 뜰 때마다 톡 튀어 눈이 간다 */
   #hint { animation: hintin .38s cubic-bezier(.2, 1.6, .4, 1); }
