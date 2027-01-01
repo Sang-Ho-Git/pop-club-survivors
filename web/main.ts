@@ -2620,7 +2620,7 @@ function renderTitle(): void {
         ...(fresh ? [] : [button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle", "dex")]),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle", "settings"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle", "quit")] : []),
-      ]),
+      ], "row title-tools"),
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(lost ? [lostNotice()] : []),

@@ -349,6 +349,9 @@
   .panel.daily .lede { box-sizing: border-box; padding: 5px 16px 5px 10px; font-size: 16px; line-height: 1.45; color: var(--cream); border: 2px solid #ff86c8; border-radius: 18px; background: linear-gradient(180deg, #6a3a8c 0%, #45246c 100%); }
   .panel.daily .lede::before { content: ""; display: inline-block; width: 24px; height: 24px; margin: -4px 7px -7px 0; background-size: 800% 1800%; background-repeat: no-repeat; }
   .title-modes { flex-wrap: wrap; }
+  /* 제목의 아랫줄: 데스크톱판의 '종료'까지 다섯이 한 줄에 (둘째 줄로 넘어가면 1280×720에서 스크롤 막대가 생겼다) */
+  .title-tools { gap: 8px; }
+  .panel.title .title-tools .btn { padding-inline: 14px; }
   .story { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 20px 8px; border: 2px solid #ffd43b; border-radius: 16px; text-align: center; background: linear-gradient(180deg, #4a3a9c 0%, #2c2470 100%); box-shadow: inset 0 2px 0 rgba(255,255,255,0.18), 0 3px 0 var(--ink); }
   .story strong { font-family: var(--display-sm); font-weight: 400; font-size: 14px; color: #ffe27a; }
   .story strong::before, .story strong::after { content: ""; display: inline-block; width: 13px; height: 13px; margin: 0 7px -1px; background: linear-gradient(160deg, #fff6b0 12%, #ffd43b 48%, #f09a18 90%); clip-path: polygon(50% 3%, 64% 33%, 97% 37%, 73% 60%, 79% 93%, 50% 77%, 21% 93%, 27% 60%, 3% 37%, 36% 33%); }
