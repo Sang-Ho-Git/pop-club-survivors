@@ -15,7 +15,6 @@ import { commonColors, paintNear, tickPrisms } from "../combat/prism.ts";
 import { tickCommotion } from "../combat/commotion.ts";
 import { tickIncident } from "../combat/incidents.ts";
 import { tickVisits } from "../combat/visits.ts";
-import { tickLull } from "../combat/lull.ts";
 import { tickPrep } from "../progression/lastprep.ts";
 import { collectChest } from "../progression/chest.ts";
 import { initBall, tickBallThrow, tickBalls } from "../combat/ball.ts";
@@ -638,9 +637,6 @@ export function step(g: Game, input: Input): void {
   pickupMilks(g);
   pickupChests(g);
   pickupGolds(g);
-  // 이 스텝의 팡이 다 난 뒤에 본다 (앞에서 보면 연쇄를 하나도 못 본다: g.events는 스텝마다 비운다)
-  tickLull(g);
-
   g.enemies = g.enemies.filter((e) => !e.dead);
   const alive = g.enemies.length;
   trackStall(g);

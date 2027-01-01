@@ -20,7 +20,6 @@ import { hardStage } from "../progression/hard.ts";
 import { stageExtras } from "../progression/unlocks.ts";
 import { rollIncident } from "../combat/incidents.ts";
 import { planVisits, rollVisits } from "../combat/visits.ts";
-import { planLull } from "../combat/lull.ts";
 import { endlessCoins, endlessStage } from "../progression/endless.ts";
 import { botInput } from "./bot.ts";
 import { startWeaponUse } from "../progression/quests.ts";
@@ -268,7 +267,6 @@ export function startStage(
     g.player.visits = carry?.visits ?? rollVisits(seed, characterId);
     planVisits(g);
   }
-  planLull(g, !!extra.endless);
   // 당구 가지 효과는 스테이지마다 다시 건다 (런 상태가 아니라 영구 강화)
   g.player.ballCooldownCut = meta?.specials.ballCooldownCut ?? 0;
   g.player.cushionBonusUp = meta?.specials.cushionBonusUp ?? 0;
