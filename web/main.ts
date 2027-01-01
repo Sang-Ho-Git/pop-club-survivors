@@ -6341,7 +6341,7 @@ function frame(now: number): void {
     g.view = { w: Math.max(RULES.view.w * 0.5, canvas.width / v.scale), h: Math.max(RULES.view.h * 0.5, canvas.height / v.scale) };
     // 화면 흔들림: 팝·피격 때 잠깐 (줄인 움직임 설정이면 끈다)
     const calm = (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode);
-    const sv = calm || !shakeOn || shake <= 0 ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
+    const sv = calm || !shakeOn || shake <= 0 || dbg.bare ? v : { ...v, ox: v.ox + (Math.random() - 0.5) * shake * v.scale, oy: v.oy + (Math.random() - 0.5) * shake * v.scale };
     if (g.ball && screen === "play") {
       aimTick++;
       if (!aimCache || aimTick % 6 === 0) {
@@ -6365,7 +6365,7 @@ function frame(now: number): void {
     setTextZones(zones.all);
     const d0 = performance.now();
     setBossIntro(banner?.boss && screen === "play" ? banner.boss : null, banner?.age ?? 9, calm);
-    drawWorld(ctx, g, sv, dbg.bare ? [] : fx, clock, aimCache);
+    drawWorld(ctx, g, sv, dbg.bare === 2 ? [] : fx, clock, aimCache);
     tDraw = performance.now() - d0;
     // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
     if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
@@ -6634,8 +6634,8 @@ const botOnly = (): boolean => !!auto && !auto.human;
 interface PopDebug {
   /** 점검용: 사건 종류마다 마지막으로 일어난 판 시각 */
   seen?: Record<string, number>;
-  /** 점검용: 효과를 빼고 그린다 (같은 순간을 견줘 주인공이 얼마나 덮이는지 잰다. tools/read-check.mjs) */
-  bare?: boolean;
+  /** 점검용: 1이면 화면을 흔들지 않고, 2면 효과도 빼고 그린다 (같은 순간을 견줘 주인공이 얼마나 덮이는지 잰다. tools/read-check.mjs) */
+  bare?: 0 | 1 | 2;
   screen: string;
   stage: number;
   time: number;

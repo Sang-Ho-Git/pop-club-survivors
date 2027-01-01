@@ -45,21 +45,11 @@ const CVD = {
   청: [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
 };
 const measure = (a, b) => {
-  // 화면 흔들림에 두 장이 어긋날 수 있다: 가장 잘 맞는 자리로 옮겨 견준다
-  let inside = 1, changed = 1e9;
-  for (let oy = -5; oy <= 5; oy++) for (let ox = -5; ox <= 5; ox++) {
-    let n = 0, c = 0;
-    for (let y = 6; y < a.n - 6; y++) for (let x = 6; x < a.n - 6; x++) {
-      if (Math.hypot(x - a.n / 2, y - a.n / 2) / a.s >= 20) continue;
-      const i = (y * a.n + x) * 4, j = ((y + oy) * a.n + x + ox) * 4;
-      n++;
-      if (Math.hypot(a.d[i] - b.d[j], a.d[i + 1] - b.d[j + 1], a.d[i + 2] - b.d[j + 2]) > 70) c++;
-    }
-    if (c < changed) [inside, changed] = [n, c];
-  }
+  let inside = 0, changed = 0;
   const ring = Object.fromEntries(Object.keys(CVD).map((k) => [k, [0, 0, 0, 0]]));
   for (let y = 0; y < a.n; y++) for (let x = 0; x < a.n; x++) {
     const r = Math.hypot(x - a.n / 2, y - a.n / 2) / a.s, i = (y * a.n + x) * 4;
+    if (r < 20) { inside++; if (Math.hypot(a.d[i] - b.d[i], a.d[i + 1] - b.d[i + 1], a.d[i + 2] - b.d[i + 2]) > 70) changed++; }
     if (r < 24 || (r > 34 && r < 56)) {
       const v = [lin(a.d[i]), lin(a.d[i + 1]), lin(a.d[i + 2])];
       for (const [k, m] of Object.entries(CVD)) {
@@ -88,14 +78,14 @@ const run = async ([name, hash, seed, from, want]) => {
     await p.clock.runFor(200);
     const v = await p.evaluate(() => (document.querySelector("#overlay").hidden ? window.__pop.shot ?? null : null));
     if (!v || !want(v)) continue;
-    await p.evaluate(() => window.__pop.freeze());
+    await p.evaluate(() => { window.__pop.freeze(); window.__pop.bare = 1; });
     await p.clock.runFor(17);
     const a = await p.evaluate(probe);
     const pic = shots ? await p.screenshot() : null;
-    await p.evaluate(() => (window.__pop.bare = true));
+    await p.evaluate(() => (window.__pop.bare = 2));
     await p.clock.runFor(17);
     const c = await p.evaluate(probe);
-    await p.evaluate(() => { window.__pop.bare = false; window.__pop.thaw(); });
+    await p.evaluate(() => { window.__pop.bare = 0; window.__pop.thaw(); });
     seen.push({ ...measure(a, c), v, pic, at: from + (i + 1) / 5 });
   }
   await ctx.close();
