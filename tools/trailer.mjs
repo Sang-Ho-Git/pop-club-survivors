@@ -1,6 +1,7 @@
 /**
  * 스팀 예고 영상 초안: 게임 시계를 가짜로 1/30초씩 넘기며 한 장씩 찍어 ffmpeg로 묶는다.
- * 컨테이너에 GPU가 없어도 끊기지 않고, 난수를 고정해 같은 장면이 다시 나온다. 소리는 없다.
+ * 컨테이너에 GPU가 없어도 끊기지 않고, 난수를 고정해 같은 장면이 다시 나온다.
+ * webm에는 소리가 없고, --mp4(스팀에 올리는 것)에는 게임의 음악과 효과음을 깐다 (tools/trailer-sound.mjs).
  *   npm run build:web && node tools/trailer.mjs [--lang ko|en] [--out 파일.webm] [--only title,boss] [--mp4 파일.mp4]
  */
 import { createRequire } from "node:module";
@@ -10,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { freezeClock, seedRandom, skip as skip100 } from "./shot-clock.mjs";
+import { buildRecording, renderTrailerSound } from "./trailer-sound.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const arg = (k, d) => {
@@ -20,7 +22,8 @@ const lang = arg("lang", "ko");
 const out = arg("out", `assets/store/trailer/trailer-${lang}.webm`);
 const only = arg("only", "").split(",").filter(Boolean);
 const FPS = 30;
-const page = fileURLToPath(new URL("../dist/pop-club-survivors.html", import.meta.url));
+// 효과음을 적는 손잡이만 끼운 빌드 (게임 규칙·그림은 같다)
+const page = await buildRecording();
 const full = JSON.parse(readFileSync(new URL("./saves/meta2500.json", import.meta.url), "utf8"));
 full.unlocked = Object.keys(JSON.parse(readFileSync(new URL("../data/characters.json", import.meta.url), "utf8")));
 // 주간 도전 단추가 열려 있게 (완주 3번부터)
@@ -187,6 +190,8 @@ const SCENES = [
 const work = mkdtempSync(join(tmpdir(), "trailer-"));
 const browser = await chromium.launch();
 let frame = 0;
+/** 영상에 담긴 효과음 [초, 이름, 인자] */
+const heard = [];
 for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))) {
   const ctx = await browser.newContext({ viewport: { width: 1920, height: 1080 }, locale: lang === "en" ? "en-US" : "ko-KR" });
   await ctx.addInitScript((save) => {
@@ -194,6 +199,10 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, JSON.stringify(s.save ?? (s.weak ? weak : full)));
   await seedRandom(ctx, s.seed);
+  await ctx.addInitScript(() => {
+    window.__sounds = [];
+    window.__heard = (name, args) => window.__sounds.push([name, args]);
+  });
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -204,12 +213,15 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
   if (s.from) await p.clock.runFor(s.from);
   const n = Math.round(s.sec * FPS);
   const start = frame;
+  // 찍기 전에 난 소리는 버린다
+  await p.evaluate(() => void (window.__sounds.length = 0));
   for (let i = 0; i < n; i++) {
     if (s.during && i === Math.round(s.during[0] * FPS)) await s.during[1](p);
     // 1/30초 = 33·33·34ms
     await p.clock.runFor(i % 3 === 2 ? 34 : 33);
     // CSS 움직임은 가짜 시계를 따르지 않는다: 창의 카드 연출은 프레임의 시각에 직접 맞춘다
     if (s.css) await p.evaluate((t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }), (s.from ?? 0) + (i * 1000) / FPS);
+    for (const [name, args] of await p.evaluate(() => window.__sounds.splice(0))) heard.push([frame / FPS, name, args]);
     await p.screenshot({ path: join(work, `f${String(frame++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 90 });
   }
   console.log(`${s.name}: ${frame - start}장${errors.length ? ` · 오류 ${errors[0]}` : ""}`);
@@ -222,7 +234,18 @@ execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "
 const mp4 = arg("mp4", "");
 if (mp4) {
   mkdirSync(dirname(mp4), { recursive: true });
-  execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", join(work, "f%05d.jpg"), "-c:v", "libx264", "-preset", "medium", "-b:v", "8000k", "-minrate", "5000k", "-maxrate", "12000k", "-bufsize", "16000k", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4]);
+  // 음악: 첫머리와 끝은 제목 곡, 사이는 판의 곡
+  const wav = join(work, "sound.wav");
+  const end = SCENES.at(-1).sec;
+  const secs = frame / FPS;
+  const b = await chromium.launch();
+  await renderTrailerSound(b, { secs, events: heard, music: [[0, "menu", 1], [SCENES[0].sec, "play", 9], [secs - end, "menu", 1]] }, wav);
+  await b.close();
+  // 두 번 훑어 크기를 맞춘다: 스팀 권장(5,000kbps)보다 넉넉하고, 저장소의 큰 파일 경고(50MB)보다 작게
+  const video = ["-framerate", String(FPS), "-i", join(work, "f%05d.jpg")];
+  const enc = ["-vf", "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-profile:v", "high", "-b:v", "7000k", "-maxrate", "12000k", "-bufsize", "18000k", "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-passlogfile", join(work, "pass")];
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...video, ...enc, "-pass", "1", "-an", "-f", "null", "-"]);
+  execFileSync("ffmpeg", ["-y", "-loglevel", "error", ...video, "-i", wav, ...enc, "-pass", "2", "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", mp4]);
   console.log(`${mp4} ${(statSync(mp4).size / 1e6).toFixed(1)}MB`);
 }
 console.log(`${out} ${(statSync(out).size / 1e6).toFixed(1)}MB · ${(frame / FPS).toFixed(1)}초 · 프레임 ${work}`);
