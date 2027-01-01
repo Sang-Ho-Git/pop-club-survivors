@@ -1,6 +1,6 @@
 /**
  * 세이브 퍼즈: 손으로 고쳤거나 다른 버전에서 온 것 같은 세이브를 넣고 게임이 죽지 않는지 브라우저에서 눌러 본다.
- *   npm run build:web && node tools/save-fuzz.mjs [--count 200] [--from 0] [--workers 2]
+ *   npm run build:web && node tools/save-fuzz.mjs [--count 200] [--from 0] [--workers 2] [--fps 20]
  * 바탕 세이브(기록이 쌓인 것, 정비 상점에서 이어 할 판, 판 도중의 하던 자리)의 값을 시드대로 망가뜨려
  * 제목 → 이어 하기 → 캐릭터 고르기 → 판 시작 → 도감·강화·꾸미기·설정·세이브 내보내기를 돈다.
  * 문제: 화면 오류, 빈 화면, 화면 글의 NaN·undefined·[object, 내보낸 세이브를 다시 읽지 못함.
@@ -18,6 +18,8 @@ const arg = (k, d) => {
 const COUNT = arg("count", 200);
 const FROM = arg("from", 0);
 const WORKERS = arg("workers", 2);
+/** 초당 프레임. 글 화면과 오류를 보는 점검이라 덜 그려도 되고, 그리기를 CPU로 하는 기계에서 시간을 줄인다 (0이면 그대로) */
+const FPS = arg("fps", 20);
 const KEY = "pop-club-survivors-save-v1";
 const file = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), "utf8");
 const html = file("../dist/pop-club-survivors.html");
@@ -35,6 +37,17 @@ async function open(text) {
     }
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
   }, [KEY, text]);
+  if (FPS) await ctx.addInitScript((gap) => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let last = 0;
+    window.requestAnimationFrame = (cb) =>
+      raf(function wait(now) {
+        // 같은 프레임에 건 것들은 함께 부른다
+        if (now !== last && now - last < gap - 2) return void raf(wait);
+        last = now;
+        cb(now);
+      });
+  }, 1000 / FPS);
   const p = await ctx.newPage();
   const errs = [];
   p.on("pageerror", (e) => errs.push(`${e.message} ${(e.stack ?? "").split("\n")[1]?.trim() ?? ""}`));
