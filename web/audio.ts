@@ -1,4 +1,4 @@
-import { bakeVoice, musicTick, musicVoices, openMusic } from "./music.ts";
+import { bakeVoice, musicTick, musicVoices, openMusic, tuned } from "./music.ts";
 import { celesta, drip, glass, kalimba, marimba, RATE, room, Tape, thump, wood } from "./synth.ts";
 export { musicUntil, setMusicMood, setMusicScene, setMusicStage } from "./music.ts";
 
@@ -199,11 +199,14 @@ const lastPlayed: Record<string, number> = {};
 let started = 0;
 /** 지금까지 낸 효과음 수: 단추를 누른 뒤 그대로면 '제 소리가 없는 단추'라 기본 "톡"을 낸다 */
 export const soundCount = (): number => started;
+/** 이름마다 낸 수 (점검용: 너무 잦은 소리를 찾는다. tools/sound-mix.mjs) */
+export const soundTally: Record<string, number> = {};
 function gate(name: string): boolean {
   const now = performance.now();
   if (now - (lastPlayed[name] ?? -1e9) < (SOUND_GAP[name] ?? 0)) return false;
   lastPlayed[name] = now;
   started++;
+  soundTally[name] = (soundTally[name] ?? 0) + 1;
   return true;
 }
 
@@ -331,14 +334,17 @@ const RECIPES: Record<string, () => Float32Array> = {
     kalimba(t, 0.002, f, 0.42);
     glass(t, 0.006, f * 2, 0.17);
   })])),
-  throwBall: tape(0.24, (t) => {
-    t.hiss(0, 0.17, 1, 700, 2300, 1.1, 0.45, 1.6);
-    t.slide(0, 300, 470, 0.05, 0.05, 0.3, 0.012);
-  }, 5000),
-  stick: tape(0.14, (t) => {
-    t.slide(0, 430, 250, 0.014, 0.034, 1, 0.002);
-    t.hiss(0, 0.02, 0.3, 1200, 700, 0.8);
-  }),
+  // 가장 자주 나는 둘(던지기는 초당 두 번)은 셋씩 만들어 돌려 쓴다
+  ...Object.fromEntries([0, 1, 2].flatMap((k) => [
+    [`throw${k}`, tape(0.24, (t) => {
+      t.hiss(0, 0.16 + k * 0.012, 1, 620 + k * 110, 2400 - k * 260, 1.1, 0.38 + k * 0.08, 1.6);
+      t.slide(0, 290 + k * 26, 440 + k * 40, 0.05, 0.05, 0.3 - k * 0.05, 0.012);
+    }, 5000)],
+    [`stick${k}`, tape(0.14, (t) => {
+      t.slide(0, 430 + k * 45, 250 + k * 22, 0.014, 0.034 - k * 0.004, 1, 0.002);
+      t.hiss(0, 0.02, 0.3 + k * 0.1, 1200 + k * 300, 700, 0.8);
+    })],
+  ])),
   cushion: tape(0.2, (t) => {
     wood(t, 0, 880, 1);
     t.ring(0, 440, 0.35, 0.03);
@@ -606,9 +612,17 @@ const RECIPES: Record<string, () => Float32Array> = {
   }, 5000),
 };
 
-let turn = 0;
+/** 변형 돌려 쓰기: 소리마다 따로 센다 (함께 세면 던지기·붙음·팡이 늘 같은 짝으로 맞물린다) */
+const turns: Record<string, number> = {};
+const next = (name: string, n: number): string => `${name}${(turns[name] = ((turns[name] ?? 0) + 1) % n)}`;
+/** 배경 음악의 화음과 반음으로 부딪치지 않게 옮긴 높이 */
+function inTune(f: number): number {
+  const s = Math.round(12 * Math.log2(f / 523.25));
+  return f * Math.pow(2, (tuned(s) - s) / 12);
+}
 /** 높이 f의 연쇄 음을 가까운 표본으로 */
-function chime(f: number, p: Play): void {
+function chime(hz: number, p: Play): void {
+  const f = inTune(hz);
   const i = f < 880 ? 0 : f < 1760 ? 1 : 2;
   play(`chain${i}`, { yieldAt: 22, ...p, rate: f / NOTE_BASES[i]! });
 }
@@ -620,25 +634,25 @@ export const sfx = {
   /** 팡: 물방울 "폭". 연쇄가 이어지면 마림바·유리 음이 5음계로 한 칸씩 오른다. 큰 무리는 낮고 길게. pan은 화면의 좌우 */
   pop(size: number, chainDepth: number, pan = 0): void {
     const big = size >= 5;
-    turn++;
-    play(big ? `popBig${turn % 2}` : `pop${turn % 4}`, { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
+    play(big ? next("popBig", 2) : next("pop", 4), { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
     if (chainDepth > 0) chime(comboPitch(chainDepth), { v: Math.max(0.17, 0.32 - chainDepth * 0.011), pan: pan * 0.6, wet: 0.3, delay: 0.012 });
     // 몰려 있을 때는 첫 팡의 여린 음을 뺀다
     else if (voices < 20) chime(comboPitch(0), { v: 0.08, pan, wet: 0.12, delay: 0.01 });
   },
   /** 공 던지기: 부드러운 "슉" */
   throwBall(): void {
-    play("throwBall", { v: 0.2, wet: 0.05, loose: 0.06 });
+    play(next("throw", 3), { v: 0.15, wet: 0.05, loose: 0.06 });
   },
   /** 공이 무리에 붙음: 말랑한 "톡" */
   stick(pan = 0): void {
-    play("stick", { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
+    play(next("stick", 3), { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
   },
   /** 쿠션: 나무 "톡". 쿠션 수가 늘수록 음이 올라간다 */
   cushion(n: number, pan = 0): void {
-    const f = comboPitch(Math.min(9, n + 1)) * 1.5;
+    const raw = comboPitch(Math.min(9, n + 1)) * 1.5;
+    const f = inTune(raw);
     play("cushion", { v: 0.27, rate: f / 880 / 1.2, pan, wet: 0.2, loose: 0.01 });
-    if (n >= 2) chime(f / 1.5, { v: 0.12, pan, wet: 0.25 });
+    if (n >= 2) chime(raw / 1.5, { v: 0.12, pan, wet: 0.25 });
   },
   /** 내가 맞음: 둔한 "툭"과 낮은 울림 */
   hit(): void {
