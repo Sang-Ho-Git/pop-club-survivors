@@ -2,7 +2,7 @@
  * 끝없는 밤 20~29의 반딧불이: 보라색 한밤(30) 전의 열 판이 같아 보여 더한 꾸밈. 판 규칙·게임 난수와는 상관없다.
  * 스테이지가 깊을수록 늘고, 방울이 터지면 둘레의 반딧불이가 밝아지며 흩어졌다가 돌아온다.
  */
-export const fireflyCount = (endless: boolean | undefined, n: number): number => (endless && n >= 20 && n < 30 ? 12 + (n - 20) * 2 : 0);
+export const fireflyCount = (endless: boolean | undefined, n: number): number => (endless && n >= 20 && n < 30 ? 28 + (n - 20) * 4 : 0);
 
 export interface Burst {
   x: number;
