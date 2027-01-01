@@ -1526,6 +1526,33 @@
   .night-build { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
   .night-build .ico { --ico: 24px; }
   .endless-build { justify-content: center; }
+  /* ── 화면 사이의 어긋남 맞추기 (그림 57): 제목 크기·여백·단추 줄의 자리 ── */
+  .purse.purse { justify-content: flex-start; gap: 8px; }
+  .purse .coin-pill .ico { --ico: 28px; }
+  .purse .coin-pill + .coin-pill { color: #ffd3dc; }
+  .open-col .task b { margin-left: auto; }
+  @media (min-width: 900px) and (min-height: 480px) {
+    .panel:is(.shop, .shop.fork, .select) h2 { font-size: 38px; line-height: 1.15; }
+    .panel:not(.title) > .eyebrow + h2 { margin-top: -8px; }
+    .panel.select > :is(.eyebrow, h2, .goal-line) { margin-left: 20px; }
+    .panel:has(> .cards), .panel.shop.shop.shop { padding-block: 20px 24px; }
+    .panel.settings { padding-block: 14px 20px; }
+    .panel.dex { gap: 8px; padding-top: 8px; }
+    /* 길어서 굴려 보는 창: 단추 줄이 창의 아래 테두리를 지고 다닌다 (전에는 아래가 잘린 듯 끝났다) */
+    .panel:has(> .meta-foot) { padding-bottom: 0; border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .panel > .meta-foot.meta-foot { margin: 0 -34px; padding: 8px 34px 12px; border-bottom: 4px solid var(--plank-edge); }
+  }
+  /* ── 제목 화면 (그림 58): 창틀을 걷고 풍경 위에 로고와 단추를 바로 놓는다 ── */
+  .btn:has(> .new-tag) { position: relative; }
+  .btn .new-tag.friends { left: auto; right: 4px; top: -14px; font-size: 15px; rotate: 5deg; }
+  .btn .today { display: inline-block; width: 11px; height: 11px; margin-left: 9px; vertical-align: middle; border-radius: 50%; background: #ffe14d; box-shadow: 0 0 0 2.5px var(--ink); }
+  .btn .today.done { width: 15px; height: 9px; border-radius: 0; background: none; box-shadow: none; border: solid #b9ffd6; border-width: 0 0 4px 4px; rotate: -45deg; translate: 0 -3px; }
+  @media (min-width: 900px) and (min-height: 480px) {
+    .panel.title:not(.daily) { border-color: transparent; box-shadow: none; padding-block: 12px; background: radial-gradient(closest-side, rgba(20,15,62,0.86) 0%, rgba(20,15,62,0.72) 58%, rgba(20,15,62,0) 100%); }
+    .panel.title:not(.daily) h1.logo { font-size: 122px; }
+    .panel.title:not(.daily) h1.logo.two { font-size: 108px; }
+    .panel.title:not(.daily) :is(p, .eyebrow) { text-shadow: 0 0 6px #17103a, 0 1px 3px #17103a; }
+  }
 </style>
 
 <div id="stage"><canvas id="game" aria-label="팡클럽 게임 화면"></canvas></div>
