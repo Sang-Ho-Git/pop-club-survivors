@@ -105,7 +105,8 @@ function hills(name, layer, castle = 0) {
   const kit = sceneKit(rng(layer === "back" ? 7 : 19), W, H);
   const { dome, lolly, tower } = kit;
   let s = "";
-  if (layer === "back") {
+  if (LANDFORM[name]) s = LANDFORM[name](kit, p, layer);
+  else if (layer === "back") {
     if (castle) s += `<g transform="translate(${castle - 300 * 1.25} ${420 - 850 * 1.25}) scale(1.25)">${tower(214, 850, 20, 130, "#c25fae")}${tower(394, 850, 20, 118, "#6a70dc")}${tower(256, 850, 25, 186, "#6a70dc")}${tower(352, 850, 24, 170, "#c25fae")}${tower(304, 850, 33, 232, "#e86ab2")}</g>`;
     s += [[100, 470, 330, 200, 0, ""], [660, 480, 380, 150, 1, "dot"], [1240, 490, 420, 170, 2, ""], [1840, 480, 380, 210, 0, "stripe"], [2420, 490, 420, 150, 1, "dot"], [3010, 470, 360, 220, 2, ""]].map(([x, b, w, h, c, d]) => dome(x, b, w, h, p.back[c], d)).join("");
     s = `${lolly(420, 250, 40, "#42a5ff", -6)}${lolly(930, 300, 34, "#ffd43b", 5)}${lolly(1590, 240, 46, "#ff6fb5", -4)}${lolly(2180, 280, 38, "#3ddc84", 6)}${lolly(2760, 250, 44, "#42a5ff", -5)}${s}`;
@@ -115,6 +116,50 @@ function hills(name, layer, castle = 0) {
   }
   return svg(W, H, `<defs>${lin("wall", [[0, "#48379a"], [0.55, "#6450b8"], [1, "#8a74da"]], 0, 0, 1, 0)}${kit.defs()}</defs>${s}`);
 }
+/** 컷마다 다른 땅의 생김새: 젤리 길은 낮고 넓게, 폭풍은 깎아지른 바위, 꽃밭은 둥근 덤불 */
+const LANDFORM = {
+  grape({ dome, lolly }, p, layer) {
+    if (layer === "back")
+      return `${lolly(560, 330, 38, "#ffd43b", 5)}${lolly(2330, 320, 42, "#ff6fb5", -5)}` + [[420, 520, 760, 120, 0, "stripe"], [1560, 530, 700, 92, 1, ""], [2700, 520, 760, 134, 2, "stripe"]].map(([x, b, w, h, c, d]) => dome(x, b, w, h, p.back[c], d)).join("");
+    return `${lolly(1190, 350, 54, "#7ee8ff", 6)}` + [[700, 600, 800, 128, 0, "cream"], [1900, 606, 640, 96, 1, "dot"], [2900, 600, 620, 132, 2, "cream"]].map(([x, b, w, h, c, d]) => dome(x, b, w, h, p.mid[c], d)).join("");
+  },
+  storm(_, p, layer) {
+    // 봉우리마다 밝은 면과 그늘진 면: 게임의 블록처럼 각지게
+    const rock = (x, w, top, tilt, col) => {
+      const l = x - w;
+      const r = x + w;
+      const a = [[l, 780], [l + w * 0.22, top + 150], [l + w * 0.5, top + 96], [x + tilt - w * 0.24, top], [x + tilt + w * 0.2, top + 14], [x + w * 0.52, top + 128], [r - w * 0.16, top + 176], [r, 780]];
+      const d = (q) => `M${q.map(([u, v]) => `${n1(u)} ${n1(v)}`).join("L")}Z`;
+      const lit = [a[1], a[2], a[3], [x + tilt - w * 0.04, top + 78], [x - w * 0.3, top + 214], [l + w * 0.34, 780], [l, 780]];
+      const face = [a[3], a[4], [x + w * 0.24, top + 118], [x + tilt - w * 0.04, top + 78]];
+      return `<path d="${d(a)}" fill="${col}"/><path d="${d(lit)}" fill="#fff" fill-opacity="0.075"/><path d="${d(face)}" fill="#fff" fill-opacity="0.16"/><path d="M${a.slice(1, 7).map(([u, v]) => `${n1(u)} ${n1(v)}`).join("L")}" fill="none" stroke="#dbe8f4" stroke-opacity="0.32" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>`;
+    };
+    if (layer === "back") return [[180, 210, 190, 20, 0], [620, 170, 300, -26, 1], [960, 240, 120, 34, 2], [1400, 180, 270, -10, 0], [1790, 250, 80, -30, 1], [2240, 190, 250, 26, 2], [2620, 230, 150, 10, 0], [3040, 200, 230, -20, 1]].map(([x, w, t, k, c]) => rock(x, w, t, k, p.back[c])).join("");
+    return [[60, 240, 400, 20, 0], [520, 190, 470, -20, 1], [1010, 260, 380, 30, 2], [1500, 170, 490, 0, 0], [1960, 250, 390, -36, 1], [2440, 200, 470, 20, 2], [2960, 270, 370, 0, 0]].map(([x, w, t, k, c]) => rock(x, w, t, k, p.mid[c])).join("");
+  },
+  meadow(_, p, layer) {
+    // 덤불: 겹친 동그라미. 군데군데 게임의 꽃 범퍼를 닮은 작은 꽃
+    const r = rng(layer === "back" ? 31 : 57);
+    const back = layer === "back";
+    let out = "";
+    for (let k = 0; k < (back ? 9 : 8); k++) {
+      const x = 120 + k * (back ? 370 : 420) + r() * 90;
+      const base = back ? 520 : 610;
+      const q = (back ? 118 : 104) + r() * 44;
+      const col = p[layer][k % 3];
+      const puffs = [[-1.25, 0.28, 0.72], [-0.62, -0.3, 0.86], [0.12, -0.62, 1], [0.86, -0.22, 0.82], [1.4, 0.34, 0.66], [0, 0.4, 1.3]].map(([a, b, c]) => [x + a * q, base - q * 0.3 + b * q, q * c]);
+      out += `<g fill="${col}">${puffs.map(([a, b, c]) => `<circle cx="${n1(a)}" cy="${n1(b)}" r="${n1(c)}"/>`).join("")}<rect x="${n1(x - q * 1.9)}" y="${n1(base)}" width="${n1(q * 3.8)}" height="400"/></g>`;
+      out += puffs.slice(0, 5).map(([a, b, c]) => `<path d="M${n1(a - c * 0.7)} ${n1(b - c * 0.42)}Q${n1(a - c * 0.36)} ${n1(b - c * 0.9)} ${n1(a + c * 0.12)} ${n1(b - c * 0.84)}" fill="none" stroke="#dcffe9" stroke-opacity="0.3" stroke-width="7" stroke-linecap="round"/>`).join("");
+      for (let i = 0; i < 4; i++) {
+        const [fx, fy, s] = [x + (r() * 2 - 1) * q * 1.3, base - q * (0.05 + r() * 0.6), (back ? 7 : 10) + r() * 4];
+        const petals = Array.from({ length: 6 }, (_, j) => `<circle cx="${n1(fx + Math.cos((j * Math.PI) / 3) * s)}" cy="${n1(fy + Math.sin((j * Math.PI) / 3) * s)}" r="${n1(s * 0.66)}"/>`).join("");
+        out += `<g fill="${["#ff92cf", "#ffd9f0", "#ffe14d", "#ff92cf"][i]}" opacity="${back ? 0.55 : 0.8}">${petals}</g><circle cx="${n1(fx)}" cy="${n1(fy)}" r="${n1(s * 0.6)}" fill="#ffcf2e" opacity="${back ? 0.6 : 0.9}"/>`;
+      }
+    }
+    // 덤불 사이가 비지 않게
+    return `<rect x="0" y="${back ? 540 : 630}" width="3200" height="300" fill="${p[layer][1]}"/>${out}`;
+  },
+};
 function cloudSvg(kind) {
   const kit = sceneKit(rng(3), 400, 200);
   return svg(400, 160, `<defs>${sceneDefs()}</defs>${kit.cloud(200, 110, 1.05, kind, 1)}`);
@@ -149,6 +194,9 @@ export function artwork() {
   out["cloud.pink"] = cloudSvg("cl1");
   out["cloud.blue"] = cloudSvg("cl2");
   out.palace = palace();
+  // 카메라 바로 앞의 흐린 것들: 언덕 등과 막대사탕 (깊이)
+  for (const [n, c, l] of [["night", "#1c1258", "#6a3f9c"], ["grape", "#3a0f5c", "#b0489c"], ["storm", "#0c1220", "#4a5a74"], ["meadow", "#07303c", "#1f7a70"], ["palace", "#1c0a40", "#7a2f74"], ["dawn", "#7a55c4", "#ffb0d8"]])
+    out[`fore.${n}`] = svg(700, 520, `<defs>${blur("f", 9)}</defs><g filter="url(#f)"><path d="M500 560V240" stroke="${l}" stroke-width="16" stroke-linecap="round"/><circle cx="500" cy="170" r="84" fill="${l}"/><path d="M500 110A60 60 0 0 1 560 170" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round"/><path d="M-60 560V430C-60 330 60 290 200 290S470 340 480 440V560Z" fill="${c}"/><path d="M330 560V470C340 410 420 390 500 390S640 420 650 480V560Z" fill="${c}"/></g>`);
   // 떼가 덮는 작은 집 (메뉴 배경의 성과 같은 탑 셋)
   const { tower } = sceneKit(rng(5), 400, 460);
   const wall = `<defs>${lin("wall", [[0, "#48379a"], [0.55, "#6450b8"], [1, "#8a74da"]], 0, 0, 1, 0)}</defs>`;

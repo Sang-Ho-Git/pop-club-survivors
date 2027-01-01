@@ -14,8 +14,25 @@ const rnd = (n) => {
   return v - Math.floor(v);
 };
 
-export async function mixdown(shots, secs, gameJs) {
+export async function mixdown(shots, secs, gameJs, brief = false, log = null) {
   const ctx = new OfflineAudioContext(2, Math.ceil(RATE * (secs + 0.05)), RATE);
+  if (log) {
+    // 발진기마다 높이와 때를 적는다 (효과음이 선율과 부딪치는지 셈하는 데 쓴다)
+    const make = ctx.createOscillator.bind(ctx);
+    ctx.createOscillator = () => {
+      const o = make();
+      const r = [0, 0, 0, 0, log.at];
+      const set = o.frequency.setValueAtTime.bind(o.frequency);
+      const slide = o.frequency.exponentialRampToValueAtTime.bind(o.frequency);
+      o.frequency.setValueAtTime = (f, t) => ((r[1] = r[2] = f), set(f, t));
+      o.frequency.exponentialRampToValueAtTime = (f, t) => ((r[2] = f), slide(f, t));
+      const start = o.start.bind(o);
+      const stop = o.stop.bind(o);
+      o.start = (t) => ((r[0] = t), log.tones.push(r), start(t));
+      o.stop = (t) => ((r[3] = t - r[0]), stop(t));
+      return o;
+    };
+  }
   // 바깥 칸: 효과음과 음악을 따로 모은다. 울림은 짧은 방 하나
   const out = ctx.createGain();
   out.gain.value = 1.0;
@@ -98,6 +115,7 @@ export async function mixdown(shots, secs, gameJs) {
   /* ── 같은 재료의 새 소리 ── */
   const tone = (t, f, dur, type, v, to, { bus = fx, pan = 0, at = 0.008, vib = 0 } = {}) => {
     if (t < 0 || t > secs || v <= 0.0005) return;
+    if (log && bus === music && f > 62 && !(type === "sine" && to === 60)) log.notes.push([t, 12 * Math.log2(f / C4), dur, v]);
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.type = type;
@@ -210,8 +228,8 @@ export async function mixdown(shots, secs, gameJs) {
     throwBall: (t) => (game("throwBall", t, [], 1.5), noise(t, 0.12, 0.14, 800, 2000)),
     kingthud: (t) => (tone(t, 120, 0.5, "sine", 0.9, 38), noise(t, 0.3, 0.42, 320, 90), tone(t + 0.12, 160, 0.4, "triangle", 0.14, 230, { vib: 11 })),
     kingpop: (t) => (game("bomb", t, [], 1.7), game("evolve", t, [], 1.1), [0, 0.05, 0.1, 0.15].forEach((d, i) => game("pop", t + d, [8, 5 + i * 2], 1.1, i * 0.4 - 0.6)), tone(t, 70, 1, "sine", 0.7, 30)),
-    home: (t) => (tone(t, 230, 0.13, "sine", 0.26, 130), tone(t + 0.02, hz(16), 0.5, "sine", 0.13), tone(t + 0.02, hz(19), 0.5, "sine", 0.1)),
-    crowndrop: (t) => [1319, 1976, 2637].forEach((f, i) => tone(t + i * 0.045, f, 0.4 - i * 0.08, "triangle", 0.15)),
+    home: (t) => (tone(t, 230, 0.13, "sine", 0.26, 130), tone(t + 0.02, hz(21), 0.5, "sine", 0.12), tone(t + 0.02, hz(24), 0.5, "sine", 0.1)),
+    crowndrop: (t) => [1397, 2093, 2794].forEach((f, i) => tone(t + i * 0.045, f, 0.4 - i * 0.08, "triangle", 0.15)),
     crownoff: (t) => (blip(t, 520, 0.14, 0.15, 1.8), [1319, 1568].forEach((f, i) => tone(t + 0.42 + i * 0.09, f, 0.2, "triangle", 0.06, undefined, { pan: -0.6 }))),
     scrape: (t) => noise(t - 0.3, 0.3, 0.11, 900, 500),
     finalpop: (t) => (game("pop", t, [8, 5], 1.6), game("bomb", t, [], 1.2), tone(t, 80, 0.7, "sine", 0.6, 34)),
@@ -220,11 +238,24 @@ export async function mixdown(shots, secs, gameJs) {
     for (const [u, name, ...args] of s.cues ?? []) {
       if (!FX[name]) throw new Error(`없는 소리 ${name}`);
       const t = s.at + s.outer(u);
-      if (u >= s.skip - 0.05 && u < s.end) FX[name](Math.max(0, t), ...args);
+      if (u >= s.skip - 0.05 && u < s.end) {
+        if (log) log.cues.push([t, (log.at = name), args]);
+        FX[name](Math.max(0, t), ...args);
+      }
     }
 
+  if (log) log.at = "음악";
   /* ── 음악 ── */
-  const S = Object.fromEntries(shots.map((s) => [s.name, (u) => s.at + s.outer(u) + Math.min(0, u - s.skip) + Math.max(0, u - s.end)]));
+  // 컷 안의 시각 u가 영상의 어디인가. 줄임판처럼 한 컷이 여러 토막이면 그 토막에 든 음만 남는다
+  const S = {};
+  for (const { name } of shots) {
+    const all = shots.filter((s) => s.name === name);
+    S[name] = (u) => {
+      if (all.length === 1 && !brief) return all[0].at + all[0].outer(u) + Math.min(0, u - all[0].skip) + Math.max(0, u - all[0].end);
+      const s = all.find((q) => u >= q.skip - 0.01 && u < q.end);
+      return s ? s.at + s.outer(u) : -9;
+    };
+  }
   const N = (t, semi, dur, v, type = "sine", pan = 0) => tone(t, hz(semi), dur, type, v, undefined, { bus: music, pan, at: 0.018 });
   const ROOTS = [0, -3, -7, -5];
   const ARP = [0, 7, 12, 16, 12, 7, 19, 12];
@@ -243,7 +274,7 @@ export async function mixdown(shots, secs, gameJs) {
       const swing = n % 2 ? step * 0.08 : 0;
       if (n % 4 === 0) N(t, key - 12, step * 3.6, 0.26 * full, "triangle");
       if (n % 4 === 2) for (const c of [4, 7]) N(t, key + (key === -3 && c === 4 ? 3 : c), step * 1.1, 0.075 * full, "triangle", 0.2);
-      N(t + swing, key + ARP[n % 8], step * 1.7, 0.075 * full, "sine", n % 2 ? 0.35 : -0.35);
+      N(t + swing, key + ARP[n % 8] - (key === -3 && ARP[n % 8] === 16 ? 1 : 0), step * 1.7, 0.075 * full, "sine", n % 2 ? 0.35 : -0.35);
       const s = SONG[n % 32];
       if (s !== null) {
         const long = SONG[(n + 1) % 32] === null ? 3 : 1.6;
@@ -258,14 +289,14 @@ export async function mixdown(shots, secs, gameJs) {
     }
   };
   // 1 밤 언덕: 드문드문. 노래의 첫머리만 멀리서
-  {
+  if (S["1 밤 언덕"]) {
     const n = S["1 밤 언덕"];
     [[0.7, -12], [0.7, 7], [1.3, 12], [1.9, 16], [2.5, 19]].forEach(([u, s]) => N(n(u), s, 1.8, s < 0 ? 0.2 : 0.09, s < 0 ? "triangle" : "sine", s % 3 ? 0.3 : -0.3));
     [[3.2, -15], [3.8, 4], [4.4, 9], [5.0, -19], [5.0, 5]].forEach(([u, s]) => N(n(u), s, 1.7, s < 0 ? 0.17 : 0.07, s < 0 ? "triangle" : "sine", 0.2));
     [[6.3, 19], [6.5, 21], [6.7, 24], [7.12, 28], [7.12, -12]].forEach(([u, s]) => N(n(u), s, 0.9, s < 0 ? 0.18 : 0.1));
   }
   // 3 떼: 짧은 저음이 쫓아온다. 떼가 빠지면 뚝 끊기고, 빈 머리 위에 한 음
-  {
+  if (S["3 떼"]) {
     const n = S["3 떼"];
     for (let i = 0; i < 25; i++) {
       const u = 0.2 + i * 0.185;
@@ -277,7 +308,7 @@ export async function mixdown(shots, secs, gameJs) {
     N(n(6.62), 9, 1.3, 0.13);
   }
   // 4 젤리 길: 씩씩한 걸음 노래가 젤리에 빠져 함께 늘어지고 낮아진다
-  {
+  if (S["4 젤리 길"]) {
     const n = S["4 젤리 길"];
     let u = 0.28;
     let step = 0.215;
@@ -294,7 +325,7 @@ export async function mixdown(shots, secs, gameJs) {
     }
   }
   // 5 돌방울 사태: 둥둥 방울의 박자(1.6Hz)로 조여 오다가, 막는 순간 세 음
-  {
+  if (S["5 돌방울 사태"]) {
     const n = S["5 돌방울 사태"];
     for (let i = 0; i < 6; i++) {
       const u = 0.1 + i * 0.3125;
@@ -305,7 +336,7 @@ export async function mixdown(shots, secs, gameJs) {
     [[3.95, 7], [4.15, 9], [4.35, 12]].forEach(([u, s]) => N(n(u), s + 12, 0.8, 0.09));
   }
   // 6 각 재기: 살금살금. 치고 나면 아무 소리도 없다
-  {
+  if (S["6 각 재기"]) {
     const n = S["6 각 재기"];
     const sneak = [-12, null, -5, null, -8, null, -5, -6];
     for (let i = 0; i < 14; i++) {
@@ -318,7 +349,7 @@ export async function mixdown(shots, secs, gameJs) {
     [[8.86, 7], [9.0, 9], [9.14, 12]].forEach(([u, s]) => N(n(u), s + 12, 0.7, 0.12));
   }
   // 7 폭죽 통: 심지가 짧아질수록 잦아지는 한 음
-  {
+  if (S["7 폭죽 통"]) {
     const n = S["7 폭죽 통"];
     let u = 0.9;
     for (let i = 0; u < 2.9; i++) {
@@ -327,20 +358,20 @@ export async function mixdown(shots, secs, gameJs) {
     }
   }
   // 밤하늘: 노래가 처음으로 활짝
-  {
+  if (S["7 밤하늘"]) {
     const n = S["7 밤하늘"];
     play(n(0.05), n(2.5), 0.172, { mel: 0.26, beat: 1, full: 1.15 });
     [[3.05, 19], [3.35, 23], [3.65, 26]].forEach(([u, s]) => N(n(u), s, 1.1, 0.09));
   }
   // 8 대왕: 짝꿍이 나오는 두 초만 오르골
-  {
+  if (S["8 무지개 대왕"]) {
     const n = S["8 무지개 대왕"];
     [7, 9, 12, null, 16, 14, 12, 9].forEach((s, i) => s !== null && (N(n(5.66 + i * 0.22), s + 24, 0.5, 0.11), N(n(5.66 + i * 0.22), s + 36, 0.2, 0.025)));
     N(n(5.66), 0, 1.6, 0.12, "triangle");
     N(n(6.6), 5, 1.2, 0.1, "triangle");
   }
   // 9 공 하나: 팡마다 화음이 한 칸씩 오른다
-  {
+  if (S["9 공 하나"]) {
     const n = S["9 공 하나"];
     [[2.42, 0], [3.04, 5], [3.44, 7], [3.78, 12]].forEach(([u, r], k) => {
       [0, 4, 7, 12].forEach((c, i) => N(n(u) + i * 0.035, r + c, 0.75, 0.13, "triangle", i * 0.2 - 0.3));
@@ -350,14 +381,14 @@ export async function mixdown(shots, secs, gameJs) {
     });
   }
   // 10 아침: 온전한 노래. 짝꿍이 빨강을 보는 순간 멈추고 다시 살금살금, 마지막은 정적
-  {
+  if (S["10 아침"]) {
     const n = S["10 아침"];
     play(n(0.62), n(5.28), 0.19, { mel: 0.22, full: 1.05, beat: 0.75, oct: 12 });
     [0.62, 2.14, 3.66].forEach((u, k) => [[0, 7, 16], [-7, 5, 12], [0, 7, 16]][k].forEach((s) => tone(n(u), hz(s), 1.7, "triangle", 0.06, undefined, { bus: music, at: 0.4 })));
     [[5.62, -12], [5.86, -5], [6.1, -8], [6.34, -5], [6.58, -12], [6.82, -5]].forEach(([u, s]) => N(n(u), s, 0.13, 0.22, "triangle"));
   }
   // 11 로고: 노래의 마지막 마디
-  {
+  if (S["11 팡"]) {
     const n = S["11 팡"];
     const st = 0.17;
     [[0, 7], [1, 9], [2, 12], [4, 16], [5, 14], [6, 16], [8, 24]].forEach(([i, s]) => {
@@ -373,6 +404,16 @@ export async function mixdown(shots, secs, gameJs) {
     blip(n(2.46), 1175, 0.09, 0.1, 1.3);
   }
 
+  if (brief) {
+    // 줄임판: 첫 토막과 떼 밑에 잰걸음을 깔아 이어 준다
+    for (let i = 0; i < 18; i++) {
+      const t = 0.12 + i * 0.172;
+      N(t, KEYS[Math.floor(i / 4) % 8] - 12 + (i % 2 ? 7 : 0), 0.15, 0.24, "triangle");
+      const s = SONG[i];
+      if (s !== null) N(t, s + 12, 0.27, 0.15);
+      if (i % 4 === 2) tick(t, 0.06);
+    }
+  }
   const buf = await ctx.startRendering();
   [window.AudioContext, performance.now] = real;
   // 크기 맞추기: 들리는 크기를 -16 LUFS 언저리로 올리고, 넘치는 순간만 5ms 앞서 눌러 -1dB를 넘지 않게 한다

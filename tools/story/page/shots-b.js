@@ -1,5 +1,5 @@
 /** 컷 5~7: 돌방울 사태, 각 재기, 폭죽 통과 밤하늘 */
-import { W, H, INK, TAU, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, put, star4 } from "./kit.js";
+import { W, H, INK, TAU, clamp, lerp, E, kf, ramp, ring, wob, rnd, pick, hop, squash, layer, shake, who, bubble, toward, blink, follow, pop, bond, dust, alert, veil, roll, put, star4, note } from "./kit.js";
 import { backdrop, land, gusts, vignette } from "./sets.js";
 import { R } from "./shots-a.js";
 import { moonking } from "./foes.js";
@@ -109,13 +109,13 @@ const storm = {
         // 투구에 톡 앉는 작은 노랑
         const top = slope(x) - 98 * 2.62 * (1 - 0.13 * tok);
         const y = kf(u, [[4.2, top - 760], [4.72, top - 26, E.in], [4.86, top - 62, E.out], [4.99, top - 26, E.in]]);
-        if (u > 4.2) bubble(ctx, { color: "yellow", x: x + 2 + kf(u, [[4.2, 60], [4.72, 0]]), y, r: 27, sq: 0.25 * ring(u, 4.72, 4, 8) + 0.2 * ring(u, 4.99, 4, 8), look: pick(u, [[0, [0, 1]], [5.1, [1, 0.3]], [5.5, [0, 0.8]]]), lid: pick(u, [[0, 0], [5.3, 1], [5.4, 0]]) }, u);
+        if (u > 4.2) bubble(ctx, { tag: "투구노랑", color: "yellow", x: x + 2 + kf(u, [[4.2, 60], [4.72, 0]]), y, r: 27, sq: 0.25 * ring(u, 4.72, 4, 8) + 0.2 * ring(u, 4.99, 4, 8), look: pick(u, [[0, [0, 1]], [5.1, [1, 0.3]], [5.5, [0, 0.8]]]), lid: pick(u, [[0, 0], [5.3, 1], [5.4, 0]]) }, u);
       }
       for (let i = 0; i < STONES; i++) {
         const q = K.get(u, i);
         if (!q.live || q.x > 3000 || u > 4.75) continue;
         const r = i === STONES - 1 ? 104 : 44 + rnd(i + 2) * 20;
-        bubble(ctx, { color: ["blue", "blue", "green", "blue", "red"][i % 5], charm: "stone", x: q.x, y: q.y, r, sq: q.sq * 0.4, rot: clamp(q.vx / 4000, -0.5, 0.5), look: q.vy < -100 ? [0.6, -0.6] : [-1, 0.2], wide: q.vy < -100 ? 1.2 : 1, shadow: slope(q.x) }, u);
+        bubble(ctx, { tag: `돌${i}`, color: ["blue", "blue", "green", "blue", "red"][i % 5], charm: "stone", x: q.x, y: q.y, r, sq: q.sq * 0.4, rot: clamp(q.vx / 4000, -0.5, 0.5), look: q.vy < -100 ? [0.6, -0.6] : [-1, 0.2], wide: q.vy < -100 ? 1.2 : 1, shadow: slope(q.x) }, u);
       }
       // 부딪는 순간
       for (const h of getHits(K)) {
@@ -188,7 +188,11 @@ const angle = {
     const faces = u >= 2.42 && u < SHOOT - 0.1;
     const hush = u >= 5.12 && u < COME + 0.2;
     const smug = u >= 8.42;
-    const cam = faces
+    // 첫머리는 겨누는 눈부터
+    const eye = u < 1.12;
+    const cam = eye
+      ? { x: kf(u, [[0.3, 660], [1.12, 690, E.lin]]), y: 716, z: 2.35 }
+      : faces
       ? { x: kf(u, [[2.42, 420], [SHOOT, 470, E.lin]]), y: 690, z: kf(u, [[2.42, 1.92], [SHOOT, 2.0, E.lin]]) }
       : hush
         ? { x: 400, y: 672, z: 1.78, ...jolt }
@@ -241,7 +245,7 @@ const angle = {
         const nod = u > 5.2 && u < 6.4;
         const see = u > COME + 0.3 && u < STICK;
         const y = b.y + 3 * Math.sin(u * 2.6 + ii);
-        return { ...b, y, rot: 0.05 * Math.sin(u * 1.7 + ii * 2), sq: 0.04 * Math.sin(u * 3 + ii), look: see ? toward(b.x, y, ...ballAt(u)) : nod ? [ii % 2 ? -1 : 1, 0.1] : u > SHOOT && u < 5.2 ? [-0.4, -1] : [-1, 0.1], lid: blink(u, ii + 100), wide: see || near ? 1.15 : 1, r: b.r * (1 + (b.color === "green" ? 0.1 * near * near : 0)) };
+        return { ...b, tag: `담${ii}`, y, rot: 0.05 * Math.sin(u * 1.7 + ii * 2), sq: 0.04 * Math.sin(u * 3 + ii), look: see ? toward(b.x, y, ...ballAt(u)) : nod ? [ii % 2 ? -1 : 1, 0.1] : u > SHOOT && u < 5.2 ? [-0.4, -1] : [-1, 0.1], lid: blink(u, ii + 100), wide: see || near ? 1.15 : 1, r: b.r * (1 + (b.color === "green" ? 0.1 * near * near : 0)) };
       });
       if (near > 0 && u < BURST) bond(ctx, [...shot.filter((b) => b.color === "green"), { x: ballAt(9)[0], y: ballAt(9)[1], r: 34 }], near);
       for (const b of shot) bubble(ctx, b, u);
@@ -258,9 +262,11 @@ const angle = {
       }, u);
       who(ctx, "fizzy", {
         x: waitF, y: fy, r: 96, shadow: fy, sq: 0.02 * Math.sin(u * 2.2 + 1) + 0.12 * tok2 + (u > 2.8 && u < 3.6 ? -0.07 * Math.sin(((u - 2.8) / 0.8) * Math.PI) : 0), prop: [-26 * Math.max(0, tok2), 2, 0.4 * tok2], lean: -0.05 * tok2,
+        // 기다리다 못해 발을 까딱인다
+        feet: u > 1.1 && u < SHOOT - 0.2 ? [0, 0, 3, -17 * Math.max(0, Math.sin(u * 13))] : undefined,
         face: { eyes: u > 2.85 && u < 3.55 ? "shut" : "open", turn: pick(u, [[0, 0.6], [COME + 0.2, 0]]), look: pick(u, [[0, [1, 0]], [SHOOT, [0.8, -0.7]], [5.4, [0.3, -1]], [6.0, [1, 0]], [COME + 0.18, [1, 0.6]], [7.1, [1, -0.3]]]), mouth: pick(u, [[0, "flat"], [2.85, "yell"], [3.55, "flat"], [SHOOT, "o"], [6, "flat"], [COME + 0.18, "O"], [8, "smile"]]), lid: blink(u, 14), wide: u > COME + 0.18 && u < 7.4 ? 1.2 : 1 },
       }, u);
-      bubble(ctx, { color: "yellow", x: waitF + 2, y: fy - 96 * 2.62 - 25 + 9 * tok2, r: 27, sq: 0.06 * Math.sin(u * 2) + 0.2 * tok2, eyes: u > 2.2 && u < COME + 0.18 ? "shut" : "open", look: [1, -0.2], wide: u > COME + 0.18 ? 1.2 : 1 }, u);
+      bubble(ctx, { tag: "투구노랑", color: "yellow", x: waitF + 2, y: fy - 96 * 2.62 - 25 + 9 * tok2, r: 27, sq: 0.06 * Math.sin(u * 2) + 0.2 * tok2, eyes: u > 2.2 && u < COME + 0.18 ? "shut" : "open", look: [1, -0.2], wide: u > COME + 0.18 ? 1.2 : 1 }, u);
 
       // 점선
       if (u < SHOOT) {
@@ -297,6 +303,7 @@ const angle = {
       // 흰 공
       if (u < SHOOT || (u > SHOOT && u < SHOOT + 1) || (u > COME - 0.12 && u < BURST)) {
         const [x, y] = ballAt(u);
+        note(ctx, "흰공", x, y, 0);
         const [ax, ay] = ballAt(u - 0.035);
         if (u > SHOOT && u < STICK) {
           ctx.strokeStyle = "rgba(255,255,255,0.45)";
@@ -400,7 +407,7 @@ const keg = {
       crew.forEach(([id, x, r, d], i) => {
         const l = eyes(d);
         who(ctx, id, { x: x - dread * 14, y, r, shadow: y, buddy: false, sq: 0.05 * thud + 0.02 * Math.sin(u * 2.4 + i) + 0.1 * dread + 0.012 * dread * Math.sin(u * 50 + i), lean: -0.08 * dread, hands: id === "olly" ? [[20 * dread, -40 * dread], [-20 * dread, -40 * dread]] : [], prop: id === "fizzy" ? [-20 * dread, -30 * dread, 0] : undefined, face: { eyes: dread > 0.6 ? "squeeze" : "open", look: l, turn: 0.55, mouth: dread > 0.4 ? "tight" : u - d > 2.2 ? "o" : "flat", lid: blink(u, 50 + i) } }, u);
-        if (id === "fizzy") bubble(ctx, { color: "yellow", x: x - dread * 14 + 2, y: y - r * 2.62 * (1 - 0.1 * dread) - 25, r: 27, look: [1, 0.5], wide: dread > 0.3 ? 1.3 : 1, sq: 0.1 * thud }, u);
+        if (id === "fizzy") bubble(ctx, { tag: "투구노랑", color: "yellow", x: x - dread * 14 + 2, y: y - r * 2.62 * (1 - 0.1 * dread) - 25, r: 27, look: [1, 0.5], wide: dread > 0.3 ? 1.3 : 1, sq: 0.1 * thud }, u);
       });
       const fall = kf(u, [[0.2, -260], [0.42, 0, E.in]]);
       const nod = u > 2.24 && u < 2.7 ? 0.07 * Math.sin((u - 2.24) * 27) : 0;

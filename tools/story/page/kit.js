@@ -98,6 +98,32 @@ const canvas = (w, h) => {
   c.height = Math.ceil(h);
   return c;
 };
+/** 빛: 밤이면 오른쪽 위 달빛과 왼쪽 아래 보랏빛 그늘, 낮이면 햇살. 그림마다 처음 쓸 때 입혀 둔다 */
+let LIGHT = "night";
+export const setLight = (l) => (LIGHT = l);
+// [밝은 쪽 (soft-light), 그늘 (multiply)]. 덧칠하면 먹선이 뿌예지므로 먹선은 먹선대로 남는 방식으로 섞는다
+const GLOW = { night: ["rgba(205,236,255,0.75)", "rgb(224,206,250)"], day: ["rgba(255,244,190,0.7)", "rgb(250,220,238)"] };
+function lit(c, kind) {
+  const o = canvas(c.width, c.height);
+  const x = o.getContext("2d");
+  x.drawImage(c, 0, 0);
+  const [w, h] = [c.width, c.height];
+  const wash = (mode, stops) => {
+    const g = x.createLinearGradient(w * 0.72, h * 0.1, w * 0.3, h * 0.95);
+    stops.forEach(([at, col]) => g.addColorStop(at, col));
+    x.globalCompositeOperation = mode;
+    x.fillStyle = g;
+    x.fillRect(0, 0, w, h);
+  };
+  wash("soft-light", [[0.05, GLOW[kind][0]], [0.5, "rgba(255,255,255,0)"]]);
+  wash("multiply", [[0.45, "#fff"], [1, GLOW[kind][1]]]);
+  x.globalCompositeOperation = "destination-in";
+  x.drawImage(c, 0, 0);
+  return o;
+}
+/** 카메라의 숨결: 멈춘 화면이 없게 아주 조금 떠다니며 천천히 다가간다 */
+let AIR = { x: 0, y: 0, z: 0 };
+export const setAir = (t, u) => (AIR = { x: 9 * Math.sin(t * 0.52) + 4 * Math.sin(t * 1.13 + 1), y: 5 * Math.sin(t * 0.41 + 2), z: 0.0045 * u });
 /** 인형은 2.6배로 굽고 반씩 줄인 것을 함께 둔다 (작게 그릴 때 깨지지 않게) */
 export async function bakeAll(art) {
   for (const [name, src] of Object.entries(art)) {
@@ -111,6 +137,7 @@ export async function bakeAll(art) {
     const x = c.getContext("2d");
     x.imageSmoothingQuality = "high";
     x.drawImage(img, 0, 0, c.width, c.height);
+    const shade = /^(bubble|charm|king|moonking)\.|\.(base|top|back|footL|footR|body|hand|prop|hat|pal)$/.test(name) && !/^(back|mid|sky)\./.test(name);
     const mips = [{ c, k }];
     while (mips[mips.length - 1].k > 0.35 && !/^(sky|back|mid|palace)/.test(name)) {
       const p = mips[mips.length - 1];
@@ -120,7 +147,7 @@ export async function bakeAll(art) {
       y.drawImage(p.c, 0, 0, q.width, q.height);
       mips.push({ c: q, k: p.k / 2 });
     }
-    ART.set(name, { mips, w: iw, h: ih });
+    ART.set(name, { mips, w: iw, h: ih, shade, lit: {} });
   }
 }
 /** 지금 붓의 배율에 맞는 크기를 골라 그린다. (x, y)는 그림 왼쪽 위 (원화 단위) */
@@ -129,22 +156,25 @@ export function put(ctx, name, x, y, alpha = 1) {
   if (!a) throw new Error(`없는 그림 ${name}`);
   const m = ctx.getTransform();
   const s = Math.max(Math.hypot(m.a, m.b), Math.hypot(m.c, m.d));
-  let best = a.mips[0];
-  for (const p of a.mips) if (p.k >= s * 0.98) best = p;
+  // 빛을 입힌 벌은 처음 쓸 때 만든다 (미리 다 만들면 기억 장치가 모자란다)
+  const lot = a.shade ? (a.lit[LIGHT] ??= a.mips.map((m) => ({ c: null, k: m.k, src: m.c }))) : a.mips;
+  let best = lot[0];
+  for (const p of lot) if (p.k >= s * 0.98) best = p;
   const old = ctx.globalAlpha;
   if (alpha !== 1) ctx.globalAlpha = old * alpha;
+  if (!best.c) best.c = lit(best.src, LIGHT);
   ctx.drawImage(best.c, x, y, a.w, a.h);
   ctx.globalAlpha = old;
 }
 
 /* ── 카메라: cam = {x, y, z, rot}. depth 1이 연기하는 자리, 0에 가까울수록 멀다 ── */
 export function layer(ctx, cam, depth, fn) {
-  const z = 1 + ((cam.z ?? 1) - 1) * (0.25 + 0.75 * depth);
+  const z = (1 + ((cam.z ?? 1) - 1) * (0.25 + 0.75 * depth)) * (1 + AIR.z * (0.3 + 0.7 * depth));
   ctx.save();
   ctx.translate(W / 2 + (cam.sx ?? 0) * depth, H / 2 + (cam.sy ?? 0) * depth);
   if (cam.rot) ctx.rotate(cam.rot * (0.4 + 0.6 * depth));
   ctx.scale(z, z);
-  ctx.translate(-W / 2 - (cam.x - W / 2) * depth, -H / 2 - (cam.y - H / 2) * depth);
+  ctx.translate(-W / 2 - (cam.x + AIR.x - W / 2) * depth, -H / 2 - (cam.y + AIR.y - H / 2) * depth);
   fn(ctx);
   ctx.restore();
 }
@@ -301,8 +331,32 @@ export const PAL = { r: 37, x: 26, y: -127 };
 /**
  * 한 명. p = { x, y(발밑), r, flip, rot, spin, sq, lean, face, hands: [[dx, dy], …], prop: [dx, dy, rot], hat: [dx, dy, rot], feet: [dx1, dy1, dx2, dy2], back: rot, buddy: {…}|false, shadow }
  */
+/** 움직임 재기(--motion)용 기록: 누가 화면 어디에 얼마나 눌린 채 있나 */
+export const note = (ctx, id, x, y, sq) => {
+  if (!globalThis.__log) return;
+  const m = ctx.getTransform();
+  globalThis.__log.push([id, m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f, sq, x, y]);
+};
 export function who(ctx, id, p, t) {
+  // 가만히 서 있어도 살아 있다: 숨, 무게 옮기기, 시선의 잔움직임. 사람마다 박자가 다르다
+  if (!p.still) {
+    const ph = [...id].reduce((a, c) => a + c.charCodeAt(0), 0);
+    const pace = 0.85 + rnd(ph) * 0.4;
+    const breath = Math.sin(t * 2.3 * pace + ph);
+    const sway = Math.sin(t * 0.83 * pace + ph * 1.7) + 0.4 * Math.sin(t * 1.9 * pace + ph);
+    const [hx, hy, hr] = p.hat ?? [0, 0, 0];
+    const f = p.face ?? {};
+    const n = Math.floor(t * 0.9 * pace + rnd(ph + 2));
+    const dart = [(rnd(n + ph) - 0.5) * 0.34, (rnd(n * 1.7 + ph) - 0.5) * 0.22];
+    p = {
+      ...p, sq: (p.sq ?? 0) + 0.014 * breath, lean: (p.lean ?? 0) + 0.02 * sway,
+      hat: [hx - 1.6 * sway, hy - 2.2 * Math.sin(t * 2.3 * pace + ph - 0.7), hr - 0.012 * sway],
+      hands: [0, 1].map((i) => { const [a, b] = p.hands?.[i] ?? [0, 0]; return [a + 1.5 * sway, b + 3.4 * Math.sin(t * 2.3 * pace + ph - 0.5 - i * 0.6)]; }),
+      face: { ...f, look: [(f.look?.[0] ?? 0) + dart[0], (f.look?.[1] ?? 0) + dart[1]] },
+    };
+  }
   const { x, y, r, flip = 1, rot = 0, spin = 0, sq = 0, lean = 0, alpha = 1 } = p;
+  note(ctx, id, x, y, sq);
   const [sx, sy] = squash(sq);
   if (p.shadow !== undefined) groundShadow(ctx, x, p.shadow, r * 1.02 * clamp(1 - (p.shadow - y) / (r * 7), 0.35, 1), 0.5 * clamp(1 - (p.shadow - y) / (r * 9), 0.25, 1));
   ctx.save();
@@ -389,6 +443,7 @@ export const follow = (h) => ({ hat: [clamp(-h.vx / 90, -9, 9), clamp(-h.vy / 70
 /** 짝꿍 방울. (x, y)는 발밑. p = { x, y, r, sq, rot, look, eyes, lid } */
 export function pal(ctx, p, t) {
   const { x, y, r, sq = 0, rot = 0, look = [0, 0], eyes = "dot", lid = 0, mouth = "smile", flip = 1 } = p;
+  if (x || y) note(ctx, "pal", x, y, sq);
   const [sx, sy] = squash(sq);
   if (p.shadow !== undefined) groundShadow(ctx, x, p.shadow, r * clamp(1 - (p.shadow - y) / (r * 9), 0.4, 1), 0.45);
   ctx.save();
@@ -450,6 +505,7 @@ const MARK = {
 };
 /** (x, y)는 몸 가운데. b = { color, x, y, r, sq, rot, look, lid, eyes, charm, wide } */
 export function bubble(ctx, b, t = 0) {
+  if (b.tag) note(ctx, b.tag, b.x, b.y, b.sq ?? 0);
   const { color, x, y, r, sq = 0, rot = 0, look = [0, 0], lid = 0, eyes = "open", wide = 1 } = b;
   const [sx, sy] = squash(sq);
   if (b.shadow !== undefined) groundShadow(ctx, x, b.shadow, r * 0.95 * clamp(1 - (b.shadow - y - r) / (r * 9), 0.4, 1), 0.42 * clamp(1 - (b.shadow - y - r) / (r * 12), 0.3, 1));
@@ -667,6 +723,14 @@ export function dust(ctx, x, y, age, size = 1, n = 7, color = "210,196,255") {
     ctx.fill();
   }
   ctx.restore();
+}
+/** 걸음: 디딘 발은 땅에 붙어 뒤로 밀리고, 뜬 발은 들려 앞으로 온다. ph는 한 걸음마다 1씩, half는 보폭의 절반(몸 단위) */
+export function gait(ph, half, lift = 28) {
+  const foot = (q) => {
+    const k = ((q % 2) + 2) % 2;
+    return k < 1 ? [lerp(half, -half, k), 0] : [lerp(-half, half, E.io(k - 1)), -lift * Math.sin((k - 1) * Math.PI)];
+  };
+  return [...foot(ph), ...foot(ph + 1)];
 }
 /** 놀람 표시: 짧은 줄 셋 */
 export function alert(ctx, x, y, age, size = 1, color = "#fff8e7") {
