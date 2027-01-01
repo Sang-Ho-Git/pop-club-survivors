@@ -253,7 +253,7 @@ describe("해금", () => {
   });
 
   it("옛 세이브도 남은 기록으로 판정하고, 이미 열린 캐릭터는 다시 잠기지 않는다", () => {
-    const old = { version: 2, coins: 0, runs: 9, wins: 5, hardWins: 2, unlocked: ["olly", "sprout", "boomer"], totals: { reached: 100 } };
+    const old = { version: 2, coins: 0, runs: 9, wins: 5, hardWins: 2, unlocked: ["olly", "sprout", "boomer"], totals: { reached: 80 } };
     const p = parseSave(JSON.stringify(old));
     if (!p.ok) throw new Error(p.error);
     expect(p.save.unlocked).toEqual(expect.arrayContaining(["sprout", "boomer", "yoyo"]));
