@@ -65,8 +65,8 @@ const SCENES = [
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 106.2) },
-  // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽)
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 1, sec: 2.5, save: shotWeak, prep: exact(2, 104.8) },
+  // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽). '월식!' 띠가 화면을 가리기 전까지
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 1, sec: 2.5, save: shotWeak, prep: exact(2, 103) },
   // 스크린샷 14번과 같은 판: 넘실의 물결 속 연쇄
   { name: "wave", hash: "auto-wave-s12-god-hard-ccherry", seed: 5, sec: 2.5, save: shotWeak, prep: exact(2, 104.5) },
   // 스크린샷 02번과 같은 판: 새록의 꽃밭 곁 4쿠션
@@ -140,7 +140,7 @@ const SCENES = [
   {
     // 새 친구 카드가 뒤집히는 결과 창: 시험 함수 없이 실제 판을 한다 (마우스로 던지다 1스테이지에서 쓰러진다).
     // 쿠션 팡 59번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
-    name: "newfriend", hash: "", seed: 8, sec: 2.6, css: true,
+    name: "newfriend", hash: "", seed: 8, sec: 2.6, css: true, from: 600,
     save: { ...shotWeak, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 59, reached: 8 } },
     prep: async (p) => {
       await skip100(p, 600);
@@ -200,6 +200,8 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
   await freezeClock(p);
   await p.goto(`file://${page}${s.hash ? `#${s.hash}` : ""}`);
   await s.prep?.(p);
+  // 결과 창은 처음에 빈 칸이 차오른다: from(ms)만큼 건너뛰고 찍는다
+  if (s.from) await p.clock.runFor(s.from);
   const n = Math.round(s.sec * FPS);
   const start = frame;
   for (let i = 0; i < n; i++) {
@@ -207,7 +209,7 @@ for (const s of SCENES.filter((x) => only.length === 0 || only.includes(x.name))
     // 1/30초 = 33·33·34ms
     await p.clock.runFor(i % 3 === 2 ? 34 : 33);
     // CSS 움직임은 가짜 시계를 따르지 않는다: 창의 카드 연출은 프레임의 시각에 직접 맞춘다
-    if (s.css) await p.evaluate((t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }), (i * 1000) / FPS);
+    if (s.css) await p.evaluate((t) => document.getAnimations().forEach((a) => { a.pause(); a.currentTime = t; }), (s.from ?? 0) + (i * 1000) / FPS);
     await p.screenshot({ path: join(work, `f${String(frame++).padStart(5, "0")}.jpg`), type: "jpeg", quality: 90 });
   }
   console.log(`${s.name}: ${frame - start}장${errors.length ? ` · 오류 ${errors[0]}` : ""}`);
