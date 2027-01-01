@@ -380,7 +380,11 @@ async function run([lang, [w, h]]) {
   }
   await p.context().close();
 }
-for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(run));
+// 셋씩 나란히. 먼저 끝난 자리는 바로 다음 것을 받는다 (묶음으로 돌리면 느린 하나를 둘이 기다렸다)
+const queue = [...jobs];
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let job = queue.shift(); job; job = queue.shift()) await run(job);
+}));
 await browser.close();
 const lowSum = {};
 for (const [l, z, n] of lowSeen) lowSum[`${l} ${z}`] = (lowSum[`${l} ${z}`] ?? 0) + n;

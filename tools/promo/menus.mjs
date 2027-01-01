@@ -26,10 +26,10 @@ export const select = {
   during: mouse([[0, 515, 430], [18, 515, 400], [28, 708, 600], [36, 712, 603], [46, 898, 395], [54, 902, 398], [64, 1088, 598], [72, 1092, 602], [82, 1278, 392], [90, 1282, 394], [100, 1470, 600]]),
 };
 
-/** 새 친구: 쿠션 팡 149번인 세이브로 1스테이지를 실제로 하다 쓰러진다. 이 판의 첫 쿠션 팡으로 통통이 열린다 */
+/** 새 친구: 쿠션 팡 59번인 세이브로 1스테이지를 실제로 하다 쓰러진다. 이 판의 첫 쿠션 팡으로 통통이 열린다 */
 export const newfriend = {
   name: "newfriend", frames: 190,
-  save: { ...PLAIN, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 149, reached: 8 } },
+  save: { ...PLAIN, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 59, reached: 8 } },
   async prep(p, go) {
     await go(p, 40);
     await p.evaluate(() => window.__seed(77));

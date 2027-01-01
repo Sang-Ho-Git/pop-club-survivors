@@ -66,6 +66,9 @@ ipcMain.on("save-write", (ev, text) => {
   if (!ok) console.log("세이브 파일 쓰기 실패");
   ev.sender.send("save-result", ok);
 });
+ipcMain.on("steam-on", (ev) => {
+  ev.returnValue = steam.on;
+});
 ipcMain.on("achieve", (_ev, id) => {
   // 점검은 업적을 한꺼번에 불러 본다: 설치본을 --smoke로 켜도 스팀 업적이 풀리지 않게 넘기지 않는다
   if (!SMOKE) steam.achieve(id);

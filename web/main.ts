@@ -135,6 +135,7 @@ const desktop = (window as unknown as {
     backupSave?: string | null;
     onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
+    steam?: boolean;
     achieve(id: string): void;
     quit(): void;
     logError?(entry: ErrorEntry): void;
@@ -4702,6 +4703,13 @@ addEventListener("keydown", (e) => {
   keyMenu(e);
   // 누르고 있던 Space·Enter의 반복 입력이 새로 뜬 창의 단추를 누르지 않게 한다
   if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
+  // 스팀 오버레이(Shift+Tab): 창이 초점을 잃지 않고 '열렸다'는 알림도 없다. 이 키가 게임까지 오면 판을 멈춘다 (docs/스팀-연동.md)
+  if (desktop?.steam && e.code === "Tab" && e.shiftKey && screen === "play" && !paused && !choiceShown && !auto) {
+    e.preventDefault();
+    keys.clear();
+    mouseDown = false;
+    renderPause();
+  }
   if (e.code === "Escape" && screen === "play") {
     // 일시정지 위의 설정·키 설정에서는 Esc가 한 단계 뒤로 간다 (바로 판이 이어지지 않게)
     const back = paused ? overlay.querySelector<HTMLButtonElement>('button[data-act="back"]') : null;
