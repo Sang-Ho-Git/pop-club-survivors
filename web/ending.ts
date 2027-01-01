@@ -247,6 +247,79 @@ export function drawEnding(ctx: CanvasRenderingContext2D, e: Ending, clock: numb
   ctx.restore();
 }
 
+/**
+ * 이긴 결과 창의 머리 그림: 아침 하늘 아래 주인공을 가운데 두고 친구들이 늘어서서 차례로 폴짝 뛴다.
+ * 축하 장면은 몇 초 만에 지나가고 결과 창이 그 위를 덮어, 이긴 창이 쓰러진 창과 같은 상자로만 남았다.
+ */
+export function drawVictory(ctx: CanvasRenderingContext2D, kind: EndingKind, hero: Ending["hero"], friends: Ending["friends"], clock: number, calm: boolean): void {
+  const [w, h] = [ctx.canvas.width, ctx.canvas.height];
+  const u = h / 150;
+  const [top, mid, low, sunny] = SKY[kind];
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  for (const [k, c] of [[0, top], [0.55, mid], [1, low]] as const) sky.addColorStop(k, c);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  const [sx, sy] = [w / 2, 88 * u];
+  const turn = calm ? 0.1 : clock * 0.12;
+  ctx.globalAlpha = 0.34;
+  ctx.fillStyle = sunny;
+  ctx.beginPath();
+  for (let q = 0; q < 18; q++) {
+    const a = turn + (q / 18) * Math.PI * 2;
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + Math.cos(a - 0.08) * w, sy + Math.sin(a - 0.08) * w);
+    ctx.lineTo(sx + Math.cos(a + 0.08) * w, sy + Math.sin(a + 0.08) * w);
+  }
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  const disc = ctx.createRadialGradient(sx, sy, 4 * u, sx, sy, 74 * u);
+  disc.addColorStop(0, "#fffdf0");
+  disc.addColorStop(0.8, sunny);
+  disc.addColorStop(1, `${sunny}00`);
+  ctx.fillStyle = disc;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 74 * u, 0, Math.PI * 2);
+  ctx.fill();
+  // 언덕
+  ctx.fillStyle = kind === "hard" ? "#8a3a9c" : "#6d55d8";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4 * u;
+  ctx.beginPath();
+  ctx.moveTo(-9 * u, h + 9 * u);
+  ctx.lineTo(-9 * u, 116 * u);
+  ctx.quadraticCurveTo(w / 2, 96 * u, w + 9 * u, 116 * u);
+  ctx.lineTo(w + 9 * u, h + 9 * u);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  const hop = (x: number): number => (calm ? 0 : Math.max(0, Math.sin((clock * 0.75 - Math.abs(x / w - 0.5) * 1.1) * Math.PI * 2)) ** 1.4);
+  // 한 줄에 다 서면 자리를 넓혀 크게, 모자라면 뒷줄로 (뒷줄 먼저 그린다)
+  const gap = Math.min(64 * u, Math.max(46 * u, (w / 2 - 88 * u) / Math.ceil(friends.length / 2 || 1)));
+  const each = Math.max(1, Math.floor((w / 2 - 74 * u) / gap));
+  const seat = (k: number): [number, number, number] => {
+    const line = k < each * 2 ? 0 : 1;
+    const n = k - line * each * 2;
+    return [w / 2 + (n % 2 ? 1 : -1) * ((line ? 46 : 72) * u + (n >> 1) * gap), (line ? 112 : 132) * u, line ? 16 * u : Math.min(24 * u, gap * 0.4)];
+  };
+  for (let k = Math.min(friends.length, each * 4) - 1; k >= 0; k--) {
+    const [x, y, r] = seat(k);
+    drawStander(ctx, friends[k]!.id, friends[k]!.skin, x, y, r, hop(x), x < w / 2 ? 1 : -1, 15 * u);
+  }
+  drawStander(ctx, hero.id, hero.skin, w / 2, 140 * u, 33 * u, hop(w / 2), 1, 18 * u);
+  if (calm) return;
+  for (let i = 0; i < Math.min(46, Math.round(w / (22 * u))); i++) {
+    const y = ((clock * (26 + rnd(i + 90) * 22) + rnd(i) * 170) % 170) - 10;
+    ctx.save();
+    ctx.translate(rnd(i + 30) * w + Math.sin(clock * 2 + i) * 7 * u, y * u);
+    ctx.rotate(clock * 3 + i);
+    ctx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(clock * 4 + i)));
+    ctx.fillStyle = CANDY[i % CANDY.length]!;
+    ctx.fillRect(-3.4 * u, -2 * u, 6.8 * u, 4 * u);
+    ctx.restore();
+  }
+}
+
 /** 하늘에서 내려와 머리에 얹히는 왕관 */
 function drawCrown(ctx: CanvasRenderingContext2D, x: number, y: number, k: number, alpha: number, clock: number): void {
   if (alpha <= 0) return;
