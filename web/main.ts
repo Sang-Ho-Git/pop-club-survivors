@@ -83,12 +83,12 @@ import { watchErrors, type ErrorEntry } from "./errorlog.ts";
 import { autoUiScale, chosenUiScale } from "./uiscale.ts";
 import { keepTap } from "./tapbuffer.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
-import { drawMenuShow } from "./menu-show.ts";
+import { drawMenuShow, showCheer } from "./menu-show.ts";
 import { drawEnding } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, prepareFloor, setTextZones, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, soundCount, soundTally, unlock } from "./audio.ts";
@@ -762,6 +762,9 @@ const soon = (t: number, run: () => void): void => {
 /** 새 스테이지가 열리는 전환이 흐른 시간. 끝났으면 null */
 let wipe: number | null = null;
 let hitFlash = 0;
+/** 붉은 가장자리가 사라지는 초, 그 가운데 주인공이 희게 번쩍이는 앞부분(두세 프레임) */
+const HIT_FLASH = 0.3;
+const HIT_WHITE = 0.05;
 let shake = 0;
 /** 마지막 팝 자리와 시각 (연쇄 선: 앞 팝에서 새 팝으로 잇는다) */
 let lastPop: { x: number; y: number; t: number } | null = null;
@@ -2400,6 +2403,21 @@ function newMode(b: HTMLButtonElement, id: ModeId): HTMLButtonElement {
  * 제목 화면: 위에서부터 시작(가장 크게) → 다른 판 방식(끝없는 밤·하드) → 둘러보기(영구 강화·도감·설정).
  * 글은 지금 알아야 하는 한두 줄만. 조작은 설정 화면과 첫 판 안내, 기록은 도감의 기록 탭에 있다.
  */
+/** 도전 단추: 오늘(이번 주) 것을 마쳤으면 체크를 단다. 안 했으면 점으로 알린다 */
+function todayMark(b: HTMLButtonElement, done: boolean): HTMLButtonElement {
+  if (b.classList.contains("is-new")) return b;
+  const m = el("i", done ? "today done" : "today");
+  m.setAttribute("aria-hidden", "true");
+  b.append(m);
+  b.title = done ? "마쳤다" : "아직 안 했다";
+  return b;
+}
+/** 열렸는데 아직 한 번도 놀지 않은 친구가 있으면 시작 단추에 알린다 */
+function freshFriends(b: HTMLButtonElement): HTMLButtonElement {
+  const n = save.runs === 0 ? 0 : CHAR_ORDER.filter((id) => CHARACTERS[id] && isCharacterUnlocked(save, id) && !(save.characters[id]?.runs)).length;
+  if (n > 0) b.append(el("b", "new-tag friends", n === 1 ? "새 친구" : `새 친구 ${n}명`));
+  return b;
+}
 function renderTitle(): void {
   nightMenu = false;
   screen = "title";
@@ -2435,7 +2453,7 @@ function renderTitle(): void {
       currentLang() === "en" ? logoEl(...(translate(GAME_TITLE).split(/ (?=\S+$)/) as [string, string])) : logoEl(GAME_TITLE),
       el("p", "lede", "같은 색 방울 셋이 모이면 팡! 날리고, 모으고, 연쇄로 방울 나라의 밤을 버텨라."),
       ...(fresh ? [el("p", "small goal-line", `아직 못 만난 친구 ${lockedFriends()}명이 기다린다`)] : goalLine()),
-      row([...(pending ? [resumeButton(pending)] : []), button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start")], pending ? "row resume-row" : "row"),
+      row([...(pending ? [resumeButton(pending)] : []), freshFriends(button(pending ? "새 판" : "시작", () => renderSelect(), pending ? "btn ghost start-new" : "btn start", "start"))], pending ? "row resume-row" : "row"),
       ...(fresh ? [] : [row([
         endlessOpen ? newMode(button(save.endlessBest > 0 ? `끝없는 밤 · 최고 ${save.endlessBest}` : "끝없는 밤", () => renderSelect(true), "btn ghost night", "endless"), "endless") : locked("끝없는 밤"),
         hardOpen
@@ -2444,8 +2462,8 @@ function renderTitle(): void {
               renderTitle();
             }, "btn ghost hardmode"), "hard")
           : locked("하드 모드"),
-        isDailyUnlocked(save) ? newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily") : locked("오늘의 도전"),
-        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly") : locked("주간 도전")] : []),
+        isDailyUnlocked(save) ? todayMark(newMode(button("오늘의 도전", () => renderDaily(), "btn ghost daily", "daily"), "daily"), save.daily.history.some((r) => r.date === dailyKey(new Date()))) : locked("오늘의 도전"),
+        ...(isDailyUnlocked(save) ? [isWeeklyUnlocked(save) ? todayMark(newMode(button("주간 도전", () => renderDaily(true), "btn ghost weekly", "weekly"), "weekly"), stampsOf(save.weekly.history.find((x) => x.date === weekKey(new Date()))) >= 3) : locked("주간 도전")] : []),
       ], "row title-modes")]),
       ...(note && !fresh ? [el("p", "small", note)] : []),
       row([
@@ -5198,7 +5216,7 @@ function handleEvents(game: Game): void {
           guardSaid = game.time;
           fx.push({ kind: "text", x: game.player.x, y: game.player.y - 40, t: 0, life: 1, color: "#ffe14d", text: "방패로 덜 아프다" });
         }
-        hitFlash = 0.25;
+        hitFlash = HIT_FLASH;
         shake = Math.min(14, shake + 6);
         if (!game.player.dead) sfx.hit();
         break;
@@ -6365,12 +6383,24 @@ function frame(now: number): void {
     setTextZones(zones.all);
     const d0 = performance.now();
     setBossIntro(banner?.boss && screen === "play" ? banner.boss : null, banner?.age ?? 9, calm);
+    setHeroHit(calm ? 0 : Math.max(0, hitFlash - (HIT_FLASH - HIT_WHITE)) > 0 ? 0.92 : 0);
     drawWorld(ctx, g, sv, dbg.bare === 2 ? [] : fx, clock, aimCache);
     tDraw = performance.now() - d0;
     // 효과를 줄였으면 화면 전체를 덮는 번쩍임은 건너뛴다
-    if (hitFlash > 0 && !lowEffects(quality, fxMode)) {
-      ctx.fillStyle = `rgba(255,60,60,${calm ? hitFlash * 0.5 : hitFlash})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    if (hitFlash > 0 && screen === "play") {
+      // 맞은 순간: 가장자리만 붉게 (전에는 화면 전체를 덮어 방울과 예고까지 붉어졌다). 줄였으면 옅은 띠로 알린다
+      const k = hitFlash / HIT_FLASH;
+      if (lowEffects(quality, fxMode)) {
+        ctx.strokeStyle = `rgba(255,50,80,${(0.5 * k).toFixed(3)})`;
+        ctx.lineWidth = Math.min(canvas.width, canvas.height) * 0.03;
+        ctx.strokeRect(0, 0, canvas.width, canvas.height);
+      } else {
+        const grd = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.5, canvas.width / 2, canvas.height / 2, Math.hypot(canvas.width, canvas.height) / 2);
+        grd.addColorStop(0, "rgba(255,40,70,0)");
+        grd.addColorStop(1, `rgba(255,40,70,${((calm ? 0.35 : 0.72) * k).toFixed(3)})`);
+        ctx.fillStyle = grd;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
     }
     if (g && screen === "play" && !g.player.dead && g.player.hp < g.player.maxHp * 0.3) {
       // 체력 30% 아래: 화면 가장자리가 붉게 맥박친다 (낮을수록 진하게)
@@ -6550,7 +6580,7 @@ function frame(now: number): void {
         const box = canvas.getBoundingClientRect();
         menuRoom = Math.max(0, ((overlay.querySelector(".panel")?.getBoundingClientRect().left ?? 0) - box.left) * (canvas.width / box.width));
       }
-      drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode));
+      drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
