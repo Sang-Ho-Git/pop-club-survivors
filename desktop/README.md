@@ -31,7 +31,7 @@ npm run dist:win     # 윈도우 설치 프로그램 + zip (윈도우에서, 또
   - `save.broken.json`(읽지 못한 원본)은 클라우드 패턴에 넣지 않는다.
 - 이어 할 판도 `save.json`(`resume` 칸, 1~3KB)에 들어간다. 정비 상점이 뜰 때마다 쓰므로 창을 닫거나(Alt+F4) 강제 종료해도 남고, 내보내기·가져오기와 클라우드에 함께 간다.
 - 설정의 "내보내기 · 가져오기"로 글이나 파일로 옮길 수 있다 (웹판과 데스크톱판 공용). 가져오면 `save.json`도 같이 바뀐다.
-- 스팀: `desktop/steam_appid.txt`에 앱 ID 한 줄을 넣으면 붙는다. 없거나 스팀이 꺼져 있으면 스팀 없이 실행된다.
+- 스팀: `desktop/steam_appid.txt`에 앱 ID 한 줄을 넣으면 붙는다(`steam.cjs`). 없거나 스팀이 꺼져 있으면 스팀 없이 실행된다. 자세한 것은 `docs/스팀-연동.md`.
 - 업적: 52개. 스팀웍스 등록 표는 `docs/steam-achievements.md`(코드에서 생성: `node tools/steam-achievements.ts`), 조건은 `docs/achievements.md`.
 - 라이선스 고지: 저장소의 `assets/THIRD-PARTY-NOTICES.txt`를 설치 폴더에 함께 넣고, 게임의 설정 → 정보에서도 본다.
 - 스팀에 올리기 전에 사람이 할 일: `docs/스팀-올리기-전-할-일.md`.

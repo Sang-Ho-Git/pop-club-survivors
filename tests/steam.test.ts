@@ -32,9 +32,11 @@ describe("스팀 업적 등록 표", () => {
   });
 
   it("업적이 열리면 지나는 한 곳: 게임 → preload → 본체의 스팀 호출", () => {
-    expect(read("web/main.ts")).toContain("desktop.achieve(id)");
+    // 게임 쪽에서 스팀을 부르는 곳은 tellSteam 하나다
+    expect(read("web/main.ts").match(/desktop\.achieve\(/g)).toHaveLength(1);
     expect(read("desktop/preload.cjs")).toContain('achieve: (id) => ipcRenderer.send("achieve", id)');
-    expect(read("desktop/main.cjs")).toContain("steam.achievement.activate(");
+    expect(read("desktop/main.cjs")).toContain("if (!SMOKE) steam.achieve(id);");
+    expect(read("desktop/steam.cjs")).toContain("steam.achievement.activate(");
   });
 });
 

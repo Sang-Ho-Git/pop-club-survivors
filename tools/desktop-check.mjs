@@ -1,6 +1,6 @@
 /**
  * 데스크톱 앱을 진짜 창으로 띄워 사람이 하듯 눌러 본다. CI의 smoke.cjs(점검 모드로 켠다)·install-check.cjs가 안 보는 것만:
- * 창 제목·아이콘, Alt+Enter와 설정의 전체 화면, 키를 누른 채 다른 창으로 갔다 오기, 창 닫기(Alt+F4)와 다시 켜기, 옛 폴더에서 옮겨 오기, 세이브 파일 저장·불러오기, 두 번 켜기, 바깥 접속.
+ * 창 제목·아이콘, Alt+Enter와 설정의 전체 화면, 키를 누른 채 다른 창으로 갔다 오기, 창 닫기(Alt+F4)와 다시 켜기, 판 도중에 닫아도 이어지는가(Esc·Alt+Enter·Alt+F4·닫기 단추), 옛 폴더에서 옮겨 오기, 세이브 파일 저장·불러오기, 두 번 켜기, 바깥 접속.
  *   npm run build:web && (cd desktop && npm ci && node copy-game.cjs) && node tools/desktop-check.mjs   (리눅스. xvfb·openbox·xdotool·x11-utils가 있어야 한다)
  * 진짜 세이브 자리를 쓰지 않게 XDG_CONFIG_HOME을 임시 폴더로 돌린다.
  */
@@ -148,6 +148,60 @@ const urls = [...new Set(readFileSync(net, "utf8").match(/https?:\/\/[^"\\ ]+/g)
 check(urls.length === 0, "바깥에 접속하지 않는다", urls.slice(0, 3).join(" "));
 ({ app, p, id } = await launch());
 check(onDisk().runs === runs && /끝없는 밤 · 최고 104/.test(await p.locator("#overlay").innerText()), "다시 켜면 세이브가 그대로다", `${onDisk().runs}판`);
+
+// ── 판 도중에 닫아도 하던 자리가 남는가: Esc로 멈추고, Alt+Enter로 전체 화면을 켜고, 그냥 Alt+F4, 창의 닫기(X) 단추
+// 주기 저장(20초)에 기대지 않게, 판에 들어가 몇 초 만에 닫는다. 다시 켜서 이어 한 판의 시각이 닫기 직전과 같아야 한다
+const now = () => p.evaluate(() => __pop.peek());
+/** 이어 할 판이 있으면 잇고, 없으면 새로 시작해 몇 초 논다. 이어 했으면 이은 직후의 판 시각을 돌려준다 */
+const enter = async () => {
+  const again = btn(p, "continue");
+  let resumed = null;
+  if (await again.count()) {
+    await again.click();
+    await sleep(100);
+    resumed = (await now()).time ?? null;
+  } else {
+    await btn(p, "start").click();
+    await p.locator(".char:not(.locked)").first().click();
+  }
+  await sleep(1500);
+  x("windowfocus", "--sync", id);
+  await sleep(300);
+  if ((await now()).paused) x("key", "Escape");
+  await sleep(2500);
+  return resumed;
+};
+const clickClose = () => {
+  // 창 관리자가 붙인 테두리의 오른쪽 위 단추
+  const g = Object.fromEntries(x("getwindowgeometry", "--shell", id).split("\n").map((l) => l.split("=")));
+  const [, right, top] = /= \d+, (\d+), (\d+)/.exec(execFileSync("xprop", ["-id", id, "_NET_FRAME_EXTENTS"], { encoding: "utf8" })) ?? [0, 0, 0];
+  x("mousemove", String(Number(g.X) + Number(g.WIDTH) + Number(right) - 10), String(Number(g.Y) - Math.ceil(Number(top) / 2)), "click", "1");
+};
+const ways = [
+  ["Esc로 멈춘 뒤 닫기", async () => (x("key", "Escape"), await sleep(500), (await now()).paused), () => x("key", "alt+F4")],
+  ["Alt+Enter로 전체 화면을 켠 뒤 닫기", async () => (x("key", "alt+Return"), await sleep(1500), await full(app)), () => x("key", "alt+F4")],
+  ["판 도중 Alt+F4", async () => true, () => x("key", "alt+F4")],
+  ["판 도중 창의 닫기 단추", async () => true, clickClose],
+];
+let last = null; // 앞에서 닫은 판의 이름과 닫기 직전 시각
+const carried = (resumed) => last && check(resumed !== null && resumed >= last.at - 0.3 && resumed < last.at + 3, `${last.name}: 다시 켜서 이어 하면 닫기 직전의 판이다`, `닫기 직전 ${last.at.toFixed(1)}초 → 이어 한 직후 ${resumed === null ? "이어 하기 없음" : `${resumed.toFixed(1)}초`}`);
+for (const [name, before, close] of [...ways, ["끝", null, null]]) {
+  ({ app, p, id } = await launch());
+  if (await full(app)) {
+    await main(app, ({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setFullScreen(false));
+    await sleep(900);
+  }
+  carried(await enter());
+  if (!close) break;
+  const ready = await before();
+  const at = (await now()).time;
+  const over = new Promise((r) => app.process().once("exit", r));
+  close();
+  const ended = await Promise.race([over.then(() => true), sleep(8000).then(() => false)]);
+  if (!ended) await app.close();
+  check(!!ready && ended && !!onDisk().live, `${name}: 앱이 끝나고 save.json에 하던 자리가 있다`);
+  last = { name, at };
+}
 await app.close();
 wm.kill();
 rmSync(config, { recursive: true, force: true });
