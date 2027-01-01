@@ -201,11 +201,11 @@ async function flow(): Promise<RunLog[]> {
     const advertised = text.includes("받은 코인으로") ? null : numIn(/(\d+)개 살 수 있음/, text, 0);
     await press(p, "meta");
     await waitScreen(p, "meta", 5000);
-    const enabledNodes = await p.$$eval("button.node:not(:disabled)", (bs: HTMLButtonElement[]) => bs.length);
+    const enabledNodes = await p.$$eval("button.node:not(:disabled, [aria-disabled])", (bs: HTMLButtonElement[]) => bs.length);
     if (advertised === null ? enabledNodes === 0 : enabledNodes !== advertised) issue(`run${i} 결과 화면 "${advertised}개 살 수 있음" ≠ 영구 강화 화면 ${enabledNodes}개`);
     const bought: string[] = [];
     for (let k = 0; k < 60; k++) {
-      const pick = await p.$$eval("button.node:not(:disabled)", (bs: HTMLButtonElement[]) => {
+      const pick = await p.$$eval("button.node:not(:disabled, [aria-disabled])", (bs: HTMLButtonElement[]) => {
         const c = bs.map((b, idx) => ({ idx, name: b.querySelector("strong")?.textContent ?? "", cost: Number(/([\d,]+) 코인/.exec(b.querySelector(".price")?.textContent ?? "")?.[1]?.replace(/,/g, "") ?? 1e9) }));
         c.sort((a, b) => a.cost - b.cost);
         return c[0] ?? null;
@@ -213,7 +213,7 @@ async function flow(): Promise<RunLog[]> {
       if (!pick) break;
       const s0 = (await readSave(p))!;
       const y0 = await p.evaluate(() => scrollY);
-      const btn = p.locator("button.node:not(:disabled)").nth(pick.idx);
+      const btn = p.locator("button.node:not(:disabled, [aria-disabled])").nth(pick.idx);
       await btn.scrollIntoViewIfNeeded();
       const y1 = await p.evaluate(() => scrollY);
       if (phone) await btn.tap();

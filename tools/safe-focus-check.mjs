@@ -125,6 +125,24 @@ for (const [name, go] of [
   console.log(`${ok ? "✓" : "✗"} 세이브 가져오기 · ${name} (초점 ${asked.focus})${ok ? "" : ` · ${JSON.stringify({ asked, after })} ${errors.join(" ")}`}`);
   await ctx.close();
 }
+// 첫 판들의 영구 강화에서 '모으라'(다음 목표)일 때: 처음 초점의 Enter가 코인을 쓰지 않는다
+{
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
+  await ctx.addInitScript((s) => sessionStorage.getItem("put") || (localStorage.setItem("pop-club-survivors-save-v1", s), sessionStorage.setItem("put", "1")), JSON.stringify({ version: 2, lang: "ko", runs: 1, coins: 60, meta: {} }));
+  const p = await ctx.newPage();
+  await p.goto(url);
+  await p.waitForSelector("#overlay button");
+  await p.locator('#overlay [data-act="meta"]').click();
+  await p.waitForTimeout(600);
+  const spent = () => p.evaluate(() => 60 - JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).coins);
+  const tag = await p.evaluate(() => document.querySelector("#overlay .node.pick .near-tag")?.textContent);
+  await p.keyboard.press("Enter");
+  await p.waitForTimeout(500);
+  const ok = tag === "다음 목표" && (await spent()) === 0;
+  if (!ok) bad++;
+  console.log(`${ok ? "✓" : "✗"} 강화의 '다음 목표'에서 Enter가 코인을 쓰지 않는다${ok ? "" : ` · ${tag} ${await spent()}`}`);
+  await ctx.close();
+}
 await browser.close();
 console.log(bad ? `문제 ${bad}건` : "모두 통과");
 process.exit(bad ? 1 : 0);

@@ -93,18 +93,32 @@ for (const [name, v] of [["기본 볼륨 (효과음 0.7, 음악 0.5)", [0.7, 0.5
   await p.context().close();
 }
 
+// ── 소리 장치의 빠르기가 달라도 소리가 난다 (이 컴퓨터는 하나뿐이라, 게임이 여는 장치의 빠르기를 바꿔 연다)
+for (const rate of [44100, 48000, 96000]) {
+  const p = await (await browser.newContext()).newPage();
+  await p.addInitScript((r) => { const Real = window.AudioContext; window.AudioContext = class extends Real { constructor() { super({ sampleRate: r }); } }; }, rate);
+  await p.addInitScript(tap);
+  await p.goto(html);
+  await p.waitForSelector("#overlay button");
+  await p.keyboard.press("Shift");
+  await p.waitForTimeout(700);
+  const r = await p.evaluate(() => (window.__ear ? __hear(1500) : { peak: 0, rms: 0, over: 0 }));
+  check(r.rms > 0.002, `${rate / 1000}kHz 장치에서도 소리가 난다`, show(r));
+  await p.context().close();
+}
+
 // ── 진짜 게임에서 볼륨과 끄기
 {
   const p = await open("", () => localStorage.setItem("pop-club-survivors-volume", '{"sfx":1,"music":1}'));
   const hear = (ms) => p.evaluate((n) => __hear(n), ms);
   await p.keyboard.press("Shift");
   await p.waitForTimeout(700);
-  const full = await hear(2500);
+  const full = await hear(4800); // 두 마디: 한 마디만 재면 어느 마디냐에 따라 크기가 다르다
   check(full.rms > 0.005, "메뉴 음악이 난다 (음악 10/10)", show(full));
   await p.locator('#overlay button[data-act="settings"]').click();
   const step = async (label, n) => { for (let i = 0; i < n; i++) await p.locator(`[aria-label="${label}"]`).click(); await p.waitForTimeout(700); };
   await step("음악 줄이기", 5);
-  const half = await hear(2500);
+  const half = await hear(4800);
   check(Math.abs(half.rms / full.rms - 0.5) < 0.12, "음악 5/10이면 절반 크기", `${show(half)}, 비율 ${(half.rms / full.rms).toFixed(2)}`);
   await step("음악 줄이기", 5);
   await p.waitForTimeout(1500);

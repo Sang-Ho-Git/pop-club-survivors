@@ -66,6 +66,7 @@ x("key", "alt+Return");
 await sleep(900);
 check(on && !(await full(app)), "Alt+Enter로 전체 화면을 켜고 끈다");
 await btn(p, "settings").click();
+await p.locator('[data-set-tab="화면"]').click();
 await p.locator(".set-row:has(.fullscreen-label)").locator("button").click();
 await sleep(900);
 const label = await p.locator(".set-row:has(.fullscreen-label)").innerText();
