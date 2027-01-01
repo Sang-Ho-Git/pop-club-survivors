@@ -3090,7 +3090,7 @@ function goalLine(): HTMLElement[] {
   const week = weekKey(new Date());
   if (goal.kind === "weekly" && stampsOf(save.weekly.history.find((x) => x.date === week)) >= 3) return [el("p", "small goal-line", `모두 이루었다! 끝없는 밤 ${save.endlessBest + 1}스테이지에 도전해 보자`)];
   const name = goal.kind === "weekly" ? "" : (CHAR_NAME[goal.char] ?? goal.char);
-  const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도전 도장" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 별: ${goal.text}${goal.goal !== undefined ? ` ${num(goal.value ?? 0)}/${num(goal.goal)}` : ""}`;
+  const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도장 셋 받기" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 솜씨 별: ${goal.text}${goal.goal !== undefined ? ` ${num(goal.value ?? 0)}/${num(goal.goal)}` : ""}`;
   return [el("p", "small goal-line", text)];
 }
 
@@ -5723,7 +5723,7 @@ function handleEvents(game: Game): void {
           chameleon: "물줄기를 피하고, 몸 색 공을 맞혀라 (색이 바뀐다)",
           armored: "돌진을 블록으로 유인해 기절시켜라",
         };
-        banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: ELITE_NOTE + NOTE_FOLD, small: "#ff7ac3", pic: enemyPortrait(e.kind, "elite", null, 180) };
+        banner = { text: `ELITE · ${game.enemyDefs[e.kind]?.name ?? "엘리트"}`, sub: sub[e.kind] ?? "곁에서 터뜨리면 보물 상자", t: ELITE_NOTE + NOTE_FOLD, small: "#ffd54a", pic: enemyPortrait(e.kind, "elite", null, 180) };
         break;
       }
       case "eclipse":
@@ -5981,6 +5981,31 @@ interface HudRefs {
   uproar: HTMLElement | null;
 }
 let hudRefs: HudRefs | null = null;
+/** 이미 줄이 차오르는 모습을 보인 대장 (무기가 늘어 줄을 다시 만들 때 또 차오르지 않게) */
+let bossSeen: { game: Game; ids: Set<number> } | null = null;
+/**
+ * 대장이 쓰러지면 줄도 함께: 몸이 부푸는 동안(BOSS_BOOM) 남은 체력이 빠지며 떨다가, 터지는 순간 둘로 갈라져 떨어진다.
+ * old는 방금까지의 줄 (.one). 새로 만든 HUD 위에 그림으로만 얹는다.
+ */
+function breakBossBar(old: HTMLElement, at: DOMRect): void {
+  const ui = Number(document.documentElement.style.getPropertyValue("--ui")) || 1;
+  const ghost = el("div", "boss-ghost");
+  // 대장이 하나 남았으면 그 줄을 가리지 않게 바로 아래에서 부서진다
+  const under = hud.querySelector(".boss-top") ? at.height / ui + 10 : 0;
+  ghost.style.cssText = `left:${at.left / ui}px;top:${at.top / ui + under}px;width:${at.width / ui}px;height:${at.height / ui}px;--boom:${BOSS_BOOM}s`;
+  for (const side of ["left", "right"]) {
+    const half = old.cloneNode(true) as HTMLElement;
+    half.classList.add("half", side);
+    ghost.append(half);
+  }
+  ghost.setAttribute("aria-hidden", "true");
+  hud.append(ghost);
+  hud.classList.add("breaking");
+  setTimeout(() => {
+    ghost.remove();
+    if (!hud.querySelector(".boss-ghost")) hud.classList.remove("breaking");
+  }, (BOSS_BOOM + 0.6) * 1000);
+}
 /** 위쪽 HUD의 아래 끝 (CSS 픽셀). 판 위의 글이 이 아래에서 뜬다 */
 let hudTop = 0;
 let hudTick = 0;
@@ -6021,6 +6046,13 @@ function renderHud(game: Game): void {
   const whistleText = p.whistleCd > 0 ? `입바람 ${Math.ceil(p.whistleCd)}초` : "입바람 준비";
   const goldText = `골드 ${Math.floor(p.gold)}`;
   if (!hudRefs || hudRefs.sig !== sig || !hud.firstChild) {
+    // 방금 쓰러진 대장의 줄 (위쪽에 있을 때만. 효과 줄이기·움직임 줄이기면 바로 없앤다)
+    const fallen = game.stats.bossKilled > 0 && !hud.hidden && !stillMenu() && bossSeen?.game === game
+      ? (hudRefs?.bosses ?? []).filter((b) => !bosses.some((x) => x.id === b.id)).flatMap((b) => {
+        const one = b.bar.root.closest<HTMLElement>(".boss-top .one");
+        return one ? [{ one, at: one.getBoundingClientRect() }] : [];
+      })
+      : [];
     // 스테이지 첫 프레임에는 아직 숨어 있어 폭이 0으로 재어졌다: 자리가 남는데도 무기 이름을 뺐다
     hud.hidden = false;
     const top = el("div", "top");
@@ -6054,8 +6086,10 @@ function renderHud(game: Game): void {
     const bossOnTop = boss !== undefined && innerWidth >= 900 && innerHeight >= 480;
     if (bossOnTop) {
       const box = el("div", twins ? "boss-top twins" : "boss-top");
+      if (bossSeen?.game !== game) bossSeen = { game, ids: new Set() };
       for (const b of bossBars) {
-        const one = el("div", "one");
+        const one = el("div", bossSeen.ids.has(b.id) ? "one" : "one enter");
+        bossSeen.ids.add(b.id);
         one.append(b.bar.root, uiIcon("skull"));
         box.append(one);
       }
@@ -6111,6 +6145,8 @@ function renderHud(game: Game): void {
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
+    hud.classList.toggle("breaking", fallen.length > 0);
+    for (const f of fallen) breakBossBar(f.one, f.at);
     // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 안 들면 이름을 작게, 그래도 안 들면 뺀다 (자세한 것은 일시정지 화면에 있다)
     if (!narrow) {
       const chips = [...ws.children].slice(0, game.weapons.length) as HTMLElement[];
@@ -6132,6 +6168,9 @@ function renderHud(game: Game): void {
   const r = hudRefs;
   if (uproar && r.uproar) r.uproar.style.setProperty("--p", `${((uproar.c.state === "warn" ? uproar.warn : uproar.left) * 100).toFixed(1)}%`);
   setBar(r.hp, p.hp / p.maxHp, `HP ${hpText}`);
+  // 위쪽 대장 줄에는 이름이 따로 있으니 숫자만 (좁으면 남은 체력만)
+  if (boss && !twins && r.goal.parentElement?.classList.contains("boss-top"))
+    goal = document.documentElement.classList.contains("narrow") ? String(Math.ceil(boss.hp)) : hpNumbers(boss.hp, boss.maxHp);
   setText(r.goal, goal);
   setText(r.gold, goldText);
   const heldBoss = game.held.filter((k) => k === "boss").length;
@@ -6145,7 +6184,7 @@ function renderHud(game: Game): void {
     const one = r.bosses[k];
     if (!one) return;
     const frac = b.hp / b.maxHp;
-    setBar(one.bar, frac, twins ? `BOSS ${Math.ceil(b.hp)}` : "BOSS ", PALETTE[b.color === "rainbow" ? "yellow" : b.color]);
+    setBar(one.bar, frac, twins ? `BOSS ${Math.ceil(b.hp)}` : one.bar.root.closest(".boss-top") ? (game.enemyDefs[b.kind]?.name ?? "BOSS") : "BOSS ", PALETTE[b.color === "rainbow" ? "yellow" : b.color]);
     if (one.trail.style.width !== one.bar.fill.style.width) one.trail.style.width = one.bar.fill.style.width;
     // 보호막·월식: 때려도 안 깎이는 동안 줄이 은빛으로 잠긴다
     one.bar.root.classList.toggle("guard", (b.boss?.shield ?? 0) > 0 || (b.boss?.eclipse ?? 0) > 0);
