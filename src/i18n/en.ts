@@ -389,7 +389,7 @@ export const EN: Record<string, string> = {
   "{0} 강화": "{0} upgrade",
   "무기 강화": "Weapon up",
   "무기 강화 · 스타일 선택": "Pick a style",
-  "새 무기 · 전용": "New weapon · signature",
+  "새 무기 · 전용": "New · signature",
   "새 무기": "New weapon",
   "패시브 강화": "Passive up",
   "새 패시브": "New passive",
