@@ -169,7 +169,7 @@
 
 | 파일 | 언어 | 길이 | 규격 | 소리 |
 | --- | --- | --- | --- | --- |
-| `trailer/story-ko.mp4` | 한국어 자막 | 74.2초 | 1920×1080, 60fps, H.264 High 약 5.2Mbps (yuv420p, bt709) · 약 50MB | AAC 48kHz 스테레오, 약 -17 LUFS, 최고 -1dB |
+| `trailer/story-ko.mp4` | 한국어 자막 | 74.5초 | 1920×1080, 60fps, H.264 High 약 5.2Mbps (yuv420p, bt709) · 약 50MB | AAC 48kHz 스테레오, 약 -16 LUFS, 최고 -1dB |
 | `trailer/story-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
 | `trailer/story-15-ko.mp4` | 한국어 자막 | 15.0초 줄임판 (SNS·스팀 소식) | 위와 같음 · 약 10MB | 약 -16 LUFS, 최고 -1dB |
 | `trailer/story-15-en.mp4` | 영어 자막 | 위와 같음 | 위와 같음 | 위와 같음 |
@@ -180,11 +180,10 @@
 - 소리에는 다른 이의 음원이 들어 있다: MuseScore_General 사운드폰트(MIT)와 Kenney의 효과음(CC0). 원문은 `trailer/THIRD-PARTY-NOTICES.txt`. 굽기 전에 `apt install fluidsynth musescore-general-soundfont-lossless`와 `pip install numpy scipy pyfluidsynth`가 필요하다.
 - **다시 구울 때 mp4는 한 번만 올린다.** 구울 때마다 네 파일 약 120MB가 저장소 역사에 그대로 쌓인다. 다듬는 동안에는 도구와 문서만 커밋하고, `--sheet`·`--draft`로 확인을 끝낸 뒤 네 파일을 한 커밋으로 올린다. 파일 하나는 50MB 미만.
 - 소리 그림과 음표: `docs/2026-12-31-이야기-영상-소리.md`. 스팀에 쓸 제목·설명·표지 그림: `docs/2026-12-31-이야기-영상-스팀-글.md`.
-- 도구에는 있고 12/31 mp4에는 아직 없는 것: 효과음 셋의 음 높이, 9컷에서 빨간 공이 손을 떠나는 자리.
 - 크기: 30MB(3,000kbps)로 줄이면 윤곽선이 거칠어지고(중간본과 견준 SSIM 0.989 → 0.983) 스팀 권장 5,000kbps에도 못 미쳐 5,150kbps로 두었다. 더 줄이려면 `--rate`.
 - 움직임 점검: `--motion m.json` 다음에 `python3 tools/story/motion.py m.json` (약 15초).
 - 빨리 보기: `--draft` (540p 30fps), `--sheet 시트.jpg --from 12 --to 20 --step 0.5` (프레임 시트, 몇 초), `--still 31.4 --out 한장.png`, `--wav 소리.wav`, `--shots` (컷마다 시작과 길이).
-- 그림은 `tools/build-art.mjs`의 벡터 원화를 부위별로 나눠 움직인 것이고, 소리는 `web/audio.ts`의 효과음과 같은 재료의 합성음이다. 화면을 녹화하지 않고 프레임마다 시각을 넣어 그리므로 어느 기기에서 만들어도 끊김이 없다. 게임 빌드에는 들어가지 않는다.
+- 그림은 `tools/build-art.mjs`의 벡터 원화를 부위별로 나눠 움직인 것이고, 소리는 위의 녹음 악기와 `tools/story/sound/`의 효과음이다. 화면을 녹화하지 않고 프레임마다 시각을 넣어 그리므로 어느 기기에서 만들어도 끊김이 없다. 게임 빌드에는 들어가지 않는다.
 - 자막은 `tools/story/page/shots-*.js`의 `caps`, 로고는 `logo.png`·`en/logo.png`.
 
 ## 시안: 한국어 로고 + 작은 영어 이름 (`ko-with-en/`)

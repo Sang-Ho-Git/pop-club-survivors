@@ -1,5 +1,5 @@
 Pop Club Survivors (팡클럽) - 이야기 영상의 제3자 저작물 고지
-Third-party notices for the story video (story-*.mp4, sound-samples/)
+Third-party notices for the story video (story-*.mp4)
 
 이 음원들은 영상의 소리에만 쓰였다. 게임에는 들어 있지 않다 (게임의 고지는 assets/THIRD-PARTY-NOTICES.txt).
 
