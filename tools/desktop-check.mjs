@@ -172,10 +172,14 @@ const enter = async () => {
   return resumed;
 };
 const clickClose = () => {
-  // 창 관리자가 붙인 테두리의 오른쪽 위 단추
-  const g = Object.fromEntries(x("getwindowgeometry", "--shell", id).split("\n").map((l) => l.split("=")));
-  const [, right, top] = /= \d+, (\d+), (\d+)/.exec(execFileSync("xprop", ["-id", id, "_NET_FRAME_EXTENTS"], { encoding: "utf8" })) ?? [0, 0, 0];
-  x("mousemove", String(Number(g.X) + Number(g.WIDTH) + Number(right) - 10), String(Number(g.Y) - Math.ceil(Number(top) / 2)), "click", "1");
+  // 창 관리자가 붙인 테두리의 오른쪽 위 단추 (xdotool의 창 위치는 테두리만큼 어긋나게 나와 xwininfo로 잰다)
+  const info = execFileSync("xwininfo", ["-id", id], { encoding: "utf8" });
+  const num = (name) => Number(new RegExp(`${name}:\\s+(-?\\d+)`).exec(info)[1]);
+  const [, , right, top] = /= (\d+), (\d+), (\d+)/.exec(execFileSync("xprop", ["-id", id, "-notype", "_NET_FRAME_EXTENTS"], { encoding: "utf8" })) ?? [0, 0, 0, 0];
+  const at = { x: num("Absolute upper-left X") + num("Width") + Number(right) - 10, y: num("Absolute upper-left Y") - Math.ceil(Number(top) / 2) };
+  console.log(`  · 닫기 단추 ${at.x},${at.y} (위 테두리 ${top})`);
+  x("mousemove", "--sync", String(at.x), String(at.y));
+  x("click", "1");
 };
 const ways = [
   ["Esc로 멈춘 뒤 닫기", async () => (x("key", "Escape"), await sleep(500), (await now()).paused), () => x("key", "alt+F4")],
@@ -183,6 +187,7 @@ const ways = [
   ["판 도중 Alt+F4", async () => true, () => x("key", "alt+F4")],
   ["판 도중 창의 닫기 단추", async () => true, clickClose],
 ];
+await app.close(); // 하나만 켜진다: 앞에서 켠 것을 먼저 닫는다
 let last = null; // 앞에서 닫은 판의 이름과 닫기 직전 시각
 const carried = (resumed) => last && check(resumed !== null && resumed >= last.at - 0.3 && resumed < last.at + 3, `${last.name}: 다시 켜서 이어 하면 닫기 직전의 판이다`, `닫기 직전 ${last.at.toFixed(1)}초 → 이어 한 직후 ${resumed === null ? "이어 하기 없음" : `${resumed.toFixed(1)}초`}`);
 for (const [name, before, close] of [...ways, ["끝", null, null]]) {
