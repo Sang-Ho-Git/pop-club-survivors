@@ -6202,7 +6202,7 @@ function frame(now: number): void {
   if (run && screen === "play") {
     setMusicStage(run.stageIndex + 1, run.seed);
     if (g) setMusicScene(musicScene(g));
-  }
+  } else setMusicScene({}); // 판을 벗어나면 판의 형편을 지운다: 낮은 체력으로 쓰러지면 결과·제목의 곡에 심장 소리가 남았다
   const t0 = performance.now();
   if (g && screen === "play" && !paused) {
     perf.gaps.push(now - last);
