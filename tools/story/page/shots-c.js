@@ -314,6 +314,7 @@ const SHOVE = [5.86, 6.5];
 const END = 7.9;
 const dawn = {
   name: "10 아침",
+  day: true,
   skip: 0.25,
   end: END,
   caps: [[1.5, 4.5, { ko: ["방울 나라에 아침이 왔다."], en: ["Morning comes to Bubble Land."] }, 1012]],
@@ -460,6 +461,7 @@ export const setLogo = (img, lang) => {
 };
 const title = {
   name: "11 팡",
+  day: true,
   end: 3.25,
   caps: [[0.95, 9, { ko: ["같은 색 셋이 모이면, 팡!"], en: ["Three of a color go POP!"] }, 892, 92]],
   cues: [[0, "finalpop"]],

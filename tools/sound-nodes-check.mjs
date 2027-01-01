@@ -25,7 +25,7 @@ async function one([name, store, hidden]) {
     window.__pad = { connected: true, mapping: "standard", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
     navigator.getGamepads = () => [window.__pad];
     window.__made = {};
-    for (const f of ["createOscillator", "createBufferSource", "createGain", "createBiquadFilter", "createBuffer"]) {
+    for (const f of ["createOscillator", "createBufferSource", "createGain", "createBiquadFilter", "createBuffer", "createStereoPanner", "createConvolver"]) {
       const real = BaseAudioContext.prototype[f];
       BaseAudioContext.prototype[f] = function (...a) {
         window.__made[f] = (window.__made[f] ?? 0) + 1;
