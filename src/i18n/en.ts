@@ -1205,11 +1205,11 @@ export const EN: Record<string, string> = {
   "안 맞고 넘긴 스테이지": "No-hit stages",
 
   "쿠션 팡 모두 60번 (또는 스테이지 22개)": "60 bank pops in total (or 22 stages)",
-  "엘리트 방울 모두 55마리 쓰러뜨리기": "Defeat 55 elite bubbles in total",
+  "엘리트 방울 모두 100마리 쓰러뜨리기": "Defeat 100 elite bubbles in total",
   "색 폭탄 모두 130번 터뜨리기 (또는 스테이지 35개)": "Pop 130 color bombs (or 35 stages)",
   "한 번에 8개 이상 터뜨리기 1800번": "Pop 8+ bubbles at once 1,800 times",
-  "안 맞고 30스테이지 (또는 스테이지 170개)": "30 no-hit stages (or 170 stages cleared)",
-  "연쇄 ×8까지 잇기 80번": "Reach a ×8 chain 80 times",
+  "안 맞고 30스테이지 (또는 스테이지 110개)": "30 no-hit stages (or 110 stages cleared)",
+  "연쇄 ×8까지 잇기 45번": "Reach a ×8 chain 45 times",
   "8명으로 완주 (또는 스테이지 260개)": "Win with 8 characters (or 260 stages cleared)",
 
   /* ── 다음 목표 ── */

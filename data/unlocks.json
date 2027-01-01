@@ -45,10 +45,10 @@
         {
           "kind": "total",
           "stat": "elites",
-          "n": 55
+          "n": 100
         }
       ],
-      "text": "엘리트 방울 모두 55마리 쓰러뜨리기",
+      "text": "엘리트 방울 모두 100마리 쓰러뜨리기",
       "at": 16
     },
     "pale": {
@@ -84,8 +84,8 @@
           "kind": "total",
           "stat": "cleanStages",
           "n": 30
-        }, { "kind": "total", "stat": "reached", "n": 170 }],
-      "text": "안 맞고 30스테이지 (또는 스테이지 170개)",
+        }, { "kind": "total", "stat": "reached", "n": 110 }],
+      "text": "안 맞고 30스테이지 (또는 스테이지 110개)",
       "at": 25
     },
     "spark": {
@@ -93,10 +93,10 @@
         {
           "kind": "total",
           "stat": "longChains",
-          "n": 80
+          "n": 45
         }
       ],
-      "text": "연쇄 ×8까지 잇기 80번",
+      "text": "연쇄 ×8까지 잇기 45번",
       "at": 27
     },
     "sprout": {
