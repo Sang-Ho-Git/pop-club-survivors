@@ -388,6 +388,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const fresh = overlay.hidden && !!g && (screen === "play" || screen === "shop");
   // 결과 창은 크기를 재어 맞추므로(result-fit.ts) 키우지 않고 떠오르기만 한다
   const rise = screen === "result" && shownScreen !== "result";
+  const turn = !g && shownScreen !== "" && shownScreen !== screen && !overlay.hidden;
   const y = keep ? window.scrollY : 0;
   // 다시 그리기 전 포커스가 있던 버튼 (같은 글자의 버튼에 포커스를 돌려준다: 키보드로 연달아 살 때)
   const focused = keep && document.activeElement instanceof HTMLButtonElement ? koText(document.activeElement) : null;
@@ -396,7 +397,7 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   const hadQuick = !overlay.hidden && !!overlay.querySelector(".quick");
   const focusedAt = focused !== null ? before.indexOf(document.activeElement as Element) : -1;
   overlay.replaceChildren();
-  const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : cls);
+  const p = el("div", fresh ? `${cls} arrive` : rise ? `${cls} rise` : turn ? `${cls} turn` : cls);
   for (const n of nodes) p.append(n);
   overlay.append(p);
   overlay.hidden = false;
@@ -568,7 +569,8 @@ function cardTitle(title: string): HTMLElement {
   const m = /^(.+) (Lv\S+ → \S+)$/.exec(title);
   if (!m) return el("strong", "", title);
   const e = el("strong", "", `${m[1]} `);
-  e.append(el("b", "", m[2]!));
+  // "Lv2 → 3": 뒤의 Lv까지 쓰면 알약이 길어 좁은 칸(상점, 글자 200%)에서 이름 아래로 밀렸다
+  e.append(el("b", "", m[2]!.replace("→ Lv", "→ ")));
   return e;
 }
 
@@ -6575,7 +6577,7 @@ function frame(now: number): void {
     // 메뉴 배경: 방울 나라의 밤(달 방울·별·언덕) 위로 천천히 떠오르는 방울 떼
     drawMenuBackdrop(ctx, clock, nightMenu);
     drawDecor(ctx, shownDecor(save), clock);
-    if (screen === "title") {
+    if (screen === "title" || screen === "select") {
       // 판의 자리는 가끔만 잰다 (프레임마다 재면 배치를 다시 셈한다)
       if (menuTick++ % 20 === 0) {
         // 32:9에서는 캔버스가 창보다 좁아 양옆이 비니, 창이 아니라 캔버스의 왼쪽 끝에서 잰다
@@ -6585,7 +6587,7 @@ function frame(now: number): void {
         menuRoom = Math.max(0, ((panel?.left ?? 0) - box.left) * k);
         titleBox = panel ? [(panel.left - box.left) * k, (panel.top - box.top) * k, (panel.right - box.left) * k, (panel.bottom - box.top) * k] : null;
       }
-      drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
+      if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
@@ -6598,7 +6600,7 @@ function frame(now: number): void {
       const y = canvas.height + r * 2 - ((i * 97 * ms + drift * (22 + (i % 5) * 8) * ms) % span);
       const x = ((i * 173 * ms) % canvas.width) + Math.sin(drift * 0.8 + i) * 14 * ms;
       // 제목 화면은 창틀이 없다: 글과 단추 뒤를 지나는 방울은 스러졌다가 나와서 다시 또렷해진다
-      const away = screen === "title" && titleBox ? Math.max(titleBox[0] - x, x - titleBox[2], titleBox[1] - y, y - titleBox[3]) / (60 * ms) : 1;
+      const away = (screen === "title" || screen === "select") && titleBox ? Math.max(titleBox[0] - x, x - titleBox[2], titleBox[1] - y, y - titleBox[3]) / (60 * ms) : 1;
       ctx.globalAlpha = 0.6 * Math.min(1, Math.max(0.05, away));
       if (!drawBubble(ctx, colors[i % 4]!, x, y, r, true)) {
         ctx.fillStyle = PALETTE[colors[i % 4]!];
