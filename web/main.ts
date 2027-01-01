@@ -2591,7 +2591,7 @@ function renderTitle(): void {
         : weeklyWait
           ? `🔒 주간 도전 · ${WEEKLY_WINS}번 완주하면 열린다`
           : isPranksUnlocked(save)
-            ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+            ? "오늘의 장난은 친구를 고를 때 켠다"
             : "";
   show(
     [
@@ -3148,7 +3148,7 @@ function refundNotice(): HTMLElement[] {
   const n = save.metaRefund;
   save = acknowledgeRefund(save);
   writeSave(store, save);
-  return [el("p", "notice", `영구 강화가 캐릭터별 트리로 바뀌어, 쓴 코인 ${n}을 모두 돌려받았다. 캐릭터마다 다시 골라 보자.`)];
+  return [el("p", "notice", `영구 강화가 친구별 트리로 바뀌어, 쓴 코인 ${n}을 모두 돌려받았다. 친구마다 다시 골라 보자.`)];
 }
 
 /** 지금 코인으로 바로 살 수 있는 노드 수 (결과 화면 버튼에 알려 준다) */
