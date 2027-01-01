@@ -1,7 +1,8 @@
 /**
  * 소리의 값을 수로 남긴다 (소리를 손본 앞뒤를 같은 표로 견준다): 노드 수, 동시 발음, 팡 100개가 한꺼번에일 때,
  * 부르는 데 드는 주 스레드 시간(보통·CPU 4배 감속), 오디오 스레드 부하, 판 안 프레임(소리 켬·끔). 점검이 아니라 재기다.
- *   npm run build:web && node tools/audio-baseline.mjs
+ *   npm run build:web && node tools/audio-baseline.mjs [--game-repeat 3]
+ * --game-repeat N: 판 안 프레임만 소리 켬·끔을 번갈아 N번씩 (봇 판은 판마다 달라 한 번으로는 못 가른다).
  */
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,12 @@ const code = (await build({ stdin: { contents: 'export * from "./web/audio.ts";'
 const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
 const count = () => {
   window.__made = {};
+  window.__bytes = 0;
+  const cb = BaseAudioContext.prototype.createBuffer;
+  BaseAudioContext.prototype.createBuffer = function (ch, len, rate) {
+    window.__bytes += ch * len * 4;
+    return cb.call(this, ch, len, rate);
+  };
   for (const f of Object.getOwnPropertyNames(BaseAudioContext.prototype).filter((n) => n.startsWith("create"))) {
     const real = BaseAudioContext.prototype[f];
     BaseAudioContext.prototype[f] = function (...a) {
@@ -33,7 +40,18 @@ async function bench(throttle) {
   await p.setContent("<!doctype html><body></body>");
   await p.addScriptTag({ content: code });
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
-  await p.evaluate(async () => { A.unlock(); A.setVolume("sfx", 1); A.setVolume("music", 0); await new Promise((r) => setTimeout(r, 300)); });
+  // 소리를 처음 연 뒤 8초: 미리 굽는 소리가 주 스레드를 붙잡는 시간과 버퍼 크기
+  const warm = await p.evaluate(async () => {
+    const long = [];
+    new PerformanceObserver((l) => long.push(...l.getEntries().map((e) => e.duration))).observe({ entryTypes: ["longtask"] });
+    const t = performance.now();
+    A.unlock();
+    const open = performance.now() - t;
+    A.setVolume("sfx", 1);
+    A.setVolume("music", 0);
+    await new Promise((r) => setTimeout(r, 8000));
+    return { open: +open.toFixed(0), n: long.length, max: Math.round(Math.max(0, ...long)), sum: Math.round(long.reduce((a, b) => a + b, 0)), mb: +(window.__bytes / 1e6).toFixed(2) };
+  });
   const made = () => p.evaluate(() => Object.values(window.__made).reduce((a, b) => a + b, 0));
 
   const burst = await p.evaluate(async () => {
@@ -94,7 +112,7 @@ async function bench(throttle) {
   sustained.nodesPerSec = Math.round(((await made()) - beforeLoad) / 10);
   sustained.audioLoad = load.length ? +(Math.max(...load) * 100).toFixed(1) : null;
   await context.close();
-  return { burst, call, sustained };
+  return { warm, burst, call, sustained };
 }
 
 async function inGame(throttle, mute) {
@@ -122,9 +140,21 @@ async function inGame(throttle, mute) {
   return r;
 }
 
+const REPEAT = Number(process.argv[process.argv.indexOf("--game-repeat") + 1] || 0) * (process.argv.includes("--game-repeat") ? 1 : 0);
+if (REPEAT) {
+  console.log("| 감속 | 소리 | 34ms 넘은 프레임 (판마다) | 가운데 | 그린 프레임 가운데 |\n| --- | --- | --- | --- | --- |");
+  const mid = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  for (const t of [1, 2, 4]) {
+    const got = { false: [], true: [] };
+    for (let i = 0; i < REPEAT; i++) for (const mute of [false, true]) got[mute].push(await inGame(t, mute));
+    for (const mute of [false, true]) console.log(`| ${t}배 | ${mute ? "끔" : "켬"} | ${got[mute].map((r) => r.over34).join(", ")} | ${mid(got[mute].map((r) => r.over34))} | ${mid(got[mute].map((r) => r.frames))} |`);
+  }
+} else {
 console.log("| 잰 것 | 보통 | CPU 4배 감속 |\n| --- | --- | --- |");
 const [a, b] = [await bench(1), await bench(4)];
 const row = (name, f) => console.log(`| ${name} | ${f(a)} | ${f(b)} |`);
+row("소리를 처음 열 때: 여는 데 ms / 긴 작업 수 · 최장 ms · 합 ms", (x) => `${x.warm.open} / ${x.warm.n} · ${x.warm.max} · ${x.warm.sum}`);
+row("처음 8초에 만든 오디오 버퍼 MB", (x) => x.warm.mb);
 row("팡 100번을 한 틱에: 새 노드 / 울리는 소리 / 걸린 ms", (x) => `${x.burst.nodes} / ${x.burst.voices} / ${x.burst.ms}`);
 row("팡 한 번 부르는 시간 ms (중앙 / 95%)", (x) => `${x.call.p50} / ${x.call.p95}`);
 row("몰아치기: 동시 발음 최고 (상한 32)", (x) => x.sustained.peak);
@@ -133,7 +163,8 @@ row("몰아치기: 프레임마다 소리 부르는 ms", (x) => x.sustained.perF
 row("몰아치기: 프레임 간격 99% ms / 34ms 넘음", (x) => `${x.sustained.gap99} / ${x.sustained.over34}`);
 row("몰아치기: 오디오 스레드 부하 최고 %", (x) => x.sustained.audioLoad ?? "못 잼");
 const games = [];
-for (const t of [1, 4]) for (const mute of [false, true]) games.push([t, mute, await inGame(t, mute)]);
+for (const t of [1, 2, 3, 4]) for (const mute of [false, true]) games.push([t, mute, await inGame(t, mute)]);
 console.log("\n| 15스테이지 30초 (봇, x1) | 프레임 | 간격 50/95/99% ms | 34ms 넘음 | 새 오디오 노드 |\n| --- | --- | --- | --- | --- |");
-for (const [t, mute, r] of games) console.log(`| ${t > 1 ? "4배 감속" : "보통"} · 소리 ${mute ? "끔" : "켬"} | ${r.frames} | ${r.p50} / ${r.p95} / ${r.p99} | ${r.over34} | ${r.nodes} |`);
+for (const [t, mute, r] of games) console.log(`| ${t > 1 ? `${t}배 감속` : "보통"} · 소리 ${mute ? "끔" : "켬"} | ${r.frames} | ${r.p50} / ${r.p95} / ${r.p99} | ${r.over34} | ${r.nodes} |`);
+}
 await browser.close();
