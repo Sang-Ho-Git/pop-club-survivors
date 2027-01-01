@@ -2174,6 +2174,8 @@ function finishRun(won: boolean): RunNews | null {
     const firstCoins = [row([
       row([
         gotAll === gift && gift > 0 ? countCoins(gift, (n) => `첫 판 선물 +${n} 코인`) : countCoins(gotAll, (n) => `받은 코인 +${num(n)}`),
+        // 내기로 더 받은 것은 접지 않는다
+        ...(crownCoins > 0 ? [el("p", "small", `왕관 내기 +${crownCoins}`)] : []),
         el("p", "small", nextUpgradeText(played)),
       ], "coin-box"),
       ...nextFriendCard(beforeRun),
