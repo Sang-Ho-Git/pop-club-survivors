@@ -2419,7 +2419,16 @@ function freshFriends(b: HTMLButtonElement): HTMLButtonElement {
   if (n > 0) b.append(el("b", "new-tag friends", n === 1 ? "새 친구" : `새 친구 ${n}명`));
   return b;
 }
+/** 제목 화면을 그린 날: 밤새 켜 두어 날이 바뀌면 어제의 '마쳤다' 표시를 다시 그린다 */
+let titleDay = "";
+function titleNewDay(): void {
+  if (screen !== "title" || overlay.hidden || !overlay.querySelector("h1.logo") || titleDay === dailyKey(new Date())) return;
+  const act = (document.activeElement as HTMLElement | null)?.dataset?.act;
+  renderTitle();
+  if (act) overlay.querySelector<HTMLElement>(`button[data-act="${act}"]`)?.focus({ preventScroll: true });
+}
 function renderTitle(): void {
+  titleDay = dailyKey(new Date());
   nightMenu = false;
   screen = "title";
   g = null;
@@ -6197,6 +6206,7 @@ function frame(now: number): void {
   }
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
+  titleNewDay();
   // 멈춘 동안(일시정지·레벨업 카드)은 같은 곡이 먹먹하게 물러난다: 돌아오면 그 자리에서 이어진다
   // 쓰러진 순간에는 멎고, 결과 창에서는 징글이 끝난 뒤 그 결과에 맞는 곡이 든다
   setMusicMood(screen === "play" ? (g?.player.dead ? "off" : paused ? "hush" : "play") : screen === "shop" ? "shop" : screen === "result" ? (lastOutcome.won ? "won" : "lost") : "menu");
