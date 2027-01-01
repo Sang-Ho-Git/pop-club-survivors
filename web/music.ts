@@ -420,7 +420,9 @@ function stepAt(i: number, at: number): number {
   const drive = (th.boss || s.elite) && !hush && !s.ending;
   if (i === 0) hit("bass", "bass", at, 1, low);
   else if (breath) void 0;
-  else if (drive) hit("bass", "bass", t, (i % 2 ? 0.45 : 0.68) * (1 + rage * 0.15), i === 7 && !th.boss ? low * 1.5 : low);
+  // 대장의 낮은 줄은 홍보 영상과 같은 꼴: 바탕을 몰아치다 5도와 옥타브로 튄다
+  else if (drive && th.boss) hit("bass", "bass", t, [1, 0.5, 0.64, 0.5, 0.8, 0.5, 0.64, 0.5][i]! * 0.85 * (1 + rage * 0.15), low * Math.pow(2, [0, 0, 7, 0, 0, 12, 7, 0][i]! / 12));
+  else if (drive) hit("bass", "bass", t, i % 2 ? 0.45 : 0.68, i === 7 ? low * 1.5 : low);
   else if (th.drums === 0 || hush || s.ending || bar.bass === 0) { if (i === 4) hit("bass", "bass", t, 0.6, low); }
   else if (bar.bass === 1) {
     if (i === 3 || i === 4) hit("bass", "bass", t, i === 3 ? 0.45 : 0.7, low);
@@ -428,7 +430,7 @@ function stepAt(i: number, at: number): number {
   } else if (i === 2 || i === 3 || i === 6) hit("bass", "bass", t, 0.55, i === 6 ? low * 1.5 : low);
 
   // 심장 소리: 깜깜할 때는 또렷이, 체력이 낮을 때는 살짝
-  if ((scene.dark || s.lowHp) && !hush && (i === 0 || i === 1)) hit("tom", "tom", t, (scene.dark ? 1.5 : 0.7) * (i ? 0.7 : 1), 0.62);
+  if ((scene.dark || s.lowHp) && !hush && i % 4 < 2) hit("tom", "tom", t, (scene.dark ? 1.5 : 0.7) * (i % 4 ? 0.65 : 1), 0.62);
 
   if (th.drums === 0) {
     if (bar.chop && bar.tune && i === 4) hit("chop", `chop${bar.chord}`, t, 0.5);
