@@ -4626,7 +4626,8 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
       glow.addColorStop(Math.max(0.02, 0.4 * (1 - k)), mix(f.color, "#ffffff", 0.35));
       glow.addColorStop(0.72, `${f.color}90`);
       glow.addColorStop(1, `${f.color}00`);
-      ctx.globalAlpha = (1 - k) * 0.85;
+      // 주인공 자리에서 터지는 빛(레벨업)은 옅게: 떼 한가운데서 제 몸이 하얗게 지워지지 않게
+      ctx.globalAlpha = (1 - k) * (face && Math.hypot(x - px, y - py) < rr ? 0.36 : 0.85);
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(x, y, rr, 0, Math.PI * 2);
