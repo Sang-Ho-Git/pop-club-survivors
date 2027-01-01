@@ -89,7 +89,7 @@ const startRow = () => {
   row = { run, at: mins(), stage: 0, result: "", minutes: 0, coins: 0, bought: 0, unlocked: [] };
 };
 const report = () => {
-  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""}${process.argv.includes("--a11y") ? ", 접근성 설정 다 켬" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 | 판 사이 누름 |", "|---|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.coins} | ${r.bought} | ${r.unlocked.join(", ") || "-"} | ${r.taps === undefined ? "-" : `${r.taps}${r.direct === false ? " (바로 못 감)" : ""}`} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
+  const lines = [`# 첫 한 시간 점검 (x${SPEED}${process.argv.includes("--clumsy") ? ", 서툰 사람" : ""}${process.argv.includes("--a11y") ? ", 접근성 설정 다 켬" : ""})`, "", `걸린 시간 ${mins()}분 · 판 ${rows.length} · 문제 ${problems.length}건`, "", "| 판 | 시작(분) | 판 길이(분) | 닿은 스테이지 | 결과 | 마지막 한 대 | 공격/전체 피해 | 끝난 뒤 코인 | 산 강화 | 새로 열린 친구 | 판 사이 누름 |", "|---|---|---|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.run} | ${r.at} | ${r.minutes} | ${r.stage} | ${r.result} | ${r.death ?? "?"} | ${r.attack ?? "?"} | ${r.coins} | ${r.items?.join(", ") || r.bought} | ${r.unlocked.join(", ") || "-"} | ${r.taps === undefined ? "-" : `${r.taps}${r.direct === false ? " (바로 못 감)" : ""}`} |`), "", "## 문제", "", ...(problems.length ? problems.map((x) => `- ${x.t}분 ${x.run}판 ${x.kind}: ${x.message.slice(0, 300)} (${x.file})`) : ["없음"])];
   writeFileSync(`${OUT}/report.md`, `${lines.join("\n")}\n`);
 };
 
@@ -142,6 +142,10 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     row ??= (startRow(), row);
     row.minutes = +(mins() - row.at).toFixed(1);
     won = data.wins > 0;
+    const log = await p.evaluate(() => window.__pop.log.filter((l) => l.startsWith("사망")).at(-1) ?? "");
+    row.death = won ? "-" : (log.split(" · ")[1] ?? "?");
+    row.attack = won ? "-" : (/공격피해 (\d+\/\d+)/.exec(log)?.[1] ?? "?");
+    row.items = [];
     row.result = won ? "완주" : /GAME OVER/.test(end.text) ? "쓰러짐" : end.title;
     row.unlocked = data.unlocked.filter((x) => !known.includes(x));
     known = data.unlocked;
@@ -150,6 +154,7 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
     if (!won && (await press('#overlay button[data-act="meta"]'))) {
       await shot("meta");
       row.taps = 1;
+      const metaBefore = (await save()).meta ?? {};
       for (let i = 0; i < 40; i++) {
         const before = (await save()).coins;
         if (!(await press(RECOMMEND ? "#overlay .node.pick.buy" : "#overlay [data-node].buy"))) break;
@@ -157,6 +162,12 @@ while (Date.now() - began < LIMIT && !won && rows.length < MAX_RUNS) {
         row.bought++;
       }
       await shot("meta-after");
+      // 산 강화: 친구별로 단계가 오른 것
+      for (const [who, tree] of Object.entries((await save()).meta ?? {}))
+        for (const [id, lv] of Object.entries(tree)) {
+          const up = lv - (metaBefore[who]?.[id] ?? 0);
+          if (up > 0) row.items.push(`${who}.${id}+${up}`);
+        }
       if (!RECOMMEND) await press('#overlay button[data-act="back"]');
     }
     row.coins = (await save()).coins;
