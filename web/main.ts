@@ -94,6 +94,8 @@ import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortr
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, hushJingles, soundCount, soundTally, unlock } from "./audio.ts";
+import { bossSong, nightPlace } from "./music.ts";
+import { fireflyBurst } from "./fireflies.ts";
 
 /**
  * 시험 진입로 빌드: 봇 런에서 스테이지 N 시작 때 실제로 넘어온 상태 (tools/dev-builds.ts로 만든다).
@@ -4726,17 +4728,19 @@ let view: View | null = null;
 function musicScene(game: Game): Parameters<typeof setMusicScene>[0] {
   const st = game.stage;
   const boss = st?.clear === "boss";
+  // 대장이 둘이면 더 다친 쪽을 따른다 (둘째가 올 때 층이 처음으로 돌아가지 않게)
   let [elite, bossHp, dim] = [false, 1, false];
   for (const e of game.enemies) {
     if (e.dead || e.rank === "normal") continue;
     if (e.rank === "elite") elite = true;
     else if (e.rank === "boss") {
-      bossHp = e.hp / e.maxHp;
-      dim = (e.boss?.eclipse ?? 0) > 0;
+      bossHp = Math.min(bossHp, e.hp / e.maxHp);
+      dim ||= (e.boss?.eclipse ?? 0) > 0;
     }
   }
   return {
-    boss: boss && (({ wool_giant: "wool", moon_bubble: "moon", rainbow_king: "king" } as const)[st?.boss?.kind ?? ""] ?? "wool"),
+    boss: bossSong(st),
+    place: nightPlace(st, (run?.stageIndex ?? 0) + 1),
     bossHp,
     elite,
     dark: dim || (game.commotion?.id === "dark" && game.commotion.state === "on"),
@@ -5115,6 +5119,7 @@ function handleEvents(game: Game): void {
     switch (e.type) {
       case "pop": {
         lastPopAt = game.time;
+        fireflyBurst(e.x, e.y, game.time);
         if (!praisedChain && run && !run.dev && save.runs === 0 && run.stageIndex === 0 && e.chainDepth >= 1) {
           praisedChain = true;
           // 덮인 안내는 다 못 읽었으면 뒤에 다시 나온다
