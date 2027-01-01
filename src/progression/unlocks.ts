@@ -59,13 +59,13 @@ export const STAT_LABEL: Record<UnlockStat, string> = {
   winChars: "완주한 캐릭터",
   hardWins: "하드 완주",
   endlessBest: "끝없는 밤 스테이지",
-  prankKinds: "해 본 장난",
+  prankKinds: "켜고 완주한 장난",
   elites: "쓰러뜨린 엘리트",
   evolutions: "진화 횟수",
   questsDone: "끝낸 친구 미션",
-  pactWins: "대가를 치르고 완주",
+  pactWins: "대가를 치르는 길 완주",
   commotions: "버틴 소동",
-  stamps: "도전 도장",
+  stamps: "주간 도장과 오늘의 도전 날",
 };
 
 export interface UnlockCondition {
