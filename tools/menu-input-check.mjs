@@ -34,14 +34,15 @@ async function open(s = save) {
   await p.waitForTimeout(600);
   return p;
 }
-const press = (p, i, ms = 50) =>
-  p.evaluate(async ([i, ms]) => {
-    const wait = (t) => new Promise((r) => setTimeout(r, t));
+// 패드는 프레임마다 읽으므로 시간이 아니라 프레임으로 누른다 (바쁜 기계에서 30ms 누름이 한 프레임 사이에 끝나 빠졌다)
+const press = (p, i) =>
+  p.evaluate(async (i) => {
+    const frames = async () => { for (let k = 0; k < 2; k++) await new Promise((r) => requestAnimationFrame(r)); };
     window.__pad.buttons[i] = { pressed: true, value: 1 };
-    await wait(ms);
+    await frames();
     window.__pad.buttons[i] = { pressed: false, value: 0 };
-    await wait(ms);
-  }, [i, ms]);
+    await frames();
+  }, i);
 const shop = (p) =>
   p.evaluate(() => ({
     screen: window.__pop.peek().screen,
@@ -103,7 +104,7 @@ async function toShop(p) {
 }
 
 // ── 떠오르는 동안의 연타: 설정의 음량 +를 누른 채 끝까지. 한 번 누르면 한 번, 초점은 사라지지 않는다
-for (const [name, go] of [["패드 A", (p) => press(p, 0, 40)], ["Enter", async (p) => { await p.keyboard.press("Enter"); await p.waitForTimeout(80); }]]) {
+for (const [name, go] of [["패드 A", (p) => press(p, 0)], ["Enter", async (p) => { await p.keyboard.press("Enter"); await p.waitForTimeout(80); }]]) {
   const p = await open();
   await p.locator('#overlay button[data-act="settings"]').focus();
   await p.evaluate(() => (window.__clicks = []));
@@ -126,14 +127,14 @@ for (const [name, go] of [["패드 A", (p) => press(p, 0, 40)], ["Enter", async 
   await p.evaluate(() => (window.__clicks = []));
   for (let i = 0; i < 6; i++) {
     await p.locator('#overlay button[data-act="meta"]').focus({ timeout: 3000 });
-    await press(p, 0, 30);
-    await press(p, 1, 30);
+    await press(p, 0);
+    await press(p, 1);
     await p.waitForSelector('#overlay button[data-act="meta"]', { timeout: 3000 }).catch(() => {});
   }
   const got = await p.evaluate(() => window.__clicks);
   const meta = got.filter((a) => a === "meta").length;
   const back = got.filter((a) => a === "back").length;
-  check(meta === 6 && back === 6, "A로 들어가고 B로 나오기를 30ms 간격으로 여섯 번", `들어감 ${meta} · 나옴 ${back}`);
+  check(meta === 6 && back === 6, "A로 들어가고 B로 나오기를 두 프레임 간격으로 여섯 번", `들어감 ${meta} · 나옴 ${back}`);
   await p.context().close();
 }
 
