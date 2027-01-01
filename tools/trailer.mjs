@@ -63,31 +63,26 @@ const exact = (keep, at) => async (p) => {
 const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
-  // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
-  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 5200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
   { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 106.2) },
-  // 스크린샷 02번과 같은 판: 꺾인 벽에서 ×4 연쇄가 터지는 46.5초 조금 앞부터
-  { name: "cushion", hash: "auto-cue-s12-god-hard", seed: 7, sec: 3, save: shotWeak, prep: exact(3, 61.6) },
+  // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽)
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 1, sec: 2.5, save: shotWeak, prep: exact(2, 104.8) },
+  // 스크린샷 14번과 같은 판: 넘실의 물결 속 연쇄
+  { name: "wave", hash: "auto-wave-s12-god-hard-ccherry", seed: 5, sec: 2.5, save: shotWeak, prep: exact(2, 104.5) },
+  // 스크린샷 02번과 같은 판: 새록의 꽃밭 곁 4쿠션
+  { name: "cushion", hash: "auto-sprout-s7-god-hard", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 69) },
+  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 2.5, save: shotWeak, prep: exact(3, 23.5) },
   {
-    // 신나: 장갑이 마주치는 순간부터
-    name: "newhero", hash: "auto-clap-s12-god-hard-ccherry", seed: 5, sec: 3, weak: true,
+    name: "select", hash: "", seed: 3, sec: 2,
     prep: async (p) => {
-      await dense(3, 70)(p);
-      const claps = () => p.evaluate(() => window.__pop.shot?.claps ?? 0);
-      for (let i = 0; i < 1200; i++) {
-        const before = await claps();
-        await p.clock.runFor(33);
-        const v = await p.evaluate(() => window.__pop.shot);
-        if (v && v.claps > before && v.on >= 40 && !v.banner) return;
-      }
-      console.log("  방울이 몰린 박수 순간을 못 잡았다");
+      await skip(p, 600);
+      await click(p, "start");
+      await skip(p, 600);
     },
+    during: [1, (p) => p.locator(".char").nth(16).hover()],
   },
-  // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
-  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
-  // 13스테이지의 둥둥 방울 (11-drum과 같은 판)
-  { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 2.8, save: shotWeak, prep: exact(2, 56.5) },
+  // 첫인상: 1스테이지(둥근 광장 돌)에서 뭉친 무리가 터지는 2초
+  { name: "first", hash: "auto-olly-s1-god", seed: 3, sec: 2, save: shotWeak, prep: (p) => skip100(p, 5200) },
   // 도우러 온 친구가 비눗방울을 타고 나타나 색 공을 던진다 (선물 방울도 함께. 05-friend와 같은 판)
   {
     name: "friend", hash: "auto-olly-s9-god-ccherry", seed: 2, sec: 3.5, save: shotWeak,
@@ -122,8 +117,26 @@ const SCENES = [
     },
     during: [0.4, (p) => click(p, "chest").catch(() => {})],
   },
+  {
+    // 신나: 장갑이 마주치는 순간부터
+    name: "newhero", hash: "auto-clap-s12-god-hard-ccherry", seed: 5, sec: 3, weak: true,
+    prep: async (p) => {
+      await dense(3, 70)(p);
+      const claps = () => p.evaluate(() => window.__pop.shot?.claps ?? 0);
+      for (let i = 0; i < 1200; i++) {
+        const before = await claps();
+        await p.clock.runFor(33);
+        const v = await p.evaluate(() => window.__pop.shot);
+        if (v && v.claps > before && v.on >= 40 && !v.banner) return;
+      }
+      console.log("  방울이 몰린 박수 순간을 못 잡았다");
+    },
+  },
+  // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
+  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
+  // 13스테이지의 둥둥 방울 (11-drum과 같은 판)
+  { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 2.8, save: shotWeak, prep: exact(2, 56.5) },
   { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 8, sec: 2.5, save: shotWeak, prep: exact(1, 136.8) },
   {
     // 새 친구 카드가 뒤집히는 결과 창: 시험 함수 없이 실제 판을 한다 (마우스로 던지다 1스테이지에서 쓰러진다).
     // 쿠션 팡 149번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
@@ -155,15 +168,6 @@ const SCENES = [
     },
   },
   {
-    name: "select", hash: "", seed: 3, sec: 2,
-    prep: async (p) => {
-      await skip(p, 600);
-      await click(p, "start");
-      await skip(p, 600);
-    },
-    during: [1, (p) => p.locator(".char").nth(16).hover()],
-  },
-  {
     // 마지막 준비: 14스테이지를 깨고 셋 가운데 하나에 손이 간다 (누르면 상점으로 넘어가 누르지 않는다)
     name: "prep", hash: "auto-olly-s14-holdfork-god", seed: 3, sec: 1.5,
     prep: async (p) => {
@@ -177,7 +181,6 @@ const SCENES = [
     },
     during: [0.5, (p) => p.locator('button[data-prep="bombs"]').hover()],
   },
-  { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 2.5, save: shotWeak, prep: exact(3, 23.5) },
   { name: "end", hash: "", seed: 3, sec: 2.5, prep: (p) => skip(p, 2500) },
 ];
 
