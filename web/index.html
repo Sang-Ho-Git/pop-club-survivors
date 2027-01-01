@@ -263,6 +263,7 @@
   @media (prefers-reduced-motion: reduce) { .char.locked.nope { animation: none; } }
   /* 휴대폰 카드에는 조건 글이 다 있어 막대는 다음 목표에만 */
   .char.locked:not(.near) .near-bar { display: none; }
+  .char .near-bar b { display: none; }
   .char .near-bar, .node .near-bar { position: absolute; left: 8px; right: 8px; bottom: 3px; height: 5px; border-radius: 3px; border: 1px solid var(--cream); background: linear-gradient(90deg, #ffe14d var(--p), transparent var(--p)); }
   /* 처음 세 판의 선택 화면: 고를 수 있는 캐릭터는 크게, 잠긴 캐릭터는 그림자와 이름만 */
   .panel.select.rookie .chars:not(.hush) .char { width: min(100%, 300px); grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; row-gap: 5px; padding: 14px 16px; }
@@ -1185,6 +1186,20 @@
   .reward-burst { position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: -1; }
   .reward-burst i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; border: 2px solid var(--c, #fff8e7); box-shadow: inset -2px -2px 0 rgba(255,255,255,.35); opacity: 0; animation: rewardbubble .8s ease-out var(--d) forwards; }
   @keyframes rewardbubble { 0% { transform: translate(0, 0) scale(.4); opacity: .95; } 100% { transform: translate(var(--dx), var(--dy)) scale(1.2); opacity: 0; } }
+  /* 대장 줄: 공격이 바뀌는 체력 선에 눈금, 깎인 만큼은 잠깐 하얗게 남는다 */
+  .bar.boss .trail { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #fff; transition: width .45s ease-out .18s; }
+  .bar.boss .fill { transition: width .08s linear; }
+  .bar.boss .mark { position: absolute; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: var(--ink); box-shadow: 1px 0 0 rgba(255,255,255,0.5); }
+  .bar.boss.guard .fill { filter: saturate(.25) brightness(1.1); }
+  .bar.boss.guard .fill::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: repeating-linear-gradient(115deg, rgba(255,255,255,0.55) 0 8px, rgba(90,90,150,0.45) 8px 18px); }
+  .bar.boss.crack { animation: bosscrack .7s ease-out; }
+  @keyframes fadein { from { opacity: 0; } }
+  @keyframes bossbarin { from { opacity: 0; transform: translateY(-46px) scale(.6, 1); } }
+  @keyframes bossfill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+  @keyframes bossdrain { to { width: 0; } }
+  @keyframes bosshalf { to { opacity: 0; transform: translate(var(--dx), 54px) rotate(var(--turn)); } }
+  @keyframes bossshake { 0%, 100% { translate: 0 0; } 12%, 60% { translate: -5px 2px; } 25%, 75% { translate: 5px -2px; } 40%, 88% { translate: -3px -2px; } 50% { translate: 4px 2px; filter: brightness(1.6); } }
+  @keyframes bosscrack { 0% { filter: brightness(2.4); transform: scale(1.06, 1.35); } 30% { transform: translateX(-5px) scale(1.02, 1.1); } 50% { transform: translateX(5px); } 70% { transform: translateX(-3px); } 100% { filter: none; transform: none; } }
   #hud .bar.flash { animation: barflash .9s ease-out 2; }
   @keyframes barflash { 0%, 100% { filter: none; } 50% { filter: brightness(1.9) drop-shadow(0 0 8px #7ee8ff); } }
   #hud .bottom { display: flex; flex-direction: column; gap: 5px; margin-bottom: -4px; }
@@ -1230,6 +1245,44 @@
     #hud .bottom .bar { height: 24px; }
     #hud .bottom .bar .label { font-size: 17px; line-height: 18px; }
     #hud .bottom { gap: 4px; margin-bottom: -6px; }
+    #hud .boss-top { position: relative; width: min(calc(38vw / var(--ui, 1)), 640px); height: 46px; margin: 3px 24px 0; }
+    .narrow #hud .boss-top { height: 40px; margin-inline: 16px 4px; }
+    #hud .boss-top .one { position: absolute; inset: 0; }
+    /* 대장 둘: 반씩 나란히, 이름 대신 저마다 남은 체력 */
+    #hud .boss-top.twins { display: flex; gap: 26px; }
+    .narrow #hud .top:has(.boss-top) .gold { font-size: 21px; }
+    .narrow #hud .boss-top.twins { gap: 16px; }
+    #hud .boss-top.twins .one { position: relative; flex: 1; }
+    #hud .boss-top.twins .goal { display: none; }
+    #hud .boss-top.twins .bar .label { display: block; padding: 0 0 0 20px; text-align: center; font-size: 22px; line-height: 40px; }
+    .narrow #hud .boss-top.twins .bar .label { font-size: 17px; line-height: 34px; }
+    #hud .boss-top .bar { position: absolute; inset: 0; height: 100%; max-width: none; }
+    /* 빨간 대장의 줄은 왼쪽의 내 체력 줄과 닮았다: 금색 테와 해골로 가른다 */
+    #hud .boss-top .bar { border-color: var(--ink); box-shadow: 0 0 0 3px #ffd54a; }
+    #hud .boss-top .one > .ui { --u: 54px; position: absolute; z-index: 1; left: -18px; top: -5px; filter: drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 2px var(--ink)); }
+    .narrow #hud .boss-top .one > .ui { --u: 44px; left: -14px; top: -3px; }
+    /* 하나일 때: 왼쪽에 이름, 오른쪽에 숫자 */
+    #hud .boss-top:not(.twins) .bar .label { padding: 0 0 0 40px; text-align: left; font-family: var(--display); font-size: 24px; letter-spacing: 0; line-height: 39px; }
+    .narrow #hud .boss-top:not(.twins) .bar .label { padding-left: 32px; font-size: 18px; line-height: 33px; }
+    .narrow:lang(en) #hud .boss-top:not(.twins) .bar .label { font-size: 16px; }
+    #hud .boss-top .goal { position: absolute; right: 16px; top: 0; font-size: 22px; line-height: 46px; white-space: nowrap; }
+    .narrow #hud .boss-top .goal { right: 12px; font-size: 18px; line-height: 40px; }
+    /* 등장: 이름 띠가 펼쳐지는 동안 줄이 왼쪽부터 차오른다 */
+    #hud .boss-top .one.enter { animation: bossbarin .32s cubic-bezier(.2, 1.5, .4, 1) backwards; }
+    #hud .boss-top .one.enter .bar .fill, #hud .boss-top .one.enter .bar .trail { animation: bossfill 1.1s cubic-bezier(.3, .1, .2, 1) .3s backwards; }
+    /* 격파: 떨다가 둘로 갈라진다. 그동안 밑의 BOSS CLEAR!는 기다린다 */
+    #hud .boss-ghost { position: absolute; z-index: 2; animation: bossshake var(--boom) linear; }
+    #hud .boss-ghost .half { position: absolute; inset: 0; animation: bosshalf .55s cubic-bezier(.4, 0, .9, .6) var(--boom) both; }
+    #hud .boss-ghost .bar { position: absolute; inset: 0; height: 100%; max-width: none; border-color: var(--ink); box-shadow: 0 0 0 3px #ffd54a; }
+    #hud .boss-ghost .bar .label { display: none; }
+    #hud .boss-ghost .bar .fill { animation: bossdrain .2s ease-out both; }
+    #hud .boss-ghost .bar .trail { animation: bossdrain .5s ease-in .1s both; }
+    #hud .boss-ghost .one > .ui { --u: 54px; position: absolute; z-index: 1; left: -18px; top: -5px; }
+    #hud .boss-ghost .left { --dx: -46px; --turn: -13deg; clip-path: polygon(-10% -40%, 53% -40%, 47% 22%, 54% 50%, 46% 76%, 51% 140%, -10% 140%); }
+    #hud .boss-ghost .right { --dx: 46px; --turn: 13deg; clip-path: polygon(53% -40%, 110% -40%, 110% 140%, 51% 140%, 46% 76%, 54% 50%, 47% 22%); }
+    #hud.breaking .top > .bar { max-width: 340px; }
+    .narrow #hud.breaking .top > .bar { max-width: 200px; }
+    #hud.breaking .mid .goal { animation: fadein .25s ease-out .75s backwards; }
     /* 가로로 가장 넓은 줄이라 뒤의 방울이 비쳐 보이게 (글자는 제 딱지 위에 있어 그대로 읽힌다) */
     #hud .bottom .bar.xp { height: 23px; background: rgba(12,10,44,0.34); border-color: rgba(23,15,58,0.72); }
     #hud .bottom .bar.xp .fill { opacity: .72; }
@@ -1238,6 +1291,8 @@
     #hud .weapons .w { display: inline-flex; align-items: center; gap: 7px; box-sizing: border-box; height: 38px; padding: 0 13px; font-size: 18px; line-height: 1; border-width: 2px; background: rgba(16,11,48,0.5); border-color: rgba(126,232,255,0.4); /* 뒤의 방울이 비쳐 보이게. 글은 굵은 외곽선으로 읽힌다 */ text-shadow: 1.5px 0 0 var(--ink), -1.5px 0 0 var(--ink), 0 1.5px 0 var(--ink), 0 -1.5px 0 var(--ink), 1px 1px 0 var(--ink), -1px 1px 0 var(--ink), 1px -1px 0 var(--ink), -1px -1px 0 var(--ink), 0 0 5px var(--ink); }
     #hud .weapons .w .ico { --ico: 36px; margin: 0 0 0 -11px; flex: none; }
     #hud .weapons .w b { font-size: 25px; line-height: 1; text-shadow: var(--outline); }
+    #hud .weapons .whistle-cd { color: #b4c3de; border-color: rgba(150,170,210,0.4); background: linear-gradient(90deg, rgba(70,150,190,0.6) var(--p, 0%), rgba(16,11,48,0.5) var(--p, 0%)); }
+    #hud .weapons .whistle-cd.ready { color: #fff; border-color: #7ee8ff; background: rgba(30,120,165,0.85); }
     #hud .weapons .balls { gap: 7px; }
     #hud .weapons .dot { width: 22px; height: 22px; }
     #hud .weapons .dot::after { left: 5px; top: 5px; }
@@ -1353,9 +1408,13 @@
     .panel.select:not(.rookie) .char.char.char strong { align-self: center; font-size: 19px; line-height: 1.15; letter-spacing: -0.02em; }
     .panel.select:not(.rookie) .char.char.char .stars { align-self: center; font-size: 15px !important; line-height: 17px; }
     .panel.select:not(.rookie) .char.char.char :is(.trait, .cond, .cond-progress) { display: none; }
-    .panel.select:not(.rookie) .char.char.locked .near-bar { position: static; width: 74%; height: 8px; margin-top: 5px; flex: none; }
-    .panel.select:not(.rookie) .char.char.locked strong { font-size: 17px; opacity: .85; }
-    .panel.select:not(.rookie) .char.char.locked .portrait { opacity: .9; filter: brightness(0.5) saturate(0.6); }
+    /* 막대 옆에 숫자: 막대 위에 얹으면 채워진 노랑·하늘색 위에서 글이 묻혔다 (1.3배) */
+    .panel.select:not(.rookie) .char.char.locked .near-bar.near-bar { --on: #7ee8ff; position: static; display: flex; align-items: center; gap: 5px; box-sizing: border-box; width: 86%; height: 18px; margin-top: 1px; flex: none; border: 0; background: none; }
+    .panel.select:not(.rookie) .char.char.near .near-bar.near-bar { --on: #ffe14d; }
+    .panel.select:not(.rookie) .char.locked .near-bar::before { content: ""; flex: 1; height: 9px; box-sizing: border-box; border: 1.5px solid #a9a5dc; border-radius: 5px; background: linear-gradient(90deg, var(--on) var(--p), rgba(8, 8, 40, 0.75) var(--p)); }
+    .panel.select:not(.rookie) .char.locked .near-bar b { display: block; min-width: 29px; text-align: right; font: 14.5px/18px var(--display-sm); font-variant-numeric: tabular-nums; color: var(--on); }
+    .panel.select:not(.rookie) .char.char.locked strong { font-size: 18px; opacity: 1; }
+    .panel.select:not(.rookie) .char.char.locked .portrait { opacity: 1; filter: brightness(0.62) saturate(0.7); }
     .panel.select:not(.rookie) .char.char.char .prank-mark { top: 52px; bottom: auto; font-size: 14px !important; line-height: 15px; }
     .panel.select:has(.prank-list) .char.char.char .portrait { width: 68px; height: 56px; }
     .panel.select:has(.prank-list) .char.char.char .prank-mark { top: 47px; }
@@ -1363,7 +1422,7 @@
     .panel.select:not(.rookie):has(.prank-list) .char-detail :is(.pw.pw, .next-star, .cond-all, .way, .rec), .panel.select:not(.rookie):has(.prank-list) .char-detail .mine .quest { font-size: 15.5px; color: #ffe9a6; }
     .panel.select:has(.prank-list) .char.char.char { gap: 2px; padding-block: 6px 7px; }
     :lang(en) .panel.select:not(.rookie) .char.char.char strong { font-size: 17px; }
-    :lang(en) .panel.select:not(.rookie) .char.char.locked strong { font-size: 15.5px; }
+    :lang(en) .panel.select:not(.rookie) .char.char.locked strong { font-size: 16px; }
     .panel.select:not(.rookie, :has(.prank-list)) .char-detail { min-height: 158px; gap: 9px; margin-top: 10px; }
     .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro.intro { font-size: 20px; }
     .panel.select:not(.rookie, :has(.prank-list)) .char-detail .intro b { font-size: 26px; }
@@ -1530,6 +1589,8 @@
   /* ── 화면 사이의 어긋남 맞추기 (그림 57): 제목 크기·여백·단추 줄의 자리 ── */
   .purse.purse { justify-content: flex-start; gap: 8px; }
   .purse .coin-pill .ico { --ico: 28px; }
+  .purse .coin-pill { font-variant-numeric: tabular-nums; }
+  .purse .coin-pill.counting { border-color: #fff3b0; box-shadow: 0 0 14px rgba(255,225,77,0.7); }
   .purse .coin-pill + .coin-pill { color: #ffd3dc; }
   .open-col .task b { margin-left: auto; }
   @media (min-width: 900px) and (min-height: 480px) {
@@ -1552,6 +1613,53 @@
     .narrow .panel:has(> .cards) .card { padding: 10px 14px; gap: 4px; }
     .narrow .card[data-kind] > strong { font-size: 21px; }
     .narrow .card[data-kind] > span:not(.duo):not(.price) { font-size: 16.5px; line-height: 1.32; }
+    /* 글자를 크게 키운 상점: 세로로 긴 카드 셋씩 두 줄이라 780px을 굴려야 했다. 그림을 왼쪽, 값을 오른쪽에 둔 납작한 카드를 둘씩 놓는다 */
+    .narrow .panel.shop.shop.shop:not(.fork) { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 7px 14px; padding-block: 10px 12px; }
+    .narrow .panel.shop:not(.fork) > * { grid-column: 1 / -1; }
+    .narrow .panel.shop:not(.fork) > .eyebrow { display: none; }
+    .narrow .panel.shop:not(.fork) > h2 { grid-column: 1; margin: 0; font-size: 28px; }
+    .narrow .panel.shop:not(.fork) > .purse { grid-column: 2; justify-content: flex-end; }
+    .narrow .panel.shop:not(.fork) > .purse .coin-pill { font-size: 18px; padding-block: 2px; }
+    .narrow .panel.shop:not(.fork) > .small { display: none; }
+    .narrow .panel.shop:not(.fork) .cards { grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+    .narrow .panel.shop:not(.fork) .cards .card.card { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-content: start; gap: 1px 10px; padding: 6px 12px 7px !important; }
+    .narrow .panel.shop:not(.fork) .card .head { display: contents; }
+    .narrow .panel.shop:not(.fork) .card .head .ico { --ico: 42px; position: relative; left: 0; top: 0; grid-area: 1 / 1 / span 2; }
+    .narrow .panel.shop:not(.fork) .card .head .tag { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+    .narrow .panel.shop:not(.fork) .cards .card.card > strong { grid-area: 1 / 2; font-size: 19px; letter-spacing: -0.02em; line-height: 1.2; }
+    .narrow .panel.shop:not(.fork) .cards .card.card > strong b { font-size: 14px; padding-inline: 6px; }
+    .narrow .panel.shop:not(.fork) .cards .card.card > .price { grid-area: 1 / 3; margin: 0; align-self: start; line-height: 23px; font-size: 17px !important; }
+    .narrow .panel.shop:not(.fork) .cards .card.card > span:not(.price):not(.duo) { grid-area: 2 / 2 / auto / -1; font-size: 16px; line-height: 1.25; }
+    .narrow .panel.shop:not(.fork) .card > .duo { grid-column: 1 / -1; }
+    .narrow .panel.shop:not(.fork) .card .evo-of { margin-top: 2px; padding-top: 2px; font-size: 13.5px; line-height: 1.2; letter-spacing: -0.01em; }
+    .narrow .panel.shop:not(.fork) .cards .dare-card.dare-card { display: flex; flex-flow: row wrap; align-items: baseline; gap: 1px 8px; padding-left: 64px !important; }
+    .narrow .panel.shop:not(.fork) .dare-card.dare-card .head .ico { position: absolute; left: 12px; top: 9px; }
+    .narrow .panel.shop:not(.fork) .dare-card.dare-card .head .tag { position: static; width: auto; height: auto; clip-path: none; order: 1; font-size: 14px !important; line-height: 1.3; }
+    .narrow .panel.shop:not(.fork) .cards .dare-card.dare-card > strong { flex: 1 0 50%; white-space: nowrap; }
+    .narrow .panel.shop:not(.fork) .cards .dare-card.dare-card > span:not(.price):not(.duo) { order: 2; font-size: 14.5px; }
+    .narrow .panel.shop:not(.fork) .cards .dare-card.dare-card > .price { order: 3; margin-left: auto; font-size: 14.5px !important; line-height: 1.25; }
+    .narrow:lang(en) .panel.shop:not(.fork) .cards .dare-card.dare-card > :is(span, .price):not(.duo) { font-size: 13.5px !important; letter-spacing: -0.02em; }
+    /* 단골 강화로 품목이 다섯일 때: 다섯째가 혼자 다음 줄로 내려가 창이 화면을 넘었다. 창을 넓혀 한 줄에 */
+    html:not(.narrow) .panel.shop:has(> .cards > .card:nth-child(5)) { width: min(100%, 1210px); }
+    html:not(.narrow) .panel.shop:has(> .cards > .card:nth-child(5)) > .cards:not(.dare-cards) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    /* 글자를 크게 키웠으면 넷은 둘씩, 다섯째(회복)는 도전 둘과 한 줄에 */
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)).shop.shop:not(.fork) { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px 12px; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) > h2 { grid-column: 1 / span 2; white-space: nowrap; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) > .purse { grid-column: 3 / -1; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) > .cards { display: contents; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) > .cards > .card { grid-column: span 3; align-self: stretch; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) > .cards > :is(.card:nth-child(5), .dare-card) { grid-column: span 2; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) .cards .dare-card.dare-card { align-content: start; column-gap: 6px; padding-left: 58px !important; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) .cards .dare-card.dare-card .tag { display: none; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) .cards .dare-card.dare-card > span:not(.duo) { flex: 1 0 100%; margin: 0; }
+    .narrow .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) .cards .dare-card.dare-card > .price { font-size: 13.5px !important; letter-spacing: -0.05em; }
+    .narrow.short .panel.shop:has(> .cards > .card:nth-child(5)):not(.fork) .card .evo-of:not(.mine) { display: none; }
+    .narrow.short:lang(en) .panel.shop.shop.shop:not(.fork) { row-gap: 5px; padding-block: 8px 9px; }
+    .narrow.short:lang(en) .panel.shop:not(.fork) .cards { row-gap: 8px; }
+    .narrow.short:lang(en) .panel.shop:not(.fork) .cards .card.card { padding-block: 4px 5px !important; }
+    .narrow.short:lang(en) .panel.shop:not(.fork) .cards .card.card > .body { font-size: 15.5px; line-height: 1.2; }
+    .narrow:lang(en) .panel.shop:not(.fork) .card .evo-of { font-size: 13px; letter-spacing: -0.03em; }
+    .narrow .panel.shop:not(.fork) .row > .btn { font-size: 18px; padding: 5px 18px; }
     /* 영어 상점은 카드 글이 여섯 줄까지 가서 720p에서 단추 아래가 잘렸다 */
     .short:lang(en) .panel.shop .cards .card.card > span:not(.duo):not(.price) { font-size: 16px; line-height: 1.28; }
     .panel.dex { gap: 8px; padding-top: 8px; }

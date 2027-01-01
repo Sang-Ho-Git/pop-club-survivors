@@ -607,7 +607,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
       }
     } else if (b && b.weak) {
       // 약점 색: 머리 위 공 표식 (그 색 공을 맞히면 큰 피해). 깜빡이는 테로 눈에 띄게
-      const wy = y - r - (e.rank === "elite" ? 26 : 22) * v.scale - lift;
+      const wy = y - r - (e.rank === "elite" ? 31 : 22) * v.scale - lift;
       const wr = Math.max(7, (e.rank === "boss" ? 13 : 10) * v.scale);
       // 아래를 가리키는 꼬리 → 흰 후광 → 공 (손에 든 공과 같은 그림이라 '이 공을 던지라'로 읽힌다)
       ctx.lineJoin = "round";
@@ -637,10 +637,10 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     if (e.rank === "elite") {
       // 체력 막대: 화면 아래 막대와 같은 남색 테의 알약
       const w = r * 2.1;
-      const h = Math.max(5, 7 * v.scale);
+      const h = Math.max(6, 10 * v.scale);
       const hx = x - w / 2;
-      const hy = y - r - 13 * v.scale - lift;
-      const o = Math.max(1.5, 2 * v.scale);
+      const hy = y - r - 17 * v.scale - lift;
+      const o = Math.max(1.5, 2.5 * v.scale);
       const pill = (px: number, py: number, pw: number, ph: number): void => {
         ctx.beginPath();
         ctx.roundRect(px, py, pw, ph, ph / 2);
