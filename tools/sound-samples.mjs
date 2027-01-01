@@ -124,8 +124,8 @@ const encode = (file, name) => {
   return statSync(join(out, `${name}.mp3`)).size;
 };
 
-/** 파일로 남기는 것 (메뉴·상점은 표에만) */
-const FILE = { 효과음: "sfx", 배경음악: "music", 대장: "music-boss", "대장-보름달": "music-boss-moon", "대장-대왕": "music-boss-king", 엘리트: "music-elite-in-out", 깜깜: "music-dark-in-out", 젤리: "music-jelly", 폭풍: "music-storm", 성: "music-castle" };
+/** 파일로 남기는 것 (나머지는 표에만: 견본이 4MB를 넘지 않게) */
+const FILE = { 효과음: "sfx", 배경음악: "music", 대장: "music-boss", "대장-보름달": "music-boss-moon", "대장-대왕": "music-boss-king", 엘리트: "music-elite-in-out", 깜깜: "music-dark-in-out", "완주 결과": "music-result-won", "쓰러진 결과": "music-result-lost" };
 let total = 0;
 console.log("| 견본 | 길이(초) | LUFS | 최고값(dBFS) | 중심(Hz) | 3kHz 위 |\n| --- | --- | --- | --- | --- | --- |");
 for (const [tag, code] of Object.entries(js)) {
@@ -137,7 +137,7 @@ for (const [tag, code] of Object.entries(js)) {
       ["엘리트", { music: "play", stage: 1, seed: 3, seconds: 40, scenes: [[13, { elite: true }], [26.5, {}]] }],
       ["깜깜", { music: "play", stage: 7, seconds: 40, scenes: [[12, { dark: true }], [26, {}]] }],
       ["젤리", { music: "play", stage: 2, seconds: 28 }], ["폭풍", { music: "play", stage: 8, seconds: 28 }], ["성", { music: "play", stage: 6, seconds: 28 }],
-      ["메뉴", { music: "menu", seconds: 28 }], ["상점", { music: "shop", seconds: 28 }],
+      ["메뉴", { music: "menu", seconds: 28 }], ["상점", { music: "shop", seconds: 28 }], ["완주 결과", { music: "won", seconds: 30 }], ["쓰러진 결과", { music: "lost", seconds: 30 }],
     );
   for (const [name, o] of jobs) {
     const buf = await render(code, o);

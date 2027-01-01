@@ -1,4 +1,4 @@
-import { bakeVoice, musicTick, musicVoices, openMusic, tuned } from "./music.ts";
+import { bakeVoice, musicTick, musicVoices, openMusic, shiftFor, tuned } from "./music.ts";
 import { celesta, drip, glass, kalimba, marimba, RATE, room, Tape, thump, wood } from "./synth.ts";
 export { musicUntil, setMusicMood, setMusicScene, setMusicStage } from "./music.ts";
 
@@ -627,7 +627,10 @@ function chime(hz: number, p: Play): void {
   play(`chain${i}`, { yieldAt: 22, ...p, rate: f / NOTE_BASES[i]! });
 }
 /** 구운 소리 하나를 그대로 */
-const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay });
+const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay, rate: toChord(key, delay) });
+/** 화음이 들어 있는 긴 소리와 그 바탕음(도에서 반음): 지금 울리는 화음 위로 옮겨 튼다 */
+const TRIADS: Record<string, number> = { levelUp: 0, chest: 0, clear: 0, evolve: 0, heal: 0, revive: 0, unlock: 0, star: 0, milestone: 0, achieve: 0, card: 0, bank: 0, bankFull: 0, buy: 0, coin: 0, tallyEnd: 0, dailyStart: 0, dailyDone: 0, eclipseEnd: 0, parade: 0, starfall: 0, start: 0, moon: 7, forkOpen: 7, forkPact: 7 };
+const toChord = (key: string, delay = 0): number => (key in TRIADS ? Math.pow(2, shiftFor(TRIADS[key]!, delay) / 12) : 1);
 
 /** 소리마다의 크기(v)는 전과 비슷하게 맞췄다 (tools/sound-measure.mjs) */
 export const sfx = {
@@ -808,7 +811,7 @@ export const sfx = {
   },
   /** 저금통에 동전이 쌓임: 맑은 종 두 음. 찰수록(fill 0~1) 높아진다 */
   coin(fill: number): void {
-    play("coin", { v: 0.09, rate: Math.pow(2, (Math.round(Math.min(1, Math.max(0, fill)) * 7) - 5) / 12), wet: 0.2 });
+    play("coin", { v: 0.09, rate: toChord("coin") * Math.pow(2, [-5, -3, 0, 2, 4, 7, 9, 12][Math.round(Math.min(1, Math.max(0, fill)) * 7)]! / 12), wet: 0.2 });
   },
   /** 저금통이 가득 참: 다음 공에 터진다는 신호 */
   bankFull(): void {
@@ -822,11 +825,11 @@ export const sfx = {
   stamp(tier: number): void {
     const after = 0.9; // 결과 팡파르 뒤에
     one("stampDown", 0.42, 0.14, after);
-    [12, 16, 19, 24].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => play("stampUp", { v: 0.2, rate: Math.pow(2, s / 12), wet: 0.3, delay: after + 0.12 + i * 0.09 }));
+    [12, 16, 19, 24].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => play("stampUp", { v: 0.2, rate: Math.pow(2, (s + shiftFor(0, after)) / 12), wet: 0.3, delay: after + 0.12 + i * 0.09 }));
   },
-  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 반음 위 */
+  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 조금 크게 (반음씩 올리면 배경 음악과 어긋난다) */
   milestone(stage: number): void {
-    play("milestone", { v: 0.3, rate: Math.pow(2, Math.max(0, Math.floor(stage / 10) - 2) / 12), wet: 0.32 });
+    play("milestone", { v: 0.28 + 0.03 * Math.min(4, Math.max(0, Math.floor(stage / 10) - 2)), rate: toChord("milestone"), wet: 0.32 });
   },
   /** 업적 알림: 맑은 종 두 번 (새로 열림의 "따라란"과 구별) */
   achieve(): void {
