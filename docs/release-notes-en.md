@@ -1,4 +1,11 @@
-# Pop Club Survivors updates (December 24–31)
+# Pop Club Survivors updates (December 24 – January 1)
+
+## New on January 1
+- **A gentler start**: bubbles hurt 30% less on stages 2 to 5.
+- **Friends arrive sooner**: some unlock goals are lower, and a few gained a "or clear this many stages in total" path.
+- **New sound**: new effect voices and background music, with different tunes for bosses, elites and lights out.
+- **Cleaner screens**: a bigger boss bar with its name at the top, and reworked character and result screens.
+- **Endless Night**: fireflies drift on stages 20 to 29, and from stage 16 the music follows the ground you are on.
 
 ## New on December 31
 - **The winning moment**: pop the Rainbow King and the night turns to morning, with every friend you have met gathering to cheer.
