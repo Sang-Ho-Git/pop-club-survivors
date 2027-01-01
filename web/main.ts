@@ -472,6 +472,55 @@ function cardHead(ic: HTMLElement | null, tag: string, no = 0): HTMLElement {
   h.append(t);
   return h;
 }
+/** 카드에 '전 → 후'로 보일 무기 수치: [이름, 데이터의 이름들, 작을수록 좋은가]. 앞의 것부터 셋까지 */
+const WEAPON_STATS: readonly (readonly [string, readonly string[], boolean?])[] = [
+  ["파워", ["knock"]],
+  ["쿨다운(초)", ["cooldown"], true],
+  ["범위", ["radius", "range", "reach", "length"]],
+  ["피해", ["damage"]],
+  ["지속(초)", ["duration", "life", "freeze"]],
+  ["개수", ["maxTargets", "cap", "max", "kegs", "projectiles", "balls", "stars", "swaps", "links", "beds", "knots"]],
+];
+/** 패시브 한 단계의 효과: [이름, 몇 %인가, 앞에 붙는 부호] */
+const PASSIVE_STATS: Record<string, readonly [string, boolean, string]> = {
+  chain_radius: ["연쇄 범위", true, "+"], area: ["무기 범위", true, "+"], pickup: ["줍는 거리", true, "+"], heal_find: ["체리 확률", true, "+"], knock_power: ["파워", true, "+"],
+  cooldown: ["쿨다운", true, "-"], max_hp: ["최대 체력", false, "+"], armor: ["방어", false, "+"], bounce: ["튕김", false, "+"], rainbow: ["무지개 확률", true, "+"],
+  aim_assist: ["꺾임(도)", false, "±"], move_speed: ["이동 속도", true, "+"], luck: ["색 폭탄 확률", true, "+"],
+};
+/** 고르면 달라지는 수: [이름, 전, 후, 나빠지는가] */
+function cardStats(g: Game, c: Card): [string, string, string, boolean][] {
+  const out: [string, string, string, boolean][] = [];
+  if (c.kind === "weaponUp") {
+    const w = g.weapons.find((x) => x.def.id === c.id);
+    const lv = Number(w?.level.lv);
+    const branch = w?.level.branch ?? c.branch ?? null;
+    if (!w || !lv || (lv + 1 >= BRANCH_LEVEL && !branch)) return out;
+    const flat = (l: typeof w.level): Record<string, unknown> => ({ ...l.params, knock: l.knock, cooldown: l.cooldown, damage: l.damage });
+    const [a, b] = [flat(w.level), flat(weaponLevel(w.def, lv + 1, branch ?? undefined))];
+    for (const [name, keys, less] of WEAPON_STATS) {
+      const k = keys.find((q) => typeof a[q] === "number" && typeof b[q] === "number" && a[q] !== b[q]);
+      if (k && out.length < 3) out.push([name, String(a[k]), String(b[k]), (Number(b[k]) < Number(a[k])) !== (less ?? false)]);
+    }
+  } else if (c.kind === "passiveUp") {
+    const lv = g.player.passives[c.id] ?? 0;
+    for (const [k, v] of Object.entries(PASSIVES[c.id]?.perLevel ?? {})) {
+      const s = PASSIVE_STATS[k];
+      if (!s || typeof v !== "number") continue;
+      const say = (n: number): string => `${s[2]}${Math.round(v * n * (s[1] ? 100 : 1))}${s[1] ? "%" : ""}`;
+      out.push([s[0], say(lv), say(lv + 1), false]);
+    }
+  }
+  return out;
+}
+/** 수치 줄이 다 말해 주는 패시브 강화는 같은 말을 글로 되풀이하지 않는다 (한도나 까닭이 글에만 있는 것은 글도 둔다) */
+const saidByNumbers = (c: Card): boolean => c.kind === "passiveUp" && !["cooldown", "bounce", "aim_assist"].some((k) => k in (PASSIVES[c.id]?.perLevel ?? {})) && Object.keys(PASSIVES[c.id]?.perLevel ?? {}).every((k) => k in PASSIVE_STATS);
+/** 카드의 수치 줄들: 이름, 전 → 후 */
+function statMoves(list: readonly [string, string, string, boolean][]): HTMLElement[] {
+  if (list.length === 0) return [];
+  const box = el("span", "moves");
+  for (const [name, from, to, worse] of list) box.append(el("small", "", name), el("i", "", from), el("b", worse ? "worse" : "", to));
+  return [box];
+}
 /** 영구 강화 항목 중 다른 그림을 같이 쓰는 것 (나머지는 항목 id 그대로) */
 const NODE_ICON: Record<string, string> = { sturdy: "vigor", purse: "gold" };
 /** 상자 보상 라벨("weaponUp:kick", "heal" …)의 아이콘 */
@@ -590,15 +639,17 @@ function cardTitle(title: string): HTMLElement {
  * 카드 설명: 효과 → (다음 줄에 작게) ★ 진화 재료. 효과 안의 수치(+8%, -6%, 0.25초)는 밝게 띄운다.
  * 글을 쪼개므로 먼저 통째로 옮긴 뒤 나눈다 (조각은 번역 표에 없다). 지금 든 무기의 진화 재료면 별이 금색이다.
  */
-function cardBody(text: string): HTMLElement {
+function cardBody(text: string, byNumbers = false): HTMLElement {
   const en = currentLang() === "en";
   const full = en ? translate(text) : text;
   const out = el("span", "body");
   if (en) out.dataset.noTranslate = "";
   const m = /^([\s\S]*?)\s*\(([^()]*진화 재료|(?:Dotty only; )?evolves [^()]*)\)$/.exec(full);
+  // 수치 줄이 대신 말하는 글은 감춰 둔다: 글자를 크게 키워 수치 줄을 뺀 창에서는 글이 나온다
+  const say = byNumbers ? out.appendChild(el("span", "said", "")) : out;
   for (const bit of (m ? m[1]! : full).split(/([+\-−×]\d[\d.,]*%?|\d[\d.,]*(?:%|초))/)) {
-    if (/^[+\-−×]?\d/.test(bit)) out.append(el("em", "", bit));
-    else if (bit) out.append(bit);
+    if (/^[+\-−×]?\d/.test(bit)) say.append(el("em", "", bit));
+    else if (bit) say.append(bit);
   }
   if (m) {
     const mine = g?.weapons.some((w) => w.level.lv !== "evo" && m[2]!.includes(en ? translate(w.def.name) : w.def.name));
@@ -2564,7 +2615,7 @@ function renderTitle(): void {
         ...(fresh ? [] : [button(`도감 ${percent(save)}%${dexHasNews(save) ? " · 새 항목" : ""}`, openDex, dexHasNews(save) ? "btn ghost toggle has-news" : "btn ghost toggle", "dex")]),
         button("설정", () => renderSettings(() => renderTitle()), "btn ghost toggle", "settings"),
         ...(desktop ? [button("종료", () => desktop.quit(), "btn ghost toggle", "quit")] : []),
-      ]),
+      ], "row title-tools"),
       ...(devTools ? [row([button("스테이지 시험", () => renderDevPick(), "btn ghost toggle"), button("테스트 설정", () => renderTestSave(), "btn ghost toggle")])] : []),
       ...refundNotice(),
       ...(lost ? [lostNotice()] : []),
@@ -3043,7 +3094,7 @@ function renderShop(): void {
       if (!it.sold && b.disabled) b.classList.add("short"); // 산 것과 달리 글은 읽히고 값만 붉게
       b.dataset.key = String(i + 1); // 숫자 키로 산다
       b.dataset.kind = it.card.kind;
-      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), cardBody(info.body), el("span", "price", it.sold ? "구입 완료" : `${it.price} 골드`));
+      b.append(cardHead(cardIcon(it.card), info.tag), cardTitle(info.title), cardBody(info.body, !it.sold && saidByNumbers(it.card)), ...(it.sold ? [] : statMoves(cardStats(g!, it.card).slice(0, 1))), el("span", "price", it.sold ? "구입 완료" : `${it.price} 골드`));
       if (!it.sold) duoMark(g!, it.card, b);
       return b;
     }),
@@ -3878,7 +3929,8 @@ function renderChoice(): void {
       const b = button("", () => pick(i), c.kind === "prism" ? "card card-prism" : c.kind === "boon" || c.kind === "burst" ? "card card-boon" : c.kind === "surge" ? "card card-surge" : "card");
       b.dataset.key = String(i + 1);
       b.dataset.kind = c.kind;
-      b.append(cardHead(cardIcon(c), info.tag, i + 1), cardTitle(info.title), cardBody(info.body));
+      const moves = statMoves(cardStats(g!, c));
+      b.append(cardHead(cardIcon(c), info.tag, i + 1), cardTitle(info.title), cardBody(info.body, saidByNumbers(c)), ...moves);
       duoMark(g!, c, b);
       return b;
     }),

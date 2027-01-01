@@ -108,6 +108,18 @@ export const EN: Record<string, string> = {
 
   /* ── 능력치·선택 화면 ── */
   "파워": "Power",
+  "쿨다운(초)": "Cooldown (s)",
+  "쿨다운": "Cooldown",
+  "범위": "Reach",
+  "피해": "Damage",
+  "지속(초)": "Duration (s)",
+  "개수": "Count",
+  "최대 체력": "Max HP",
+  "튕김": "Bounces",
+  "체리 확률": "Cherry chance",
+  "무지개 확률": "Rainbow chance",
+  "꺾임(도)": "Curve (°)",
+  "색 폭탄 확률": "Bomb chance",
   체력: "HP",
   방어: "Armor",
   속도: "Speed",
