@@ -14,6 +14,15 @@ const STICK = 1.6;
 const POP1 = 1.86;
 const POP2 = 2.36;
 
+/** 팡이 터진 직후 친구들이 뛰어오르는 높이(0~1) [왼쪽, 오른쪽]. 둘째 팡에 한 번 더 */
+export function showCheer(time: number): [number, number] {
+  const n = Math.floor(time / LOOP);
+  const t = time - n * LOOP;
+  const hop = (at: number): number => (t > at && t < at + 0.46 ? Math.sin(((t - at) / 0.46) * Math.PI) : 0);
+  const k = Math.max(hop(POP1) * 0.7, hop(POP2));
+  return n % 2 ? [0, k] : [k, 0];
+}
+
 type Bubble = (color: MatchColor, x: number, y: number, r: number, face: boolean) => void;
 const ease = (k: number): number => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 
