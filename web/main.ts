@@ -1487,6 +1487,11 @@ function checkQuests(): void {
   });
 }
 
+/** 업적을 스팀에 알리는 한 곳 (데스크톱판만. 스팀이 붙어 있는지는 desktop/steam.cjs가 본다) */
+function tellSteam(ids: readonly string[]): void {
+  if (desktop) for (const id of ids) desktop.achieve(id);
+}
+
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
   if (!counts()) return;
@@ -1495,7 +1500,7 @@ function checkAchievements(): void {
   save = r.save;
   writeSave(store, save);
   if (desktop) {
-    for (const id of r.fresh) desktop.achieve(id);
+    tellSteam(r.fresh);
     sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
@@ -1913,7 +1918,7 @@ function finishDaily(won: boolean): null {
   const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
   save = got.save;
   if (!botOnly()) writeSave(store, save);
-  if (desktop) for (const id of got.fresh) desktop.achieve(id);
+  tellSteam(got.fresh);
   screen = "result";
   const r0 = run;
   const g0 = g;
@@ -2239,7 +2244,7 @@ function finishRun(won: boolean): RunNews | null {
     newFriends = [...fresh, ...newFriends];
     if (!botOnly()) found = newlyFound(before, save);
     // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
-    if (desktop) for (const id of achievedNow) desktop.achieve(id);
+    tellSteam(achievedNow);
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
@@ -2646,7 +2651,7 @@ function renderDecor(): void {
       // 마지막 장식을 사는 순간의 업적
       const got = grant(save, {}, dailyKey(new Date()));
       save = got.save;
-      if (desktop) for (const id of got.fresh) desktop.achieve(id);
+      tellSteam(got.fresh);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor hidden-decor" : "node decor done") : short ? "node decor short" : "node decor");
@@ -7717,7 +7722,7 @@ if (!auto) {
     save = r.save;
     writeSave(store, save);
   }
-  if (desktop) for (const id of save.achieved) desktop.achieve(id);
+  tellSteam(save.achieved);
 }
 if (auto && !auto.rec) devBegin(auto.character, auto.stage);
 else if (auto) renderTitle();
