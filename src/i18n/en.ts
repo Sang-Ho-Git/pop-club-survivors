@@ -527,7 +527,6 @@ export const EN: Record<string, string> = {
   "완주 덤 {0}": "Win bonus {0}",
   "익힌 강화 −{0}%": "learned −{0}%",
   "하드 ×{0}": "Hard ×{0}",
-  "신기록! {0}": "New record! {0}",
   "새 무기: {0}": "New weapon: {0}",
   "HARD MODE 열림 · 제목 화면에서 켠다": "HARD MODE unlocked · toggle it on the title screen",
   "새로 열림: {0}": "Unlocked: {0}",
