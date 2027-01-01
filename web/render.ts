@@ -83,7 +83,7 @@ function mix(a: string, b: string, k: number): string {
 }
 
 export interface Fx {
-  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain" | "prize" | "bye" | "fallen";
+  kind: "ring" | "text" | "line" | "spark" | "star" | "bubble" | "flash" | "gust" | "swap" | "bolt" | "slurp" | "wave" | "rays" | "shard" | "coin" | "clap" | "splat" | "shape" | "rain" | "prize" | "bye" | "fallen" | "burst";
   /** kind "shape"의 모양 (steps.ts의 이름). "prize"는 gold·milk·bomb, "bye"는 캐릭터 이름 */
   shape?: string;
   /** kind "shape": 움직임 줄이기라 날리지 않는다 */
@@ -412,6 +412,99 @@ function liftArt(): HTMLCanvasElement {
   return (liftCache = c);
 }
 
+const RAINBOW_TAIL = ["#c07bff", "#3d8bff", "#3ccf7a", "#ffd23f", "#ff5a5f"] as const;
+/**
+ * 날아가는 방울의 꼬리: 몸 쪽이 굵고 끝이 뾰족하다. ang은 꼬리가 뻗는 쪽, wide는 몸 쪽 굵기.
+ * 길이가 다른 세모를 겹쳐 끝으로 스러지게 한다 (번짐을 칠한 그림을 돌려 붙이는 것보다 가볍다. 한꺼번에 예순 개가 난다)
+ */
+export function drawTail(ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, len: number, wide: number, color: string): void {
+  const [c, q] = [Math.cos(ang), Math.sin(ang)];
+  const wedge = (k: number, w: number): void => {
+    const h = (wide * w) / 2;
+    ctx.beginPath();
+    ctx.moveTo(x - q * h, y + c * h);
+    ctx.lineTo(x + c * len * k, y + q * len * k);
+    ctx.lineTo(x + q * h, y - c * h);
+    ctx.fill();
+  };
+  const a = ctx.globalAlpha;
+  if (color === "rainbow") {
+    ctx.globalAlpha = a * 0.8;
+    RAINBOW_TAIL.forEach((col, i) => {
+      ctx.fillStyle = col;
+      wedge(1 - i * 0.19, 1 - i * 0.02);
+    });
+  } else {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = a * 0.42;
+    wedge(1, 1);
+    wedge(0.78, 1);
+    wedge(0.54, 1);
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = a * 0.28;
+    wedge(0.5, 0.45);
+  }
+  ctx.globalAlpha = a;
+}
+
+const bursts = new Map<string, HTMLCanvasElement>();
+/** 팡! 터진 자리에 찍히는 만화 별무늬 (스토어 그림의 것과 같은 모양). 남색 테 → 색 → 밝은 색 → 크림색 속 */
+function burstArt(color: string): HTMLCanvasElement {
+  const hit = bursts.get(color);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const k = c.getContext("2d")!;
+  k.translate(128, 128);
+  k.lineJoin = "round";
+  const star = (q: number, dent: number): void => {
+    k.beginPath();
+    for (let i = 0; i < 22; i++) {
+      const d = q * (i % 2 ? dent : [1, 0.8, 0.93][(i / 2) % 3]!);
+      const a = (i / 22) * Math.PI * 2;
+      k.lineTo(Math.cos(a) * d, Math.sin(a) * d);
+    }
+    k.closePath();
+  };
+  // 둘레로 번지는 빛까지 한 장에: 터질 때마다 번짐을 새로 칠하지 않는다
+  const glow = k.createRadialGradient(0, 0, 50, 0, 0, 128);
+  glow.addColorStop(0, `${color}c0`);
+  glow.addColorStop(1, `${color}00`);
+  k.fillStyle = glow;
+  k.fillRect(-128, -128, 256, 256);
+  const big = 96;
+  star(big, 0.6);
+  k.strokeStyle = INK;
+  k.lineWidth = 13;
+  k.stroke();
+  for (const [q, dent, col] of [[big, 0.6, color], [72, 0.62, mix(color, "#ffffff", 0.55)], [50, 0.64, "#fffbe6"]] as const) {
+    star(q, dent);
+    k.fillStyle = col;
+    k.fill();
+  }
+  bursts.set(color, c);
+  return c;
+}
+/** 별무늬들: 방울 위, 대장·주인공 아래. 얼른 부풀었다가 스러진다 */
+function drawBursts(ctx: CanvasRenderingContext2D, v: View, fx: readonly Fx[]): void {
+  if (lowFx) return;
+  for (const f of fx) {
+    if (f.kind !== "burst" || f.t < 0) continue;
+    const k = Math.min(1, f.t / f.life);
+    stampBurst(ctx, f.color, ...toScreen(v, f.x, f.y), (f.radius ?? 50) * v.scale, k, f.ang ?? 0, f.still);
+  }
+}
+/** 별무늬 하나. k는 0(막 터짐)~1(다 스러짐) */
+export function stampBurst(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, radius: number, k: number, ang: number, still = false): void {
+  const q = radius * (128 / 96) * (still ? 1 : 0.62 + 0.46 * (1 - (1 - Math.min(1, k * 2.2)) ** 3));
+  ctx.save();
+  ctx.globalAlpha = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.drawImage(burstArt(color), -q, -q, q * 2, q * 2);
+  ctx.restore();
+}
+
 /** 제자리에는 그리지 않을 방울 (마지막에 닿은 방울은 튕겨 나온 자리에 따로 그린다) */
 let hiddenEnemy: Enemy | null = null;
 export const hideEnemy = (e: Enemy | null): void => void (hiddenEnemy = e);
@@ -426,31 +519,24 @@ function drawEnemy(ctx: CanvasRenderingContext2D, v: View, e: Enemy, time: numbe
     const live = e.chainT > 0 && e.chainDepth >= 1;
     const muted = !live && (e.cause === "whistle" || (e.cause !== null && e.cause !== "ball" && !e.cause.startsWith("chain")));
     const left = live ? Math.min(1, e.chainT / RULES.chain.window) : 0;
-    ctx.lineCap = "round";
+    // 꼬리는 몸에서 굵고 끝으로 스러진다 (굵기가 고른 막대가 화면을 덮어, 터지는 순간보다 막대가 먼저 보였다)
+    const speed = Math.hypot(e.vx, e.vy);
+    const back = Math.atan2(-e.vy, -e.vx);
     if (live) {
-      const base = e.color === "rainbow" ? "#ffffff" : PALETTE[e.color];
-      ctx.globalAlpha = 0.25 + 0.6 * left;
-      ctx.strokeStyle = base;
-      ctx.lineWidth = r * 1.7;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - e.vx * 0.1 * v.scale, y - e.vy * 0.1 * v.scale);
-      ctx.stroke();
+      ctx.globalAlpha = 0.3 + 0.65 * left;
+      drawTail(ctx, x, y, back, speed * 0.135 * v.scale, r * 1.9, e.color === "rainbow" ? "rainbow" : PALETTE[e.color]);
       // 빛: 몸 둘레의 밝은 고리
+      ctx.strokeStyle = e.color === "rainbow" ? "#ffffff" : PALETTE[e.color];
       ctx.lineWidth = Math.max(2, 3 * v.scale);
       ctx.globalAlpha = 0.2 + 0.7 * left;
       ctx.beginPath();
       ctx.arc(x, y, r * (1.35 + 0.15 * Math.sin(time * 18)), 0, Math.PI * 2);
       ctx.stroke();
-      ctx.globalAlpha = 1;
     } else {
-      ctx.strokeStyle = muted ? "rgba(225,230,235,0.32)" : e.color === "rainbow" ? "rgba(255,255,255,0.35)" : PALETTE[e.color] + "66";
-      ctx.lineWidth = r * (muted ? 1.0 : 1.4);
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x - e.vx * 0.06 * v.scale, y - e.vy * 0.06 * v.scale);
-      ctx.stroke();
+      ctx.globalAlpha = muted ? 0.42 : 0.5;
+      drawTail(ctx, x, y, back, speed * 0.08 * v.scale, r * (muted ? 1.2 : 1.6), muted || e.color === "rainbow" ? "#e6ebf2" : PALETTE[e.color]);
     }
+    ctx.globalAlpha = 1;
   }
   if (e.color === "rainbow") {
     const grad = ctx.createConicGradient(time * 2, x, y);
@@ -3634,6 +3720,11 @@ function shaded(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLImag
   return c;
 }
 
+/** 제목 화면 한쪽에 서는 친구 수와 자리 간격 (캔버스 px). 팡 쇼가 공 던지는 친구를 찾을 때도 쓴다 */
+export function menuSpots(room: number, u: number): { side: number; gap: number } {
+  const side = Math.min(4, Math.floor((room - 16 * u) / (96 * u)));
+  return { side, gap: side > 0 ? (room - 16 * u) / side : 0 };
+}
 /**
  * 제목 화면에서 뛰노는 친구들: 메뉴 판 양옆의 언덕에 서서 저마다 다른 때에 깡충 뛴다. 안쪽(판 쪽)을 본다.
  * room은 판 옆의 빈 폭(캔버스 px). 자리가 모자라면 덜 세우고, 폰 세로처럼 아예 없으면 그리지 않는다.
@@ -3642,8 +3733,8 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
-  const r = 27 * u;
-  const side = Math.min(5, Math.floor((room - 16 * u) / (84 * u)));
+  const r = 35 * u;
+  const { side, gap } = menuSpots(room, u);
   if (side <= 0) return;
   // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
   cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin, shy }, i) => {
@@ -3652,7 +3743,6 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     // 왼쪽·오른쪽 번갈아, 바깥쪽 언덕부터
     const left = i % 2 === 0;
     const slot = crowded ? side - 1 : Math.floor(i / 2);
-    const gap = (room - 16 * u) / side;
     // 그림자 친구는 뛰지 않고 가만히 지켜본다
     const beat = calm || shy ? 0.9 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
     // 앞 3할은 뛰고, 내려앉으며 납작해졌다가 돌아온다
@@ -3665,7 +3755,7 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     const foot = h - (slot % 2 ? 15 : 34) * u;
     groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
     ctx.save();
-    ctx.translate(x, foot - jump * 30 * u);
+    ctx.translate(x, foot - jump * 40 * u);
     ctx.scale((1 + land - jump * 0.05) * (left ? 1 : -1), 1 - land + jump * 0.06);
     const art = shy ? shaded(id, plain) : skin ? skinned(id, plain) : plain;
     if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
@@ -4310,6 +4400,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     drawEnemy(ctx, v, gift, time);
     drawGiftMark(ctx, ...toScreen(v, gift.x, gift.y), gift.radius * v.scale, v.scale, time);
   }
+  drawBursts(ctx, v, fx);
   for (const e of g.enemies) if (e.rank !== "normal") drawEnemy(ctx, v, e, time);
   drawWires(ctx, g, v, time);
   // 별가루: 비스듬히 떨어지는 별과 꼬리, 떨어질 자리의 작은 고리
@@ -4714,7 +4805,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     }
     const [x, y] = toScreen(v, f.x, f.y);
     // t가 음수면 아직 나올 차례가 아니다 (늦게 터지는 효과)
-    if (f.t < 0 || f.kind === "shape" || f.kind === "rays" || f.kind === "splat" || wideRing(f)) continue;
+    if (f.t < 0 || f.kind === "shape" || f.kind === "rays" || f.kind === "splat" || f.kind === "burst" || wideRing(f)) continue;
     // 효과를 줄였으면 장식 입자는 그리지 않는다 (고리·선·글자는 무슨 일이 났는지 알려 주므로 남긴다)
     if (lowFx && (f.kind === "flash" || f.kind === "spark" || f.kind === "star" || f.kind === "bubble" || f.kind === "shard" || f.kind === "coin")) continue;
     const k = f.t / f.life;
