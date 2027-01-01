@@ -1,4 +1,4 @@
-import { bakeVoice, musicTick, musicVoices, openMusic } from "./music.ts";
+import { bakeVoice, musicTick, musicVoices, openMusic, shiftFor, tuned } from "./music.ts";
 import { celesta, drip, glass, kalimba, marimba, RATE, room, Tape, thump, wood } from "./synth.ts";
 export { musicUntil, setMusicMood, setMusicScene, setMusicStage } from "./music.ts";
 
@@ -156,11 +156,15 @@ export function unlock(): void {
     wetOut = ac.createGain();
     const conv = ac.createConvolver();
     conv.normalize = false;
-    const [l, r] = room(0.9, ac.sampleRate);
-    const ir = ac.createBuffer(2, l.length, ac.sampleRate);
-    ir.getChannelData(0).set(l);
-    ir.getChannelData(1).set(r);
-    conv.buffer = ir;
+    // 울림의 꼴은 처음 누른 일이 끝난 뒤에 만든다: 저사양에서 첫 누름이 그만큼 덜 걸린다 (그 사이 몇 ms는 울림만 없다)
+    const made = ac;
+    setTimeout(() => {
+      const [l, r] = room(0.9, made.sampleRate);
+      const ir = made.createBuffer(2, l.length, made.sampleRate);
+      ir.getChannelData(0).set(l);
+      ir.getChannelData(1).set(r);
+      conv.buffer = ir;
+    }, 0);
     sfxSend.connect(conv);
     musicSend.connect(conv);
     conv.connect(wetOut);
@@ -178,10 +182,11 @@ export function unlock(): void {
 export const MAX_VOICES = 32;
 let voices = 0;
 export const voiceCount = (): number => voices;
-function hold(node: AudioBufferSourceNode): void {
+function hold(node: AudioBufferSourceNode, done?: () => void): void {
   voices++;
   node.onended = () => {
     voices--;
+    done?.();
   };
 }
 
@@ -199,11 +204,14 @@ const lastPlayed: Record<string, number> = {};
 let started = 0;
 /** 지금까지 낸 효과음 수: 단추를 누른 뒤 그대로면 '제 소리가 없는 단추'라 기본 "톡"을 낸다 */
 export const soundCount = (): number => started;
+/** 이름마다 낸 수 (점검용: 너무 잦은 소리를 찾는다. tools/sound-mix.mjs) */
+export const soundTally: Record<string, number> = {};
 function gate(name: string): boolean {
   const now = performance.now();
   if (now - (lastPlayed[name] ?? -1e9) < (SOUND_GAP[name] ?? 0)) return false;
   lastPlayed[name] = now;
   started++;
+  soundTally[name] = (soundTally[name] ?? 0) + 1;
   return true;
 }
 
@@ -231,6 +239,14 @@ function warmUp(): void {
     setTimeout(next, 12);
   };
   setTimeout(next, 60);
+}
+
+/** 몇 초씩 이어지는 징글. 새 판이 시작되면 남은 꼬리를 줄여 끈다 */
+const JINGLES = new Set(["win", "death", "unlock", "dailyDone"]);
+const jingles = new Set<() => void>();
+export function hushJingles(): void {
+  for (const hush of jingles) hush();
+  jingles.clear();
 }
 
 interface Play {
@@ -269,12 +285,22 @@ function play(key: string, { v, rate = 1, delay = 0, pan = 0, wet = 0.12, loose 
     out = p;
   }
   out.connect(master);
+  let done: (() => void) | undefined;
+  if (JINGLES.has(key)) {
+    const ctx = ac;
+    const hush = (): void => {
+      gn.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+      src.stop(ctx.currentTime + 0.3);
+    };
+    jingles.add(hush);
+    done = () => void jingles.delete(hush);
+  }
   if (wet > 0 && sfxSend) {
     const w = ac.createGain();
     w.gain.value = wet;
     out.connect(w).connect(sfxSend);
   }
-  hold(src);
+  hold(src, done);
   src.start(ac.currentTime + delay);
 }
 
@@ -331,14 +357,17 @@ const RECIPES: Record<string, () => Float32Array> = {
     kalimba(t, 0.002, f, 0.42);
     glass(t, 0.006, f * 2, 0.17);
   })])),
-  throwBall: tape(0.24, (t) => {
-    t.hiss(0, 0.17, 1, 700, 2300, 1.1, 0.45, 1.6);
-    t.slide(0, 300, 470, 0.05, 0.05, 0.3, 0.012);
-  }, 5000),
-  stick: tape(0.14, (t) => {
-    t.slide(0, 430, 250, 0.014, 0.034, 1, 0.002);
-    t.hiss(0, 0.02, 0.3, 1200, 700, 0.8);
-  }),
+  // 가장 자주 나는 둘(던지기는 초당 두 번)은 셋씩 만들어 돌려 쓴다
+  ...Object.fromEntries([0, 1, 2].flatMap((k) => [
+    [`throw${k}`, tape(0.24, (t) => {
+      t.hiss(0, 0.16 + k * 0.012, 1, 620 + k * 110, 2400 - k * 260, 1.1, 0.38 + k * 0.08, 1.6);
+      t.slide(0, 290 + k * 26, 440 + k * 40, 0.05, 0.05, 0.3 - k * 0.05, 0.012);
+    }, 5000)],
+    [`stick${k}`, tape(0.14, (t) => {
+      t.slide(0, 430 + k * 45, 250 + k * 22, 0.014, 0.034 - k * 0.004, 1, 0.002);
+      t.hiss(0, 0.02, 0.3 + k * 0.1, 1200 + k * 300, 700, 0.8);
+    })],
+  ])),
   cushion: tape(0.2, (t) => {
     wood(t, 0, 880, 1);
     t.ring(0, 440, 0.35, 0.03);
@@ -606,39 +635,50 @@ const RECIPES: Record<string, () => Float32Array> = {
   }, 5000),
 };
 
-let turn = 0;
+/** 변형 돌려 쓰기: 소리마다 따로 센다 (함께 세면 던지기·붙음·팡이 늘 같은 짝으로 맞물린다) */
+const turns: Record<string, number> = {};
+const next = (name: string, n: number): string => `${name}${(turns[name] = ((turns[name] ?? 0) + 1) % n)}`;
+/** 배경 음악의 화음과 반음으로 부딪치지 않게 옮긴 높이 */
+function inTune(f: number): number {
+  const s = Math.round(12 * Math.log2(f / 523.25));
+  return f * Math.pow(2, (tuned(s) - s) / 12);
+}
 /** 높이 f의 연쇄 음을 가까운 표본으로 */
-function chime(f: number, p: Play): void {
+function chime(hz: number, p: Play): void {
+  const f = inTune(hz);
   const i = f < 880 ? 0 : f < 1760 ? 1 : 2;
   play(`chain${i}`, { yieldAt: 22, ...p, rate: f / NOTE_BASES[i]! });
 }
 /** 구운 소리 하나를 그대로 */
-const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay });
+const one = (key: string, v: number, wet = 0.14, delay = 0): void => play(key, { v, wet, delay, rate: toChord(key, delay) });
+/** 화음이 들어 있는 긴 소리와 그 바탕음(도에서 반음): 지금 울리는 화음 위로 옮겨 튼다 */
+const TRIADS: Record<string, number> = { levelUp: 0, chest: 0, clear: 0, evolve: 0, heal: 0, revive: 0, unlock: 0, star: 0, milestone: 0, achieve: 0, card: 0, bank: 0, bankFull: 0, buy: 0, coin: 0, tallyEnd: 0, dailyStart: 0, dailyDone: 0, eclipseEnd: 0, parade: 0, starfall: 0, start: 0, moon: 7, forkOpen: 7, forkPact: 7 };
+const toChord = (key: string, delay = 0): number => (key in TRIADS ? Math.pow(2, shiftFor(TRIADS[key]!, delay) / 12) : 1);
 
 /** 소리마다의 크기(v)는 전과 비슷하게 맞췄다 (tools/sound-measure.mjs) */
 export const sfx = {
   /** 팡: 물방울 "폭". 연쇄가 이어지면 마림바·유리 음이 5음계로 한 칸씩 오른다. 큰 무리는 낮고 길게. pan은 화면의 좌우 */
   pop(size: number, chainDepth: number, pan = 0): void {
     const big = size >= 5;
-    turn++;
-    play(big ? `popBig${turn % 2}` : `pop${turn % 4}`, { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
+    play(big ? next("popBig", 2) : next("pop", 4), { v: big ? 0.52 : 0.44, rate: 1.08 - Math.min(8, size) * 0.02, pan, wet: big ? 0.2 : 0.13, loose: 0.07, yieldAt: 26 });
     if (chainDepth > 0) chime(comboPitch(chainDepth), { v: Math.max(0.17, 0.32 - chainDepth * 0.011), pan: pan * 0.6, wet: 0.3, delay: 0.012 });
     // 몰려 있을 때는 첫 팡의 여린 음을 뺀다
     else if (voices < 20) chime(comboPitch(0), { v: 0.08, pan, wet: 0.12, delay: 0.01 });
   },
   /** 공 던지기: 부드러운 "슉" */
   throwBall(): void {
-    play("throwBall", { v: 0.2, wet: 0.05, loose: 0.06 });
+    play(next("throw", 3), { v: 0.15, wet: 0.05, loose: 0.06 });
   },
   /** 공이 무리에 붙음: 말랑한 "톡" */
   stick(pan = 0): void {
-    play("stick", { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
+    play(next("stick", 3), { v: 0.2, pan, wet: 0.08, loose: 0.05, yieldAt: 24 });
   },
   /** 쿠션: 나무 "톡". 쿠션 수가 늘수록 음이 올라간다 */
   cushion(n: number, pan = 0): void {
-    const f = comboPitch(Math.min(9, n + 1)) * 1.5;
+    const raw = comboPitch(Math.min(9, n + 1)) * 1.5;
+    const f = inTune(raw);
     play("cushion", { v: 0.27, rate: f / 880 / 1.2, pan, wet: 0.2, loose: 0.01 });
-    if (n >= 2) chime(f / 1.5, { v: 0.12, pan, wet: 0.25 });
+    if (n >= 2) chime(raw / 1.5, { v: 0.12, pan, wet: 0.25 });
   },
   /** 내가 맞음: 둔한 "툭"과 낮은 울림 */
   hit(): void {
@@ -794,7 +834,7 @@ export const sfx = {
   },
   /** 저금통에 동전이 쌓임: 맑은 종 두 음. 찰수록(fill 0~1) 높아진다 */
   coin(fill: number): void {
-    play("coin", { v: 0.09, rate: Math.pow(2, (Math.round(Math.min(1, Math.max(0, fill)) * 7) - 5) / 12), wet: 0.2 });
+    play("coin", { v: 0.09, rate: toChord("coin") * Math.pow(2, [-5, -3, 0, 2, 4, 7, 9, 12][Math.round(Math.min(1, Math.max(0, fill)) * 7)]! / 12), wet: 0.2 });
   },
   /** 저금통이 가득 참: 다음 공에 터진다는 신호 */
   bankFull(): void {
@@ -808,11 +848,11 @@ export const sfx = {
   stamp(tier: number): void {
     const after = 0.9; // 결과 팡파르 뒤에
     one("stampDown", 0.42, 0.14, after);
-    [12, 16, 19, 24].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => play("stampUp", { v: 0.2, rate: Math.pow(2, s / 12), wet: 0.3, delay: after + 0.12 + i * 0.09 }));
+    [12, 16, 19, 24].slice(0, Math.min(2, Math.max(0, tier)) + 2).forEach((s, i) => play("stampUp", { v: 0.2, rate: Math.pow(2, (s + shiftFor(0, after)) / 12), wet: 0.3, delay: after + 0.12 + i * 0.09 }));
   },
-  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 반음 위 */
+  /** 끝없는 밤 20·30·40·50: 밤이 깊어지는 짧은 팡파르. 높은 스테이지일수록 조금 크게 (반음씩 올리면 배경 음악과 어긋난다) */
   milestone(stage: number): void {
-    play("milestone", { v: 0.3, rate: Math.pow(2, Math.max(0, Math.floor(stage / 10) - 2) / 12), wet: 0.32 });
+    play("milestone", { v: 0.28 + 0.03 * Math.min(4, Math.max(0, Math.floor(stage / 10) - 2)), rate: toChord("milestone"), wet: 0.32 });
   },
   /** 업적 알림: 맑은 종 두 번 (새로 열림의 "따라란"과 구별) */
   achieve(): void {

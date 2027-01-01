@@ -73,6 +73,8 @@ async function run([lang, [w, h]]) {
     await page.waitForTimeout(350);
     const m = await page.evaluate(() => {
       const o = document.getElementById("overlay");
+      // 등장 움직임은 끝난 모습으로 잰다: 4K는 그리기가 느려, 커졌다 작아지는 꼬리표가 단추 밖으로 나간 순간을 '잘린 글'로 적었다
+      for (const a of document.getAnimations()) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
       const p = document.querySelector("#overlay .panel")?.getBoundingClientRect();
       const doc = document.documentElement;
       // 칸보다 넘치거나 숨김에 걸려 잘린 글 (제목 로고 h1은 글자를 기울여 늘 걸리므로 뺀다)
@@ -214,7 +216,7 @@ async function run([lang, [w, h]]) {
   await p.context().close();
 
   // '○코인만 더 모으면' 줄: 1280×720에서 UI 크기를 200%로 골라도 글이 잘리거나 옆으로 나가지 않는다
-  // (친구를 다 연 세이브에서는 첫 화면 아래에 있어 내려야 보인다: 강화 화면은 원래 내려 보는 화면이다)
+  // (친구를 다 연 세이브에서도 첫 화면에 보인다: 제목 줄에 있다)
   if (w === 1280 && h === 720) {
     p = await open({ ...base, runs: 20, coins: 60, meta: {} });
     await p.evaluate(() => localStorage.setItem("pop-club-survivors-ui-scale", "2"));
@@ -224,14 +226,14 @@ async function run([lang, [w, h]]) {
     await p.waitForTimeout(350);
     // 처음 열린 그대로 본다 (measure는 아래로 내려 본다)
     const cut = await p.evaluate(() => {
-      const line = document.querySelector("#overlay .notice.advice");
+      const line = document.querySelector("#overlay .save-up");
       if (!line) return "줄이 없다";
       const box = line.getBoundingClientRect();
       const out = [...line.querySelectorAll("*")].filter((e) => e.getClientRects().length).filter((e) => {
         const r = e.getBoundingClientRect();
         return e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0 ? true : r.left < box.left - 1 || r.right > box.right + 1 || r.bottom > box.bottom + 1;
       });
-      if (box.left < 0 || box.right > innerWidth) return `줄이 화면 밖 (${Math.round(box.right)}×${Math.round(box.bottom)})`;
+      if (box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight) return `줄이 화면 밖 (${Math.round(box.right)}×${Math.round(box.bottom)})`;
       return out.map((e) => e.textContent.slice(0, 30)).join(" / ");
     });
     if (cut) (bad++, console.log(`✗ ${lang} ${w}×${h} 200%: '모으면' 줄 ${cut}`));
@@ -288,20 +290,23 @@ async function run([lang, [w, h]]) {
     await p.locator("#overlay .resume").click();
     await p.waitForTimeout(500);
     await measure(p, "shop");
-    // 상점에서 넘어온 스테이지의 첫 그림: 표시가 숨은 채 폭을 재면 자리가 남아도 무기 이름을 뺀다. 첫 0.6초에 보인 이름을 창 크기 신호로 다시 잰 것과 견준다
+    // 상점에서 넘어온 스테이지의 첫 그림: 표시가 숨은 채 폭을 재면 자리가 남아도 무기 이름을 뺀다. 처음 나타난 뒤 0.6초 동안 보인 이름을 창 크기 신호로 다시 잰 것과 견준다
+    // (누른 때부터 0.6초로 재면 느린 컴퓨터에서는 아직 그려지지 않은 것을 '이름이 비었다'고 적었다)
     const names = () => p.evaluate(() => [...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
     const seen = await p.evaluate(async () => {
       document.querySelector("#hud .weapons")?.remove();
       [...document.querySelectorAll("#overlay button")].find((x) => x.dataset.act === "next-stage")?.click();
       const out = new Set();
-      for (const end = performance.now() + 600; performance.now() < end; await new Promise((r) => requestAnimationFrame(r)))
-        if (!document.querySelector("#hud").hidden && document.querySelector("#hud .weapons")) out.add([...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
+      let end = 0;
+      for (const limit = performance.now() + 15000; performance.now() < (end || limit); await new Promise((r) => requestAnimationFrame(r)))
+        if (!document.querySelector("#hud").hidden && document.querySelector("#hud .weapons") && (end ||= performance.now() + 600)) out.add([...document.querySelectorAll("#hud .weapons .wname")].map((e) => e.textContent).join("|"));
       return [...out];
     });
     await p.evaluate(() => dispatchEvent(new Event("resize")));
     await p.waitForTimeout(300);
     const again = await names();
-    if (!again.replaceAll("|", "") || !seen.length || seen.some((x) => x !== again)) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지 첫머리의 무기 이름 "${seen.join('" → "')}", 다시 재면 "${again}"`));
+    if (!seen.length) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지를 넘긴 뒤 15초 안에 무기 줄이 나타나지 않았다`));
+    else if (!again.replaceAll("|", "") || seen.some((x) => x !== again)) (bad++, console.log(`✗ ${lang} ${w}×${h}: 스테이지 첫머리의 무기 이름 "${seen.join('" → "')}", 다시 재면 "${again}"`));
     if (await until("[data-fork]")) await measure(p, "fork");
     await jump(13);
     await p.locator("#overlay .resume").click();

@@ -32,7 +32,7 @@ const STEPS = [
   ["big-files", process.execPath, ["tools/big-files.mjs"]],
   // 나란히 돌려도 되는 것 (긴 것부터)
   ...(full ? [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "200", "--workers", "2"], undefined, true]] : []),
-  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "quit-check", "safe-focus-check", "deck-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
+  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "music-check", "title-check", "hit-fx-check", "boss-hud-check", "menu-input-check", "focus-lost-check", "old-save-check", "extreme-check", "quit-check", "safe-focus-check", "deck-check", "flow", "floor-contrast", "css-nest-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
   ...(full ? [] : [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "30"], undefined, true]]),
   // 누른 것이 먹는지 시간을 재며 보는 것은 다른 것과 함께 돌리지 않는다
   ...["input-check", "keys-check", "tap-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),

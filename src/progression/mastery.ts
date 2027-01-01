@@ -44,7 +44,7 @@ export function starsOf(save: SaveData, characterId: string): Star[] {
       case "endless": {
         const goal = s.n!;
         const value = Math.min(goal, rec?.endlessBest ?? 0);
-        return { id: s.id, done: value >= goal, text: `끝없는 밤 ${goal}스테이지`, value, goal };
+        return { id: s.id, done: value >= goal, text: `끝없는 밤 ${goal}스테이지 넘기기`, value, goal };
       }
       case "branches": {
         const start = CHARACTERS[characterId]!.startWeapon;

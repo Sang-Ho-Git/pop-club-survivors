@@ -4,6 +4,7 @@
 //   node tools/build-store.mjs logo capsule     이름이 이 글자로 시작하는 것만 굽기
 // 게임 빌드에는 들어가지 않는다. 등장인물과 풍경 원화는 tools/build-art.mjs의 것을 같이 쓴다.
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
@@ -103,6 +104,7 @@ const logoSvg = (w, h) => svg(w, h, `<g transform="translate(${w / 2} ${h / 2 - 
 /**
  * o.moon [x, y, 배율], o.logo [x, y, 폭], o.cast [[id, x, y, 배율, 기울기, 뒤집기]] (뒤에서 앞으로), o.balls / o.front [x, y, 반지름, 색, 기울기, 흐림],
  * o.boss [종류, 몸 색, x, y, 배율], o.pops [x, y, 크기, 색], o.castle [x, 배율], o.ground 앞 언덕 꼭대기 높이,
+ * o.shot [[x0, y0, 꺾는 x, y, x1, y1, 공 반지름, 색]] 던진 색 공과 꼬리, o.hits 주인공 앞에서 터지는 것 [x, y, 크기, 색],
  * o.dim 전체를 어둡게 덮는 정도, o.grain 0이면 고운 결을 빼서 png 용량을 줄인다
  */
 function scene(W, H, o) {
@@ -135,6 +137,10 @@ function scene(W, H, o) {
   const balls = (o.balls ?? []).map((a) => ball(a)).join("");
   const front = (o.front ?? []).map((a) => ball(a)).join("");
   const pops = (o.pops ?? []).map((a) => pop(...a)).join("");
+  const hits = (o.hits ?? []).map((a) => pop(...a)).join("");
+  // 꼬리는 주인공 뒤로 지나가고, 공은 터지는 빛보다 앞에 온다
+  const shots = (o.shot ?? []).map((a, i) => throwArt(a, i));
+  const [trails, thrown] = [0, 1].map((k) => shots.map((a) => a[k]).join(""));
   // 로고 뒤의 어둠은 주인공보다 뒤에 깐다 (얼굴이 어두워지지 않게)
   const logoShade = o.logo ? `<ellipse cx="${o.logo[0]}" cy="${o.logo[1]}" rx="${o.logo[2] * 0.56}" ry="${o.logo[2] * 0.25}" fill="#0d0a40" fill-opacity="0.42" filter="url(#b46)"/>` : "";
   const logo = o.logo ? `<g transform="translate(${o.logo[0]} ${o.logo[1]}) scale(${o.logo[2] / LOGO.w})">${logoArt(o.deco ?? true)}</g>` : "";
@@ -145,20 +151,43 @@ function scene(W, H, o) {
     ${stars}<g transform="translate(${mx} ${my}) scale(${mk})">${moonArt(0, 0, 156)}</g>
     ${clouds}${soap}${castle}${back}<ellipse cx="${VW / 2}" cy="830" rx="${VW * 0.6}" ry="70" fill="#e07ad8" fill-opacity="0.35" filter="url(#b20)"/>
     ${candy}${pops}${stage}<ellipse cx="${o.groundX ?? VW / 2}" cy="820" rx="620" ry="200" fill="#bfeaff" fill-opacity="0.28" filter="url(#b46)"/>
-    ${logoShade}${balls}${boss}${cast}${front}${logo}
+    ${logoShade}${balls}${boss}${trails}${cast}${hits}${thrown}${front}${logo}
     <defs>${sceneDefs()}${kit.defs()}${GRAIN(0.025)}</defs>
     ${o.dim ? `<rect width="${VW}" height="${VH}" fill="#0b0a30" fill-opacity="${o.dim}"/>` : ""}${o.grain === 0 ? "" : `<rect width="${VW}" height="${VH}" filter="url(#grain)"/>`}</svg>`;
 }
 
+/** 던진 색 공: 굽은 길을 따라 굵어지는 꼬리와 윤기 나는 공. 게임의 공처럼 얼굴 없이 흰 무늬만 있다 */
+function throwArt([x0, y0, cx, cy, x1, y1, q, c], i) {
+  const hex = { r: "#ff5470", b: "#42a5ff", y: "#ffd43b", g: "#3ddc84" }[c];
+  const up = [];
+  const down = [];
+  for (let k = 0; k <= 30; k++) {
+    const t = k / 30;
+    const x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * cx + t * t * x1;
+    const y = (1 - t) ** 2 * y0 + 2 * t * (1 - t) * cy + t * t * y1;
+    const a = Math.atan2((1 - t) * (cy - y0) + t * (y1 - cy), (1 - t) * (cx - x0) + t * (x1 - cx));
+    const w = q * 0.86 * t;
+    up.push([x - Math.sin(a) * w, y + Math.cos(a) * w]);
+    down.unshift([x + Math.sin(a) * w, y - Math.cos(a) * w]);
+  }
+  const line = (m) => poly([...up, ...down].map(([x, y], k) => (k <= 30 ? [x + (down[30 - k][0] - x) * (1 - m) / 2, y + (down[30 - k][1] - y) * (1 - m) / 2] : [x + (up[61 - k][0] - x) * (1 - m) / 2, y + (up[61 - k][1] - y) * (1 - m) / 2])));
+  return [`<defs><linearGradient id="sh${i}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}"><stop offset="0" stop-color="${hex}" stop-opacity="0"/><stop offset="0.35" stop-color="${hex}" stop-opacity="0.75"/><stop offset="1" stop-color="${hex}"/></linearGradient>${rad(`so${i}`, [[0, mix(hex, "#ffffff", 0.7)], [0.5, hex], [1, mix(hex, INK, 0.35)]], 0.36, 0.3, 0.8)}</defs>
+    <path d="${line(1)}" fill="url(#sh${i})"/><path d="${line(0.42)}" fill="#fff" fill-opacity="0.5"/>`, `<circle cx="${x1}" cy="${y1}" r="${q * 1.5}" fill="${hex}" fill-opacity="0.6" filter="url(#b20)"/><circle cx="${x1}" cy="${y1}" r="${q}" fill="url(#so${i})" stroke="${INK}" stroke-width="${n1(q * 0.15)}"/><circle cx="${x1}" cy="${y1}" r="${n1(q * 0.38)}" fill="#fff"/><ellipse cx="${n1(x1 - q * 0.4)}" cy="${n1(y1 - q * 0.52)}" rx="${n1(q * 0.26)}" ry="${n1(q * 0.15)}" transform="rotate(-35 ${n1(x1 - q * 0.4)} ${n1(y1 - q * 0.52)})" fill="#fff" fill-opacity="0.9"/>`];
+}
+
 /* 크기마다의 구도 (가로는 세로 1080 기준 좌표) */
+// 헤더는 상점에서 가로 200~460px로 줄어 보인다: 스무 명을 늘어놓으면 얼굴이 점이 된다. 다섯만 크게 세우고,
+// 왼쪽에서 던진 빨간 공이 오른쪽 빨간 방울 셋에 꽂혀 터지는 순간(이 게임에서 하는 일)을 함께 보인다
 const header = () =>
   // 2311×1080
   scene(920, 430, {
-    moon: [1155, 330, 2.3], logo: [1155, 262, 1160], ground: 720,
-    cast: lineup(1110, 89, [698, 0.71], [890, 0.81]),
-    balls: [[150, 520, 70, "b", -10], [300, 330, 56, "y", 10], [2150, 500, 72, "r", 10], [2010, 310, 56, "g", -10]],
-    front: [[118, 930, 118, "r", -8], [2194, 930, 120, "b", 8]],
-    clouds: [[330, 560, 1.4], [1980, 560, 1.4]], castle: [[640, 1.3], [1690, 1.2]],
+    moon: [1155, 330, 2.3], logo: [1155, 262, 1160], ground: 790, look: [1155, 800],
+    cast: [["boomer", 560, 812, 1.28, -6], ["prank", 1752, 812, 1.28, 6], ["cue", 838, 872, 1.42, -4, -1], ["fizzy", 1478, 872, 1.42, 4], ["olly", 1155, 900, 1.62, 0]],
+    shot: [[330, 640, 1100, 420, 1880, 556, 58, "r"]],
+    hits: [[2056, 560, 124, "r"], [2200, 400, 84, "r"], [1930, 330, 74, "r"]],
+    balls: [[120, 420, 92, "b", -10], [330, 250, 66, "y", 10], [300, 590, 74, "g", 8], [2130, 180, 62, "g", -10], [2240, 720, 84, "y", 8]],
+    front: [[110, 800, 104, "y", 8], [300, 980, 112, "b", -8], [90, 1040, 96, "g", 6], [2010, 980, 110, "g", 8], [2220, 980, 128, "b", -8]],
+    clouds: [[330, 620, 1.4], [1980, 660, 1.4]], castle: [],
   });
 const LAYOUT = {
   // 상점
@@ -171,12 +200,13 @@ const LAYOUT = {
     w: 1232, h: 706, // 1885×1080
     src: () =>
       scene(1232, 706, {
-        moon: [942, 330, 2.1], logo: [942, 260, 1060], ground: 740,
-        cast: lineup(942, 74.5, [684, 0.62], [862, 0.72]),
-        balls: [[210, 742, 58, "r", -12], [100, 812, 70, "r", 10], [1684, 742, 58, "b", 10], [1790, 812, 70, "b", -8], [180, 500, 44, "g", -8], [250, 430, 36, "g", 8], [1700, 480, 46, "y", 8], [1630, 410, 36, "y", -8]],
-        front: [[290, 984, 76, "g", 9], [736, 1038, 42, "b", -8], [1150, 1040, 44, "y", 8], [1560, 1030, 50, "r", -8], [70, 1020, 130, "b", 10, "b3"], [1846, 1030, 124, "y", -10, "b3"]],
-        pops: [[1740, 190, 86, "b"], [140, 220, 78, "r"]], clouds: [[440, 540, 1.3], [1450, 540, 1.3]], castle: [[330, 1.2], [1560, 1.05]],
-        lolly: [[60, 640, 50, "#ffd43b", -7], [1830, 620, 54, "#ff6fb5", 7]],
+        moon: [942, 330, 2.1], logo: [942, 250, 1040], ground: 780, look: [942, 800],
+        cast: [["boomer", 440, 770, 1.12, -6], ["prank", 1446, 770, 1.12, 6], ["cue", 668, 838, 1.26, -4, -1], ["fizzy", 1222, 838, 1.26, 4], ["olly", 942, 868, 1.44, 0]],
+        shot: [[210, 620, 850, 420, 1520, 556, 52, "r"]],
+        hits: [[1676, 560, 108, "r"], [1780, 410, 74, "r"], [1610, 400, 62, "r"]],
+        balls: [[96, 400, 78, "b", -10], [250, 240, 54, "y", 10], [226, 540, 62, "g", 8], [1700, 190, 58, "g", -10], [1800, 700, 70, "y", 8]],
+        front: [[90, 760, 88, "y", 8], [240, 930, 96, "b", -8], [70, 1020, 86, "g", 6], [540, 1040, 50, "r", 6], [1330, 1044, 48, "y", -6], [1620, 944, 92, "g", 8], [1800, 980, 112, "b", -8]],
+        clouds: [[330, 640, 1.2], [1600, 660, 1.2]],
       }),
   },
   capsule_vertical: {
@@ -257,6 +287,13 @@ const LAYOUT = {
         lolly: [[1690, 720, 40, "#ff6fb5", 5]],
       }),
   },
+};
+/** 윈도우 설치 화면 (electron-builder가 desktop/build/의 이 이름을 알아서 가져다 쓴다): 첫·끝 쪽의 왼쪽 그림과 나머지 쪽의 오른쪽 위 그림. 지울 때도 같은 그림을 쓴다 */
+const INSTALL = {
+  // 164×314 → 세로 1080 기준 564×1080
+  installerSidebar: { w: 164, h: 314, src: () => scene(164, 314, { moon: [282, 250, 1.5], logo: [282, 210, 520], deco: false, ground: 820, cast: [["cue", 150, 640, 0.72, -6, -1], ["prank", 420, 640, 0.72, 5], ["olly", 282, 900, 1.35, 0]], balls: [[70, 430, 40, "y", -10], [496, 420, 40, "g", 10]], front: [[58, 1016, 74, "b", 10], [508, 1014, 76, "r", -8]], grain: 0 }) },
+  // 150×57 → 2842×1080
+  installerHeader: { w: 150, h: 57, src: () => scene(150, 57, { moon: [1900, 480, 2.8], logo: [1000, 540, 1900], deco: false, ground: 940, cast: [["olly", 2400, 860, 3.1, 0]], grain: 0 }) },
 };
 /** 앱 아이콘: 몽글 얼굴을 크게 (작게 줄어도 알아보게) */
 const appIconSvg = () =>
@@ -413,6 +450,7 @@ const jobs = [
   ["shortcut_icon.png", appIconSvg(), 256, 256],
   // 데스크톱 앱·설치 파일 아이콘 (상점 바로가기 아이콘과 같은 그림)
   ["../../desktop/build/icon.png", appIconSvg(), 512, 512],
+  ...Object.entries(INSTALL).map(([n, l]) => [`../../desktop/build/${n}.bmp`, l.src(), l.w, l.h]),
   ...Object.entries(ACHIEVEMENTS).flatMap(([id, src]) => [
     [`achievements/${id}.png`, src, 256, 256],
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.66) contrast(0.95)"],
@@ -425,12 +463,14 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, src, w, h, filter] of jobs) {
   if ((EN || DUO) && !TEXTED.test(name)) continue;
-  if (only.length && !only.some((o) => name.startsWith(o))) continue;
-  const png = name.endsWith(".png");
+  if (only.length && !only.some((o) => name.startsWith(o) || name.split("/").pop().startsWith(o))) continue;
+  const png = /\.(png|bmp)$/.test(name);
   // 히어로는 반올림 때문에 맨 윗줄이 살짝 비쳤다: 밤하늘 색을 깐다
   const buf = await bake(page, name.startsWith("library_hero") ? src.replace("<svg ", '<svg style="background:#120d38" ') : src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);
   mkdirSync(dirname(`${OUT}/${name}`), { recursive: true });
-  writeFileSync(`${OUT}/${name}`, buf);
+  // 설치 화면은 24비트 bmp만 받는다
+  if (name.endsWith(".bmp")) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "png_pipe", "-i", "-", "-pix_fmt", "bgr24", `${OUT}/${name}`], { input: buf });
+  else writeFileSync(`${OUT}/${name}`, buf);
   console.log(`${name} ${w}×${h} ${(buf.length / 1024).toFixed(0)}KB`);
 }
 await browser.close();

@@ -22,6 +22,16 @@ const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gestur
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
 await ctx.addInitScript(() => {
   window.__made = 0;
+  // 살아 있는 오디오 버퍼의 크기: JS 힙에 안 잡힌다. 수거된 것은 뺀다
+  window.__buf = 0;
+  const gone = new FinalizationRegistry((n) => (window.__buf -= n));
+  const cb = BaseAudioContext.prototype.createBuffer;
+  BaseAudioContext.prototype.createBuffer = function (ch, len, rate) {
+    const b = cb.call(this, ch, len, rate);
+    window.__buf += ch * len * 4;
+    gone.register(b, ch * len * 4);
+    return b;
+  };
   for (const f of ["createOscillator", "createBufferSource"]) {
     const real = BaseAudioContext.prototype[f];
     BaseAudioContext.prototype[f] = function (...a) {
@@ -62,12 +72,14 @@ for (let minute = 1; minute <= MINUTES; minute++) {
   const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map((x) => [x.name, x.value]));
   const s = await p.evaluate(() => {
     const g = [...window.__pop.perf.gaps].sort((a, b) => a - b);
+    // 월드를 그리는 데 든 시간의 평균 (프레임 간격은 화면 주사율에 묶여 차이가 안 보인다)
+    const draw = +(window.__pop.perf.draw / Math.max(1, window.__pop.perf.frames)).toFixed(2);
     window.__pop.perfReset();
     const at = (q) => +(g[Math.floor((g.length - 1) * q)] ?? 0).toFixed(1);
-    return { stage: window.__pop.stage, screen: window.__pop.screen, enemies: window.__pop.enemies ?? 0, f50: at(0.5), f95: at(0.95), f99: at(0.99), over50: g.filter((x) => x > 50).length, frames: g.length, made: window.__made };
+    return { stage: window.__pop.stage, screen: window.__pop.screen, enemies: window.__pop.enemies ?? 0, f50: at(0.5), f95: at(0.95), f99: at(0.99), over50: g.filter((x) => x > 50).length, frames: g.length, draw, buf: +(window.__buf / 1e6).toFixed(2), made: window.__made };
   });
   rows.push({ minute, heap: +(m.JSHeapUsedSize / 1e6).toFixed(1), dom: m.Nodes, listeners: m.JSEventListeners, audio: m.AudioHandlers, ...s });
-  const table = ["| 분 | 스테이지 | 화면 | 방울 | 힙(MB) | DOM | 리스너 | 오디오 처리기 | 만든 소리(누적) | 프레임 간격 50/95/99%(ms) | 50ms 넘은 프레임 |", "|---|---|---|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.minute} | ${r.stage} | ${r.screen} | ${r.enemies} | ${r.heap} | ${r.dom} | ${r.listeners} | ${r.audio} | ${r.made} | ${r.f50} / ${r.f95} / ${r.f99} | ${r.over50} |`)];
+  const table = ["| 분 | 스테이지 | 화면 | 방울 | 힙(MB) | DOM | 리스너 | 오디오 처리기 | 오디오 버퍼(MB) | 만든 소리(누적) | 그리기 ms | 프레임 간격 50/95/99%(ms) | 50ms 넘은 프레임 |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|", ...rows.map((r) => `| ${r.minute} | ${r.stage} | ${r.screen} | ${r.enemies} | ${r.heap} | ${r.dom} | ${r.listeners} | ${r.audio} | ${r.buf} | ${r.made} | ${r.draw} | ${r.f50} / ${r.f95} / ${r.f99} | ${r.over50} |`)];
   writeFileSync(`${OUT}/report.md`, `# 한 시간 실시간 (${CHAR}, x1)\n\n${table.join("\n")}\n\n${problems.length ? problems.map((x) => `- ${x}`).join("\n") : "오류·멈춤 없음"}\n`);
   if (minute % 10 === 0) await p.screenshot({ path: `${OUT}/m${minute}.jpg`, type: "jpeg", quality: 60 });
 }

@@ -59,13 +59,13 @@ export const STAT_LABEL: Record<UnlockStat, string> = {
   winChars: "완주한 캐릭터",
   hardWins: "하드 완주",
   endlessBest: "끝없는 밤 스테이지",
-  prankKinds: "해 본 장난",
+  prankKinds: "켜고 완주한 장난",
   elites: "쓰러뜨린 엘리트",
   evolutions: "진화 횟수",
   questsDone: "끝낸 친구 미션",
-  pactWins: "대가를 치르고 완주",
+  pactWins: "대가를 치르는 길 완주",
   commotions: "버틴 소동",
-  stamps: "도전 도장",
+  stamps: "주간 도장과 오늘의 도전 날",
 };
 
 export interface UnlockCondition {
@@ -76,9 +76,9 @@ export interface UnlockCondition {
   /** 이 캐릭터의 기록만 본다 (stat reached·runs·wins에만) */
   char?: string;
 }
-/** 진행 줄의 이름: "쿠션 팝", 한 판 기록이면 "한 판에 주운 체리" (최고 스테이지·연쇄는 "최고 …") */
+/** 진행 줄의 이름: "쿠션 팝", 한 판 기록이면 "한 판에 주운 체리" (연쇄는 "최고 …") */
 export const conditionLabel = (c: UnlockCondition): string =>
-  c.kind === "total" && c.stat === "reached" ? "넘긴 스테이지 모두" : `${c.kind !== "best" || c.stat === "runs" ? "" : c.stat === "reached" || c.stat === "maxChain" ? "최고 " : "한 판에 "}${STAT_LABEL[c.stat]}`;
+  c.stat === "reached" ? (c.kind === "total" ? "넘긴 스테이지 모두" : "한 판에 넘긴 스테이지") : `${c.kind !== "best" || c.stat === "runs" ? "" : c.stat === "maxChain" ? "최고 " : "한 판에 "}${STAT_LABEL[c.stat]}`;
 export interface UnlockRule {
   /** 이 중 하나만 채우면 열린다 */
   any: UnlockCondition[];

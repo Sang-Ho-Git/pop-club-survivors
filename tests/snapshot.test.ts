@@ -53,6 +53,15 @@ describe("스테이지 도중 저장", () => {
 
   it("끝없는 밤 25", () => roundTrip("cue", 25, 3, 45 * HZ, 15 * HZ, true), 60_000);
 
+  it("뜸한 때의 무리(뺀 것)의 타이머 칸이 든 옛 저장도 읽힌다", () => {
+    const make = (): Game => startStage(1, "olly", "stage06", null, null, false, true);
+    const old = make() as Game & { lull?: { at: number } };
+    old.lull = { at: 3 };
+    const g = applySnapshot(make(), JSON.parse(JSON.stringify(takeSnapshot(old))));
+    play(g, 5 * HZ);
+    expect(g.time).toBeGreaterThan(4);
+  });
+
   it("모르는 모양이면 던진다", () => {
     const g = startStage(1, "olly", "stage01", null, null, false, true);
     const s = takeSnapshot(g);

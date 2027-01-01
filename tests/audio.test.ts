@@ -1,5 +1,7 @@
+import { stage } from "../src/data/index.ts";
+import { endlessStage } from "../src/progression/endless.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { CHORDS, compose, musicPlace, SONGS, type SongId } from "../web/music.ts";
+import { besideChord, CHORDS, type ChordId, compose, bossSong, friendly, musicPlace, nightPlace, SONGS, type SongId } from "../web/music.ts";
 import { celesta, drip, glass, kalimba, marimba, Tape, thump, wood } from "../web/synth.ts";
 
 /** 만든 소리 노드를 세는 가짜 WebAudio */
@@ -146,6 +148,28 @@ describe("배경 음악", () => {
       expect(new Set(parts).size, id).toBe(16);
     }
   });
+  it("연쇄의 5음계는 어느 화음 위에서도 반음으로 부딪치지 않고, 오르는 순서를 거스르지 않는다", () => {
+    for (const id of Object.keys(CHORDS) as ChordId[]) {
+      const { root, third } = CHORDS[id];
+      let last = -99;
+      for (const n of [0, 2, 4, 7, 9, 12, 14, 16, 19, 21]) {
+        const m = besideChord(n, id);
+        for (const c of [root, root + third, root + 7]) expect([1, 11].includes((((m - c) % 12) + 12) % 12), `${id} ${n} → ${m}`).toBe(false);
+        expect(m).toBeGreaterThanOrEqual(last);
+        last = m;
+      }
+    }
+  });
+  it("레벨업·업적 같은 화음 소리는 어느 화음 위에서도 반음으로 부딪치지 않고, 옮기는 폭이 반 옥타브 안이다", () => {
+    for (const id of Object.keys(CHORDS) as ChordId[])
+      for (const from of [0, 7]) {
+        const { root, third } = CHORDS[id];
+        const by = friendly(from, id);
+        expect(Math.abs(by)).toBeLessThanOrEqual(6);
+        for (const n of [from + by, from + by + 4, from + by + 7])
+          for (const c of [root, root + third, root + 7]) expect([1, 11].includes((((n - c) % 12) + 12) % 12), `${id} ${from} → ${n}`).toBe(false);
+      }
+  });
   it("모든 스테이지에 제 음색이 있고, 끝없는 밤은 열다섯마다 되풀이한다", () => {
     expect(new Set(Array.from({ length: 15 }, (_, i) => musicPlace(i + 1))).size).toBe(4);
     expect(musicPlace(16)).toBe(musicPlace(1));
@@ -163,5 +187,26 @@ describe("소리 재료", () => {
       expect(Math.max(...d.map(Math.abs))).toBeCloseTo(1, 5);
       expect(Math.abs(d[d.length - 1]!)).toBe(0);
     }
+  });
+});
+
+describe("끝없는 밤의 곡 고르기", () => {
+  it("일반 1~15는 번호대로, 끝없는 밤 1~15도 같다", () => {
+    for (let n = 1; n <= 15; n++) {
+      expect(nightPlace(endlessStage(n, 7), n)).toBeUndefined();
+      expect(bossSong(endlessStage(n, 7))).toBe(bossSong(stage(`stage${String(n).padStart(2, "0")}`)));
+    }
+  });
+  it("16부터는 지형을 따르고, 대장 판은 누가 오든 대왕이 끼면 대왕 곡", () => {
+    for (let seed = 1; seed <= 20; seed++)
+      for (let n = 16; n <= 55; n++) {
+        const st = endlessStage(n, seed);
+        const place = nightPlace(st, n);
+        expect(place).toBeDefined();
+        if (st.wind || st.rocks?.some((r) => !r.bumper)) expect(place).toBe("storm");
+        const who = [st.boss?.kind, st.twin];
+        if (st.clear === "boss") expect(bossSong(st) === "king").toBe(who.includes("rainbow_king"));
+        else expect(bossSong(st)).toBe(false);
+      }
   });
 });

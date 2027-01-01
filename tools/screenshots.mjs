@@ -2,7 +2,7 @@
  * 스팀 상점용 스크린샷: 웹 빌드를 1920×1080으로 열어 자동 플레이 장면을 찍는다.
  *   node tools/screenshots.mjs [--lang ko|en] [--only early,card,select] [--out 폴더] [--save tools/saves/meta2500.json]
  * --lang en은 영어 화면으로 찍어 assets/store/screenshots-en/에 남긴다.
- * 장면마다 한 장을 상점에 올리는 이름(01-early …)으로 남긴다. 상점에 안 넣는 장면(evolve·shop·meta·dex)은 --only로 부를 때만 찍는다.
+ * 장면마다 한 장을 상점에 올리는 이름(01-early …)으로 남긴다. 상점에 안 넣는 장면(evolve·shop·dex)은 --only로 부를 때만 찍는다.
  * 장면이 무엇을 보여 주는지는 아래 SCENES의 show와 assets/store/README.md의 '장면 목록'.
  */
 import { createRequire } from "node:module";
@@ -37,14 +37,19 @@ full.endlessBest = 31;
 full.guides = characters;
 full.coins = 900;
 // 도감·선택 화면이 비어 보이지 않게 친구마다 다른 기록을 얹는다
-full.characters = Object.fromEntries(characters.map((id, i) => [id, { runs: 3 + (i % 4), wins: i % 3 === 2 ? 0 : 1 + (i % 2), bestStage: i % 3 === 2 ? 9 + (i % 5) : 15, ...(i % 4 === 0 ? { endlessBest: 18 + i } : {}) }]));
-full.feats = { ...full.feats, hardWinners: characters.filter((_, i) => i % 5 === 0) };
+full.characters = Object.fromEntries(characters.map((id, i) => [id, { runs: 3 + (i % 4), wins: i % 3 === 2 ? 0 : 1 + (i % 2), bestStage: i % 3 === 2 ? 9 + (i % 5) : 15, ...(i % 3 === 1 ? { endlessBest: 20 + i } : {}) }]));
+// 별은 둘까지만: 셋이면 카드마다 '새 옷 입기' 단추가 붙어 얼굴이 가린다
+full.feats = { ...full.feats, hardWinners: characters.filter((_, i) => i % 3 === 0) };
 full.weekly = { history: [{ date: "2026-12-14", reached: 15, won: true, time: 1620, pops: 6200, character: "olly" }], stamps: [2, 2, 1] };
 
 // 주간 도전: 이번 주에 12스테이지까지 간 기록이 있어 동·은 도장을 받은 상태
 const monday = ((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)))(new Date());
 const thisWeek = `${monday.getFullYear()}-${String(monday.getMonth() + 1).padStart(2, "0")}-${String(monday.getDate()).padStart(2, "0")}`;
 const weeklyDone = { ...full, weekly: { history: [{ date: thisWeek, reached: 12, won: false, time: 1310, pops: 5400, character: "olly" }, ...full.weekly.history], stamps: [3, 3, 1] } };
+
+// 영구 강화 장면: 친구마다 다르게 키워 온 세이브. 몽글은 '두 번째 기회'(판마다 한 번 더 되살아난다)를 살 차례
+const MAX = { sturdy: 6, strength: 6, thrift: 6, chalk: 3, fleece: 2, focus: 3, crook: 2, boots: 4, lick: 4, shock: 4, purse: 5, quick_rack: 4, reach: 2, haggle: 2, clover: 2, second_chance: 2, first_move: 1 };
+const grown = { ...full, coins: 1240, meta: { ...Object.fromEntries(characters.map((id, i) => [id, Object.fromEntries(Object.entries(MAX).slice(0, 2 + ((i * 7) % 16)))])), olly: full.meta.olly } };
 
 const weak = JSON.stringify({ ...JSON.parse(save), meta: {}, coins: 0 });
 
@@ -116,10 +121,10 @@ const SCENES = [
   { name: "wave", file: "14-wave", show: "새 친구 넘실: 터진 자리에 남는 물결 속의 연쇄", hash: "auto-wave-s12-god-hard-ccherry", save: weak, seed: 5, run: exact(2, 105.5) },
   { name: "endless", file: "08-endless", show: "끝없는 밤 30스테이지의 보라색 한밤", hash: "auto-olly-endless-s30-god", save: weak, seed: 8, run: exact(3, 26) },
   { name: "late", extra: true, show: "방울이 가득한 후반의 연쇄 (몽글, 13스테이지)", hash: "auto-olly-s13-god-hard-ccherry", save: weak, seed: 1, run: exact(3, 93.5) },
-  { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 8, run: exact(1, 138) },
-  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator(".char").nth(16).focus(); await still(p, shot); } },
+  { name: "boss10", file: "04-boss-moon", show: "보름달 방울 대장전 (몽글)", hash: "auto-olly-s10-god-hard", save: weak, seed: 1, run: exact(2, 106) },
+  { name: "select", file: "03-select", show: "스무 친구를 고르는 화면 (10×2)", hash: "", save: full, run: async (p, shot) => { await press(p, "start"); await p.mouse.move(2, 2); await p.locator('.char[data-char="sand"]').focus(); await still(p, shot); } },
   // 대장이 가운데 위, 체력이 절반 아래, 방울이 많을 때
-  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 2, run: exact(1, 68) },
+  { name: "boss15", file: "07-boss-rainbow", show: "마지막 대장 무지개 대왕", hash: "auto-olly-s15-god-hard", save: weak, seed: 12, run: exact(3, 81) },
   // 느긋: 자석 막대사탕 없이(무기 둘), 모래 자리가 가운데이고 색이 섞여 쌓였을 때
   // 도우러 온 친구와 선물 방울: __pop.guest로 불러 놓고 연쇄가 터지는 때
   {
@@ -226,7 +231,7 @@ const SCENES = [
   { name: "pick-stack", file: "06-stack", show: "차곡: 저금 팡에서 이어진 무지개 글씨 연쇄 ×7 (14스테이지)", hash: "auto-stack-s14-god-hard", save: weak, seed: 3, run: exact(3, 55.5) },
   { name: "pick-sprout", file: "02-cushion", show: "새록: 꽃밭 곁의 4쿠션 +120%, 한 색 소나기 (7스테이지)", hash: "auto-sprout-s7-god-hard", save: weak, seed: 4, run: exact(3, 70.5) },
   { name: "pick-gulp", extra: true, file: "pick-gulp", show: "후룩: 노란 방울이 부채꼴로 터지는 연쇄 ×4 (11스테이지)", hash: "auto-gulp-s11-god-hard", save: weak, seed: 4, run: exact(3, 40.5) },
-  { name: "meta", extra: true, show: "캐릭터별 영구 강화", hash: "", save: full, run: async (p, shot) => { await press(p, "meta"); await still(p, shot); } },
+  { name: "meta", file: "15-upgrades", show: "판이 끝나도 남는 영구 강화: 친구마다 다르게 자란 나무, 되살아나기를 살 차례", hash: "", save: grown, view: { width: 1600, height: 900, dpr: 1.2, ui: "0.945" }, run: async (p, shot) => { await press(p, "meta"); await p.mouse.move(2, 2); await still(p, shot); } },
   { name: "dex", extra: true, show: "도감: 스무 친구의 기록과 친구 미션", hash: "", save: full, run: async (p, shot) => { await press(p, "dex"); await still(p, shot); } },
 ];
 
@@ -236,12 +241,14 @@ const worker = async () => {
   for (;;) {
     const s = queue.shift();
     if (!s) return;
-    const ctx = await browser.newContext({ locale, ...(s.crop ? { viewport: VIEW, deviceScaleFactor: 3 } : { viewport: { width: 1920, height: 1080 } }) });
+    const ctx = await browser.newContext({ locale, ...(s.crop ? { viewport: VIEW, deviceScaleFactor: 3 } : s.view ? { viewport: { width: s.view.width, height: s.view.height }, deviceScaleFactor: s.view.dpr } : { viewport: { width: 1920, height: 1080 } }) });
     await ctx.addInitScript((data) => {
       if (!sessionStorage.getItem("seeded")) localStorage.setItem("pop-club-survivors-save-v1", data);
       sessionStorage.setItem("seeded", "1");
       localStorage.setItem("pop-club-survivors-hints-seen", "3");
     }, s.save ? (typeof s.save === "string" ? s.save : JSON.stringify(s.save)) : save);
+    // 글자 크기 설정을 조금 줄여 긴 화면을 잘리지 않게 한 장에 (강화 나무의 끝까지)
+    if (s.view) await ctx.addInitScript((u) => localStorage.setItem("pop-club-survivors-ui-scale", u), s.view.ui);
     if (s.seed !== undefined) await seedRandom(ctx, s.seed);
     const p = await ctx.newPage();
     if (s.seed !== undefined) await freezeClock(p);

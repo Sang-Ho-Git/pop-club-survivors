@@ -1,6 +1,7 @@
 // 웹 빌드: web/main.ts를 하나의 스크립트로 묶어 web/index.html에 넣는다 → dist/pop-club-survivors.html
 //   npm run build:web
 import { build, transform } from "esbuild";
+import { nest } from "./css-nest.mjs";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const out = await build({
@@ -24,7 +25,7 @@ const known = new Set(readFileSync("web/fonts.chars.txt", "utf8"));
 // 화면 모양(CSS)도 스크립트처럼 빈칸과 주석을 뺀다
 const page = readFileSync("web/index.html", "utf8");
 const css = /<style>([\s\S]*?)<\/style>/.exec(page)[1];
-const small = (await transform(css, { loader: "css", minify: true, charset: "utf8", target: "esnext" })).code.trim();
+const small = nest((await transform(css, { loader: "css", minify: true, charset: "utf8", target: "esnext" })).code.trim());
 // 실제로 내보내는 글만 본다 (주석은 빠진다)
 const missing = [...new Set(js + page.replace(css, () => small))].filter((c) => c >= "가" && c <= "힣" && !known.has(c));
 if (missing.length > 0) console.warn(`글꼴에 없는 한글 ${missing.length}자: ${missing.join("")} → python3 tools/subset-fonts.py 를 돌리고 다시 빌드할 것 (pip install fonttools brotli)`);

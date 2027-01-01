@@ -128,3 +128,9 @@ it("설치 파일에는 개발 진입 빌드를 넣지 않는다", () => {
   const pkg = JSON.parse(readFileSync(new URL("../desktop/package.json", import.meta.url), "utf8")) as { build: { files: string[] } };
   expect(pkg.build.files.filter((f) => f.includes("dev-builds") || f.includes("*"))).toEqual([]);
 });
+
+it("본체가 불러오는 파일은 설치 파일에 모두 들어 있다", () => {
+  const read = (f: string): string => readFileSync(new URL(`../desktop/${f}`, import.meta.url), "utf8");
+  const { files } = (JSON.parse(read("package.json")) as { build: { files: string[] } }).build;
+  for (const from of ["main.cjs", "preload.cjs"]) for (const m of read(from).matchAll(/require\("\.\/([^"]+)"\)/g)) expect(files, `${from} → ${m[1]}`).toContain(m[1]);
+});
