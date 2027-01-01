@@ -194,6 +194,9 @@ export function artwork() {
   out["cloud.pink"] = cloudSvg("cl1");
   out["cloud.blue"] = cloudSvg("cl2");
   out.palace = palace();
+  // 카메라 바로 앞의 흐린 것들: 언덕 등과 막대사탕 (깊이)
+  for (const [n, c, l] of [["night", "#1c1258", "#6a3f9c"], ["grape", "#3a0f5c", "#b0489c"], ["storm", "#0c1220", "#4a5a74"], ["meadow", "#07303c", "#1f7a70"], ["palace", "#1c0a40", "#7a2f74"], ["dawn", "#7a55c4", "#ffb0d8"]])
+    out[`fore.${n}`] = svg(700, 520, `<defs>${blur("f", 9)}</defs><g filter="url(#f)"><path d="M500 560V240" stroke="${l}" stroke-width="16" stroke-linecap="round"/><circle cx="500" cy="170" r="84" fill="${l}"/><path d="M500 110A60 60 0 0 1 560 170" fill="none" stroke="#fff" stroke-opacity="0.35" stroke-width="16" stroke-linecap="round"/><path d="M-60 560V430C-60 330 60 290 200 290S470 340 480 440V560Z" fill="${c}"/><path d="M330 560V470C340 410 420 390 500 390S640 420 650 480V560Z" fill="${c}"/></g>`);
   // 떼가 덮는 작은 집 (메뉴 배경의 성과 같은 탑 셋)
   const { tower } = sceneKit(rng(5), 400, 460);
   const wall = `<defs>${lin("wall", [[0, "#48379a"], [0.55, "#6450b8"], [1, "#8a74da"]], 0, 0, 1, 0)}</defs>`;

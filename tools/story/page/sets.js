@@ -235,6 +235,17 @@ export function gusts(ctx, t, power = 1, dir = -1) {
   }
   ctx.restore();
 }
+/** 카메라 앞을 스치는 흐린 언덕: 왼쪽 아래와 오른쪽 아래 */
+export function fore(ctx, name, cam, { left = -240, right = 1700, y = 760, a = 0.92 } = {}) {
+  layer(ctx, { ...cam, y: 540 + (cam.y - 540) * 0.4, z: 1 + ((cam.z ?? 1) - 1) * 0.5 }, 1.45, () => {
+    if (left !== null) put(ctx, `fore.${name}`, left, y, a);
+    if (right !== null) {
+      ctx.translate(right + 700, y + 40);
+      ctx.scale(-1, 1);
+      put(ctx, `fore.${name}`, 0, 0, a);
+    }
+  });
+}
 /** 가장자리를 어둡게 */
 export function vignette(ctx, a = 0.5, color = "8,4,34") {
   const g = ctx.createRadialGradient(W / 2, H * 0.48, H * 0.48, W / 2, H * 0.5, H * 1.08);
