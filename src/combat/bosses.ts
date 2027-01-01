@@ -457,7 +457,7 @@ export function eclipseCap(e: Enemy, dmg: number): number {
   if (!e.boss?.params.eclipseTime || at === undefined) return dmg;
   return Math.max(0, Math.min(dmg, e.hp - e.maxHp * at));
 }
-const ECLIPSE_AT = [0.66, 0.33];
+export const ECLIPSE_AT = [0.66, 0.33];
 
 /** 그로기·보호막을 반영한 피해 배율 (보호막이면 0) */
 export function specialDamageMul(e: Enemy): number {
