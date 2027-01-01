@@ -100,6 +100,7 @@ for (const stage of [30, 40]) {
   await p.waitForFunction(() => window.__pop?.peek().screen === "play", null, { timeout: 20000 });
   await p.evaluate(() => window.__pop.seek(-1));
   for (let i = 0; i < 60 && (await hud(p)).top < 2; i++) await heal(p, 500);
+  await heal(p, 1500); // 등장 줄이 커지며 들어오는 동안은 폭이 작다
   let h = await hud(p);
   check(h.top === 2 && h.inside, `${stage}: 대장 둘이면 줄 둘`, JSON.stringify([h.top, h.text]));
   if (h.top === 2) {

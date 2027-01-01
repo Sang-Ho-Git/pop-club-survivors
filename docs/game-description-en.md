@@ -1,6 +1,6 @@
 # Pop Club Survivors: descriptions (English)
 
-Store and game text in English. Matches `docs/game-description.md` (12/31 build).
+Store and game text in English. Matches `docs/game-description.md` (1/1 build).
 
 ## Title
 **Pop Club Survivors** (decided by the owner, 12/28). The Korean title stays 팡클럽 ("pang" is the Korean popping sound). Trademarks and existing Steam titles have not been checked yet; the owner checks them before paying the app fee.
