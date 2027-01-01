@@ -412,46 +412,39 @@ function liftArt(): HTMLCanvasElement {
   return (liftCache = c);
 }
 
-const tails = new Map<string, HTMLCanvasElement>();
-/** 날아가는 방울의 꼬리: 색마다 한 번 구워 돌려 그린다. ang은 꼬리가 뻗는 쪽, wide는 몸 쪽 굵기 */
-function drawTail(ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, len: number, wide: number, color: string): void {
-  let c = tails.get(color);
-  if (!c) {
-    c = document.createElement("canvas");
-    c.width = 160;
-    c.height = 48;
-    const k = c.getContext("2d")!;
-    const g = k.createLinearGradient(0, 0, 160, 0);
-    if (color === "rainbow") for (const [i, q] of ["#ff5a5f", "#ffd23f", "#3ccf7a", "#3d8bff", "#c07bff"].entries()) g.addColorStop(i * 0.2, q);
-    else {
-      g.addColorStop(0, color);
-      g.addColorStop(0.35, color);
-    }
-    g.addColorStop(1, color === "rainbow" ? "rgba(192,123,255,0)" : `${color}00`);
-    k.fillStyle = g;
-    k.beginPath();
-    k.moveTo(0, 0);
-    k.quadraticCurveTo(90, 5, 160, 23);
-    k.lineTo(160, 25);
-    k.quadraticCurveTo(90, 43, 0, 48);
-    k.fill();
-    // 속의 밝은 줄기
-    const w = k.createLinearGradient(0, 0, 110, 0);
-    w.addColorStop(0, "rgba(255,255,255,0.5)");
-    w.addColorStop(1, "rgba(255,255,255,0)");
-    k.fillStyle = w;
-    k.beginPath();
-    k.moveTo(0, 15);
-    k.quadraticCurveTo(60, 18, 110, 24);
-    k.quadraticCurveTo(60, 30, 0, 33);
-    k.fill();
-    tails.set(color, c);
+const RAINBOW_TAIL = ["#c07bff", "#3d8bff", "#3ccf7a", "#ffd23f", "#ff5a5f"] as const;
+/**
+ * 날아가는 방울의 꼬리: 몸 쪽이 굵고 끝이 뾰족하다. ang은 꼬리가 뻗는 쪽, wide는 몸 쪽 굵기.
+ * 길이가 다른 세모를 겹쳐 끝으로 스러지게 한다 (번짐을 칠한 그림을 돌려 붙이는 것보다 가볍다. 한꺼번에 예순 개가 난다)
+ */
+export function drawTail(ctx: CanvasRenderingContext2D, x: number, y: number, ang: number, len: number, wide: number, color: string): void {
+  const [c, q] = [Math.cos(ang), Math.sin(ang)];
+  const wedge = (k: number, w: number): void => {
+    const h = (wide * w) / 2;
+    ctx.beginPath();
+    ctx.moveTo(x - q * h, y + c * h);
+    ctx.lineTo(x + c * len * k, y + q * len * k);
+    ctx.lineTo(x + q * h, y - c * h);
+    ctx.fill();
+  };
+  const a = ctx.globalAlpha;
+  if (color === "rainbow") {
+    ctx.globalAlpha = a * 0.8;
+    RAINBOW_TAIL.forEach((col, i) => {
+      ctx.fillStyle = col;
+      wedge(1 - i * 0.19, 1 - i * 0.02);
+    });
+  } else {
+    ctx.fillStyle = color;
+    ctx.globalAlpha = a * 0.42;
+    wedge(1, 1);
+    wedge(0.78, 1);
+    wedge(0.54, 1);
+    ctx.fillStyle = "#ffffff";
+    ctx.globalAlpha = a * 0.28;
+    wedge(0.5, 0.45);
   }
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(ang);
-  ctx.drawImage(c, 0, -wide / 2, len, wide);
-  ctx.restore();
+  ctx.globalAlpha = a;
 }
 
 const bursts = new Map<string, HTMLCanvasElement>();
@@ -473,11 +466,18 @@ function burstArt(color: string): HTMLCanvasElement {
     }
     k.closePath();
   };
-  star(114, 0.6);
+  // 둘레로 번지는 빛까지 한 장에: 터질 때마다 번짐을 새로 칠하지 않는다
+  const glow = k.createRadialGradient(0, 0, 50, 0, 0, 128);
+  glow.addColorStop(0, `${color}c0`);
+  glow.addColorStop(1, `${color}00`);
+  k.fillStyle = glow;
+  k.fillRect(-128, -128, 256, 256);
+  const big = 96;
+  star(big, 0.6);
   k.strokeStyle = INK;
-  k.lineWidth = 15;
+  k.lineWidth = 13;
   k.stroke();
-  for (const [q, dent, col] of [[114, 0.6, color], [86, 0.62, mix(color, "#ffffff", 0.55)], [60, 0.64, "#fffbe6"]] as const) {
+  for (const [q, dent, col] of [[big, 0.6, color], [72, 0.62, mix(color, "#ffffff", 0.55)], [50, 0.64, "#fffbe6"]] as const) {
     star(q, dent);
     k.fillStyle = col;
     k.fill();
@@ -491,15 +491,18 @@ function drawBursts(ctx: CanvasRenderingContext2D, v: View, fx: readonly Fx[]): 
   for (const f of fx) {
     if (f.kind !== "burst" || f.t < 0) continue;
     const k = Math.min(1, f.t / f.life);
-    const [x, y] = toScreen(v, f.x, f.y);
-    const q = (f.radius ?? 50) * v.scale * (256 / 228) * (f.still ? 1 : 0.62 + 0.46 * (1 - (1 - Math.min(1, k * 2.2)) ** 3));
-    ctx.save();
-    ctx.globalAlpha = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
-    ctx.translate(x, y);
-    ctx.rotate(f.ang ?? 0);
-    ctx.drawImage(burstArt(f.color), -q, -q, q * 2, q * 2);
-    ctx.restore();
+    stampBurst(ctx, f.color, ...toScreen(v, f.x, f.y), (f.radius ?? 50) * v.scale, k, f.ang ?? 0, f.still);
   }
+}
+/** 별무늬 하나. k는 0(막 터짐)~1(다 스러짐) */
+export function stampBurst(ctx: CanvasRenderingContext2D, color: string, x: number, y: number, radius: number, k: number, ang: number, still = false): void {
+  const q = radius * (128 / 96) * (still ? 1 : 0.62 + 0.46 * (1 - (1 - Math.min(1, k * 2.2)) ** 3));
+  ctx.save();
+  ctx.globalAlpha = k < 0.45 ? 1 : 1 - (k - 0.45) / 0.55;
+  ctx.translate(x, y);
+  ctx.rotate(ang);
+  ctx.drawImage(burstArt(color), -q, -q, q * 2, q * 2);
+  ctx.restore();
 }
 
 /** 제자리에는 그리지 않을 방울 (마지막에 닿은 방울은 튕겨 나온 자리에 따로 그린다) */
@@ -3717,6 +3720,11 @@ function shaded(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLImag
   return c;
 }
 
+/** 제목 화면 한쪽에 서는 친구 수와 자리 간격 (캔버스 px). 팡 쇼가 공 던지는 친구를 찾을 때도 쓴다 */
+export function menuSpots(room: number, u: number): { side: number; gap: number } {
+  const side = Math.min(4, Math.floor((room - 16 * u) / (96 * u)));
+  return { side, gap: side > 0 ? (room - 16 * u) / side : 0 };
+}
 /**
  * 제목 화면에서 뛰노는 친구들: 메뉴 판 양옆의 언덕에 서서 저마다 다른 때에 깡충 뛴다. 안쪽(판 쪽)을 본다.
  * room은 판 옆의 빈 폭(캔버스 px). 자리가 모자라면 덜 세우고, 폰 세로처럼 아예 없으면 그리지 않는다.
@@ -3725,8 +3733,8 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
   const w = ctx.canvas.width;
   const h = ctx.canvas.height;
   const u = Math.min(w, h) / 720;
-  const r = 27 * u;
-  const side = Math.min(5, Math.floor((room - 16 * u) / (84 * u)));
+  const r = 35 * u;
+  const { side, gap } = menuSpots(room, u);
   if (side <= 0) return;
   // 언덕에 다른 장식이 서 있으면 판에 가까운 안쪽 자리에 하나씩만
   cast.slice(0, (crowded ? 1 : side) * 2).forEach(({ id, skin, shy }, i) => {
@@ -3735,7 +3743,6 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     // 왼쪽·오른쪽 번갈아, 바깥쪽 언덕부터
     const left = i % 2 === 0;
     const slot = crowded ? side - 1 : Math.floor(i / 2);
-    const gap = (room - 16 * u) / side;
     // 그림자 친구는 뛰지 않고 가만히 지켜본다
     const beat = calm || shy ? 0.9 : (time / (1.7 + ((i * 0.37) % 0.9)) + i * 0.29) % 1;
     // 앞 3할은 뛰고, 내려앉으며 납작해졌다가 돌아온다
@@ -3748,7 +3755,7 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
     const foot = h - (slot % 2 ? 15 : 34) * u;
     groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
     ctx.save();
-    ctx.translate(x, foot - jump * 30 * u);
+    ctx.translate(x, foot - jump * 40 * u);
     ctx.scale((1 + land - jump * 0.05) * (left ? 1 : -1), 1 - land + jump * 0.06);
     const art = shy ? shaded(id, plain) : skin ? skinned(id, plain) : plain;
     if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
