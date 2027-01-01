@@ -139,9 +139,9 @@ const SCENES = [
   { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
   {
     // 새 친구 카드가 뒤집히는 결과 창: 시험 함수 없이 실제 판을 한다 (마우스로 던지다 1스테이지에서 쓰러진다).
-    // 쿠션 팡 149번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
+    // 쿠션 팡 59번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
     name: "newfriend", hash: "", seed: 8, sec: 2.6, css: true,
-    save: { ...shotWeak, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 149, reached: 8 } },
+    save: { ...shotWeak, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 59, reached: 8 } },
     prep: async (p) => {
       await skip100(p, 600);
       await click(p, "start");
