@@ -28,10 +28,22 @@ async function open({ hash = "", sfx = 0, music = 0.5, mute = false, desktop = f
     window.__starts = [];
     window.__nodes = 0;
     window.__lows = [];
+    // 징글(쓰러짐 1.7초·완주 3초)이 끝까지 남아 있는지 보려고 길이와 멈춤을 적는다
+    window.__jingles = [];
+    const stop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.stop = function (...a) {
+      this.__stopped = true;
+      return stop.apply(this, a);
+    };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) {
       window.__starts.push({ at: performance.now(), rate: this.playbackRate.value });
       window.__ac = this.context;
+      const len = this.buffer?.duration ?? 0;
+      if (Math.abs(len - 1.7) < 0.01 || Math.abs(len - 3) < 0.01) {
+        this.addEventListener("ended", () => (this.__ended = true));
+        window.__jingles.push(this);
+      }
       return start.apply(this, a);
     };
     for (const f of ["createBufferSource", "createOscillator"]) {
@@ -177,6 +189,112 @@ for (const stage of [5, 10]) {
   r = await listen(s);
   check(r.n > 0 && r.heart === 0 && r.low > 10000, `${stage}스테이지를 넘긴 뒤: 상점 곡`, show(r));
   await s.context().close();
+}
+
+// ── 빠른 넘김: 징글이 다음 판에 남지 않는다
+const ringing = (p) => p.evaluate(() => window.__jingles.filter((j) => !j.__stopped && !j.__ended).length);
+const playing = (p) => p.waitForFunction(() => window.__pop.peek().screen === "play", null, { timeout: 5000 });
+async function fresh() {
+  const p = await open({ sfx: 0.7 });
+  await p.locator("#overlay .btn.start").click();
+  await p.locator("#overlay .char:not(.locked)").first().click();
+  await p.waitForTimeout(1500);
+  return p;
+}
+{
+  const s = await fresh();
+  await die(s);
+  // 결과가 뜨자마자 R을 연달아
+  for (let i = 0; i < 12; i++) {
+    await s.keyboard.press("KeyR");
+    await s.waitForTimeout(120);
+  }
+  await playing(s);
+  check((await ringing(s)) === 0, "쓰러진 뒤 R 연타: 징글이 새 판에 남지 않는다", `${await ringing(s)}`);
+  r = await listen(s);
+  check(r.n > 5, "R 연타 뒤 새 판: 소리가 이어진다", `${r.n}`);
+  // 그만두기 → 결과 → 곧바로 다시
+  await s.keyboard.press("Escape");
+  await s.locator('#overlay button[data-act="give-up"]').click();
+  await s.locator('#overlay button[data-act="quit-yes"]').click();
+  await s.waitForSelector(".result-head", { timeout: 20000 });
+  await s.waitForTimeout(700);
+  await s.keyboard.press("KeyR");
+  await playing(s);
+  check((await ringing(s)) === 0, "그만두고 바로 다시: 징글이 남지 않는다", `${await ringing(s)}`);
+  await s.context().close();
+}
+{
+  // 완주: 마지막 스테이지의 축하 장면을 키로 넘기고 곧바로 새 판
+  const s = await open({ hash: "#stage15", sfx: 0.7 });
+  let rang = 0;
+  for (let i = 0; i < 200 && !(await s.locator(".result-head").count()); i++) {
+    const ending = await s.evaluate(() => {
+      if (window.__pop.peek().ending) return true;
+      const b = document.querySelector("#overlay:not([hidden]) button:not(:disabled):not(.later)");
+      b ? b.click() : window.__pop.win(true);
+      return false;
+    });
+    if (ending) {
+      rang = Math.max(rang, await ringing(s));
+      await s.waitForTimeout(900);
+      await s.keyboard.press("Enter");
+    }
+    await s.waitForTimeout(200);
+  }
+  check(rang > 0, "완주: 축하 장면에서 팡파르가 난다", `${rang}`);
+  await s.waitForTimeout(300);
+  await s.locator('#overlay button[data-act="select"]').click();
+  await s.locator("#overlay .char:not(.locked)").first().click();
+  if (await s.locator('#overlay button[data-act="discard"]').count()) await s.locator('#overlay button[data-act="discard"]').click();
+  await playing(s);
+  check((await ringing(s)) === 0, "완주 뒤 바로 새 판: 팡파르가 남지 않는다", `${await ringing(s)}`);
+  r = await listen(s);
+  check(r.n > 5 && r.heart === 0 && r.low > 10000, "완주 뒤 새 판의 음악", show(r));
+  await s.context().close();
+}
+
+// ── 엘리트·깜깜 시간: 실제 판(봇, 8배속)에서 들고 난다
+{
+  const s = await open({ hash: "#auto-olly-s7-god-cdark-x8" });
+  let dim = false;
+  let lit = false;
+  let beats = 0;
+  for (let i = 0; i < 150 && !lit; i++) {
+    r = await listen(s, 300);
+    beats += r.heart;
+    if (r.low < 1000) dim = true;
+    else if (dim && r.low > 10000) lit = true;
+  }
+  check(dim && beats > 0, "깜깜 시간: 먹먹해지고 심장 소리가 난다", `심장 ${beats}`);
+  check(lit, "깜깜 시간이 지나면 다시 또렷하다", show(r));
+  await s.waitForTimeout(1500);
+  r = await listen(s);
+  check(r.n > 0 && r.heart === 0, "지난 뒤 심장 소리가 남지 않는다", show(r));
+  await s.context().close();
+}
+
+// ── 음악 0이면 결과 곡·대장 층도 만들지 않는다 (길이 3.4초는 음악의 화음 깔개뿐)
+{
+  const pads = async (hash, act) => {
+    const s = await open({ hash, sfx: 0.7, music: 0 });
+    await s.evaluate(() => {
+      window.__pads = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...a) {
+        if (Math.abs((this.buffer?.duration ?? 0) - 3.4) < 0.01) window.__pads++;
+        return start.apply(this, a);
+      };
+    });
+    await act(s);
+    const n = await s.evaluate(() => window.__pads);
+    await s.context().close();
+    return n;
+  };
+  const boss = await pads("#stage5", (s) => s.waitForTimeout(6000));
+  check(boss === 0, "음악 0: 대장 스테이지에서 음악을 안 만든다", `${boss}`);
+  const result = await pads("#stage1", async (s) => { await die(s); await s.waitForTimeout(5000); });
+  check(result === 0, "음악 0: 결과 곡을 안 만든다", `${result}`);
 }
 
 // ── 끄면 만들지 않는다
