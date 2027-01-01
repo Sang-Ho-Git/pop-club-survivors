@@ -57,7 +57,7 @@ for (const [locale, width, height] of [["ko-KR", 1280, 720], ["en-US", 1280, 720
     if (shots) await p.screenshot({ path: `${shots}/resume-${locale}-${width}-${name}.png` });
   };
   const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem("pop-club-survivors-save-v1")).resume ?? null);
-  const shopText = () => p.evaluate(() => [...document.querySelectorAll("#overlay .card, #overlay .lede")].map((e) => e.innerText.replace(/\s+/g, " ").replace(/(체력|HP) [0-9]+\/[0-9]+/, "")).join(" | "));
+  const shopText = () => p.evaluate(() => [...document.querySelectorAll("#overlay .card, #overlay .purse")].map((e) => e.innerText.replace(/\s+/g, " ").replace(/(체력|HP) [0-9]+\/[0-9]+/, "")).join(" | "));
   /** 지금 스테이지를 깨고 정비 상점까지 */
   const toShop = async () => {
     await p.evaluate(() => window.__pop.win());
