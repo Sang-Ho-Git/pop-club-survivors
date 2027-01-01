@@ -1,4 +1,5 @@
 import { Rng } from "../src/core/rng.ts";
+import type { StageDef } from "../src/core/types.ts";
 import { celesta, drip, glass, kalimba, marimba, RATE, Tape, thump, wood } from "./synth.ts";
 
 /**
@@ -120,6 +121,26 @@ export type SongId = keyof typeof SONGS;
 /** 1~15스테이지의 묶음 (끝없는 밤은 열다섯마다 되풀이). 대장 스테이지는 대장 곡이 먼저다 */
 const PLACES: SongId[] = ["hill", "jelly", "hill", "jelly", "castle", "castle", "storm", "storm", "jelly", "castle", "hill", "hill", "storm", "castle", "castle"];
 export const musicPlace = (stage: number): SongId => PLACES[(Math.max(1, Math.floor(stage)) - 1) % PLACES.length]!;
+
+const BOSS_OF = { wool_giant: "wool", moon_bubble: "moon", rainbow_king: "king" } as const;
+type StageLook = Pick<StageDef, "clear" | "boss" | "twin" | "endless" | "night" | "wind" | "streams" | "fog" | "rocks">;
+/** 판의 대장 곡. 둘이 함께 올 때 대왕이 끼면 대왕 곡 (끝없는 밤 40은 보름달이 먼저 와서 대왕이 있는데도 보름달 곡이었다) */
+export function bossSong(st: StageLook | null | undefined): Scene["boss"] {
+  if (st?.clear !== "boss") return false;
+  if (st.twin === "rainbow_king") return "king";
+  return BOSS_OF[st.boss?.kind as keyof typeof BOSS_OF] ?? "wool";
+}
+/**
+ * 끝없는 밤 16스테이지부터의 곡. 지형을 섞어 만든 판이라 번호로 돌리면 돌풍·블록 판에 언덕 곡이 흘렀다:
+ * 돌풍·블록은 폭풍, 포도 젤리는 젤리, 안개와 깊은 밤(30부터)은 성, 나머지(꽃 범퍼)는 언덕. 15까지는 번호대로(undefined).
+ */
+export function nightPlace(st: StageLook | null | undefined, n: number): SongId | undefined {
+  if (!st?.endless || n <= PLACES.length) return undefined;
+  if (st.wind || st.rocks?.some((r) => !r.bumper)) return "storm";
+  if (st.night) return "castle";
+  if (st.streams?.length) return "jelly";
+  return st.fog ? "castle" : "hill";
+}
 
 /** 아르페지오 모양 셋 (3 = 3도 자리). 첫째가 처음부터 쓰던 것 */
 const ARPS = [
@@ -266,6 +287,8 @@ const MUSIC_VOICES = 26;
 export interface Scene {
   /** 대장 스테이지면 누구인가, 그리고 대장의 남은 체력(0~1, 아직 없으면 1) */
   boss: false | "wool" | "moon" | "king";
+  /** 번호 대신 쓸 묶음의 곡 (끝없는 밤 16부터) */
+  place?: SongId;
   bossHp: number;
   elite: boolean;
   /** 깜깜 시간·월식: 먹먹해지고 심장 소리가 난다 */
@@ -412,7 +435,7 @@ export function shiftFor(from: number, delay = 0): number {
 function turnBar(): void {
   held = scene;
   const play = mood === "play" || mood === "hush";
-  const next: SongId = !play ? (({ shop: "shop", won: "dawn", lost: "rest" } as const)[mood as "shop" | "won" | "lost"] ?? "menu") : held.boss ? ({ wool: "boss", moon: "bossMoon", king: "bossKing" } as const)[held.boss] : musicPlace(stage);
+  const next: SongId = !play ? (({ shop: "shop", won: "dawn", lost: "rest" } as const)[mood as "shop" | "won" | "lost"] ?? "menu") : held.boss ? ({ wool: "boss", moon: "bossMoon", king: "bossKing" } as const)[held.boss] : (held.place ?? musicPlace(stage));
   const k = play ? `${next}:${stage}:${seed}` : next;
   if (k !== key) {
     key = k;

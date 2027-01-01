@@ -10,6 +10,7 @@ import { predictBallPath } from "../src/combat/ball.ts";
 import { ART, ready, PLACEHOLDER, skinFilter } from "./art.ts";
 import { stepShape } from "./steps.ts";
 import { drawSparkle } from "./sparkle-fx.ts";
+import { firefly, fireflyCount } from "./fireflies.ts";
 import { cherryHeight, drawCommotionFloor } from "./commotion.ts";
 import { FULL_STARS, SHINE_STARS } from "../src/progression/mastery.ts";
 
@@ -258,15 +259,15 @@ function bubbleSprite(color: Color, rPx: number, face: boolean | "plain"): { can
   x.stroke();
   // 외곽선 (내 공은 흰 테)
   x.strokeStyle = face ? INK : "#ffffff";
-  x.lineWidth = Math.max(1.5, r * (face ? 0.15 : 0.17));
+  x.lineWidth = Math.max(1.5, r * 0.17);
   x.beginPath();
   x.arc(m, m, r, 0, Math.PI * 2);
   x.stroke();
   // 윤기: 왼쪽 위 초승달 + 점
   x.strokeStyle = "rgba(255,255,255,0.92)";
-  x.lineWidth = Math.max(1.2, r * 0.12);
+  x.lineWidth = Math.max(1.4, r * 0.15);
   x.beginPath();
-  x.arc(m, m, r * 0.76, Math.PI * 1.1, Math.PI * 1.36);
+  x.arc(m, m, r * 0.74, Math.PI * 1.08, Math.PI * 1.36);
   x.stroke();
   x.fillStyle = "rgba(255,255,255,0.92)";
   x.beginPath();
@@ -275,23 +276,27 @@ function bubbleSprite(color: Color, rPx: number, face: boolean | "plain"): { can
   if (face === "plain") {
     // 얼굴은 장식 그림에 있다
   } else if (face && r >= 6) {
-    // 눈 둘: 흰자 + 남색 눈동자
+    // 눈 둘: 흰자 + 남색 눈동자. 방울이 화면에서 작아(지름 약 30px) 얼굴을 크게 그려야 표정이 보인다
     for (const sgn of [-1, 1]) {
-      const ex = m + sgn * r * 0.33;
-      const ey = m - r * 0.08;
+      const ex = m + sgn * r * 0.35;
+      const ey = m - r * 0.1;
       x.fillStyle = "#ffffff";
       x.strokeStyle = INK;
       x.lineWidth = Math.max(0.8, r * 0.05);
       x.beginPath();
-      x.ellipse(ex, ey, r * 0.19, r * 0.25, 0, 0, Math.PI * 2);
+      x.ellipse(ex, ey, r * 0.24, r * 0.31, 0, 0, Math.PI * 2);
       x.fill();
       x.stroke();
       x.fillStyle = INK;
       x.beginPath();
-      x.arc(ex + sgn * r * 0.03, ey + r * 0.06, r * 0.11, 0, Math.PI * 2);
+      x.arc(ex - sgn * r * 0.02, ey + r * 0.07, r * 0.15, 0, Math.PI * 2);
+      x.fill();
+      x.fillStyle = "#ffffff";
+      x.beginPath();
+      x.arc(ex - sgn * r * 0.02 - r * 0.05, ey + r * 0.01, r * 0.055, 0, Math.PI * 2);
       x.fill();
     }
-    glyph(x, color, m, m + r * 0.52, r * 0.82);
+    glyph(x, color, m, m + r * 0.54, r * 0.86);
   } else glyph(x, color, m, m + (face ? r * 0.1 : 0), r);
   const made = { canvas: c, r };
   spriteCache.set(key, made);
@@ -2390,6 +2395,29 @@ function drawNight(ctx: CanvasRenderingContext2D, g: Game, x: number, y: number,
   ctx.globalAlpha = 1;
 }
 
+/** 끝없는 밤 20~29의 반딧불이 (web/fireflies.ts). 바닥 바로 위에 옅게 그려 방울·예고를 가리지 않는다 */
+function drawFireflies(ctx: CanvasRenderingContext2D, g: Game, ax: number, ay: number, scale: number): void {
+  const count = lowFx ? 0 : fireflyCount(g.stage?.endless, stageNo(g));
+  if (!count) return;
+  for (let i = 0; i < count; i++) {
+    const f = firefly(i, g.time, g.arena.w, g.arena.h);
+    const x = ax + f.x * scale;
+    const y = ay + f.y * scale;
+    if (x < 0 || y < 0 || x > ctx.canvas.width || y > ctx.canvas.height) continue;
+    ctx.fillStyle = "#b6ff5c";
+    ctx.globalAlpha = f.a * 0.28;
+    ctx.beginPath();
+    ctx.arc(x, y, 17 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = f.a;
+    ctx.fillStyle = "#edffa8";
+    ctx.beginPath();
+    ctx.arc(x, y, 4.5 * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 스테이지 묶음마다 바닥 그림을 바꾼다 (1~5 남색 밤, 6~10 보라 놀이방, 11~15 청록 사탕 마루, 16~ 끝없는 밤) */
 const stageNo = (g: Game): number => Number(/\d+/.exec(g.stage?.id ?? "")?.[0] ?? 1);
 /**
@@ -3370,7 +3398,7 @@ function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY
 }
 
 /** 주인공 둘레의 밝은 테 (원화 픽셀). 방울·막대사탕·회오리와 크기와 색이 비슷해 떼 속에서 묻히던 것 */
-const RIM = 13;
+const RIM = 17;
 const rims = new Map<string, WeakMap<object, HTMLCanvasElement>>();
 /** 주인공 그림의 윤곽을 남색, 그 안쪽을 크림색(친구는 하늘색)으로 넓힌 판. 그림마다 한 번만 굽는다 */
 function heroRim(art: HTMLImageElement | HTMLCanvasElement, color: string): HTMLCanvasElement | null {
@@ -3565,9 +3593,10 @@ export function drawCulprit(ctx: CanvasRenderingContext2D, g: Game, v: View, e: 
 /** 주인공 발밑의 옅은 빛: 어두운 바닥과 색 줄기 속에서도 눈이 먼저 가게 */
 function heroPool(ctx: CanvasRenderingContext2D, x: number, y: number, r: number): void {
   if (lowFx) return;
-  const R = r * 2.7;
+  const R = r * 3.1;
   const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, R);
-  g.addColorStop(0, "rgba(255,248,214,0.26)");
+  g.addColorStop(0, "rgba(255,244,204,0.37)");
+  g.addColorStop(0.45, "rgba(255,244,204,0.16)");
   g.addColorStop(1, "rgba(255,248,214,0)");
   ctx.fillStyle = g;
   ctx.fillRect(x - R, y - R, R * 2, R * 2);
@@ -3891,6 +3920,11 @@ let textZones: readonly (readonly [number, number])[] = [];
 export function setTextZones(z: readonly (readonly [number, number])[]): void {
   textZones = z;
 }
+/** 글이 내려갈 수 있는 끝 (캔버스 픽셀): 아래의 경험치 줄과 무기 줄 위. 큰 연쇄 글이 무기 줄에 겹쳐 둘 다 안 읽혔다 */
+let textFloor = 1e9;
+export function setTextFloor(y: number): void {
+  textFloor = y;
+}
 /** 이번 프레임에 놓은 글 자리 [왼쪽, 위, 오른쪽, 아래] */
 const placedText: [number, number, number, number][] = [];
 /** 점검용: 이번 프레임의 글 상자들과, 글에 가운데가 가려진 방울 수 */
@@ -3928,6 +3962,7 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
     ctx.fillRect(ax, ay, bx - ax, by - ay);
   }
   drawNight(ctx, g, ax, ay, bx - ax, by - ay, v.scale, time, !!grass);
+  drawFireflies(ctx, g, ax, ay, v.scale);
   // 울타리
   const [FENCE, FENCE_LIGHT, FENCE_DARK] = FENCES[Math.min(FENCES.length - 1, theme)]!;
   // 사탕 벽돌 테두리: 남색 외곽 + 분홍 벽돌 + 벽돌 이음매 + 바깥쪽 밝은 줄
@@ -5047,6 +5082,14 @@ export function drawWorld(ctx: CanvasRenderingContext2D, g: Game, v: View, fx: F
         const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && ty + down > a && ty - up < b);
         if (!hit) break;
         ty = hit[3] + up + 1;
+      }
+      if (ty + down > textFloor) {
+        ty = textFloor - down;
+        for (let n = 0; n < 4; n++) {
+          const hit = placedText.find(([l, a, r, b]) => tx + hw > l && tx - hw < r && ty + down > a && ty - up < b);
+          if (!hit) break;
+          ty = hit[1] - down - 1;
+        }
       }
       placedText.push([tx - hw, ty - up, tx + hw, ty + down]);
       // 떠 있는 글 밑으로 주인공이 지나가면 글이 비친다
