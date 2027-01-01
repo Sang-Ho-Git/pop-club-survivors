@@ -500,6 +500,8 @@ for (const how of ["reload", "key", "wait"]) {
   // 머무는 시간(친구 10초, 선물 방울 18초)이 지나면 떠난다. 그 사이 죽지 않게 체력을 채운다
   for (let i = 0; i < 400 && (await guests()).t < back.t + 21; i++) {
     await p.evaluate(() => {
+      // 가만히 서 있으면 20초 남짓에 쓰러지는 판이 있다: 시각이 멈춰 '때가 되어 떠난다'가 가끔 실패했다
+      window.__pop.heal();
       for (let k = 0; k < 40 && document.querySelector("#overlay button.card"); k++) document.querySelector("#overlay button.card").click();
     });
     await p.waitForTimeout(500);
