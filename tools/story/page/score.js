@@ -92,6 +92,7 @@ export async function mixdown(shots, secs, gameJs, brief = false, log = null) {
         get currentTime() { return now; },
         sampleRate: RATE, state: "running", destination: lane(fx, gain, pan),
         createGain: () => ctx.createGain(), createBiquadFilter: () => ctx.createBiquadFilter(), createWaveShaper: () => ctx.createWaveShaper(),
+        createStereoPanner: () => ctx.createStereoPanner(), createConvolver: () => ctx.createConvolver(), createDynamicsCompressor: () => ctx.createDynamicsCompressor(),
         createBuffer: (...a) => ctx.createBuffer(...a), createOscillator: () => track(ctx.createOscillator()), createBufferSource: () => track(ctx.createBufferSource()),
       };
       window.AudioContext = function () { return fake; };
