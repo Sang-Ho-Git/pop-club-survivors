@@ -1,9 +1,9 @@
 {
   "_note": "캐릭터 해금 (src/progression/unlocks.ts). start는 처음부터 열림, 나머지는 any 중 하나를 채우면 열린다. kind best = 한 판 최고, total = 모든 판 누적. 근거와 측정: docs/2026-11-24-해금.md, 11/24 기본 난이도 재조정은 docs/2026-11-24-영구강화.md (첫 판에 스테이지 11~15까지 가는 일이 많아 '스테이지 N 클리어'는 알록(pale)에 너무 일찍 열림)",
   "_noteFlow": "12/26 해금 흐름: 조건을 캐릭터 성격과 이어지는 과제로 (tools/unlock-flow.ts, docs/2026-12-26-주말-작업.md)",
-  "_noteOrder": "order: 캐릭터를 늘어놓는 차례 = 해금이 쉬운 순서. measured는 [보통 봇, 서툰 봇]이 연 판 수의 중앙값 (tools/unlock-flow.ts 3시드 70판, CLUMSY=1은 서툰 봇, 안 열리면 71). 각 규칙의 at(보통 열리는 판수, '다음에 열릴 친구'를 고를 때 쓴다)은 두 값의 평균이다. 문턱을 바꾸면 다시 재고 order와 at도 맞춘다 (tests/char-order.test.ts)",
-  "order": ["olly", "fizzy", "cue", "echo", "pale", "frost", "breeze", "spark", "gulp", "string", "boomer", "sprout", "thump", "yoyo", "sand", "stack", "clap", "twinkle", "wave", "prank"],
-  "measured": {"fizzy": [1, 5], "cue": [3, 12], "frost": [6, 26], "pale": [4, 20], "boomer": [16, 52], "breeze": [12, 37], "spark": [9, 45], "sprout": [21, 52], "yoyo": [24, 59], "stack": [26, 67], "thump": [9, 67], "string": [12, 47], "wave": [33, 71], "clap": [23, 71], "sand": [26, 63], "gulp": [12, 46], "echo": [4, 19], "twinkle": [31, 69], "prank": [33, 71]},
+  "_noteOrder": "order: 캐릭터를 늘어놓는 차례 = 해금이 쉬운 순서. measured는 [보통 봇, 서툰 봇]이 연 판 수의 중앙값 (tools/unlock-flow.ts 8시드 70판, CLUMSY=1은 서툰 봇, 안 열리면 71). 각 규칙의 at(보통 열리는 판수, '다음에 열릴 친구'를 고를 때 쓴다)은 두 값의 평균이다. 문턱을 바꾸면 다시 재고 order와 at도 맞춘다 (tests/char-order.test.ts)",
+  "order": ["olly", "fizzy", "cue", "pale", "echo", "frost", "breeze", "spark", "gulp", "string", "boomer", "sprout", "thump", "yoyo", "clap", "sand", "twinkle", "stack", "wave", "prank"],
+  "measured": {"fizzy": [1, 5], "cue": [2, 9], "frost": [5, 37], "pale": [3, 13], "boomer": [14, 60], "breeze": [9, 35], "spark": [8, 40], "sprout": [17, 57], "yoyo": [24, 62], "stack": [26, 71], "thump": [14, 71], "string": [12, 52], "wave": [29, 71], "clap": [18, 71], "sand": [27, 67], "gulp": [14, 48], "echo": [4, 18], "twinkle": [27, 68], "prank": [32, 71]},
   "start": [
     "olly"
   ],
@@ -15,9 +15,13 @@
           "stat": "reached",
           "n": 5
         },
-        { "kind": "total", "stat": "reached", "n": 12 }
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 10
+        }
       ],
-      "text": "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 12개 넘기기)",
+      "text": "5스테이지(첫 보스) 넘기기 (또는 모두 합쳐 10개 넘기기)",
       "at": 3
     },
     "cue": {
@@ -26,10 +30,15 @@
           "kind": "total",
           "stat": "cushionPops",
           "n": 60
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 22
         }
       ],
-      "text": "쿠션 팡 모두 60번",
-      "at": 8
+      "text": "쿠션 팡 모두 60번 (또는 스테이지 22개)",
+      "at": 6
     },
     "frost": {
       "any": [
@@ -40,7 +49,7 @@
         }
       ],
       "text": "엘리트 방울 모두 100마리 쓰러뜨리기",
-      "at": 16
+      "at": 21
     },
     "pale": {
       "any": [
@@ -48,10 +57,15 @@
           "kind": "total",
           "stat": "bombPops",
           "n": 130
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 35
         }
       ],
-      "text": "색 폭탄 모두 130번 터뜨리기",
-      "at": 12
+      "text": "색 폭탄 모두 130번 터뜨리기 (또는 스테이지 35개)",
+      "at": 8
     },
     "boomer": {
       "any": [
@@ -62,7 +76,7 @@
         }
       ],
       "text": "한 번에 8개 이상 터뜨리기 1800번",
-      "at": 34
+      "at": 37
     },
     "breeze": {
       "any": [
@@ -70,20 +84,20 @@
           "kind": "total",
           "stat": "cleanStages",
           "n": 30
-        }, { "kind": "total", "stat": "reached", "n": 170 }],
-      "text": "안 맞고 30스테이지 (또는 스테이지 170개)",
-      "at": 25
+        }, { "kind": "total", "stat": "reached", "n": 110 }],
+      "text": "안 맞고 30스테이지 (또는 스테이지 110개)",
+      "at": 22
     },
     "spark": {
       "any": [
         {
           "kind": "total",
           "stat": "longChains",
-          "n": 80
+          "n": 45
         }
       ],
-      "text": "연쇄 ×8까지 잇기 80번",
-      "at": 27
+      "text": "연쇄 ×8까지 잇기 45번",
+      "at": 24
     },
     "sprout": {
       "any": [
@@ -103,47 +117,74 @@
           "n": 2
         }, { "kind": "total", "stat": "reached", "n": 300 }],
       "text": "하드 2번 완주 (또는 스테이지 300개)",
-      "at": 42
+      "at": 43
     },
     "stack": {
       "any": [{ "kind": "total", "stat": "evolutions", "n": 90 }, {"kind": "best", "stat": "bombPops", "n": 150}, { "kind": "total", "stat": "reached", "n": 360 }],
       "text": "진화 90번 (또는 한 판 폭탄 150번, 스테이지 360개)",
-      "at": 47
+      "at": 49
     },
     "thump": {
       "any": [{ "kind": "total", "stat": "reached", "n": 360 }, {"kind": "best", "stat": "cleanStages", "n": 7}],
       "text": "스테이지 360개 (또는 한 판에 안 맞고 7개)",
-      "at": 38
+      "at": 43
     },
     "string": {
       "any": [{ "kind": "total", "stat": "questsDone", "n": 8 }, { "kind": "total", "stat": "reached", "n": 230 }],
       "text": "친구 미션 8개 (또는 스테이지 230개)",
-      "at": 30
+      "at": 32
     },
     "wave": {
       "any": [{ "kind": "total", "stat": "pactWins", "n": 4 }, { "kind": "total", "stat": "reached", "n": 400 }],
       "text": "대가의 길 완주 4번 (또는 스테이지 400개)",
-      "at": 52
+      "at": 50
     },
     "clap": {
-      "any": [{ "kind": "total", "stat": "commotions", "n": 110 }],
-      "text": "소동 모두 합쳐 110번 버티기",
-      "at": 47
+      "any": [
+        {
+          "kind": "total",
+          "stat": "commotions",
+          "n": 90
+        }
+      ],
+      "text": "소동 모두 합쳐 90번 버티기",
+      "at": 45
     },
     "sand": {
       "any": [{ "kind": "total", "stat": "stamps", "n": 12 }, { "kind": "total", "stat": "hardWins", "n": 2 }, { "kind": "total", "stat": "reached", "n": 330 }],
       "text": "도장 12번 (또는 하드 2번, 스테이지 330개)",
-      "at": 45
+      "at": 47
     },
     "gulp": {
       "any": [{ "kind": "total", "stat": "cherries", "n": 600 }, {"kind": "best", "stat": "cherries", "n": 97}],
       "text": "체리 모두 600개 줍기 (또는 한 판에 97개)",
-      "at": 29
+      "at": 31
     },
     "echo": {
-      "any": [{ "kind": "total", "stat": "threeCushions", "n": 50 }, { "kind": "total", "stat": "cushionPops", "n": 2500 }, {"kind": "best", "stat": "threeCushions", "n": 25}],
-      "text": "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번)",
-      "at": 12
+      "any": [
+        {
+          "kind": "total",
+          "stat": "threeCushions",
+          "n": 50
+        },
+        {
+          "kind": "total",
+          "stat": "cushionPops",
+          "n": 2500
+        },
+        {
+          "kind": "best",
+          "stat": "threeCushions",
+          "n": 25
+        },
+        {
+          "kind": "total",
+          "stat": "reached",
+          "n": 48
+        }
+      ],
+      "text": "3쿠션 팡 50번 (또는 한 판 25번, 쿠션 팡 2,500번, 스테이지 48개)",
+      "at": 11
     },
     "twinkle": {
       "any": [
@@ -153,7 +194,7 @@
           "n": 23
         }, { "kind": "total", "stat": "reached", "n": 400 }],
       "text": "끝없는 밤 23스테이지 (또는 스테이지 400개)",
-      "at": 50
+      "at": 48
     },
     "prank": {
       "any": [
