@@ -34,6 +34,7 @@
       "savefile.cjs",
       "errorlog.cjs",
       "window.cjs",
+      "steam.cjs",
       "smoke-screens.cjs",
       "game.html",
       "THIRD-PARTY-NOTICES.txt",

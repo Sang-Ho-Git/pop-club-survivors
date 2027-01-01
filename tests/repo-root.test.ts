@@ -6,5 +6,5 @@ import { expect, it } from "vitest";
 it("저장소 루트에는 정해 둔 파일만 커밋한다", () => {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const files = execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter((f) => f && !f.includes("/"));
-  expect(files.filter((f) => ![".gitignore", "CLAUDE.md", "README.md", "package.json", "package-lock.json", "tsconfig.json"].includes(f))).toEqual([]);
+  expect(files.filter((f) => ![".gitignore", "CLAUDE.md", "README.md", "package.json", "package-lock.json", "tsconfig.json", "vitest.config.ts"].includes(f))).toEqual([]);
 });

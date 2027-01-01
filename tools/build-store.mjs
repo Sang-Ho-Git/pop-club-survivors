@@ -4,6 +4,7 @@
 //   node tools/build-store.mjs logo capsule     이름이 이 글자로 시작하는 것만 굽기
 // 게임 빌드에는 들어가지 않는다. 등장인물과 풍경 원화는 tools/build-art.mjs의 것을 같이 쓴다.
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { INK, arc, bake, blur, bubbleFig, castKit, foe, GRAIN, hero, HEROES, HERO_MOOD, ICON_ORDER, iconsSvg, lin, lineup, mix, moonArt, moonDefs, n1, polar, poly, rad, rng, roundPoly, sceneDefs, sceneKit, spark, starPts, svg } from "./build-art.mjs";
@@ -287,6 +288,13 @@ const LAYOUT = {
       }),
   },
 };
+/** 윈도우 설치 화면 (electron-builder가 desktop/build/의 이 이름을 알아서 가져다 쓴다): 첫·끝 쪽의 왼쪽 그림과 나머지 쪽의 오른쪽 위 그림. 지울 때도 같은 그림을 쓴다 */
+const INSTALL = {
+  // 164×314 → 세로 1080 기준 564×1080
+  installerSidebar: { w: 164, h: 314, src: () => scene(164, 314, { moon: [282, 250, 1.5], logo: [282, 210, 520], deco: false, ground: 820, cast: [["cue", 150, 640, 0.72, -6, -1], ["prank", 420, 640, 0.72, 5], ["olly", 282, 900, 1.35, 0]], balls: [[70, 430, 40, "y", -10], [496, 420, 40, "g", 10]], front: [[58, 1016, 74, "b", 10], [508, 1014, 76, "r", -8]], grain: 0 }) },
+  // 150×57 → 2842×1080
+  installerHeader: { w: 150, h: 57, src: () => scene(150, 57, { moon: [1900, 480, 2.8], logo: [1000, 540, 1900], deco: false, ground: 940, cast: [["olly", 2400, 860, 3.1, 0]], grain: 0 }) },
+};
 /** 앱 아이콘: 몽글 얼굴을 크게 (작게 줄어도 알아보게) */
 const appIconSvg = () =>
   svg(
@@ -442,6 +450,7 @@ const jobs = [
   ["shortcut_icon.png", appIconSvg(), 256, 256],
   // 데스크톱 앱·설치 파일 아이콘 (상점 바로가기 아이콘과 같은 그림)
   ["../../desktop/build/icon.png", appIconSvg(), 512, 512],
+  ...Object.entries(INSTALL).map(([n, l]) => [`../../desktop/build/${n}.bmp`, l.src(), l.w, l.h]),
   ...Object.entries(ACHIEVEMENTS).flatMap(([id, src]) => [
     [`achievements/${id}.png`, src, 256, 256],
     [`achievements/${id}_locked.png`, src, 256, 256, "grayscale(1) brightness(0.66) contrast(0.95)"],
@@ -454,12 +463,14 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 for (const [name, src, w, h, filter] of jobs) {
   if ((EN || DUO) && !TEXTED.test(name)) continue;
-  if (only.length && !only.some((o) => name.startsWith(o))) continue;
-  const png = name.endsWith(".png");
+  if (only.length && !only.some((o) => name.startsWith(o) || name.split("/").pop().startsWith(o))) continue;
+  const png = /\.(png|bmp)$/.test(name);
   // 히어로는 반올림 때문에 맨 윗줄이 살짝 비쳤다: 밤하늘 색을 깐다
   const buf = await bake(page, name.startsWith("library_hero") ? src.replace("<svg ", '<svg style="background:#120d38" ') : src, w, h, 0.93, png ? "image/png" : "image/jpeg", filter);
   mkdirSync(dirname(`${OUT}/${name}`), { recursive: true });
-  writeFileSync(`${OUT}/${name}`, buf);
+  // 설치 화면은 24비트 bmp만 받는다
+  if (name.endsWith(".bmp")) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "png_pipe", "-i", "-", "-pix_fmt", "bgr24", `${OUT}/${name}`], { input: buf });
+  else writeFileSync(`${OUT}/${name}`, buf);
   console.log(`${name} ${w}×${h} ${(buf.length / 1024).toFixed(0)}KB`);
 }
 await browser.close();
