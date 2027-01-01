@@ -7,7 +7,7 @@ import { celesta, drip, glass, kalimba, marimba, RATE, Tape, thump, wood } from 
  * 판의 형편(대장·엘리트·깜깜 시간·긴 연쇄·낮은 체력·끝나기 직전)은 층을 더하고 뺀다. 바뀌는 것은 마디가 넘어갈 때다.
  * 악기마다 표본을 한 번 굽고 줄기(크기·좌우·울림)는 하나씩만 둔다: 음 하나는 버퍼 재생과 크기 칸, 노드 둘이다.
  */
-export type Mood = "menu" | "shop" | "play" | "hush" | "off";
+export type Mood = "menu" | "shop" | "play" | "hush" | "won" | "lost" | "off";
 type Voice = "kalimba" | "marimba" | "celesta";
 
 /** 화음: 바탕음(가운데 도에서 반음)과 3도. 단화음은 3도가 낮다 (전에는 라단조에도 장3도를 써서 도#이 섞였다) */
@@ -105,6 +105,16 @@ export const SONGS = {
   bossKing: { leads: ["marimba", "kalimba"], step: 0.18, swing: 0.02, drums: 1.35, pad: 1.3, shift: -12, boss: true, busy: true, king: true, arp: BOSS_ARP, tunes: [BOSS_B, BOSS_A, BOSS_C] },
   menu: { leads: ["kalimba", "celesta"], step: 0.3, swing: 0.1, drums: 0, pad: 1.1, arp: part(HOME), tunes: [HILL, HILL3, HILL2] },
   shop: { leads: ["celesta", "marimba"], step: 0.27, swing: 0.2, drums: 0, pad: 1, drips: true, arp: part("F G Em Am F G C C"), tunes: [HILL3, HILL2, HILL] },
+  /** 완주한 결과 창: 날이 밝는다 */
+  dawn: {
+    leads: ["celesta", "kalimba"], step: 0.24, swing: 0.14, drums: 0.55, pad: 1.3, shimmer: true, drips: true, arp: part("C G Am F C G F C"),
+    tunes: [part("C G Am F C G F C", "c.e.g.1. b..g.d.. 1..a.e.. a..f.a.. g.1.3.1. 2..b.g.. a.1.a.f. g......."), HILL3, HILL2],
+  },
+  /** 쓰러진 결과 창: 가만히 다독인다 */
+  rest: {
+    leads: ["marimba", "kalimba"], step: 0.34, swing: 0.1, drums: 0, pad: 1.35, arp: part("Am F C G Am F G C"),
+    tunes: [part("Am F C G Am F G C", "e...c... f..a.... g...e... d...B... a...e... f..c.... d..g.... e......."), HILL, HILL3],
+  },
 } satisfies Record<string, Song>;
 export type SongId = keyof typeof SONGS;
 /** 1~15스테이지의 묶음 (끝없는 밤은 열다섯마다 되풀이). 대장 스테이지는 대장 곡이 먼저다 */
@@ -290,8 +300,16 @@ let key = "";
 let bar: Bar = bars.next().value;
 let ends: number[] = [];
 
+/** 결과 창의 징글(완주 팡파르·쓰러지는 소리)이 끝날 때까지 음악이 비켜 주는 초 */
+const AFTER_JINGLE = { won: 2.7, lost: 1.2 };
 export function setMusicMood(m: Mood): void {
+  if (m === mood) return;
   mood = m;
+  if ((m === "won" || m === "lost") && ctx) {
+    nextBeat = ctx.currentTime + AFTER_JINGLE[m];
+    beat = 0;
+    heard = [];
+  }
 }
 /** 지금 스테이지와 판의 씨앗. 바뀌면 다음 마디부터 그 곡을 처음부터 */
 export function setMusicStage(n: number, s = 1): void {
@@ -375,14 +393,24 @@ export function besideChord(semi: number, chord: ChordId): number {
 export function tuned(semi: number): number {
   const now = ctx?.currentTime ?? 0;
   const at = heard.filter((h) => h.at <= now).at(-1);
-  return at && mood === "play" ? besideChord(semi, at.chord) : semi;
+  return at ? besideChord(semi, at.chord) : semi;
+}
+/** 화음마다 그 위에 얹기 좋은 장3화음의 바탕: 장화음은 제 자리, 단화음은 나란한 장조 (라단조 위의 도장조) */
+const FRIEND: Record<ChordId, number> = { C: 0, Am: 0, F: 5, Dm: 5, G: 7, Em: 7, E: 4 };
+/** 바탕음이 from인 장3화음 가락을 화음 chord 위로 옮기는 반음 (가까운 쪽으로, -6~5) */
+export const friendly = (from: number, chord: ChordId): number => ((FRIEND[chord] - from + 18) % 12) - 6;
+/** 지금(과 delay초 뒤) 울릴 화음에 맞춰 긴 소리를 옮길 반음. 음악이 쉬면 0 */
+export function shiftFor(from: number, delay = 0): number {
+  const now = (ctx?.currentTime ?? 0) + delay;
+  const at = heard.filter((h) => h.at <= now).at(-1);
+  return at ? friendly(from, at.chord) : 0;
 }
 
 /** 마디가 시작될 때: 곡이 바뀌었으면 갈아타고, 다음 마디를 받고, 형편을 읽는다 */
 function turnBar(): void {
   held = scene;
   const play = mood === "play" || mood === "hush";
-  const next: SongId = !play ? (mood === "shop" ? "shop" : "menu") : held.boss ? ({ wool: "boss", moon: "bossMoon", king: "bossKing" } as const)[held.boss] : musicPlace(stage);
+  const next: SongId = !play ? (({ shop: "shop", won: "dawn", lost: "rest" } as const)[mood as "shop" | "won" | "lost"] ?? "menu") : held.boss ? ({ wool: "boss", moon: "bossMoon", king: "bossKing" } as const)[held.boss] : musicPlace(stage);
   const k = play ? `${next}:${stage}:${seed}` : next;
   if (k !== key) {
     key = k;

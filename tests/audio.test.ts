@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { besideChord, CHORDS, type ChordId, compose, musicPlace, SONGS, type SongId } from "../web/music.ts";
+import { besideChord, CHORDS, type ChordId, compose, friendly, musicPlace, SONGS, type SongId } from "../web/music.ts";
 import { celesta, drip, glass, kalimba, marimba, Tape, thump, wood } from "../web/synth.ts";
 
 /** 만든 소리 노드를 세는 가짜 WebAudio */
@@ -157,6 +157,16 @@ describe("배경 음악", () => {
         last = m;
       }
     }
+  });
+  it("레벨업·업적 같은 화음 소리는 어느 화음 위에서도 반음으로 부딪치지 않고, 옮기는 폭이 반 옥타브 안이다", () => {
+    for (const id of Object.keys(CHORDS) as ChordId[])
+      for (const from of [0, 7]) {
+        const { root, third } = CHORDS[id];
+        const by = friendly(from, id);
+        expect(Math.abs(by)).toBeLessThanOrEqual(6);
+        for (const n of [from + by, from + by + 4, from + by + 7])
+          for (const c of [root, root + third, root + 7]) expect([1, 11].includes((((n - c) % 12) + 12) % 12), `${id} ${from} → ${n}`).toBe(false);
+      }
   });
   it("모든 스테이지에 제 음색이 있고, 끝없는 밤은 열다섯마다 되풀이한다", () => {
     expect(new Set(Array.from({ length: 15 }, (_, i) => musicPlace(i + 1))).size).toBe(4);

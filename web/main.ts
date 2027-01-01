@@ -6166,7 +6166,8 @@ function frame(now: number): void {
   if (appFocused && document.hasFocus()) observeGap(refresh, now - last);
   padMenu(now);
   // 멈춘 동안(일시정지·레벨업 카드)은 같은 곡이 먹먹하게 물러난다: 돌아오면 그 자리에서 이어진다
-  setMusicMood(screen === "play" ? (paused ? "hush" : "play") : screen === "shop" ? "shop" : "menu");
+  // 쓰러진 순간에는 멎고, 결과 창에서는 징글이 끝난 뒤 그 결과에 맞는 곡이 든다
+  setMusicMood(screen === "play" ? (g?.player.dead ? "off" : paused ? "hush" : "play") : screen === "shop" ? "shop" : screen === "result" ? (lastOutcome.won ? "won" : "lost") : "menu");
   if (run && screen === "play") {
     setMusicStage(run.stageIndex + 1, run.seed);
     if (g) setMusicScene(musicScene(g));
