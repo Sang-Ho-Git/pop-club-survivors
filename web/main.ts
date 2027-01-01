@@ -26,6 +26,7 @@ import { BOONS, DAILY_BONUS, dailyChallenge, dailyKey, dailyMeta, isDailyUnlocke
 import type { DailyChallenge, DailyRecord } from "../src/progression/daily.ts";
 import { ECLIPSE_AT } from "../src/combat/bosses.ts";
 import { prismBlock } from "../src/combat/prism.ts";
+import { killSpecial } from "../src/combat/pops.ts";
 import { COMMOTION_IDS } from "../src/combat/commotion.ts";
 import type { CommotionId } from "../src/combat/commotion.ts";
 import { COMMOTION_ICON, COMMOTION_TEXT, commotionPic, commotionStage, commotionTint, drawCommotionEdge } from "./commotion.ts";
@@ -406,12 +407,16 @@ function show(nodes: HTMLElement[], cls = "panel"): void {
   document.body.classList.add("menu");
   shownScreen = screen;
   const buttons = [...p.querySelectorAll("button")] as HTMLButtonElement[];
-  const sameText = focused !== null ? buttons.find((b) => koText(b) === focused && !b.disabled) : undefined;
-  // 같은 자리 버튼이 꺼졌으면(다 샀으면) 그 뒤의 첫 켜진 버튼으로
-  const samePlace = focusedAt >= 0 ? (buttons.slice(focusedAt).find((b) => !b.disabled) ?? undefined) : undefined;
+  // 초점을 받을 수 있는 단추: 꺼진 것과 안 보이는 것(설정의 다른 탭)은 뺀다
+  const can = (b: HTMLButtonElement): boolean => !b.disabled && b.getClientRects().length > 0;
+  const sameText = focused !== null ? buttons.find((b) => koText(b) === focused && can(b)) : undefined;
+  // 같은 자리 버튼이 꺼졌으면(다 샀으면) 그 뒤의 첫 단추로. 음량의 −/+가 끝에 닿았으면 같은 줄의 짝으로
+  const old = buttons[focusedAt];
+  const pair = old?.ariaLabel ? buttons.find((b) => b.parentElement === old.parentElement && b.ariaLabel && can(b)) : undefined;
+  const samePlace = focusedAt >= 0 ? (pair ?? buttons.slice(focusedAt).find(can)) : undefined;
   // 단추 수가 그대로면 자리가 먼저다: 설정의 −/+처럼 글자가 같은 단추가 여럿이라 글자로 찾으면 윗줄로 튀었다
-  const inPlace = focusedAt >= 0 && buttons.length === before.length ? (buttons[focusedAt]!.disabled ? samePlace : buttons[focusedAt]) : undefined;
-  const target = inPlace ?? sameText ?? samePlace ?? buttons.find((b) => !b.disabled);
+  const inPlace = focusedAt >= 0 && buttons.length === before.length ? (can(buttons[focusedAt]!) ? buttons[focusedAt] : samePlace) : undefined;
+  const target = inPlace ?? sameText ?? samePlace ?? buttons.find(can);
   target?.focus({ preventScroll: true });
   window.scrollTo(0, y);
 }
@@ -6922,6 +6927,10 @@ interface PopDebug {
   heal: () => void;
   /** 점검용(화면 확인): 지금 스테이지의 목표를 바로 채운다. 체력도 크게 */
   win: (keepHp?: boolean) => void;
+  /** 점검용(tools/menu-input-check.mjs): 이번 스테이지에서 골드를 번 것처럼 */
+  addGold: (n: number) => void;
+  /** 점검용(tools/boss-hud-check.mjs): k번째 대장을 쓰러뜨린다 */
+  slayBoss: (k: number) => void;
   /** 점검용: 모아 둔 상자를 늘린다 / 패시브를 준다 */
   hold: (kind: "elite" | "boss") => void;
   passive: (id: string) => void;
@@ -7018,6 +7027,13 @@ const dbg: PopDebug = {
   heal: () => {
     if (g && !g.player.dead) g.player.hp = g.player.maxHp;
   },
+  addGold: (n) => {
+    if (g) g.player.gold += n;
+  },
+  slayBoss: (k) => {
+    const e = g?.enemies.filter((x) => x.rank === "boss" && !x.dead)[k];
+    if (g && e) killSpecial(g, e);
+  },
   win: (keepHp) => {
     if (!g?.stage) return;
     // 촬영할 때는 체력을 그대로 둔다 (10억이 화면에 찍힌다)
@@ -7104,7 +7120,7 @@ const dbg: PopDebug = {
  * - ?dev(데스크톱 --dev): 부른 판은 시험 판이 되어 기록·업적·코인·이어 하기에 남지 않는다
  */
 const checkRun = typeof navigator !== "undefined" && (navigator.webdriver === true || new URLSearchParams(location.search).has("popcheck"));
-const MUTATORS = ["give", "keep", "setArea", "xp", "fall", "chest", "hold", "passive", "guest", "prism", "heal", "win", "seek", "shop", "chainScene", "tick", "freeze", "thaw", "pin"] as const;
+const MUTATORS = ["give", "keep", "setArea", "xp", "fall", "chest", "hold", "passive", "guest", "prism", "heal", "win", "seek", "shop", "chainScene", "tick", "freeze", "thaw", "pin", "slayBoss", "addGold"] as const;
 function gateMutators(): void {
   if (checkRun) return;
   const hooks = dbg as unknown as Record<string, ((...args: unknown[]) => void) | undefined>;
