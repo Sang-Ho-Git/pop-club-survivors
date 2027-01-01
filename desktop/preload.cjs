@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld("popDesktop", {
   backupSave: ipcRenderer.sendSync("save-backup"),
   onSaveResult: (cb) => ipcRenderer.on("save-result", (_ev, ok) => cb(ok)),
   saveWritten: (text) => ipcRenderer.send("save-write", text),
+  /** 스팀에 붙어 있는가 (스팀판에서만 오버레이 단축키에 판을 멈춘다) */
+  steam: ipcRenderer.sendSync("steam-on"),
   achieve: (id) => ipcRenderer.send("achieve", id),
   quit: () => ipcRenderer.send("quit"),
   logError: (entry) => ipcRenderer.send("log-error", entry),
