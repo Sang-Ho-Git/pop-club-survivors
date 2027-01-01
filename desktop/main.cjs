@@ -5,6 +5,7 @@ const path = require("node:path");
 const { readSave, readBackup, writeSave, migrateSave } = require("./savefile.cjs");
 const { centered, restore } = require("./window.cjs");
 const { formatEntry, appendLog, limiter, logDir } = require("./errorlog.cjs");
+const { connectSteam } = require("./steam.cjs");
 const os = require("node:os");
 
 const SMOKE = process.argv.includes("--smoke"); // 점검: 화면·세이브·일시정지를 확인하고 종료 버튼으로 끝낸다 (smoke.cjs가 부른다)
@@ -51,18 +52,8 @@ app.on("child-process-gone", (_ev, d) => {
 const first = app.requestSingleInstanceLock();
 if (!first) app.quit();
 
-// 스팀: steam_appid.txt(앱 ID 한 줄)가 있고 steamworks.js가 깔려 있고 스팀이 켜져 있을 때만 붙는다. 없으면 그냥 논다.
-let steam = null;
-try {
-  const idFile = path.join(__dirname, "steam_appid.txt");
-  if (fs.existsSync(idFile)) {
-    const sw = require("steamworks.js");
-    steam = sw.init(Number(fs.readFileSync(idFile, "utf8").trim()));
-    sw.electronEnableSteamOverlay();
-  }
-} catch (e) {
-  console.log("스팀 없이 실행:", String(e && e.message ? e.message : e));
-}
+// 스팀: 붙을 수 있을 때만 붙는다 (steam.cjs). 없으면 그냥 논다. 오버레이 설정 때문에 앱이 준비되기 전에 부른다.
+const steam = connectSteam({ fs, idFile: path.join(__dirname, "steam_appid.txt"), load: () => require("steamworks.js") });
 
 ipcMain.on("save-read", (ev) => {
   ev.returnValue = readSave(fs, saveFile());
@@ -75,14 +66,12 @@ ipcMain.on("save-write", (ev, text) => {
   if (!ok) console.log("세이브 파일 쓰기 실패");
   ev.sender.send("save-result", ok);
 });
+ipcMain.on("steam-on", (ev) => {
+  ev.returnValue = steam.on;
+});
 ipcMain.on("achieve", (_ev, id) => {
   // 점검은 업적을 한꺼번에 불러 본다: 설치본을 --smoke로 켜도 스팀 업적이 풀리지 않게 넘기지 않는다
-  if (SMOKE) return;
-  try {
-    if (steam && !steam.achievement.isActivated(String(id))) steam.achievement.activate(String(id));
-  } catch (e) {
-    console.log("업적 실패:", String(e));
-  }
+  if (!SMOKE) steam.achieve(id);
 });
 ipcMain.on("quit", () => app.quit());
 ipcMain.on("log-error", (_ev, entry) => {

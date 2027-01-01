@@ -90,7 +90,7 @@ import { drawEnding, drawVictory } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
-import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, prepareFloor, setTextZones, setTextFloor, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
+import { computeView, drawBubble, drawCulprit, drawDowned, hideEnemy, enemyPortrait, setHeroDrop, drawEdgeLight, drawMenuBackdrop, drawMenuHeroes, drawWorld, setHeroHit, noteResize, drawTail, menuSpots, stampBurst, prepareFloor, setTextZones, setTextFloor, PALETTE, textLoad, friendPortrait, setColorAssist, setHeroPerks, setHeroSkin, setHeroStars, setLowEffects, DRUM_BEAT_HZ } from "./render.ts";
 import type { Aim, Fx, View } from "./render.ts";
 import { readyClusters } from "../src/combat/ball.ts";
 import { getVolume, isMuted, setMusicMood, setMusicScene, setMusicStage, setMuted, setVolume, sfx, setAsleep, hushJingles, soundCount, soundTally, unlock } from "./audio.ts";
@@ -135,6 +135,7 @@ const desktop = (window as unknown as {
     backupSave?: string | null;
     onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
+    steam?: boolean;
     achieve(id: string): void;
     quit(): void;
     logError?(entry: ErrorEntry): void;
@@ -281,7 +282,7 @@ const CHAR_BLURB: Record<string, string> = {
   frost: "얼음 술사. 방울을 얼려 멈춰 세우고, 언 방울은 팡에 맞으면 더 멀리 날아 연쇄를 잇는다.",
   boomer: "폭죽쟁이. 방울을 멀리 날린다. 폭죽 통을 두고 빠지면 방울이 벽과 무리로 날아간다.",
   breeze: "바람 춤꾼. 가장 빠르고 멀리서도 줍는다. 부채 바람으로 방울을 한쪽으로 몰아 줄을 세운다.",
-  spark: "번개 수리공. 떨어진 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
+  spark: "번개 수리공. 떨어져 있는 방울도 줄로 잇는다. 이은 것 하나만 터뜨리면 줄을 타고 모두 터진다.",
   sprout: "꽃밭 정원사. 새순을 심어 자리를 지킨다. 덩굴이 방울을 붙잡고, 꽃밭 안에서는 체력이 찬다.",
   yoyo: "요요 달인. 조준을 따라 요요를 끌고 다닌다. 알로 치고 곧게 당긴 줄로 방울을 쓸어 낸다.",
   twinkle: "별지기. 별을 떨어뜨려 방울을 무지개로 만든다. 무지개는 어느 색 공에도 터진다.",
@@ -312,8 +313,8 @@ const CHAR_LINE: Record<string, string> = {
   gulp: "삼켜서 쏟아 터뜨린다",
   echo: "던진 공이 때때로 한 번 더 나간다",
   stack: "모았다가 한꺼번에 터뜨린다",
-  thump: "갑옷이 대신 맞고, 버틸수록 큰 두근",
-  string: "묶으며 톡, 모아 내려놓기",
+  thump: "갑옷이 대신 맞고 두근으로 터뜨린다",
+  string: "묶어서 터뜨리고 모아 놓는다",
   wave: "터진 자리에 물결이 남는다",
   clap: "박수로 한 걸음씩 모은다",
   sand: "느리게 만들어 겹쳐 모은다",
@@ -1487,6 +1488,11 @@ function checkQuests(): void {
   });
 }
 
+/** 업적을 스팀에 알리는 한 곳 (데스크톱판만. 스팀이 붙어 있는지는 desktop/steam.cjs가 본다) */
+function tellSteam(ids: readonly string[]): void {
+  if (desktop) for (const id of ids) desktop.achieve(id);
+}
+
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
   if (!counts()) return;
@@ -1495,7 +1501,7 @@ function checkAchievements(): void {
   save = r.save;
   writeSave(store, save);
   if (desktop) {
-    for (const id of r.fresh) desktop.achieve(id);
+    tellSteam(r.fresh);
     sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
@@ -1652,6 +1658,7 @@ function renderPrep(): void {
     }, "card");
     b.dataset.key = String(i + 1);
     b.dataset.prep = id;
+    b.dataset.kind = "prep";
     b.append(cardHead(icon(ic), PREP_NAME[id]), el("strong", "", gain), el("span", "", body));
     return b;
   };
@@ -1711,13 +1718,15 @@ function renderChestScreen(): void {
       const got = chestIcons[i] ?? [];
       const stage = i === chestFresh ? el("span", "evo-row") : null;
       for (const x of got) {
-        const ic = x.startsWith("evo:") ? icon(x.slice(4), true) : null;
+        const evo = x.startsWith("evo:");
+        const ic = evo ? icon(x.slice(4), true) : rewardIcon(x);
         if (!stage || !ic) continue;
-        const pic = el("span", "evo-pic");
+        // 진화가 아니어도 방금 얻은 것은 큰 그림으로 (글 한 줄 앞의 작은 그림 셋으로 지나갔다)
+        const pic = el("span", evo ? "evo-pic" : "got-pic");
         pic.append(ic);
         stage.append(pic);
       }
-      p.prepend(...got.filter((x) => !stage || !x.startsWith("evo:")).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
+      p.prepend(...(stage ? [] : got).map((x) => (x.startsWith("evo:") ? icon(x.slice(4), true) : rewardIcon(x))).filter((x) => x !== null));
       if (stage && stage.childElementCount > 0) p.prepend(stage);
       if (i === chestFresh) {
         const burst = el("span", "reward-burst");
@@ -1910,7 +1919,7 @@ function finishDaily(won: boolean): null {
   const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
   save = got.save;
   if (!botOnly()) writeSave(store, save);
-  if (desktop) for (const id of got.fresh) desktop.achieve(id);
+  tellSteam(got.fresh);
   screen = "result";
   const r0 = run;
   const g0 = g;
@@ -2031,7 +2040,10 @@ function countStat(ic: UiIcon, label: string, value: number, by?: number): HTMLE
 function markRecord(c: HTMLElement, by?: number): HTMLElement {
   if (by === undefined) return c;
   c.classList.add("record");
-  c.append(el("b", "rec-tag", "신기록"), el("small", "by", `+${num(by)}`));
+  // 넘은 만큼은 딱지 안에: 칸 아래에 두면 다섯 자리 수와 겹친다
+  const tag = el("b", "rec-tag", "신기록");
+  tag.append(el("small", "by", `+${num(by)}`));
+  c.append(tag);
   return c;
 }
 /** 결과 화면 머리의 솜씨 별: 이번 판에 채운 별은 하나씩 도장처럼 찍힌다 */
@@ -2236,7 +2248,7 @@ function finishRun(won: boolean): RunNews | null {
     newFriends = [...fresh, ...newFriends];
     if (!botOnly()) found = newlyFound(before, save);
     // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
-    if (desktop) for (const id of achievedNow) desktop.achieve(id);
+    tellSteam(achievedNow);
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
@@ -2412,6 +2424,8 @@ function logoEl(text: string, sub = ""): HTMLElement {
     const s = el("span", "", ch);
     if (ch.trim()) {
       s.style.color = cols[k % cols.length]!;
+      s.dataset.c = ch;
+      s.style.setProperty("--side", ["#a3277a", "#b85f08", "#1f63b4", "#0f7a56", "#a63c12"][k % cols.length]!);
       s.style.setProperty("--tilt", `${k % 2 ? 4 : -4}deg`);
       s.style.setProperty("--d", `${k * 0.12}s`);
       k++;
@@ -2641,7 +2655,7 @@ function renderDecor(): void {
       // 마지막 장식을 사는 순간의 업적
       const got = grant(save, {}, dailyKey(new Date()));
       save = got.save;
-      if (desktop) for (const id of got.fresh) desktop.achieve(id);
+      tellSteam(got.fresh);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor hidden-decor" : "node decor done") : short ? "node decor short" : "node decor");
@@ -2754,6 +2768,13 @@ function menuCast(): { id: string; skin: boolean; shy?: boolean }[] {
   // 친구가 몇 안 될 때는 곧 만날 친구들이 그림자로 지켜본다 (열리는 차례대로, 모두 여섯까지)
   const shy = here.length >= 6 ? [] : CHAR_ORDER.filter((id) => CHARACTERS[id] && !isCharacterUnlocked(save, id)).slice(0, 6 - here.length).map((id) => ({ id, skin: false, shy: true }));
   return [...here, ...shy];
+}
+/** 팡 쇼의 공을 던지는 친구: 판 쪽 끝자리. 그림자 친구뿐인 쪽이면 첫 자리에서 */
+function showThrower(): number {
+  const u = Math.min(canvas.width, canvas.height) / 720;
+  const { side, gap } = menuSpots(menuRoom, u);
+  const near = Math.min(side, Math.max(1, Math.ceil(menuCast().filter((x) => !x.shy).length / 2)));
+  return side > 0 ? 16 * u + gap * (near - 0.5) : menuRoom * 0.3;
 }
 /** 캐릭터 그림 (새 옷이면 색을 돌려서) */
 function face(id: string): HTMLImageElement | null {
@@ -4006,6 +4027,7 @@ function branchScreen(c: Card, onPick: (b: "A" | "B") => void, onBack?: () => vo
     const btn = button("", () => onPick(b), "card", "branch");
     btn.dataset.key = String(k + 1);
     btn.dataset.weapon = w.def.id;
+    btn.dataset.kind = "branch";
     btn.append(cardHead(icon(w.def.id), "새 스타일", k + 1), el("strong", "", lv4.note.split(":")[0] ?? b), // 이름은 위에 있으니 설명 앞의 "이름:"은 뺀다 (영어는 옮긴 뒤에 뺀다)
     el("span", "", (currentLang() === "en" ? translate(lv4.note) : lv4.note).replace(/^[^:]+: /, "").replace(/^[a-z]/, (ch) => ch.toUpperCase())), el("span", "small", `끝까지 키우면: ${lv7.note}`));
     return btn;
@@ -4681,6 +4703,13 @@ addEventListener("keydown", (e) => {
   keyMenu(e);
   // 누르고 있던 Space·Enter의 반복 입력이 새로 뜬 창의 단추를 누르지 않게 한다
   if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
+  // 스팀 오버레이(Shift+Tab): 창이 초점을 잃지 않고 '열렸다'는 알림도 없다. 이 키가 게임까지 오면 판을 멈춘다 (docs/스팀-연동.md)
+  if (desktop?.steam && e.code === "Tab" && e.shiftKey && screen === "play" && !paused && !choiceShown && !auto) {
+    e.preventDefault();
+    keys.clear();
+    mouseDown = false;
+    renderPause();
+  }
   if (e.code === "Escape" && screen === "play") {
     // 일시정지 위의 설정·키 설정에서는 Esc가 한 단계 뒤로 간다 (바로 판이 이어지지 않게)
     const back = paused ? overlay.querySelector<HTMLButtonElement>('button[data-act="back"]') : null;
@@ -5081,7 +5110,15 @@ function autoLog(game: Game): void {
     if (e.type === "boss-spawn") dbg.log.push(`보스 등장 s${st} ${game.time.toFixed(1)}`);
     else if (e.type === "special-killed") dbg.log.push(`${e.rank === "boss" ? "보스" : "엘리트"} 처치 s${st} ${game.time.toFixed(1)} ${e.kind}`);
     else if (e.type === "stage-clear") dbg.log.push(`클리어 s${st} ${game.time.toFixed(1)} 체력 ${Math.round(game.player.hp)}/${Math.round(game.player.maxHp)} 쿠션 ${game.stats.cushionPops}`);
-    else if (e.type === "player-dead") dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)}`);
+    else if (e.type === "player-dead") {
+      // 마지막 한 대: 예고 공격이면 그 동작, 아니면 닿음 (대장·엘리트가 붙어 있었으면 함께)
+      const hit = game.events.find((x) => x.type === "hazard-hit");
+      const p = game.player;
+      const near = game.enemies.find((x) => !x.dead && x.rank !== "normal" && Math.hypot(x.x - p.x, x.y - p.y) <= p.radius + x.radius + 4);
+      // 글이 아니라 표시라 영어로 둔다 (tools/first-hour.mjs가 읽어 표에 옮긴다)
+      const why = hit?.type === "hazard-hit" ? `attack:${hit.act}` : `contact:${near?.rank ?? "normal"}`;
+      dbg.log.push(`사망 s${st} ${game.time.toFixed(1)} 공격피해 ${Math.round(game.stats.damageFromAttacks)}/${Math.round(game.stats.damageTaken)} · ${why}`);
+    }
     else if (e.type === "groggy") dbg.log.push(`그로기 s${st} ${game.time.toFixed(1)} ${e.why}`);
   }
 }
@@ -5223,8 +5260,6 @@ function handleEvents(game: Game): void {
           for (const f of old.slice(0, Math.max(0, old.length - 5))) f.life = Math.min(f.life, f.t + 0.04);
           fx.push({ kind: "burst", x: e.x, y: e.y, t: 0, life: 0.3, color, radius: Math.min(104, 34 + e.size * 6 + e.chainDepth * 5), ang: (e.x * 0.37 + e.y * 0.61) % 6.283, still: REDUCED_MOTION?.matches ?? false });
         }
-        // 번쩍: 채운 색 원 (얇은 고리만으로는 후반의 어수선한 화면에서 팝이 안 보였다. 12/5)
-        fx.push({ kind: "flash", x: e.x, y: e.y, t: 0, life: 0.2, color, radius: 34 + e.size * 9 });
         for (let k = 0; k < Math.min(16, e.size * 4); k++) {
           const a = Math.random() * Math.PI * 2;
           const sp = 120 + Math.random() * 260;
@@ -6758,7 +6793,8 @@ function frame(now: number): void {
       const age = calm ? 9 : (banner.age ?? 9);
       const open = Math.min(1, age / 0.14);
       const land = Math.min(1, age / 0.24);
-      const full = 66 * v.scale + lines.length * lh;
+      // 굵은 줄(대장·진화·소동)의 띠는 그만큼 아래를 늘린다 (부제의 아랫부분이 줄에 닿았다)
+      const full = (66 + (banner.mood || banner.uproar ? 6 : 0)) * v.scale + lines.length * lh;
       const h = full * (1 - (1 - open) ** 2);
       const top = cy - 50 * v.scale + (full - h) / 2;
       ctx.fillStyle = "rgba(16,12,48,0.72)";
@@ -6776,12 +6812,13 @@ function frame(now: number): void {
       ctx.fillStyle = banner.mood === "boss" ? "#ff8fa3" : "#ffe14d";
       ctx.fillText(banner.text, canvas.width / 2, cy);
       if (banner.pic) {
-        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 살짝 넘쳤다가 멈춘다
+        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 멈춘다
         const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px "Bagel Fat One", Jua, sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
         const q = (banner.mood === "boss" ? 196 : 150) * v.scale;
         const rest = Math.max(q * 0.5, canvas.width / 2 - Math.max(...words) / 2 - q * 0.56);
         const s = Math.min(1, age / 0.36) - 1;
-        const slide = 1 + 2.7 * s ** 3 + 1.7 * s ** 2;
+        // 넘쳤다 돌아오던 것은 뺀다: 넘친 0.3초 동안 얼굴이 설명 첫 글자를 가렸다
+        const slide = Math.min(1, 1 + 2.7 * s ** 3 + 1.7 * s ** 2);
         ctx.drawImage(banner.pic, -q + (rest + q) * slide - q / 2, cy - 17 * v.scale + (lines.length * lh) / 2 - q / 2, q, q);
       }
       const pic = banner.uproar && commotionPic(banner.uproar.id);
@@ -6866,7 +6903,6 @@ function frame(now: number): void {
         menuRoom = Math.max(0, ((panel?.left ?? 0) - box.left) * k);
         titleBox = panel ? [(panel.left - box.left) * k, (panel.top - box.top) * k, (panel.right - box.left) * k, (panel.bottom - box.top) * k] : null;
       }
-      if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     }
     const colors = ["red", "blue", "yellow", "green"] as const;
     const ms = Math.max(1, Math.min(canvas.width, canvas.height) / 720);
@@ -6887,8 +6923,10 @@ function frame(now: number): void {
       }
     }
     ctx.globalAlpha = 1;
+    // 친구들은 떠다니는 방울 앞에 선다 (방울이 얼굴을 덮고 지나갔다)
+    if (screen === "title") drawMenuHeroes(ctx, menuCast(), menuRoom, shownDecor(save).some((d) => GROUND_DECOR.includes(d)), clock, (REDUCED_MOTION?.matches ?? false) || lowEffects(quality, fxMode), screen === "title" && !stillMenu() ? showCheer(clock) : undefined);
     // 제목 화면에서는 떠다니는 방울 위로 팡 쇼가 되풀이된다 (움직임·효과 줄이기면 없다)
-    if (screen === "title" && !stillMenu()) drawMenuShow(ctx, clock, menuRoom, currentLang() === "en" ? translate("팡!") : "팡!", (c) => PALETTE[c], (c, x, y, r, f) => void drawBubble(ctx, c, x, y, r, f));
+    if (screen === "title" && !stillMenu()) drawMenuShow(ctx, clock, menuRoom, currentLang() === "en" ? translate("팡!") : "팡!", (c) => PALETTE[c], (c, x, y, r, f) => void drawBubble(ctx, c, x, y, r, f), { burst: (...a) => stampBurst(ctx, ...a), tail: (...a) => drawTail(ctx, ...a) }, showThrower());
   }
   hud.hidden = screen !== "play";
   // 메뉴에서는 뒤 배경 그림이 보이게 덮개를 옅게 한다 (판 안에서는 방울이 가려지게 짙게)
@@ -7696,7 +7734,7 @@ if (!auto) {
     save = r.save;
     writeSave(store, save);
   }
-  if (desktop) for (const id of save.achieved) desktop.achieve(id);
+  tellSteam(save.achieved);
 }
 if (auto && !auto.rec) devBegin(auto.character, auto.stage);
 else if (auto) renderTitle();
