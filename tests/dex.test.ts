@@ -78,7 +78,7 @@ describe("도감 기록", () => {
   });
 
   it("시뮬: 종류별 처치 수의 합 = 터뜨린 수 + 직접 처치 + 엘리트·보스", () => {
-    for (const [seed, id] of [[3, "stage04"], [5, "stage05"]] as const) {
+    for (const [seed, id] of [[3, "stage04"], [6, "stage05"]] as const) {
       const g = startStage(seed, "olly", id, null);
       for (let t = 0; t < 4000 && g.phase !== "failed" && g.phase !== "cleared"; t++) step(g, botInput(g));
       const s = g.stats;
