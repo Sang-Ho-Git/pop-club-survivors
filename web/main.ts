@@ -86,7 +86,7 @@ import { autoUiScale, chosenUiScale } from "./uiscale.ts";
 import { keepTap } from "./tapbuffer.ts";
 import { INTRO_TINT, setBossIntro } from "./boss-intro.ts";
 import { drawMenuShow, showCheer } from "./menu-show.ts";
-import { drawEnding, drawVictory } from "./ending.ts";
+import { drawEnding, drawFallen, drawVictory } from "./ending.ts";
 import type { Ending, EndingKind } from "./ending.ts";
 import { drawStageWipe, WIPE_TIME } from "./stage-wipe.ts";
 import notices from "../assets/THIRD-PARTY-NOTICES.txt";
@@ -1887,6 +1887,20 @@ function renderDaily(week = false, turned = false): void {
 /** 받은 코인이 0에서 올라가는 줄: 창이 뜨고 0.35초 뒤부터 0.6초, 셀 때마다 딸깍. 움직임·효과 줄이기와 자동 판은 바로 끝값 */
 const COUNT_WAIT = 350;
 const COUNT_SPAN = 600;
+/** 쓰러진 판의 코인 칸: 수가 올라가는 동안 동전이 위에서 쏟아진다 (움직임 줄이기면 없다) */
+function coinPour(total: number): HTMLElement[] {
+  if (botOnly() || stillMenu() || total <= 0) return [];
+  const box = el("div", "coin-pour");
+  box.setAttribute("aria-hidden", "true");
+  for (let k = 0; k < Math.min(18, 6 + Math.floor(total / 12)); k++) {
+    const c = el("i");
+    c.style.setProperty("--x", `${(k * 37 + 9) % 96}%`);
+    c.style.setProperty("--d", `${(COUNT_WAIT / 1000 + ((k * 0.618) % 1) * 0.8).toFixed(2)}s`);
+    c.style.setProperty("--r", `${(k % 2 ? 1 : -1) * (200 + k * 23)}deg`);
+    box.append(c);
+  }
+  return [box];
+}
 function countCoins(total: number, text: (n: number) => string): HTMLElement {
   const quick = botOnly() || stillMenu() || total <= 0;
   const line = el("p", "coins coins-count", text(quick ? total : 0));
@@ -1981,9 +1995,9 @@ function finishDaily(won: boolean): null {
 
 /** 결과 화면의 머리: 초상과 큰 글자 */
 /** 머리 그림 (web/ending.ts). 결과 창이 떠 있는 동안만 움직인다 */
-function victoryArt(who: string, hard: boolean): HTMLCanvasElement {
+function resultArt(who: string, kind: "clear" | "hard" | "fallen", crowd = true): HTMLCanvasElement {
   const c = document.createElement("canvas");
-  c.className = "victory";
+  c.className = kind === "fallen" ? "fallen" : "victory";
   c.setAttribute("aria-hidden", "true");
   const friends = CHAR_ORDER.filter((id) => id !== who && CHARACTERS[id] && isCharacterUnlocked(save, id)).map((id) => ({ id, skin: wearsSkin(id) }));
   const hero = { id: who, skin: wearsSkin(who) };
@@ -2000,23 +2014,26 @@ function victoryArt(who: string, hard: boolean): HTMLCanvasElement {
       if (next !== size) [c.width, c.height] = [w, h];
       size = next;
       const ctx = c.getContext("2d");
-      if (ctx) drawVictory(ctx, hard ? "hard" : "clear", hero, friends, (now - t0) / 1000, calm);
+      if (ctx && kind === "fallen") drawFallen(ctx, hero, (now - t0) / 1000, calm, crowd);
+      else if (ctx && kind !== "fallen") drawVictory(ctx, kind, hero, friends, (now - t0) / 1000, calm);
     }
     requestAnimationFrame(draw);
   };
   requestAnimationFrame(draw);
   return c;
 }
-function resultHead(id: string, eyebrow: string, title: string, won: boolean, extra?: HTMLElement, side = "", hard = false): HTMLElement {
+function resultHead(id: string, eyebrow: string, title: string, won: boolean, extra?: HTMLElement, side = "", hard = false, scene = false): HTMLElement {
   const h = el("div", `result-head${won ? " won" : " lost"}`);
   if (won) {
     // 이긴 판: 친구들이 모인 머리 그림, 그 아래 가운데에 큰 제목, 오른쪽에 솜씨 별
     const lead = el("div", "");
     lead.append(el("p", "eyebrow", eyebrow), el("p", "who", `${CHAR_NAME[id] ?? id}${side}`));
-    h.append(victoryArt(id, hard), lead, el("h1", "", title), ...(extra ? [extra] : []));
+    h.append(resultArt(id, hard ? "hard" : "clear"), lead, el("h1", "", title), ...(extra ? [extra] : []));
     return h;
   }
-  const pic = faceImg(id, "result-face");
+  // 쓰러진 판: 주저앉은 주인공과 둘레에서 놀리는 방울. 새 친구가 열린 창은 그 카드가 주인공이라 초상만 둔다
+  const pic = scene ? resultArt(id, "fallen", !extra) : faceImg(id, "result-face");
+  if (scene) h.classList.add("scene");
   const words = el("div", "");
   words.append(el("p", "eyebrow", eyebrow), el("h1", "", title), el("p", "who", `${CHAR_NAME[id] ?? id}${side}`));
   if (pic) h.append(pic);
@@ -2302,6 +2319,7 @@ function finishRun(won: boolean): RunNews | null {
         // 내기로 더 받은 것은 접지 않는다
         ...(crownCoins > 0 ? [el("p", "small", `왕관 내기 +${crownCoins}`)] : []),
         el("p", "small", nextUpgradeText(played)),
+        ...(!won && fresh.length === 0 ? coinPour(gotAll) : []),
       ], "coin-box"),
       ...(friend.length > 0 ? friend : goals),
     ], "result-coins")];
@@ -2321,7 +2339,7 @@ function finishRun(won: boolean): RunNews | null {
       ...story.filter((x) => x.tagName === "DETAILS").flatMap((x) => [...x.querySelectorAll<HTMLElement>(".contrib-row")]),
     );
     show([
-      resultHead(played, `${r0.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${r0.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !r0.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined, g0.player.cardRerolls < RULES.cards.rerolls ? ` · 카드 다시 뽑기 ${RULES.cards.rerolls - g0.player.cardRerolls}번` : "", r0.hard === true),
+      resultHead(played, `${r0.hard ? "HARD · " : ""}${endless ? "끝없는 밤 · " : ""}${won ? "ALL CLEAR · 15스테이지 완주" : `STAGE ${r0.stageIndex + 1}에서 쓰러짐`}`, won ? "방울 나라를 지켰다!" : endless ? `STAGE ${reached} 돌파` : "GAME OVER", won, !r0.dev && starCount(save, played) > 0 ? resultStars(played, starCount(beforeRun, played)) : undefined, g0.player.cardRerolls < RULES.cards.rerolls ? ` · 카드 다시 뽑기 ${RULES.cards.rerolls - g0.player.cardRerolls}번` : "", r0.hard === true, fresh.length === 0 && !farNight),
       row([
         countStat("level", "레벨", g0.player.level),
         markRecord(stat("flag", "클리어", `${reached}${endless ? "" : `/${CAMPAIGN.length}`}`), broken.get("reached")),
@@ -6202,6 +6220,36 @@ let hudTop = 0;
 /** 아래쪽 HUD의 위 끝 (CSS 픽셀). 판 위의 글이 이 아래로 내려가지 않는다 */
 let hudFloor = 1e9;
 let hudTick = 0;
+/** 지금 옅게 한 조각과, 벗어난 뒤 더 머물 차례 수 (HUD를 새로 지어도 이어진다) */
+const hudFaded = new Map<string, number>();
+/** 벗어나도 이만큼(0.4초)은 옅은 채로: 대장이 끝에서 들락거려도 깜빡이지 않는다 */
+const FADE_STAY = 4;
+/**
+ * 대장·엘리트·주인공이 HUD 밑으로 들어가면 그 조각만 옅게 한다 (대장의 몸이 무기 줄에 반쯤 가렸다). 카메라와 판정은 그대로.
+ * 일반 방울은 세지 않고, 벗어날 때는 조금 더 멀어져 잠깐 지나야 돌아온다: 모두 깜빡이지 않게.
+ */
+function fadeHudOver(game: Game): void {
+  const v = computeView(game, canvas.width, canvas.height);
+  const px = innerWidth / canvas.width;
+  // 그림은 판정 원보다 조금 크다 (대장의 왕관·머리, 주인공의 모자)
+  const big = game.enemies.filter((e) => e.rank !== "normal" && !e.dead).map((e) => [e.x, e.y, e.radius * 1.1]);
+  if (game.player.hp > 0) big.push([game.player.x, game.player.y, game.player.radius * 1.5]);
+  const at = big.map(([x, y, r]) => [(v.ox + (x! - v.camX) * v.scale) * px, (v.oy + (y! - v.camY) * v.scale) * px, r! * v.scale * px] as const);
+  hud.classList.toggle("still", stillMenu());
+  const parts = [...(hud.querySelector(".top")?.children ?? []), ...hud.querySelectorAll(":scope > .bottom")];
+  for (const [k, e] of parts.entries()) {
+    const key = e.classList.contains("bottom") ? "bottom" : `top${k}`;
+    const b = e.getBoundingClientRect();
+    const was = hudFaded.has(key);
+    const room = was ? 10 : -4;
+    const hit = b.width > 0 && at.some(([x, y, r]) => Math.hypot(x - Math.max(b.left, Math.min(b.right, x)), y - Math.max(b.top, Math.min(b.bottom, y))) < r + room);
+    const stay = hit ? FADE_STAY : (hudFaded.get(key) ?? 0) - 1;
+    const on = stay > 0;
+    if (on) hudFaded.set(key, stay);
+    else hudFaded.delete(key);
+    e.classList.toggle("under", on);
+  }
+}
 function renderHud(game: Game): void {
   hudTick++;
   if (hudTick % 6 !== 0) return; // 10Hz면 충분하다
@@ -6390,6 +6438,7 @@ function renderHud(game: Game): void {
     }
     one.passed = passed;
   });
+  fadeHudOver(game);
   setBar(r.lv, lvFrac, `Lv${p.level} `);
   setText(r.whistle, whistleText);
   // 입바람: 차오르는 만큼 밝은 바탕이 밀려오고, 다 차면 칩이 통째로 밝아진다 (글만 바뀌어 곁눈으로는 몰랐다)
@@ -7104,6 +7153,8 @@ interface PopDebug {
   tick: (n: number) => void;
   freeze: () => void;
   thaw: () => void;
+  /** 점검용(tools/hud-fade-check.mjs): 시뮬을 멈추고 방울 하나를 그 등급으로 화면의 아래·위·가운데에 놓는다 */
+  hudSpot: (rank: "normal" | "elite" | "boss", where: "bottom" | "top" | "center") => void;
 }
 const dbg: PopDebug = {
   screen: "", stage: 0, time: 0, hp: 0, maxHp: 0, level: 0, enemies: 0, balls: 0, fps: 0, result: null, runs: 0, log: [], hazards: 0, boss: "", player: null, renderScale: 0, lowFx: false, wallT: -1, phase: "",
@@ -7260,6 +7311,19 @@ const dbg: PopDebug = {
   },
   freeze: () => {
     freeze = true;
+  },
+  hudSpot: (rank, where) => {
+    const e = g?.enemies.find((x) => !x.dead);
+    if (!auto || !g || !e) return;
+    freeze = true;
+    for (const x of g.enemies) x.rank = "normal";
+    g.player.x = g.arena.w / 2;
+    g.player.y = g.arena.h / 2;
+    const v = computeView(g, canvas.width, canvas.height);
+    e.rank = rank;
+    e.radius = rank === "normal" ? 20 : 50;
+    e.x = v.camX + 120 * Number(where === "center");
+    e.y = v.camY + ((where === "bottom" ? 0.96 : where === "top" ? 0.04 : 0.5) - 0.5) * (canvas.height / v.scale);
   },
   thaw: () => {
     freeze = false;
