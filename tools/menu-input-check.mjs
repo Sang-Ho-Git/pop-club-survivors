@@ -75,7 +75,6 @@ async function toShop(p) {
   const startCounting = await p.evaluate(() => !!window.__counted);
   // 불어나는 중에 사고 다시 뽑는다
   for (const k of ["1", "2", "3"]) await p.keyboard.press(`Digit${k}`);
-  if (await p.locator("#overlay [data-back]").count()) await p.keyboard.press("Escape");
   await p.evaluate(() => document.querySelector('#overlay button[data-act="reroll"]:not(:disabled)')?.click());
   await p.waitForTimeout(700);
   // 갈래 고르기 창이 떴으면 돌아온다
