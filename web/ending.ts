@@ -3,7 +3,7 @@
  * 그림뿐이다. 기록과 코인은 이 장면이 시작되기 전에 이미 저장되어 있다 (main.ts의 finishRun).
  * 장면이 끝난 뒤에는 결과 창 뒤의 배경으로 남는다 (글 없이).
  */
-import { PALETTE, drawMenuBackdrop, drawStander } from "./render.ts";
+import { PALETTE, drawBubble, drawMenuBackdrop, drawStander } from "./render.ts";
 
 const INK = "#170f3a";
 export type EndingKind = "clear" | "hard" | "endless";
@@ -318,6 +318,81 @@ export function drawVictory(ctx: CanvasRenderingContext2D, kind: EndingKind, her
     ctx.fillRect(-3.4 * u, -2 * u, 6.8 * u, 4 * u);
     ctx.restore();
   }
+}
+
+/**
+ * 쓰러진 결과 창의 머리 그림: 밤 언덕에 주저앉은 주인공과, 둘레에서 통통 뛰며 놀리는 방울들.
+ * 제목 글은 그림 위 가운데에 얹히므로 가운데는 비우고, 왼쪽에 주인공, 오른쪽에 방울 무리를 둔다.
+ */
+export function drawFallen(ctx: CanvasRenderingContext2D, hero: Ending["hero"], clock: number, calm: boolean, crowded: boolean): void {
+  const [w, h] = [ctx.canvas.width, ctx.canvas.height];
+  const u = h / 120;
+  const t = calm ? 0.35 : clock;
+  ctx.globalAlpha = 1;
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#1d1552");
+  sky.addColorStop(1, "#4b3aa6");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+  for (let i = 0; i < Math.round(w / (26 * u)); i++) {
+    ctx.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(t * 1.3 + i * 1.7));
+    ctx.fillStyle = "#fff6d0";
+    ctx.beginPath();
+    ctx.arc(rnd(i) * w, rnd(i + 50) * 62 * u, (0.8 + rnd(i + 20)) * u, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = "#3a2b8c";
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3 * u;
+  ctx.beginPath();
+  ctx.moveTo(-6 * u, h + 6 * u);
+  ctx.lineTo(-6 * u, 94 * u);
+  ctx.quadraticCurveTo(w / 2, 82 * u, w + 6 * u, 94 * u);
+  ctx.lineTo(w + 6 * u, h + 6 * u);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  /** 놀리는 방울: 통통 뛰고 내려앉을 때 납작해진다 */
+  const tease = (x: number, foot: number, r: number, k: number): void => {
+    const beat = calm ? 0.9 : (t / (0.62 + (k % 3) * 0.09) + k * 0.31) % 1;
+    const up = calm ? 0 : Math.sin(beat * Math.PI) * 15 * u;
+    const flat = calm ? 0 : Math.max(0, 1 - up / (4 * u)) * 0.14;
+    ctx.fillStyle = "rgba(12,8,40,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(x, foot, r * 0.9, r * 0.24, 0, 0, Math.PI * 2);
+    ctx.fill();
+    drawBubble(ctx, (["red", "yellow", "blue", "green"] as const)[k % 4]!, x, foot - r * (1 - flat) - up, r, true, 1 + flat, 1 - flat);
+  };
+  const hx = 80 * u;
+  tease(hx - 52 * u, 103 * u, 11 * u, 0);
+  tease(hx + 56 * u, 102 * u, 12 * u, 1);
+  // 주저앉은 주인공: 눌린 몸으로 천천히 숨을 쉰다
+  const sigh = calm ? 0 : Math.sin(t * 2.2) * 0.02;
+  ctx.save();
+  ctx.translate(hx, 110 * u);
+  ctx.transform(1.1 - sigh, 0, -0.1, 0.84 + sigh, 0, 0);
+  drawStander(ctx, hero.id, hero.skin, 0, 0, 33 * u, 0, 1, 0, true);
+  ctx.restore();
+  // 머리 위를 도는 별 셋 (쓰러지는 순간과 같은 표시)
+  for (let q = 0; q < 3; q++) {
+    const a = (q / 3) * Math.PI * 2 + t * 2.4;
+    const [x, y] = [hx + 4 * u + Math.cos(a) * 34 * u, 24 * u + Math.sin(a) * 7 * u];
+    ctx.beginPath();
+    for (let j = 0; j < 10; j++) {
+      const d = (j % 2 ? 2.8 : 6) * u;
+      ctx.lineTo(x + Math.cos((j / 10) * Math.PI * 2 - Math.PI / 2) * d, y + Math.sin((j / 10) * Math.PI * 2 - Math.PI / 2) * d);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3 * u;
+    ctx.stroke();
+    ctx.fillStyle = "#ffe14d";
+    ctx.fill();
+  }
+  // 오른쪽에 모여 구경하는 무리 (좁은 창에서는 글과 겹치지 않는 만큼만. 오른쪽에 솜씨 별이 있으면 없다)
+  const crowd = !crowded ? 0 : Math.max(0, Math.min(5, Math.floor((w - 430 * u) / (30 * u))));
+  for (let k = 0; k < crowd; k++) tease(w - (26 + k * 29) * u, (k % 2 ? 99 : 107) * u, (k % 2 ? 11 : 13) * u, k + 2);
 }
 
 /** 하늘에서 내려와 머리에 얹히는 왕관 */

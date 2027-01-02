@@ -3454,7 +3454,8 @@ function skinned(id: string, art: HTMLImageElement | HTMLCanvasElement): HTMLIma
 }
 
 /** 주인공의 눈·볼·입 (발밑이 (0, 0)) */
-function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY: number): void {
+/** sad: 처진 눈썹과 입, 눈물 한 방울 (쓰러진 결과 창) */
+function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY: number, sad = false): void {
   // 얼굴 (그림과 같이 뒤집히므로 가로 방향은 늘 앞쪽이 +)
   const fx = Math.abs(faceX) * r * 0.16;
   const fy = -r + r * (0.08 + faceY * 0.07);
@@ -3479,7 +3480,22 @@ function heroFace(ctx: CanvasRenderingContext2D, r: number, faceX: number, faceY
   ctx.lineWidth = Math.max(1, r * 0.07);
   ctx.lineCap = "round";
   ctx.beginPath();
-  ctx.arc(fx, fy + r * 0.24, r * 0.1, Math.PI * 0.15, Math.PI * 0.85);
+  if (sad) {
+    ctx.arc(fx, fy + r * 0.42, r * 0.12, Math.PI * 1.15, Math.PI * 1.85);
+    for (const s of [-1, 1]) {
+      ctx.moveTo(fx + s * gap * 0.62, fy - r * 0.37);
+      ctx.lineTo(fx + s * gap * 1.5, fy - r * 0.25);
+    }
+    ctx.stroke();
+    const [tx, ty] = [fx - gap * 1.3, fy + r * 0.34];
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - r * 0.19);
+    ctx.quadraticCurveTo(tx + r * 0.16, ty + r * 0.1, tx, ty + r * 0.11);
+    ctx.quadraticCurveTo(tx - r * 0.16, ty + r * 0.1, tx, ty - r * 0.19);
+    ctx.fillStyle = "#7ee8ff";
+    ctx.lineWidth = Math.max(1, r * 0.045);
+    ctx.fill();
+  } else ctx.arc(fx, fy + r * 0.24, r * 0.1, Math.PI * 0.15, Math.PI * 0.85);
   ctx.stroke();
 }
 
@@ -3775,7 +3791,7 @@ export function drawMenuHeroes(ctx: CanvasRenderingContext2D, cast: readonly { i
 }
 
 /** 땅에 선 캐릭터 하나 (축하 장면). jump 0~1이면 높이 rise만큼 뛰고, look의 부호가 보는 쪽 */
-export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boolean, x: number, foot: number, r: number, jump: number, look: number, rise: number): void {
+export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boolean, x: number, foot: number, r: number, jump: number, look: number, rise: number, sad = false): void {
   const plain = ART.heroes[id] ?? placeholderHero(id);
   if (!plain || (plain instanceof HTMLImageElement && !ready(plain))) return;
   groundShadow(ctx, x, foot, r * (1.05 - 0.35 * jump), r * (0.3 - 0.1 * jump));
@@ -3785,7 +3801,7 @@ export function drawStander(ctx: CanvasRenderingContext2D, id: string, skin: boo
   const art = skin ? skinned(id, plain) : plain;
   if (art instanceof HTMLCanvasElement) ctx.imageSmoothingQuality = "high";
   sprite(ctx, art, 0, -r, (r * HERO_ART.w) / HERO_ART.r, HERO_ART.cx / HERO_ART.w, HERO_ART.cy / HERO_ART.w);
-  heroFace(ctx, r, 0.7, 0);
+  heroFace(ctx, r, 0.7, 0, sad);
   ctx.restore();
 }
 
