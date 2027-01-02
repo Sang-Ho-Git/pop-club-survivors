@@ -36,11 +36,11 @@
 | 29 | `POP_50000` | 방울 5만 팡 | 50,000 Pops | 방울을 모두 합쳐 50,000개 터뜨린다 | Pop 50,000 bubbles in total | 아니오 | `POP_50000.png` | `POP_50000_locked.png` |
 | 30 | `ELITE_100` | 엘리트 해결사 | Elite Buster | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | Defeat 100 elites in total | 아니오 | `ELITE_100.png` | `ELITE_100_locked.png` |
 | 31 | `ALL_EVOLVE` | 진화 도감 | Evolution Album | 무기 27종을 모두 한 번씩 진화시킨다 | Evolve all 27 weapons | 아니오 | `ALL_EVOLVE.png` | `ALL_EVOLVE_locked.png` |
-| 32 | `META_FULL` | 끝까지 키웠다 | Fully Grown | 한 캐릭터의 영구 강화를 100% 채운다 | Max one character's upgrades | 아니오 | `META_FULL.png` | `META_FULL_locked.png` |
-| 33 | `ALL_WIN` | 스무 친구의 밤 | Twenty Friends | 스무 캐릭터 모두로 완주한다 | Win with all twenty characters | 아니오 | `ALL_WIN.png` | `ALL_WIN_locked.png` |
-| 34 | `ALL_HARD_WIN` | 스무 친구의 매운 밤 | Twenty Spicy Friends | 스무 캐릭터 모두로 하드를 완주한다 | Win Hard with all twenty characters | 아니오 | `ALL_HARD_WIN.png` | `ALL_HARD_WIN_locked.png` |
-| 35 | `STAR_FIVE` | 별 다섯 친구 | Five-Star Friend | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | Earn all five mastery stars with one character | 아니오 | `STAR_FIVE.png` | `STAR_FIVE_locked.png` |
-| 36 | `STAR_ALL` | 모두의 별 셋 | Three Stars for Everyone | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | Earn at least three mastery stars with every character | 아니오 | `STAR_ALL.png` | `STAR_ALL_locked.png` |
+| 32 | `META_FULL` | 끝까지 키웠다 | Fully Grown | 한 친구의 영구 강화를 100% 채운다 | Max one friend's upgrades | 아니오 | `META_FULL.png` | `META_FULL_locked.png` |
+| 33 | `ALL_WIN` | 스무 친구의 밤 | Twenty Friends | 스무 친구 모두로 완주한다 | Win with all twenty friends | 아니오 | `ALL_WIN.png` | `ALL_WIN_locked.png` |
+| 34 | `ALL_HARD_WIN` | 스무 친구의 매운 밤 | Twenty Spicy Friends | 스무 친구 모두로 하드를 완주한다 | Win Hard with all twenty friends | 아니오 | `ALL_HARD_WIN.png` | `ALL_HARD_WIN_locked.png` |
+| 35 | `STAR_FIVE` | 별 다섯 친구 | Five-Star Friend | 한 친구의 솜씨 별 다섯을 모두 채운다 | Earn all five mastery stars with one friend | 아니오 | `STAR_FIVE.png` | `STAR_FIVE_locked.png` |
+| 36 | `STAR_ALL` | 모두의 별 셋 | Three Stars for Everyone | 모든 친구의 솜씨 별을 셋 이상 채운다 | Earn at least three mastery stars with every friend | 아니오 | `STAR_ALL.png` | `STAR_ALL_locked.png` |
 | 37 | `ENDLESS_20` | 잠 못 드는 밤 | Sleepless Night | 끝없는 밤에서 20스테이지를 넘긴다 | Pass stage 20 in Endless Night | 아니오 | `ENDLESS_20.png` | `ENDLESS_20_locked.png` |
 | 38 | `ENDLESS_25` | 새벽이 올 때까지 | Until Dawn | 끝없는 밤에서 25스테이지를 넘긴다 | Pass stage 25 in Endless Night | 아니오 | `ENDLESS_25.png` | `ENDLESS_25_locked.png` |
 | 39 | `PRANK_3` | 장난꾸러기 | Little Rascal | 오늘의 장난을 3개 이상 켜고 완주한다 | Win with 3 or more pranks on | 아니오 | `PRANK_3.png` | `PRANK_3_locked.png` |
@@ -53,7 +53,7 @@
 | 46 | `WEEKLY_STAMPS_10` | 도장 수집가 | Stamp Collector | 주간 도전 도장을 모두 합쳐 10개 모은다 | Collect 10 Weekly Challenge stamps in total | 아니오 | `WEEKLY_STAMPS_10.png` | `WEEKLY_STAMPS_10_locked.png` |
 | 47 | `ENDLESS_30` | 보라색 한밤 | Violet Midnight | 끝없는 밤에서 30스테이지를 넘긴다 | Pass stage 30 in Endless Night | 아니오 | `ENDLESS_30.png` | `ENDLESS_30_locked.png` |
 | 48 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | Decorator of Bubble Land | 꾸미기 장식 10가지를 모두 산다 | Buy all 10 menu decorations | 아니오 | `DECOR_ALL.png` | `DECOR_ALL_locked.png` |
-| 49 | `WIN_10` | 열 친구의 밤 | Ten Friends | 서로 다른 캐릭터 10명으로 완주한다 | Win with 10 different characters | 아니오 | `WIN_10.png` | `WIN_10_locked.png` |
+| 49 | `WIN_10` | 열 친구의 밤 | Ten Friends | 서로 다른 친구 10명으로 완주한다 | Win with 10 different friends | 아니오 | `WIN_10.png` | `WIN_10_locked.png` |
 | 50 | `QUESTS_10` | 손발이 척척 | In Step | 친구 미션을 모두 합쳐 10개 끝낸다 | Finish 10 buddy missions in total | 아니오 | `QUESTS_10.png` | `QUESTS_10_locked.png` |
 | 51 | `QUESTS_30` | 이심전심 | Without a Word | 친구 미션을 모두 합쳐 30개 끝낸다 | Finish 30 buddy missions in total | 아니오 | `QUESTS_30.png` | `QUESTS_30_locked.png` |
-| 52 | `PRANK_CREW` | 장난 원정대 | Prank Crew | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | Win with 2+ pranks as 5 different characters | 아니오 | `PRANK_CREW.png` | `PRANK_CREW_locked.png` |
+| 52 | `PRANK_CREW` | 장난 원정대 | Prank Crew | 서로 다른 친구 5명으로 장난 2개 이상을 켜고 완주한다 | Win with 2+ pranks as 5 different friends | 아니오 | `PRANK_CREW.png` | `PRANK_CREW_locked.png` |

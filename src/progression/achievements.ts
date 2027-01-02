@@ -152,11 +152,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "POP_50000", name: "방울 5만 팡", desc: `방울을 모두 합쳐 ${THRESHOLD.popped.toLocaleString("ko-KR")}개 터뜨린다`, met: (s) => s.totals.poppedEnemies >= THRESHOLD.popped },
   { id: "ELITE_100", name: "엘리트 해결사", desc: `엘리트를 모두 합쳐 ${THRESHOLD.elites}마리 쓰러뜨린다`, met: (s) => s.feats.elites >= THRESHOLD.elites },
   { id: "ALL_EVOLVE", name: "진화 도감", desc: `무기 ${Object.keys(WEAPONS).length}종을 모두 한 번씩 진화시킨다`, met: (s) => Object.keys(WEAPONS).every((id) => s.feats.evolved.includes(id)) },
-  { id: "META_FULL", name: "끝까지 키웠다", desc: "한 캐릭터의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
-  { id: "ALL_WIN", name: "스무 친구의 밤", desc: "스무 캐릭터 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
-  { id: "ALL_HARD_WIN", name: "스무 친구의 매운 밤", desc: "스무 캐릭터 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
-  { id: "STAR_FIVE", name: "별 다섯 친구", desc: "한 캐릭터의 솜씨 별 다섯을 모두 채운다", met: (s) => chars().some((c) => starCount(s, c) >= FULL_STARS) },
-  { id: "STAR_ALL", name: "모두의 별 셋", desc: "모든 캐릭터의 솜씨 별을 셋 이상 채운다", met: (s) => chars().every((c) => starCount(s, c) >= SHINE_STARS) },
+  { id: "META_FULL", name: "끝까지 키웠다", desc: "한 친구의 영구 강화를 100% 채운다", met: (s) => chars().some((c) => treeProgress(s, c) >= 1) },
+  { id: "ALL_WIN", name: "스무 친구의 밤", desc: "스무 친구 모두로 완주한다", met: (s) => chars().every((c) => (s.characters[c]?.wins ?? 0) > 0) },
+  { id: "ALL_HARD_WIN", name: "스무 친구의 매운 밤", desc: "스무 친구 모두로 하드를 완주한다", met: (s) => chars().every((c) => s.feats.hardWinners.includes(c)) },
+  { id: "STAR_FIVE", name: "별 다섯 친구", desc: "한 친구의 솜씨 별 다섯을 모두 채운다", met: (s) => chars().some((c) => starCount(s, c) >= FULL_STARS) },
+  { id: "STAR_ALL", name: "모두의 별 셋", desc: "모든 친구의 솜씨 별을 셋 이상 채운다", met: (s) => chars().every((c) => starCount(s, c) >= SHINE_STARS) },
 ];
 
 ACHIEVEMENTS.push(
@@ -190,10 +190,10 @@ export const winChars = (s: SaveData): number => Object.values(s.characters).fil
 
 // 스무 명 체제의 중간 목표: 첫 번과 '모두' 사이가 비어 있었다
 ACHIEVEMENTS.push(
-  { id: "WIN_10", name: "열 친구의 밤", desc: `서로 다른 캐릭터 ${THRESHOLD.winChars}명으로 완주한다`, met: (s) => winChars(s) >= THRESHOLD.winChars },
+  { id: "WIN_10", name: "열 친구의 밤", desc: `서로 다른 친구 ${THRESHOLD.winChars}명으로 완주한다`, met: (s) => winChars(s) >= THRESHOLD.winChars },
   { id: "QUESTS_10", name: "손발이 척척", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.quests}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.quests },
   { id: "QUESTS_30", name: "이심전심", desc: `친구 미션을 모두 합쳐 ${THRESHOLD.questsMany}개 끝낸다`, met: (s) => questTotal(s) >= THRESHOLD.questsMany },
-  { id: "PRANK_CREW", name: "장난 원정대", desc: `서로 다른 캐릭터 ${THRESHOLD.prankCrew}명으로 장난 2개 이상을 켜고 완주한다`, met: (s) => prankCrew(s, 2) >= THRESHOLD.prankCrew },
+  { id: "PRANK_CREW", name: "장난 원정대", desc: `서로 다른 친구 ${THRESHOLD.prankCrew}명으로 장난 2개 이상을 켜고 완주한다`, met: (s) => prankCrew(s, 2) >= THRESHOLD.prankCrew },
 );
 
 /** 전용 그림을 그리기 전까지 그림을 빌려 쓰는 업적 (그림을 넣고 build-badges를 다시 돌리면 지운다) */
