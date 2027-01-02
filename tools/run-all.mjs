@@ -3,7 +3,7 @@
  * 화면 배치·다시 읽기 점검은 셋씩 나란히(--jobs 1이면 차례로), 누르는 때를 재는 점검(input·keys)은 혼자 돌린다. 항목마다 걸린 시간과 마지막 줄을, 끝에 한 줄 요약을 낸다. 하나라도 실패하면 종료 코드 1.
  *   node tools/run-all.mjs [--full] [--only check,keys] [--logs 폴더]      (npm run check:all)
  * 검사가 시간 초과로만 실패하면(바쁜 기계) 같은 검사를 시험 시간 제한만 늘려 한 번 더 돌리고 그렇게 적는다.
- * --full: 마지막 준비·코인 정산 점검을 더하고 세이브 퍼즈를 200가지로. 브라우저 점검은 전역에 설치된 Playwright를 쓴다.
+ * --full: 마지막 준비·코인 정산과 2분 넘는 점검(젤리·생기는 자리·창 바꿈·제목 글 대비)을 더하고 세이브 퍼즈를 200가지로. 브라우저 점검은 전역에 설치된 Playwright를 쓴다.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -32,7 +32,7 @@ const STEPS = [
   ["big-files", process.execPath, ["tools/big-files.mjs"]],
   // 나란히 돌려도 되는 것 (긴 것부터)
   ...(full ? [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "200", "--workers", "2"], undefined, true]] : []),
-  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "music-check", "title-check", "hit-fx-check", "boss-hud-check", "menu-input-check", "focus-lost-check", "old-save-check", "extreme-check", "quit-check", "safe-focus-check", "deck-check", "flow", "floor-contrast", "css-nest-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
+  ...["ui-fit", "resume-check", ...(full ? ["crown-check"] : []), "focus-check", "hud-check", "select-fit", "menu-sounds", "save-safety", "daily-check", "save-move-check", "quickkey-check", "reopen-check", "sound-nodes-check", "music-check", "title-check", "hit-fx-check", "boss-hud-check", "menu-input-check", "focus-lost-check", "old-save-check", "extreme-check", "quit-check", "safe-focus-check", "deck-check", "flow", "floor-contrast", "css-nest-check", "levelup-check", "card-fit", "resize-check", "sound-check", ...(full ? ["jelly-check", "spawn-check", "window-check", "title-contrast"] : [])].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`], undefined, true]),
   ...(full ? [] : [["save-fuzz", process.execPath, ["tools/save-fuzz.mjs", "--count", "30"], undefined, true]]),
   // 누른 것이 먹는지 시간을 재며 보는 것은 다른 것과 함께 돌리지 않는다
   ...["input-check", "keys-check", "tap-check"].map((n) => [n.replace("-check", ""), process.execPath, [`tools/${n}.mjs`]]),

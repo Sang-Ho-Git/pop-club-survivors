@@ -49,7 +49,7 @@ for (const locale of ["ko-KR", "en-US"]) {
         const cards = document.querySelectorAll(".panel.select .char").length;
         // 고른 캐릭터의 설명 줄이 화면 안에 보이는가
         const detail = document.querySelector(".panel.select .char-detail");
-        const lines = [...detail.querySelectorAll("p, .star-list")].filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom <= 720).length;
+        const lines = [...detail.querySelectorAll("p")].filter((e) => e.getBoundingClientRect().height > 0 && e.getBoundingClientRect().bottom <= 720).length;
         // '새 옷' 단추가 카드의 이름 글자를 덮는가
         const covered = [...document.querySelectorAll(".panel.select .char-slot")].filter((slot) => {
           const b = slot.querySelector(".skin-btn").getBoundingClientRect();
