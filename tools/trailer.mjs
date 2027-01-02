@@ -67,7 +67,7 @@ const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 122.5) },
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 7, sec: 2.2, save: shotWeak, prep: exact(2, 100) },
   // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽). '월식!' 띠가 화면을 가리기 전까지
   { name: "boss", hash: "auto-olly-s10-god-hard", seed: 3, sec: 2.5, save: shotWeak, prep: exact(2, 101) },
   // 스크린샷 14번과 같은 판: 넘실의 물결 속 연쇄
