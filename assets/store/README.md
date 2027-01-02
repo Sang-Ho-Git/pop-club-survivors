@@ -146,7 +146,7 @@
 
 ## 영어판 (12/26)
 - `node tools/build-store.mjs --en` → `en/`: 영어 제목이 들어간 로고·캡슐·라이브러리 표지 8장. 제목은 "Pop Club Survivors"(12/28 확정). 둘째 줄 "Survivors"는 작게, 'p'의 꼬리 오른쪽에 끼운다. 작은 캡슐(462×174)만 두 줄을 비슷한 크기로 쌓는다: 스팀이 120×45까지 줄이고, 그 크기에서도 읽혀야 한다. 대표 그림·라이브러리 히어로·배경·아이콘은 글자가 없어 같은 것을 쓴다. 글자 윤곽선은 `tools/logo-glyphs.mjs` (제목이 바뀌면 다시 뽑아야 한다).
-- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 15장은 모두 1/1 저녁 촬영분 (그림 66).
+- `node tools/screenshots.mjs --lang en` → `screenshots-en/`. 저장소의 15장은 1/1 저녁 촬영분(그림 66·70)이고, 03-select·15-upgrades만 1/2에 다시 찍었다("친구" 글 손질 반영).
 
 ## 예고 영상
 

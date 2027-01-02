@@ -1333,6 +1333,9 @@ function resetStageView(): void {
   hud.classList.toggle("odd", !hud.classList.contains("odd"));
 }
 
+/** 합류 조건에서 "(또는 …)"를 뗀다: 친구가 온 알림은 잠깐 떠서 첫 길만 (다 적힌 것은 고르기 화면에) */
+const shortRule = (text: string): string => (currentLang() === "en" ? translate(text).replace(/ \(or [^)]*\)$/, "") : text.replace(/ \(또는 [^)]*\)$/, ""));
+
 /** 스테이지를 깨는 조건 한 줄 (시작 띠와 일시정지) */
 const stageGoal = (st: NonNullable<Game["stage"]>): string => (st.clear === "boss" ? "보스를 쓰러뜨려라" : st.clear === "elites" ? `엘리트 ${st.elites?.length ?? 0}마리를 쓰러뜨려라` : goalTime(st.duration));
 
@@ -1362,7 +1365,18 @@ function beginStage(): void {
   stageNews = g.news ? (STAGE_NEWS[g.news] ?? null) : null;
   if (stageNews && auto) dbg.log.push(`소식 s${run.stageIndex + 1} ${stageNews.name}`);
   mission = run.stageIndex >= MISSION.from && run.stageIndex <= MISSION.to && st.clear !== "boss" ? (run.character === "cue" && ballMode ? { need: MISSION.cushionNeed[run.stageIndex - MISSION.from] ?? 30, got: 0, done: false, cushion: true } : { need: MISSION.need[run.stageIndex - MISSION.from] ?? 2, got: 0, done: false, cushion: false }) : null;
-  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${st.note ? ` · ${st.note}` : ""}${stageNews ? ` · 소식: ${stageNews.name} (${stageNews.text})` : ""}${mission ? ` · 도전: ${missionGoal()} (골드 +${MISSION.gold})` : ""}${stageDare ? ` · 도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : ""}${forkNow() ? ` · 갈림길: ${FORK_NAME[forkNow()!]}` : ""}${run.prep && run.stageIndex === CAMPAIGN.length - 1 ? ` · 마지막 준비: ${PREP_NAME[run.prep]}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3, start: true };
+  // 이름·목표에 새 소식 하나만 (다섯 토막 두 줄은 읽을 새가 없었다). 나머지는 위쪽 표시와 일시정지에 있다.
+  // 처음 닿는 스테이지는 지형 설명, 그 뒤에는 그 판의 소식이 먼저.
+  const news = stageNews ? `소식: ${stageNews.name} (${stageNews.text})` : "";
+  const note = st.note ?? "";
+  const extra = [
+    ...(run.stageIndex + 1 > save.bestStage ? [note, news] : [news, note]),
+    stageDare ? `도전 카드: ${DARES[stageDare].name} (${DARES[stageDare].risk})` : "",
+    mission ? `도전: ${missionGoal()} (골드 +${MISSION.gold})` : "",
+    forkNow() ? `갈림길: ${FORK_NAME[forkNow()!]}` : "",
+    run.prep && run.stageIndex === CAMPAIGN.length - 1 ? `마지막 준비: ${PREP_NAME[run.prep]}` : "",
+  ].find((x) => x !== "");
+  banner = { text: `${run.daily ? `${challengeName(run.daily)} · ` : ""}${run.hard ? "HARD · " : ""}${run.endless ? "끝없는 밤 · " : ""}STAGE ${run.stageIndex + 1} · START!`, sub: `${st.name} · ${goal}${extra ? ` · ${extra}` : ""}`, t: stageNews || mission || stageDare || st.note ? 4.5 : 3, start: true };
   // 클리어 순간에 뜬 업적 알림은 상점에 가려 다 못 봤을 수 있다: 다음 스테이지에서 다시
   const unread = interruptedToast(hint);
   if (unread) toasts.unshift(unread);
@@ -3033,7 +3047,7 @@ function renderSelect(endless = false): void {
           // 잠긴 카드 여럿 가운데 지금 가장 가까운 하나에 글 꼬리표 (색에만 기대지 않는다)
           if (near?.id === id) {
             b.classList.add("near");
-            b.append(el("span", "near-tag", "다음 목표"));
+            b.append(el("span", "near-tag", "다음 친구"));
           }
         }
       }
@@ -3220,7 +3234,7 @@ function goalLine(): HTMLElement[] {
   const week = weekKey(new Date());
   if (goal.kind === "weekly" && stampsOf(save.weekly.history.find((x) => x.date === week)) >= 3) return [el("p", "small goal-line", `모두 이루었다! 끝없는 밤 ${save.endlessBest + 1}스테이지에 도전해 보자`)];
   const name = goal.kind === "weekly" ? "" : (CHAR_NAME[goal.char] ?? goal.char);
-  const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도장 셋 받기" : goal.kind === "unlock" ? `다음 목표 · ${name} 열기: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 솜씨 별: ${goal.text}${goal.goal !== undefined ? ` ${num(goal.value ?? 0)}/${num(goal.goal)}` : ""}`;
+  const text = goal.kind === "weekly" ? "다음 목표 · 이번 주 도장 셋 받기" : goal.kind === "unlock" ? `다음에 만날 친구 · ${name}: ${conditionText(goal.cond)}` : `다음 목표 · ${name} 솜씨 별: ${goal.text}${goal.goal !== undefined ? ` ${num(goal.value ?? 0)}/${num(goal.goal)}` : ""}`;
   return [el("p", "small goal-line", text)];
 }
 
@@ -5704,7 +5718,7 @@ function handleEvents(game: Game): void {
         const name = CHARACTERS[e.who]?.name.split(" (")[0] ?? e.who;
         // 아직 안 연 친구면 어떻게 합류하는지 알려 준다
         const rule = guestRule || (run && !run.dev && !isCharacterUnlocked(save, e.who)) ? UNLOCKS.characters[e.who] : undefined;
-        banner = { text: `${name} 등장!`, sub: rule ? `합류 조건 · ${rule.text}` : "잠깐 곁에서 색 공을 던져 준다", t: (rule ? 3.6 : 2) + NOTE_FOLD, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
+        banner = { text: `${name} 등장!`, sub: rule ? `만나려면 · ${shortRule(rule.text)}` : "잠깐 곁에서 색 공을 던져 준다", t: (rule ? 3.6 : 2) + NOTE_FOLD, small: "#7ee8ff", pic: friendPortrait(e.who, 180) };
         // 타고 온 비눗방울이 톡 터진다
         fx.push({ kind: "ring", x: e.x, y: e.y, t: -0.4, life: 0.5, color: "#7ee8ff", radius: 60 });
         for (let k = 0; k < 8; k++) {
@@ -6797,8 +6811,8 @@ function frame(now: number): void {
       const age = calm ? 9 : (banner.age ?? 9);
       const open = Math.min(1, age / 0.14);
       const land = Math.min(1, age / 0.24);
-      // 굵은 줄(대장·진화·소동)의 띠는 그만큼 아래를 늘린다 (부제의 아랫부분이 줄에 닿았다)
-      const full = (66 + (banner.mood || banner.uproar ? 6 : 0)) * v.scale + lines.length * lh;
+      // 굵은 줄(대장·진화·소동)의 띠는 그만큼 아래를 늘린다 (부제의 아랫부분이 줄에 닿았다). 스테이지 시작 띠도 위아래 여백이 같게
+      const full = (66 + (banner.mood || banner.uproar ? 6 : banner.start && lines.length > 0 ? 8 : 0)) * v.scale + lines.length * lh;
       const h = full * (1 - (1 - open) ** 2);
       const top = cy - 50 * v.scale + (full - h) / 2;
       ctx.fillStyle = "rgba(16,12,48,0.72)";

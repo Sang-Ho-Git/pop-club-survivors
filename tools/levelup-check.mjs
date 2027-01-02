@@ -24,9 +24,13 @@ async function open(hash = "", effects = "") {
     window.__branches = [];
     let last = null;
     let lastBranch = null;
+    let left = -1;
     new MutationObserver(() => {
       const el = document.querySelector('#overlay:not([hidden]) .card[data-kind]:not([data-kind="branch"])')?.parentElement ?? null;
-      if (el && el !== last) window.__cards++;
+      // '다시 뽑기'(R)는 같은 레벨의 창을 새로 그린다: 남은 횟수가 줄었으면 새 창으로 세지 않는다 (바쁜 컴퓨터에서는 창이 뜬 뒤에 R이 닿았다)
+      const now = el ? Number(/\d+/.exec(document.querySelector("#overlay .redraw small")?.textContent ?? "")?.[0] ?? -1) : left;
+      if (el && el !== last && !(last && now >= 0 && now < left)) window.__cards++;
+      left = now;
       last = el;
       const branch = document.querySelector('#overlay:not([hidden]) .card[data-kind="branch"]')?.parentElement ?? null;
       // 어느 무기의 갈래 창인지: 창의 작은 설명 줄
