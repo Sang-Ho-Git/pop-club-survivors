@@ -246,21 +246,28 @@ export function spawnGroup(g: Game, stage: StageDef): void {
   }
 }
 
+/** 첫 무리가 한 틱에 나오는 쌍 */
+const OPENING_BATCH = 2;
+
 /**
  * 첫 무리 (stage.opening): 화면 밖에서 걸어오면 첫 4초가 비어 첫인상이 심심했다. 주인공 양옆에 짝을 놓는다.
  * 게임 난수를 쓰지 않아 뒤의 물결은 그대로다.
  */
 function spawnOpening(g: Game, stage: StageDef, dt: number): void {
   const o = stage.opening;
-  // 틱 번호로 견준다: 시각(틱 × dt)에서 dt를 빼면 61/60 − 1/60 < 1이라 1초의 첫 무리가 두 틱에 걸쳐 두 번 나왔다
-  if (!o || Math.round(g.time / dt) !== Math.round(o.at / dt)) return;
+  if (!o) return;
+  // 틱 번호로 견준다: 시각(틱 × dt)에서 dt를 빼서 견주면 소수 오차로 나오는 틱의 수가 달라진다
+  const batch = Math.round(g.time / dt) - Math.round(o.at / dt);
+  // 한 틱에 두 쌍씩, at초의 틱부터 잇따라
+  const count = Math.min(OPENING_BATCH, o.pairs - batch * OPENING_BATCH);
+  if (batch < 0 || count <= 0) return;
   // 먼저 내놓은 만큼 뒤의 물결을 늦춘다 (전체 수는 그대로)
   if (o.less) {
     const [lo = RULES.spawn.pairsMin, hi = RULES.spawn.pairsMax] = stage.pairs ?? [];
-    g.spawnTimer += spawnInterval(stage, g.time) * (o.pairs / ((lo + hi) / 2));
+    g.spawnTimer += spawnInterval(stage, g.time) * (count / ((lo + hi) / 2));
   }
   const colors = spawnColors(stage, g.time);
-  for (let k = 0; k < o.pairs; k++) {
+  for (let k = 0; k < count; k++) {
     // 오른쪽·왼쪽을 번갈아, 조금 위아래로
     const side = k % 2 === 0 ? 1 : -1;
     const x = g.player.x + side * o.dist;

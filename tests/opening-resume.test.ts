@@ -14,14 +14,14 @@ function challenge(c: { date: string; seed: number; character: string; pranks: s
   return { character: c.character, seed: c.seed, carry: null, stageIndex, pranks: c.pranks, daily: c } as unknown as LiveRun;
 }
 const CASES: [string, LiveRun, number][] = [
-  ["2스테이지", { ...base, stageIndex: 1 }, 4],
-  ["6스테이지", { ...base, stageIndex: 5 }, 4],
-  ["10스테이지", { ...base, stageIndex: 9 }, 4],
-  ["15스테이지", { ...base, stageIndex: 14 }, 4],
-  ["하드 6스테이지", { ...base, stageIndex: 5, hard: true }, 4],
-  ["오늘의 도전 6스테이지", challenge(dailyChallenge("2027-01-02"), 5), 4],
-  ["주간 도전 6스테이지", challenge(weeklyChallenge("2026-12-28"), 5), 4],
-  ["끝없는 밤 6", { ...base, stageIndex: 5, endless: true }, 4],
+  ["2스테이지", { ...base, stageIndex: 1 }, 8],
+  ["6스테이지", { ...base, stageIndex: 5 }, 8],
+  ["10스테이지", { ...base, stageIndex: 9 }, 8],
+  ["15스테이지", { ...base, stageIndex: 14 }, 8],
+  ["하드 6스테이지", { ...base, stageIndex: 5, hard: true }, 8],
+  ["오늘의 도전 6스테이지", challenge(dailyChallenge("2027-01-02"), 5), 8],
+  ["주간 도전 6스테이지", challenge(weeklyChallenge("2026-12-28"), 5), 8],
+  ["끝없는 밤 6", { ...base, stageIndex: 5, endless: true }, 8],
   ["끝없는 밤 16", { ...base, stageIndex: 15, endless: true }, 0],
   ["끝없는 밤 20(대장)", { ...base, stageIndex: 19, endless: true }, 0],
 ];
@@ -57,7 +57,7 @@ function born(g: Game, ticks: number): number {
 const mark = (g: Game): unknown => [stateHash(g), g.spawnTimer, g.enemies.length, openers(g)];
 
 describe("첫 무리와 이어 하기", () => {
-  // 나오는 틱은 60번째(1초). 그 앞뒤와 처음·2초에서 끊는다
+  // 나오는 틱은 60번째(1초)와 다음 틱. 그 앞뒤와 사이, 처음·2초에서 끊는다
   it.each(CASES)("%s: 어느 틱에 닫았다 열어도 끊지 않은 판과 같다", (_name, run, count) => {
     expect(born(start(run), 180)).toBe(count);
     const later = mark(play(start(run), 300));
@@ -67,7 +67,7 @@ describe("첫 무리와 이어 하기", () => {
     }
   });
 
-  it("1스테이지도 두 쌍이 한 번만 나온다", () => {
-    expect(born(start({ ...base, stageIndex: 0 }), 180)).toBe(4);
+  it("1스테이지도 네 쌍이 두 틱에 걸쳐 한 번만 나온다", () => {
+    expect(born(start({ ...base, stageIndex: 0 }), 180)).toBe(8);
   });
 });
