@@ -1943,4 +1943,13 @@ export const EN: Record<string, string> = {
   "첫 팡!": "First pop!",
   "선물: 체리 한 쌍": "Present: a pair of cherries",
   "선물: 색 폭탄 셋": "Present: three color bombs",
+  "저장 지우기": "Erase save",
+  "저장을 지울까?": "Erase your save?",
+  "친구 · 코인 · 강화 · 기록 · 도감이 모두 처음으로 돌아간다. 되돌릴 수 없다.": "Friends, coins, upgrades, records and the collection all start over. This cannot be undone.",
+  "남겨 두려면 먼저 '취소'하고 '복사'나 '파일로 저장'으로 내보내자.": "To keep a copy, choose Cancel first and export it with Copy or Save to file.",
+  "소리 · 화면 · 키 · 언어 설정과 스팀 업적은 그대로 남는다.": "Sound, screen, key and language settings and Steam achievements stay.",
+  "소리 · 화면 · 키 · 언어 설정은 그대로 남는다.": "Sound, screen, key and language settings stay.",
+  "지우기": "Erase",
+  "한 번 더 누르면 지운다": "Press again to erase",
+  "지우지 못했다. 지금 세이브는 그대로다.": "Could not erase it. Your current save is unchanged.",
 };

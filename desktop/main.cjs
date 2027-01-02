@@ -2,7 +2,7 @@
 const { app, BrowserWindow, ipcMain, screen, session, shell, powerMonitor } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
-const { readSave, readBackup, writeSave, migrateSave } = require("./savefile.cjs");
+const { readSave, readBackup, writeSave, migrateSave, wipeSave } = require("./savefile.cjs");
 const { centered, restore } = require("./window.cjs");
 const { formatEntry, appendLog, limiter, logDir } = require("./errorlog.cjs");
 const { connectSteam } = require("./steam.cjs");
@@ -60,6 +60,10 @@ ipcMain.on("save-read", (ev) => {
 });
 ipcMain.on("save-backup", (ev) => {
   ev.returnValue = readBackup(fs, saveFile());
+});
+// 저장 지우기: 화면이 결과를 기다린다 (못 지웠으면 화면 쪽 저장도 그대로 둔다)
+ipcMain.on("save-wipe", (ev, text) => {
+  ev.returnValue = wipeSave(fs, path, saveFile(), String(text));
 });
 ipcMain.on("save-write", (ev, text) => {
   const ok = writeSave(fs, saveFile(), String(text));

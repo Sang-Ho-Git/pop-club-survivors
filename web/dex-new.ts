@@ -7,7 +7,7 @@ import { earned } from "../src/progression/achievements.ts";
 import { knownDex } from "../src/progression/dex.ts";
 import type { SaveData } from "../src/progression/save.ts";
 
-const KEY = "pop-club-survivors-dex-seen";
+export const DEX_SEEN_KEY = "pop-club-survivors-dex-seen";
 export type DexTab = "characters" | "weapons" | "enemies" | "achievements";
 
 /** 모은 것마다 "탭:칸:무엇" */
@@ -32,7 +32,7 @@ export function freshCards(save: SaveData, seen: readonly string[] | null): Set<
 
 function read(): string[] | null {
   try {
-    const v: unknown = JSON.parse(localStorage.getItem(KEY) ?? "null");
+    const v: unknown = JSON.parse(localStorage.getItem(DEX_SEEN_KEY) ?? "null");
     // 옛 이름의 id로 적힌 기록도 본 것으로 친다
     return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map(renameOldIdText) : null;
   } catch {
@@ -41,7 +41,7 @@ function read(): string[] | null {
 }
 function write(save: SaveData): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(dexKeys(save)));
+    localStorage.setItem(DEX_SEEN_KEY, JSON.stringify(dexKeys(save)));
   } catch {
     // 못 적으면 다음에 표시가 안 뜰 뿐이다
   }

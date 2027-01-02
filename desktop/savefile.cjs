@@ -107,4 +107,21 @@ function migrateSave(fs, path, oldDirs, newDir) {
   return text === null ? true : writeSave(fs, file, text);
 }
 
-module.exports = { writeSave, readSave, readBackup, migrateSave };
+/**
+ * 저장 지우기(처음부터 다시): 새 세이브를 본 파일에 쓰고, 옛 진행이 되살아날 수 있는 사본을 지운다.
+ * 파일은 남긴다: 지우면 옛 이름의 폴더에서 다시 옮겨 오고(migrateSave), 스팀 클라우드도 새 파일을 올려야 옛것을 덮는다.
+ * 본 파일을 못 쓰면 false이고 아무것도 지우지 않는다.
+ */
+function wipeSave(fs, path, file, text) {
+  if (!writeSave(fs, file, text)) return false;
+  for (const old of [file + ".bak", file + ".bak.tmp", file + ".tmp", path.join(path.dirname(file), "save.broken.json")]) {
+    try {
+      fs.unlinkSync(old);
+    } catch {
+      // 없으면 그만
+    }
+  }
+  return true;
+}
+
+module.exports = { writeSave, readSave, readBackup, migrateSave, wipeSave };
