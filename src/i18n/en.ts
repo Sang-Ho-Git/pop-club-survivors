@@ -21,11 +21,10 @@ export const EN: Record<string, string> = {
   "스테이지 모두 22개 넘기기": "Clear 22 stages in total",
   "첫걸음 완료: {0} · +{1} 코인": "First step done: {0} · +{1} coins",
   "다음 첫걸음": "Next first step",
-  "합류 조건": "How to unlock",
   "넘긴 스테이지 모두": "Stages cleared",
   "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다": "Mid-run guests \u00b7 each drops by once on stage 4 or 6-9",
   "도우러 오는 친구": "A friend drops by",
-  "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다": "Another friend throws color balls beside you for about 10 seconds. If you haven't unlocked them yet, you'll see how",
+  "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 만나는 방법을 알려 준다": "Another friend throws color balls beside you for about 10 seconds. If you haven't unlocked them yet, you'll see how",
   "선물 방울": "Present bubble",
   "판에서 만나는 것": "Things you meet in a run",
   이것부터: "Start here",
@@ -1235,7 +1234,7 @@ export const EN: Record<string, string> = {
   "8명으로 완주 (또는 스테이지 260개)": "Win with 8 characters (or 260 stages cleared)",
 
   /* ── 다음 목표 ── */
-  "다음 목표 · {0} 열기: {1}": "Next goal · Unlock {0}: {1}",
+  "다음에 만날 친구 · {0}: {1}": "Next friend · {0}: {1}",
   "다음 목표 · {0} 솜씨 별: {1}": "Next goal · {0} mastery star: {1}",
 
   /* ── 솜씨 별 ── */
@@ -1510,10 +1509,10 @@ export const EN: Record<string, string> = {
   "연쇄로 터뜨려야 크게 아프다 · 원의 틈으로, 달빛 줄 사이로 비켜라": "Chains hurt it most · slip through the ring's gap, dodge between the beams",
   /* ── 6~9 스테이지의 얼굴 ── */
   "꽃 범퍼: 닿은 방울이 튕겨 다닌다": "Flower bumpers: bubbles bounce off them",
-  "블록 고개: 블록에 튕긴 공은 쿠션 보너스": "Block Pass: bank shots off blocks earn a bonus",
+  "블록에 튕긴 공은 쿠션 보너스": "Bank shots off blocks earn a bonus",
   "겁쟁이 대이동": "Scaredy stampede",
   "도망치는 방울을 몰아 터뜨리자": "Corner the runners and pop them",
-  "끈적 젤리 마당: 젤리 위에서는 걸음이 느려진다": "Sticky Jelly Yard: jelly slows your steps",
+  "젤리 위에서는 걸음이 느려진다": "Jelly slows your steps",
   "젤리 단지가 쏟아졌다": "The jelly jar spilled",
   "돌방울이 굴러온다": "Rock bubbles roll in",
   /* ── 판 끝의 이야기 ── */
@@ -1839,6 +1838,8 @@ export const EN: Record<string, string> = {
   "물결 안에서 4,200번 터뜨리기": "4,200 pops inside ripples",
   "긴 연쇄 모두 120번": "120 long chains in total",
   "다음 목표": "Next goal",
+  "다음 친구": "Up next",
+  "만나려면": "To unlock",
   추천: "Try this",
   /* ── 신나·느긋 ── */
   "신나": "Clappy",
