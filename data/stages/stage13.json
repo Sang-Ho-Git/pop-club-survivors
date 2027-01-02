@@ -12,7 +12,7 @@
   "maxAlive": 188,
   "enemyHpMul": 1.87,
   "contactMul": 2.69,
-  "opening": { "at": 1, "pairs": 2, "dist": 340, "wake": 14, "less": true },
+  "opening": { "at": 1, "pairs": 4, "dist": 340, "wake": 14, "less": true },
   "spawn": [
     {
       "from": 0.0,
