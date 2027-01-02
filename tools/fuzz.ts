@@ -582,7 +582,7 @@ async function main(): Promise<void> {
   for (let s = from; challenges && s < from + seeds; s++) {
     const day = new Date(2027, 0, 3 + s);
     for (const c of [dailyChallenge(dailyKey(day)), ...(s % 7 === 1 ? [weeklyChallenge(weekKey(day))] : [])])
-      for (const mode of modes) jobs.push({ character: c.character, seed: c.seed, mode, hard: false, strong: false, daily: c, pranks: c.pranks });
+      for (const mode of modes) jobs.push({ character: c.character, seed: c.seed, mode, hard: false, strong: false, daily: c, pranks: c.pranks, ...(process.argv.includes("--midsave") ? { midsave: true } : {}) });
   }
   for (let s = from; !forced && !challenges && s < from + seeds; s++)
     for (const [c, character] of chars.entries())
