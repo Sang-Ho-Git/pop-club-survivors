@@ -19,13 +19,19 @@ async function open(hash = "", effects = "") {
     localStorage.setItem("pop-club-survivors-save-v1", s);
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
     if (fx) localStorage.setItem("pop-club-survivors-effects", fx);
-    // 카드 창이 새로 뜬 횟수를 센다
+    // 레벨업 카드 창이 새로 뜬 횟수를 센다. 갈래 고르기 창도 같은 카드를 쓰지만(data-kind="branch") 레벨을 쓰지 않으니 따로 적는다
     window.__cards = 0;
+    window.__branches = [];
     let last = null;
+    let lastBranch = null;
     new MutationObserver(() => {
-      const el = document.querySelector("#overlay:not([hidden]) .card[data-kind]")?.parentElement ?? null;
+      const el = document.querySelector('#overlay:not([hidden]) .card[data-kind]:not([data-kind="branch"])')?.parentElement ?? null;
       if (el && el !== last) window.__cards++;
       last = el;
+      const branch = document.querySelector('#overlay:not([hidden]) .card[data-kind="branch"]')?.parentElement ?? null;
+      // 어느 무기의 갈래 창인지: 창의 작은 설명 줄
+      if (branch && branch !== lastBranch) window.__branches.push(document.querySelector("#overlay .panel p")?.textContent ?? "");
+      lastBranch = branch;
     }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"] });
   }, [save, effects]);
   const p = await ctx.newPage();
@@ -41,7 +47,7 @@ const state = (p) =>
   p.evaluate(() => {
     const k = window.__pop.peek();
     const o = document.querySelector("#overlay");
-    return { screen: k.screen, paused: k.paused, time: k.time ?? 0, y: k.y ?? 0, lv: Number(/Lv(\d+)/.exec(document.querySelector("#hud").textContent)?.[1] ?? 0), card: !o.hidden && !!o.querySelector(".card[data-kind], button[data-act='branch']"), open: !o.hidden, cards: window.__cards };
+    return { screen: k.screen, paused: k.paused, time: k.time ?? 0, y: k.y ?? 0, lv: Number(/Lv(\d+)/.exec(document.querySelector("#hud").textContent)?.[1] ?? 0), card: !o.hidden && !!o.querySelector(".card[data-kind], button[data-act='branch']"), open: !o.hidden, cards: window.__cards, branches: window.__branches };
   });
 /** 카드 창이면 첫 카드(갈래면 첫 갈래)를 누른다 */
 const pick = (p) => p.evaluate(() => (document.querySelector("#overlay .card[data-kind]") ?? document.querySelector("#overlay button[data-act='branch']") ?? document.querySelector("#overlay button[data-key='1']"))?.click());
@@ -76,6 +82,7 @@ async function manual(levels, what) {
   if (what === "고르기 키") for (const k of ["Digit1", "Space", "Enter", "KeyR", "KeyF"]) await p.keyboard.press(k);
   const problems = [];
   let peakCards = 0;
+  let branches = [];
   let ended = "";
   const began = Date.now();
   let quiet = 0;
@@ -84,6 +91,7 @@ async function manual(levels, what) {
     await p.waitForTimeout(400);
     const s = await state(p);
     peakCards = Math.max(peakCards, s.cards);
+    branches = s.branches;
     if (s.screen === "result") {
       ended = "결과";
       break;
@@ -126,13 +134,14 @@ async function manual(levels, what) {
   const after = await state(p);
   if (!ended) problems.push(`멈춘 채 남음 ${JSON.stringify(after)}`);
   const gained = after.lv - before.lv;
-  // 레벨 하나에 카드 창 하나 (갈래 창은 카드 창 안에서 바뀌고, 상자 창이 더 있을 수 있다: 클리어)
+  // 레벨 하나에 카드 창 하나 (상자 창이 더 있을 수 있다: 클리어). 갈래 창은 무기마다 한 번
   if (ended === "판" && peakCards !== gained) problems.push(`오른 레벨 ${gained}인데 카드 창 ${peakCards}번`);
+  if (new Set(branches).size !== branches.length) problems.push(`같은 갈래 창이 두 번: ${branches.join(", ")}`);
   if (ended === "판" && gained < 1) problems.push("레벨이 오르지 않음");
   if (what === "쓰러짐" && ended !== "결과") problems.push(`쓰러졌는데 ${ended || "안 끝남"}`);
   if (what === "클리어" && ended !== "정비") problems.push(`클리어했는데 ${ended || "안 끝남"}`);
   problems.push(...errors);
-  results.push({ name: `레벨 ${levels} · ${what}`, ok: problems.length === 0, info: `${ended} · +${gained}레벨 · 카드 창 ${peakCards}`, problems });
+  results.push({ name: `레벨 ${levels} · ${what}`, ok: problems.length === 0, info: `${ended} · +${gained}레벨 · 카드 창 ${peakCards}${branches.length ? ` · 갈래 창 ${branches.length}` : ""}`, problems });
   await ctx.close();
 }
 
