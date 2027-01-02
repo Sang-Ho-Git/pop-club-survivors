@@ -76,6 +76,8 @@ const show = (r) => `소리 ${r.n}, 심장 ${r.heart}, ${r.low}Hz`;
 /** 결과 창이 뜰 때까지 쓰러뜨린다 (부활이 남아 있으면 한 번으로 안 끝난다) */
 async function die(p) {
   for (let i = 0; i < 20 && !(await p.locator(".result-head").count()); i++) {
+    // 레벨업·갈래 카드가 떠 있으면 판이 멈춰 쓰러지지 않는다: 먼저 고른다
+    if (await p.evaluate(() => window.__pop.peek().choice)) await p.keyboard.press("Digit1");
     await p.evaluate(() => window.__pop.fall());
     await p.waitForTimeout(1000);
   }

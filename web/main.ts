@@ -1331,6 +1331,7 @@ function resetStageView(): void {
   // 전환 막을 걷으며 시작하고, 위쪽 표시는 첫 프레임에 새로 쓴다 (앞 판의 "BOSS CLEAR!"가 잠깐 남아 있었다)
   wipe = 0;
   hudTick = 5;
+  hudFaded.clear();
   hud.classList.toggle("odd", !hud.classList.contains("odd"));
 }
 
@@ -2015,7 +2016,11 @@ function resultArt(who: string, kind: "clear" | "hard" | "fallen", crowd = true)
       if (next !== size) [c.width, c.height] = [w, h];
       size = next;
       const ctx = c.getContext("2d");
-      if (ctx && kind === "fallen") drawFallen(ctx, hero, (now - t0) / 1000, calm, crowd);
+      if (ctx && kind === "fallen") {
+        // 글이 시작하는 자리(왼쪽 안쪽 여백)를 캔버스 픽셀로. 둘 다 배율(zoom) 전의 값이라 나눠서 옮긴다
+        const head = c.parentElement!;
+        drawFallen(ctx, hero, (now - t0) / 1000, calm, crowd, (parseFloat(getComputedStyle(head).paddingLeft) / head.clientWidth) * w);
+      }
       else if (ctx && kind !== "fallen") drawVictory(ctx, kind, hero, friends, (now - t0) / 1000, calm);
     }
     requestAnimationFrame(draw);
@@ -6275,21 +6280,25 @@ let hudTick = 0;
 const hudFaded = new Map<string, number>();
 /** 벗어나도 이만큼(0.4초)은 옅은 채로: 대장이 끝에서 들락거려도 깜빡이지 않는다 */
 const FADE_STAY = 4;
+/** 옅게 할 수 있는 조각들과 그 이름 (위쪽 칸들과 아래 줄) */
+function hudParts(): [string, Element][] {
+  return [...(hud.querySelector(".top")?.children ?? []), ...hud.querySelectorAll(":scope > .bottom")].map((e, k) => [e.classList.contains("bottom") ? "bottom" : `top${k}`, e]);
+}
 /**
  * 대장·엘리트·주인공이 HUD 밑으로 들어가면 그 조각만 옅게 한다 (대장의 몸이 무기 줄에 반쯤 가렸다). 카메라와 판정은 그대로.
  * 일반 방울은 세지 않고, 벗어날 때는 조금 더 멀어져 잠깐 지나야 돌아온다: 모두 깜빡이지 않게.
  */
 function fadeHudOver(game: Game): void {
   const v = computeView(game, canvas.width, canvas.height);
-  const px = innerWidth / canvas.width;
+  // 아주 넓은 화면(32:9)은 캔버스가 창 왼쪽 끝에서 떨어져 있다: 창이 아니라 캔버스의 자리에서 잰다
+  const box = canvas.getBoundingClientRect();
+  const px = box.width / canvas.width;
   // 그림은 판정 원보다 조금 크다 (대장의 왕관·머리, 주인공의 모자)
   const big = game.enemies.filter((e) => e.rank !== "normal" && !e.dead).map((e) => [e.x, e.y, e.radius * 1.1]);
   if (game.player.hp > 0) big.push([game.player.x, game.player.y, game.player.radius * 1.5]);
-  const at = big.map(([x, y, r]) => [(v.ox + (x! - v.camX) * v.scale) * px, (v.oy + (y! - v.camY) * v.scale) * px, r! * v.scale * px] as const);
+  const at = big.map(([x, y, r]) => [box.left + (v.ox + (x! - v.camX) * v.scale) * px, box.top + (v.oy + (y! - v.camY) * v.scale) * px, r! * v.scale * px] as const);
   hud.classList.toggle("still", stillMenu());
-  const parts = [...(hud.querySelector(".top")?.children ?? []), ...hud.querySelectorAll(":scope > .bottom")];
-  for (const [k, e] of parts.entries()) {
-    const key = e.classList.contains("bottom") ? "bottom" : `top${k}`;
+  for (const [key, e] of hudParts()) {
     const b = e.getBoundingClientRect();
     const was = hudFaded.has(key);
     const room = was ? 10 : -4;
@@ -6437,6 +6446,8 @@ function renderHud(game: Game): void {
     }
     bottom.append(ws);
     hud.replaceChildren(top, bottom);
+    // 옅던 조각은 새로 지어도 처음부터 옅게: 배치를 재기 전에 입혀야 또렷해졌다 다시 옅어지지 않는다
+    for (const [key, e] of hudParts()) e.classList.toggle("under", hudFaded.has(key));
     hud.classList.toggle("breaking", fallen.length > 0);
     for (const f of fallen) breakBossBar(f.one, f.at);
     // 아래 줄이 두 줄이 되면 판을 더 가린다: 한 줄에 안 들면 이름을 작게, 그래도 안 들면 뺀다 (자세한 것은 일시정지 화면에 있다)

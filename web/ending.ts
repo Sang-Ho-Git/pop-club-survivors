@@ -324,9 +324,10 @@ export function drawVictory(ctx: CanvasRenderingContext2D, kind: EndingKind, her
  * 쓰러진 결과 창의 머리 그림: 밤 언덕에 주저앉은 주인공과, 둘레에서 통통 뛰며 놀리는 방울들.
  * 제목 글은 그림 위 가운데에 얹히므로 가운데는 비우고, 왼쪽에 주인공, 오른쪽에 방울 무리를 둔다.
  */
-export function drawFallen(ctx: CanvasRenderingContext2D, hero: Ending["hero"], clock: number, calm: boolean, crowded: boolean): void {
+export function drawFallen(ctx: CanvasRenderingContext2D, hero: Ending["hero"], clock: number, calm: boolean, crowded: boolean, room: number): void {
   const [w, h] = [ctx.canvas.width, ctx.canvas.height];
-  const u = h / 120;
+  /** 하늘의 배율. room은 글이 시작하는 자리(캔버스 픽셀): 좁은 창에서 머리 칸이 높아져도 그림은 그 왼쪽에 */
+  let u = h / 120;
   const t = calm ? 0.35 : clock;
   ctx.globalAlpha = 1;
   const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -342,6 +343,10 @@ export function drawFallen(ctx: CanvasRenderingContext2D, hero: Ending["hero"], 
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+  // 언덕과 친구들은 바닥에 붙여 그린다. 주인공과 두 방울이 차지하는 폭은 160u다
+  u = Math.min(u, room / 160);
+  ctx.save();
+  ctx.translate(0, h - 120 * u);
   ctx.fillStyle = "#3a2b8c";
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3 * u;
@@ -393,6 +398,7 @@ export function drawFallen(ctx: CanvasRenderingContext2D, hero: Ending["hero"], 
   // 오른쪽에 모여 구경하는 무리 (좁은 창에서는 글과 겹치지 않는 만큼만. 오른쪽에 솜씨 별이 있으면 없다)
   const crowd = !crowded ? 0 : Math.max(0, Math.min(5, Math.floor((w - 430 * u) / (30 * u))));
   for (let k = 0; k < crowd; k++) tease(w - (26 + k * 29) * u, (k % 2 ? 99 : 107) * u, (k % 2 ? 11 : 13) * u, k + 2);
+  ctx.restore();
 }
 
 /** 하늘에서 내려와 머리에 얹히는 왕관 */

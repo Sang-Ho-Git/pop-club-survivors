@@ -18,8 +18,8 @@ const check = (ok, name, more = "") => {
   console.log(`${ok ? "✓" : "✗"} ${name}${more ? ` (${more})` : ""}`);
 };
 
-async function open(hash, still = false) {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR", reducedMotion: still ? "reduce" : "no-preference" });
+async function open(hash, still = false, viewport = { width: 1280, height: 720 }) {
+  const context = await browser.newContext({ viewport, locale: "ko-KR", reducedMotion: still ? "reduce" : "no-preference" });
   await context.addInitScript((s) => {
     localStorage.setItem("pop-club-survivors-save-v1", s);
     localStorage.setItem("pop-club-survivors-hints-seen", "3");
@@ -56,6 +56,38 @@ for (const still of [false, true]) {
   await p.waitForTimeout(900);
   const t = await look(p);
   check(t.bottom === 1 && t.top.filter((x) => Math.abs(x - 0.35) < 0.02).length === 1, `${tag}대장이 위 가운데 밑에: 그 조각만`, JSON.stringify(t));
+  await p.context().close();
+}
+
+// HUD를 새로 지어도(창 크기 바꾸기) 옅던 조각은 또렷해지지 않는다
+{
+  const p = await open("#auto-olly-s2-god-x1");
+  await put(p, "boss", "bottom");
+  await p.waitForTimeout(900);
+  await p.setViewportSize({ width: 1000, height: 700 });
+  const most = await p.evaluate(
+    () =>
+      new Promise((done) => {
+        let max = 0;
+        const t0 = performance.now();
+        const step = () => {
+          max = Math.max(max, Number(getComputedStyle(document.querySelector("#hud .bottom")).opacity));
+          if (performance.now() - t0 < 900) requestAnimationFrame(step);
+          else done(max);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+  check(most < 0.37, "HUD를 새로 지어도 옅은 채로", `가장 또렷할 때 ${most}`);
+  await p.context().close();
+}
+// 32:9: 캔버스가 창 왼쪽 끝에서 떨어져 있어도 자리를 맞게 센다
+{
+  const p = await open("#auto-olly-s2-god-x1", false, { width: 3840, height: 1080 });
+  await put(p, "boss", "bottom");
+  await p.waitForTimeout(900);
+  const h = await look(p);
+  check(Math.abs(h.bottom - 0.35) < 0.02, "32:9: 대장이 아래 줄 밑에", JSON.stringify(h));
   await p.context().close();
 }
 
