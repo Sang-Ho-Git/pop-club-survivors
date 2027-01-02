@@ -3284,6 +3284,9 @@ function nextStepLine(): HTMLElement[] {
   return [line];
 }
 
+/** 다음에 만날 친구의 막대 숫자. "(또는 …)" 쪽 조건의 진행이면 무엇을 센 것인지 붙인다 (야호 "50번" 글 밑에 "1/2,500"만 떴다) */
+const friendCount = (id: string, c: UnlockCondition, v = Math.min(c.n, statValue(save, c.kind, c.stat, c.char))): string => (c === UNLOCKS.characters[id]?.any[0] ? `${num(v)}/${num(c.n)}` : conditionText(c));
+
 function nextUnlockLine(): HTMLElement[] {
   const near = nextUnlock(save);
   if (!near) return [];
@@ -3292,7 +3295,7 @@ function nextUnlockLine(): HTMLElement[] {
   const line = el("p", "next-friend");
   const pic = faceImg(near.id, "cface");
   if (pic) line.append(pic);
-  line.append(el("span", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", `${num(Math.min(c.n, statValue(save, c.kind, c.stat, c.char)))}/${num(c.n)}`));
+  line.append(el("span", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", friendCount(near.id, c)));
   return [line];
 }
 
@@ -3308,7 +3311,7 @@ function nextFriendCard(before: SaveData, eta?: number): HTMLElement[] {
   const bar = el("span", "friend-bar");
   bar.style.setProperty("--was", `${Math.round((100 * at(before)) / c.n)}%`);
   bar.style.setProperty("--p", `${Math.round((100 * at(save)) / c.n)}%`);
-  box.append(el("b", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}`), el("span", "how", UNLOCKS.characters[near.id]?.text ?? conditionText(c)), bar, row([el("em", "", `${num(at(save))}/${num(c.n)}`), ...(eta !== undefined && eta <= 99 ? [el("small", "", eta === 1 ? "약 1판" : `약 ${eta}판`)] : [])], "left"));
+  box.append(el("b", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}`), el("span", "how", UNLOCKS.characters[near.id]?.text ?? conditionText(c)), bar, row([el("em", "", friendCount(near.id, c, at(save))), ...(eta !== undefined && eta <= 99 ? [el("small", "", eta === 1 ? "약 1판" : `약 ${eta}판`)] : [])], "left"));
   return [box];
 }
 
