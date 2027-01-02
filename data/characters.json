@@ -320,7 +320,7 @@
     "contactCut": 0.2,
     "startWeapon": "star_dust",
     "stats": {
-      "max_hp": 90,
+      "max_hp": 100,
       "move_speed": 1,
       "knock_power": 1,
       "cooldown": 0,
