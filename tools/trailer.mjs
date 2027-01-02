@@ -67,13 +67,13 @@ const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 106) },
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 122.5) },
   // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽). '월식!' 띠가 화면을 가리기 전까지
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 1, sec: 2.5, save: shotWeak, prep: exact(2, 85) },
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 3, sec: 2.5, save: shotWeak, prep: exact(2, 101) },
   // 스크린샷 14번과 같은 판: 넘실의 물결 속 연쇄
   { name: "wave", hash: "auto-wave-s12-god-hard-ccherry", seed: 5, sec: 2.5, save: shotWeak, prep: exact(2, 104.5) },
   // 스크린샷 02번과 같은 판: 새록의 꽃밭 곁 4쿠션
-  { name: "cushion", hash: "auto-sprout-s7-god-hard", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 77) },
+  { name: "cushion", hash: "auto-sprout-s7-god-hard", seed: 6, sec: 3, save: shotWeak, prep: exact(3, 50) },
   { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 2.5, save: shotWeak, prep: exact(3, 23.5) },
   {
     name: "select", hash: "", seed: 3, sec: 2,
