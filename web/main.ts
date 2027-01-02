@@ -4595,7 +4595,11 @@ function resume(): void {
   paused = false;
   sfx.pause(1);
   hideOverlay();
-  if (g && g.choices.length > 0) renderChoice();
+  if (g && g.choices.length > 0) {
+    renderChoice();
+    // 멈춘 사이 밀려 있던 카드가 바로 뜬다: '계속'을 누르던 A의 연타가 카드를 고르지 않게 잠깐 막는다
+    padPanelAt = performance.now();
+  }
 }
 
 /* ───────────────────────── 입력 ───────────────────────── */
