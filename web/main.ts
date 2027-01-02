@@ -135,6 +135,7 @@ const desktop = (window as unknown as {
     backupSave?: string | null;
     onSaveResult?(cb: (ok: boolean) => void): void;
     saveWritten(text: string): void;
+    steam?: boolean;
     achieve(id: string): void;
     quit(): void;
     logError?(entry: ErrorEntry): void;
@@ -1487,6 +1488,11 @@ function checkQuests(): void {
   });
 }
 
+/** 업적을 스팀에 알리는 한 곳 (데스크톱판만. 스팀이 붙어 있는지는 desktop/steam.cjs가 본다) */
+function tellSteam(ids: readonly string[]): void {
+  if (desktop) for (const id of ids) desktop.achieve(id);
+}
+
 /** 업적을 확인한다. 새로 달성하면 저장하고 스팀에 알리고, 판 안에서는 한 줄로 알린다 */
 function checkAchievements(): void {
   if (!counts()) return;
@@ -1495,7 +1501,7 @@ function checkAchievements(): void {
   save = r.save;
   writeSave(store, save);
   if (desktop) {
-    for (const id of r.fresh) desktop.achieve(id);
+    tellSteam(r.fresh);
     sfx.achieve();
     toasts.push(`업적 달성: ${r.fresh.map(achievementName).join(", ")}`);
   }
@@ -1913,7 +1919,7 @@ function finishDaily(won: boolean): null {
   const got = botOnly() ? { save, fresh: [] } : grant(save, {}, dailyKey(new Date()));
   save = got.save;
   if (!botOnly()) writeSave(store, save);
-  if (desktop) for (const id of got.fresh) desktop.achieve(id);
+  tellSteam(got.fresh);
   screen = "result";
   const r0 = run;
   const g0 = g;
@@ -2034,7 +2040,10 @@ function countStat(ic: UiIcon, label: string, value: number, by?: number): HTMLE
 function markRecord(c: HTMLElement, by?: number): HTMLElement {
   if (by === undefined) return c;
   c.classList.add("record");
-  c.append(el("b", "rec-tag", "신기록"), el("small", "by", `+${num(by)}`));
+  // 넘은 만큼은 딱지 안에: 칸 아래에 두면 다섯 자리 수와 겹친다
+  const tag = el("b", "rec-tag", "신기록");
+  tag.append(el("small", "by", `+${num(by)}`));
+  c.append(tag);
   return c;
 }
 /** 결과 화면 머리의 솜씨 별: 이번 판에 채운 별은 하나씩 도장처럼 찍힌다 */
@@ -2239,7 +2248,7 @@ function finishRun(won: boolean): RunNews | null {
     newFriends = [...fresh, ...newFriends];
     if (!botOnly()) found = newlyFound(before, save);
     // 스팀 업적 (데스크톱판만). 완주·해금도 업적 목록(achievements.ts)에서 함께 판정한다
-    if (desktop) for (const id of achievedNow) desktop.achieve(id);
+    tellSteam(achievedNow);
     extras = newlyUnlockedExtras(before, save);
   }
   screen = "result";
@@ -2646,7 +2655,7 @@ function renderDecor(): void {
       // 마지막 장식을 사는 순간의 업적
       const got = grant(save, {}, dailyKey(new Date()));
       save = got.save;
-      if (desktop) for (const id of got.fresh) desktop.achieve(id);
+      tellSteam(got.fresh);
       writeSave(store, save);
       renderDecor();
     }, owned ? (off ? "node decor hidden-decor" : "node decor done") : short ? "node decor short" : "node decor");
@@ -4586,7 +4595,11 @@ function resume(): void {
   paused = false;
   sfx.pause(1);
   hideOverlay();
-  if (g && g.choices.length > 0) renderChoice();
+  if (g && g.choices.length > 0) {
+    renderChoice();
+    // 멈춘 사이 밀려 있던 카드가 바로 뜬다: '계속'을 누르던 A의 연타가 카드를 고르지 않게 잠깐 막는다
+    padPanelAt = performance.now();
+  }
 }
 
 /* ───────────────────────── 입력 ───────────────────────── */
@@ -4694,6 +4707,13 @@ addEventListener("keydown", (e) => {
   keyMenu(e);
   // 누르고 있던 Space·Enter의 반복 입력이 새로 뜬 창의 단추를 누르지 않게 한다
   if (e.repeat && (e.code === "Space" || e.code === "Enter") && !overlay.hidden) e.preventDefault();
+  // 스팀 오버레이(Shift+Tab): 창이 초점을 잃지 않고 '열렸다'는 알림도 없다. 이 키가 게임까지 오면 판을 멈춘다 (docs/스팀-연동.md)
+  if (desktop?.steam && e.code === "Tab" && e.shiftKey && screen === "play" && !paused && !choiceShown && !auto) {
+    e.preventDefault();
+    keys.clear();
+    mouseDown = false;
+    renderPause();
+  }
   if (e.code === "Escape" && screen === "play") {
     // 일시정지 위의 설정·키 설정에서는 Esc가 한 단계 뒤로 간다 (바로 판이 이어지지 않게)
     const back = paused ? overlay.querySelector<HTMLButtonElement>('button[data-act="back"]') : null;
@@ -6796,12 +6816,13 @@ function frame(now: number): void {
       ctx.fillStyle = banner.mood === "boss" ? "#ff8fa3" : "#ffe14d";
       ctx.fillText(banner.text, canvas.width / 2, cy);
       if (banner.pic) {
-        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 살짝 넘쳤다가 멈춘다
+        // 얼굴은 글 왼쪽에, 띠보다 크게. 왼쪽 밖에서 미끄러져 들어와 멈춘다
         const words = [banner.text, ...lines].map((l, i) => ((ctx.font = i ? subFont : `${Math.round(48 * v.scale)}px "Bagel Fat One", Jua, sans-serif`), ctx.measureText(currentLang() === "en" ? translate(l) : l).width));
         const q = (banner.mood === "boss" ? 196 : 150) * v.scale;
         const rest = Math.max(q * 0.5, canvas.width / 2 - Math.max(...words) / 2 - q * 0.56);
         const s = Math.min(1, age / 0.36) - 1;
-        const slide = 1 + 2.7 * s ** 3 + 1.7 * s ** 2;
+        // 넘쳤다 돌아오던 것은 뺀다: 넘친 0.3초 동안 얼굴이 설명 첫 글자를 가렸다
+        const slide = Math.min(1, 1 + 2.7 * s ** 3 + 1.7 * s ** 2);
         ctx.drawImage(banner.pic, -q + (rest + q) * slide - q / 2, cy - 17 * v.scale + (lines.length * lh) / 2 - q / 2, q, q);
       }
       const pic = banner.uproar && commotionPic(banner.uproar.id);
@@ -7717,7 +7738,7 @@ if (!auto) {
     save = r.save;
     writeSave(store, save);
   }
-  if (desktop) for (const id of save.achieved) desktop.achieve(id);
+  tellSteam(save.achieved);
 }
 if (auto && !auto.rec) devBegin(auto.character, auto.stage);
 else if (auto) renderTitle();

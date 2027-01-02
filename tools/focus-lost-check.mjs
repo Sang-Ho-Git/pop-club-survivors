@@ -1,6 +1,7 @@
 /**
  * 메뉴의 단추를 눌러 값이 끝에 닿거나 단추가 꺼져도 키보드 초점이 사라지지 않는지: 단추마다 초점을 주고 Enter를 열네 번.
  * 설정(탭 넷)·키 설정·일시정지의 설정·세이브 옮기기·영구 강화·꾸미기·상점.
+ * 끝에 하나 더: 스팀판에서 Shift+Tab(오버레이 단축키)이 판을 멈추는가.
  *   npm run build:web && node tools/focus-lost-check.mjs
  */
 import { createRequire } from "node:module";
@@ -114,6 +115,34 @@ await sweep("상점", async () => {
   await p.waitForTimeout(300);
   return p;
 });
+// 스팀 오버레이 단축키(Shift+Tab): 스팀에 붙은 데스크톱판에서는 초점이 어디 있든 판을 멈춘다.
+// (스팀이 없으면 전과 같다: 초점이 페이지 밖으로 나가면 blur로 멈춘다)
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: "ko-KR" });
+  await context.addInitScript((s) => {
+    localStorage.setItem("pop-club-survivors-hints-seen", "3");
+    window.popDesktop = { initialSave: s, steam: true, saveWritten() {}, achieve() {}, quit() {}, backupBroken() {}, toggleFullscreen() {}, isFullscreen: () => false, onFocus() {}, onMinimize() {}, onFullscreen() {} };
+    window.blurs = 0;
+    addEventListener("blur", (e) => e.target === window && window.blurs++, true);
+  }, save);
+  const p = await context.newPage();
+  p.on("pageerror", (e) => check(false, "화면 오류", e.message));
+  await p.goto(`file://${html}#stage3`);
+  await p.waitForTimeout(1200);
+  await p.keyboard.down("d");
+  await p.waitForTimeout(300);
+  await p.keyboard.press("Shift+Tab");
+  await p.waitForTimeout(400);
+  const got = await p.evaluate(() => ({ paused: window.__pop.peek().paused, blurs: window.blurs }));
+  // d의 뗌이 오버레이에 먹힌 것처럼 떼지 않고 이어 한다
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(100);
+  const from = await p.evaluate(() => window.__pop.peek().x);
+  await p.waitForTimeout(500);
+  const moved = Math.abs((await p.evaluate(() => window.__pop.peek().x)) - from);
+  check(got.paused && got.blurs === 0 && moved < 1, "스팀판: Shift+Tab에 판이 멈추고, 이어 해도 혼자 걷지 않는다", `멈춤 ${got.paused} · blur ${got.blurs} · 움직임 ${moved.toFixed(1)}`);
+  await context.close();
+}
 await browser.close();
 console.log(bad ? `실패 ${bad}` : "모두 통과");
 process.exit(bad ? 1 : 0);
