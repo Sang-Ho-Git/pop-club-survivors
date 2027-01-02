@@ -2600,7 +2600,7 @@ function renderTitle(): void {
         : weeklyWait
           ? `🔒 주간 도전 · ${WEEKLY_WINS}번 완주하면 열린다`
           : isPranksUnlocked(save)
-            ? "오늘의 장난은 캐릭터를 고를 때 켠다"
+            ? "오늘의 장난은 친구를 고를 때 켠다"
             : "";
   show(
     [
@@ -3073,7 +3073,7 @@ function renderSelect(endless = false): void {
   });
   const entering = shownScreen !== "select" || overlay.hidden;
   show([
-    el("p", "eyebrow", endless ? "캐릭터 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "캐릭터 · HARD MODE" : "캐릭터"),
+    el("p", "eyebrow", endless ? "친구 · 끝없는 밤" : hardMode && isHardUnlocked(save) ? "친구 · HARD MODE" : "친구"),
     el("h2", "", "누구로 터뜨릴까"),
     ...(rookieSelect() ? [] : goalLine()),
     ...(endless ? [el("p", "small", `스테이지가 짧게 지나가고 15스테이지 뒤에도 밤이 이어진다. ${ENDLESS.bossEvery}스테이지마다 보스가 더 세져 돌아온다. 쓰러질 때까지의 스테이지가 기록이다.`)] : []),
@@ -3082,7 +3082,7 @@ function renderSelect(endless = false): void {
     detail,
     ...(lockedW.length > 0 && !rookieSelect() ? [row(lockedW)] : []),
     ...(rookieSelect() ? nextUnlockLine() : []),
-    ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 캐릭터는 판 기록으로 열린다." : "잠긴 캐릭터는 판 기록으로 열린다. 스테이지 시험에서는 모든 캐릭터를 써 볼 수 있다 (기록에 남지 않음).")] : []),
+    ...(locked > 0 && !(rookieSelect() && nextUnlock(save)) ? [el("p", "small lock-note", !devTools ? "잠긴 친구는 판 기록으로 열린다." : "잠긴 친구는 판 기록으로 열린다. 스테이지 시험에서는 모든 친구를 써 볼 수 있다 (기록에 남지 않음).")] : []),
     row([button("뒤로", () => renderTitle(), "btn ghost", "back")]),
   ], rookieSelect() ? `panel select rookie${firstPick ? " solo" : ""}` : "panel select");
   // 처음 초점은 위의 장난 단추가 아니라 첫 열린 캐릭터에 (패드·키보드로 바로 고르게). 설명 줄도 그 캐릭터로
@@ -3157,7 +3157,7 @@ function refundNotice(): HTMLElement[] {
   const n = save.metaRefund;
   save = acknowledgeRefund(save);
   writeSave(store, save);
-  return [el("p", "notice", `영구 강화가 캐릭터별 트리로 바뀌어, 쓴 코인 ${n}을 모두 돌려받았다. 캐릭터마다 다시 골라 보자.`)];
+  return [el("p", "notice", `영구 강화가 친구별 트리로 바뀌어, 쓴 코인 ${n}을 모두 돌려받았다. 친구마다 다시 골라 보자.`)];
 }
 
 /** 지금 코인으로 바로 살 수 있는 노드 수 (결과 화면 버튼에 알려 준다) */
@@ -3176,7 +3176,7 @@ function nextUpgradeText(ch: string): string {
 }
 
 /**
- * 결과 화면 단추. 첫 단추에 초점이 간다: 살 수 있는 강화가 있으면 영구 강화, 없으면 같은 캐릭터로 바로 다시.
+ * 결과 화면 단추. 첫 단추에 초점이 간다: 살 수 있는 강화가 있으면 영구 강화, 없으면 같은 친구로 바로 다시.
  * 새 캐릭터가 열렸으면 고르기를 다시보다 앞에 둔다. 시험 판은 다시 하기가 없다.
  */
 function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew: boolean, endless = false, pranks: PrankId[] = [], first = false): HTMLElement {
@@ -3184,8 +3184,8 @@ function resultButtons(played: string, hard: boolean, dev: boolean, unlockedNew:
   const name = CHAR_NAME[played] ?? played;
   // 처음 세 판: 무엇인지 모르는 이름보다 하는 일로
   const meta = button(can > 0 && first ? `받은 코인으로 ${name} 강화하기` : `${name} 영구 강화${can > 0 ? ` · ${can}개 살 수 있음` : ""}`, () => renderMeta(played), "btn", "meta");
-  const again = button("같은 캐릭터로 바로 다시", () => startRun(played, false, { hard, endless, pranks }));
-  const pick = button("캐릭터 고르기", () => renderSelect(endless), "btn", "select");
+  const again = button("같은 친구로 바로 다시", () => startRun(played, false, { hard, endless, pranks }));
+  const pick = button("친구 고르기", () => renderSelect(endless), "btn", "select");
   const rest = dev ? [pick] : unlockedNew ? [pick, again] : [again, pick];
   const order = can > 0 ? [meta, ...rest] : [rest[0]!, meta, ...rest.slice(1)];
   order.forEach((b, i) => (b.className = i === 0 ? "btn" : "btn ghost"));
@@ -3278,7 +3278,7 @@ function nextUnlockLine(): HTMLElement[] {
   const line = el("p", "next-friend");
   const pic = faceImg(near.id, "cface");
   if (pic) line.append(pic);
-  line.append(el("span", "", `다음에 열리는 캐릭터 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", `${num(Math.min(c.n, statValue(save, c.kind, c.stat, c.char)))}/${num(c.n)}`));
+  line.append(el("span", "", `다음에 만날 친구 · ${CHAR_NAME[near.id] ?? near.id}: ${UNLOCKS.characters[near.id]?.text ?? conditionText(c)}`), el("b", "", `${num(Math.min(c.n, statValue(save, c.kind, c.stat, c.char)))}/${num(c.n)}`));
   return [line];
 }
 
@@ -3678,7 +3678,7 @@ function renderMeta(characterId?: string): void {
     ...(rookie ? [] : cheapest === null && total === 0 ? [noteLine(open.every((c) => treeProgress(save, c) >= 1) ? "강화를 모두 익혔다. 남은 코인은 아래의 팡 반짝이와 방울 나라 꾸미기에 쓸 수 있다." : "이 친구의 강화는 모두 익혔다. 남은 코인은 아래의 팡 반짝이, 방울 나라 꾸미기, 다른 친구의 강화에 쓸 수 있다.")] : []),
     cols,
     ...(!rookie && decorOpen(save) ? [sparkleRow(ch, chName)] : []),
-    row([about, row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")])], "meta-foot"),
+    row([about, row([quickStart(button(`${chName}로 시작`, () => startRun(ch))), button("친구 고르기", () => renderSelect(), "btn ghost", "select"), button("처음으로", () => renderTitle(), "btn ghost", "back")])], "meta-foot"),
   ], rookie ? "panel meta rookie" : "panel meta");
   // 처음 초점: 찾아 헤매지 않게 추천 칸에 (화면 밖이면 보이는 첫 단추에 그대로 둔다)
   const best = entering ? overlay.querySelector<HTMLElement>(".node.buy.pick") : null;
@@ -4595,7 +4595,11 @@ function resume(): void {
   paused = false;
   sfx.pause(1);
   hideOverlay();
-  if (g && g.choices.length > 0) renderChoice();
+  if (g && g.choices.length > 0) {
+    renderChoice();
+    // 멈춘 사이 밀려 있던 카드가 바로 뜬다: '계속'을 누르던 A의 연타가 카드를 고르지 않게 잠깐 막는다
+    padPanelAt = performance.now();
+  }
 }
 
 /* ───────────────────────── 입력 ───────────────────────── */
@@ -7693,7 +7697,7 @@ function renderTestSave(): void {
         testNote = "복사했다 (안 되면 글 상자를 길게 눌러 복사)";
       }, "btn ghost"),
     ]),
-    row([button("영구 강화 보기", () => renderMeta(ch), "btn ghost"), button("캐릭터 고르기", () => renderSelect(), "btn ghost", "select"), button("돌아가기", () => renderTitle(), "btn ghost", "back")]),
+    row([button("영구 강화 보기", () => renderMeta(ch), "btn ghost"), button("친구 고르기", () => renderSelect(), "btn ghost", "select"), button("돌아가기", () => renderTitle(), "btn ghost", "back")]),
   ]);
 }
 
