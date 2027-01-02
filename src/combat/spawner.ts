@@ -252,7 +252,8 @@ export function spawnGroup(g: Game, stage: StageDef): void {
  */
 function spawnOpening(g: Game, stage: StageDef, dt: number): void {
   const o = stage.opening;
-  if (!o || g.time < o.at || g.time - dt >= o.at) return;
+  // 틱 번호로 견준다: 시각(틱 × dt)에서 dt를 빼면 61/60 − 1/60 < 1이라 1초의 첫 무리가 두 틱에 걸쳐 두 번 나왔다
+  if (!o || Math.round(g.time / dt) !== Math.round(o.at / dt)) return;
   // 먼저 내놓은 만큼 뒤의 물결을 늦춘다 (전체 수는 그대로)
   if (o.less) {
     const [lo = RULES.spawn.pairsMin, hi = RULES.spawn.pairsMax] = stage.pairs ?? [];
