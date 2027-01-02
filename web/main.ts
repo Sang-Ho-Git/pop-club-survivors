@@ -54,7 +54,7 @@ import { FIRST_STEPS, stepsLeft } from "../src/progression/first-steps.ts";
 import { applyQuests, perksOf, QUESTS, questsOf, startWeaponUse } from "../src/progression/quests.ts";
 import { guidesSeen, markGuide, wantsGuide, wantsFirst, type FirstKey } from "../src/progression/guide.ts";
 import type { RunResult } from "../src/progression/save.ts";
-import { acknowledgeRefund, browserStore, firstRunGift, earlyBonus, cheerCoins, prankReward, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
+import { acknowledgeRefund, browserStore, newSave, firstRunGift, earlyBonus, cheerCoins, prankReward, loadSave, parseSave, pickSaveText, profileOf, recordRun, SAVE_VERSION, serializeSave, spendOnMeta, treeProgress, writeSave } from "../src/progression/save.ts";
 import type { SaveData } from "../src/progression/save.ts";
 import { FULL_STARS, SHINE_STARS, starCount, starsOf } from "../src/progression/mastery.ts";
 import { nextGoal } from "../src/progression/goal.ts";
@@ -63,7 +63,7 @@ import { conditionProgress, emptyExtras, isCharacterUnlocked, isHardUnlocked, is
 import { dexHasNews, emptyDex, knownDex, markDexViewed, mergeDex, percent } from "../src/progression/dex.ts";
 import type { Dex } from "../src/progression/dex.ts";
 import { renderDex, showFreshTab, stepDexTab } from "./dex.ts";
-import { markDexSeen, openDexSeen, startDexSeen } from "./dex-new.ts";
+import { markDexSeen, openDexSeen, startDexSeen, DEX_SEEN_KEY } from "./dex-new.ts";
 import type { DexUi } from "./dex.ts";
 import { hardCoins } from "../src/progression/hard.ts";
 import type { UnlockCondition } from "../src/progression/unlocks.ts";
@@ -134,6 +134,7 @@ const desktop = (window as unknown as {
     initialSave: string | null;
     backupSave?: string | null;
     onSaveResult?(cb: (ok: boolean) => void): void;
+    wipeSave?(text: string): boolean;
     saveWritten(text: string): void;
     steam?: boolean;
     achieve(id: string): void;
@@ -1763,7 +1764,7 @@ function renderChestScreen(): void {
       delete run!.chests;
       endStage();
     }, "btn", "chest-done")]),
-  ]);
+  ], "panel rewards");
 }
 
 /** 상점의 도전 카드 줄: 다음 스테이지가 보스가 아니고 스테이지 4 이후일 때만 */
@@ -4363,8 +4364,58 @@ function renderSaveData(back: () => void, note = "", text = serializeSave(save),
           ...(broken ? [button("읽지 못한 원본 보기", () => again("읽지 못했던 원본이다. 따로 저장해 두자", broken), "btn ghost")] : []),
         ])]
       : []),
-    row([button("뒤로", back, "btn ghost", "back")]),
+    row([button("뒤로", back, "btn ghost", "back"), button("저장 지우기", () => renderWipe(() => renderSaveData(back)), "btn ghost wipe-open", "wipe-open")]),
   ], "panel savedata");
+}
+
+/** 저장 지우기 확인. 기본 초점은 '취소', '지우기'는 두 번 눌러야 한다 */
+function renderWipe(back: () => void, note = ""): void {
+  screen = "meta";
+  let armedAt = 0;
+  const yes = button("지우기", () => {
+    if (!armedAt) {
+      armedAt = performance.now();
+      yes.textContent = "한 번 더 누르면 지운다";
+      return;
+    }
+    // 두 번 누르기(더블 클릭·패드 떨림)가 한 번에 지나가지 않게
+    if (performance.now() - armedAt < 500) return;
+    if (!wipeProgress()) renderWipe(back, "지우지 못했다. 지금 세이브는 그대로다.");
+  }, "btn ghost danger", "wipe-yes");
+  // Enter를 누르고 있으면 click이 잇달아 온다: 누른 채로는 지워지지 않게
+  yes.addEventListener("keydown", (e) => e.repeat && e.preventDefault());
+  show([
+    el("p", "eyebrow", "설정"),
+    el("h2", "", "저장을 지울까?"),
+    ...(note ? [el("p", "notice", note)] : []),
+    el("p", "", "친구 · 코인 · 강화 · 기록 · 도감이 모두 처음으로 돌아간다. 되돌릴 수 없다."),
+    el("p", "small", "남겨 두려면 먼저 '취소'하고 '복사'나 '파일로 저장'으로 내보내자."),
+    el("p", "small", desktop?.steam ? "소리 · 화면 · 키 · 언어 설정과 스팀 업적은 그대로 남는다." : "소리 · 화면 · 키 · 언어 설정은 그대로 남는다."),
+    row([button("취소", back, "btn", "back"), yes]),
+  ], "panel quit");
+  overlay.querySelector<HTMLButtonElement>('button[data-act="back"]')?.focus({ preventScroll: true });
+}
+
+/** 진행을 모두 지우고 제목으로. 데스크톱판에서 파일에 못 쓰면 false이고 아무것도 바꾸지 않는다 (다음에 켤 때 옛 파일이 되살아난다) */
+function wipeProgress(): boolean {
+  const fresh: SaveData = { ...newSave(), ...(save.lang ? { lang: save.lang } : {}) };
+  const text = serializeSave(fresh);
+  if (desktop?.wipeSave && !desktop.wipeSave(text)) return false;
+  try {
+    localStorage.setItem(SAVE_KEY, text);
+    // 한 벌 전·가져오기 전·못 읽은 원본에 옛 진행이 남으면 되살아난다. 설정(소리·화면·키)은 둔다
+    for (const key of [`${SAVE_KEY}-prev`, BEFORE_KEY, BROKEN_KEY, UNSYNCED_KEY, HINT_KEY, TRIED_KEY, PRANK_KEY, DEX_SEEN_KEY]) localStorage.removeItem(key);
+  } catch {
+    // 브라우저 저장소를 못 쓰면 지금 창의 것만 새로 시작한다
+    if (!desktop) return false;
+  }
+  save = fresh;
+  run = null;
+  saveBroken = saveRecovered = false;
+  setHardMode(false);
+  startDexSeen(save);
+  renderTitle();
+  return true;
 }
 
 /** 조작 안내 (설정·일시정지). 키를 바꿨으면 바꾼 키로 */
