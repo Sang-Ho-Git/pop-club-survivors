@@ -26,7 +26,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | UNLOCK_CLAP | Clappy joins | Unlock Clappy |
 | UNLOCK_SAND | Sandy joins | Unlock Sandy |
 | CHAIN_6 | Pop Pop Chain | Make a ×6 chain |
-| CHAIN_12 | Chain Artist | Make a ×12 chain |
+| CHAIN_12 | Chain Artist | Make a ×10 chain |
 | LEVEL_40 | Level Legend | Reach level 40 in one run |
 | NO_HIT_STAGE | Untouchable | Clear a stage (from 3 on) without being hit |
 | FIRST_EVOLVE | Shiny Evolution | Evolve a weapon |
@@ -35,11 +35,11 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | POP_50000 | 50,000 Pops | Pop 50,000 bubbles in total |
 | ELITE_100 | Elite Buster | Defeat 100 elites in total |
 | ALL_EVOLVE | Evolution Album | Evolve all 27 weapons |
-| META_FULL | Fully Grown | Max one character's upgrades |
-| ALL_WIN | Twenty Friends | Win with all twenty characters |
-| ALL_HARD_WIN | Twenty Spicy Friends | Win Hard with all twenty characters |
-| STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one character |
-| STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every character |
+| META_FULL | Fully Grown | Max one friend's upgrades |
+| ALL_WIN | Twenty Friends | Win with all twenty friends |
+| ALL_HARD_WIN | Twenty Spicy Friends | Win Hard with all twenty friends |
+| STAR_FIVE | Five-Star Friend | Earn all five mastery stars with one friend |
+| STAR_ALL | Three Stars for Everyone | Earn at least three mastery stars with every friend |
 | ENDLESS_20 | Sleepless Night | Pass stage 20 in Endless Night |
 | ENDLESS_25 | Until Dawn | Pass stage 25 in Endless Night |
 | PRANK_3 | Little Rascal | Win with 3 or more pranks on |
@@ -52,3 +52,7 @@ API names match `docs/achievements.md`. Generated from `src/i18n/en.ts`; hidden 
 | WEEKLY_STAMPS_10 | Stamp Collector | Collect 10 Weekly Challenge stamps in total |
 | ENDLESS_30 | Violet Midnight | Pass stage 30 in Endless Night |
 | DECOR_ALL | Decorator of Bubble Land | Buy all 10 menu decorations |
+| WIN_10 | Ten Friends | Win with 10 different friends |
+| QUESTS_10 | In Step | Finish 10 buddy missions in total |
+| QUESTS_30 | Without a Word | Finish 30 buddy missions in total |
+| PRANK_CREW | Prank Crew | Win with 2+ pranks as 5 different friends |
