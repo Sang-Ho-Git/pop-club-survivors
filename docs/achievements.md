@@ -49,11 +49,11 @@
 | `POP_50000` | 방울 5만 팡 | 방울을 모두 합쳐 50,000개 터뜨린다 | `totals.poppedEnemies` | `POP_50000.png`, `POP_50000_locked.png` | 산처럼 쌓인 터진 방울 조각 |
 | `ELITE_100` | 엘리트 해결사 | 엘리트를 모두 합쳐 100마리 쓰러뜨린다 | `feats.elites` (web/main.ts `addRunStats`) | `ELITE_100.png`, `ELITE_100_locked.png` | 대장 방울 위에 꽂은 깃발 |
 | `ALL_EVOLVE` | 진화 도감 | 무기 27종을 모두 한 번씩 진화시킨다 | `feats.evolved`가 무기 27종 전부 | `ALL_EVOLVE.png`, `ALL_EVOLVE_locked.png` | 펼친 도감에 가득한 반짝 아이콘 |
-| `META_FULL` | 끝까지 키웠다 | 한 캐릭터의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
-| `ALL_WIN` | 스무 친구의 밤 | 스무 캐릭터 모두로 완주한다 | `characters[id].wins > 0` 스무 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 별 아래 화면 가득 모인 친구들 (일곱을 크게. 스무 명을 다 넣으면 64px에서 뭉개진다) |
-| `ALL_HARD_WIN` | 스무 친구의 매운 밤 | 스무 캐릭터 모두로 하드를 완주한다 | `feats.hardWinners` 스무 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 불꽃과 왕관 앞의 친구 셋 |
-| `STAR_FIVE` | 별 다섯 친구 | 한 캐릭터의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (있음) 몽글 머리 위에 금색 별 다섯 |
-| `STAR_ALL` | 모두의 별 셋 | 모든 캐릭터의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (있음) 세 친구 머리 위의 별 셋 |
+| `META_FULL` | 끝까지 키웠다 | 한 친구의 영구 강화를 100% 채운다 | save.ts `treeProgress` ≥ 1 | `META_FULL.png`, `META_FULL_locked.png` | 꽉 찬 별 트리 |
+| `ALL_WIN` | 스무 친구의 밤 | 스무 친구 모두로 완주한다 | `characters[id].wins > 0` 스무 모두 | `ALL_WIN.png`, `ALL_WIN_locked.png` | (있음) 별 아래 화면 가득 모인 친구들 (일곱을 크게. 스무 명을 다 넣으면 64px에서 뭉개진다) |
+| `ALL_HARD_WIN` | 스무 친구의 매운 밤 | 스무 친구 모두로 하드를 완주한다 | `feats.hardWinners` 스무 모두 (save.ts `recordRun`) | `ALL_HARD_WIN.png`, `ALL_HARD_WIN_locked.png` | (있음) 불꽃과 왕관 앞의 친구 셋 |
+| `STAR_FIVE` | 별 다섯 친구 | 한 친구의 솜씨 별 다섯을 모두 채운다 | mastery.ts `starCount` = 5인 캐릭터 | `STAR_FIVE.png`, `STAR_FIVE_locked.png` | (있음) 몽글 머리 위에 금색 별 다섯 |
+| `STAR_ALL` | 모두의 별 셋 | 모든 친구의 솜씨 별을 셋 이상 채운다 | 모든 캐릭터의 `starCount` ≥ 3 | `STAR_ALL.png`, `STAR_ALL_locked.png` | (있음) 세 친구 머리 위의 별 셋 |
 | `ENDLESS_20` | 잠 못 드는 밤 | 끝없는 밤에서 20스테이지를 넘긴다 | `endlessBest ≥ 20` (save.ts `recordRun`, 판 중에는 `liveFeats`) | `ENDLESS_20.png`, `ENDLESS_20_locked.png` | 눈 뜬 초승달과 별 |
 | `ENDLESS_25` | 새벽이 올 때까지 | 끝없는 밤에서 25스테이지를 넘긴다 | `endlessBest ≥ 25` | `ENDLESS_25.png`, `ENDLESS_25_locked.png` | 언덕 위로 뜨는 웃는 해 |
 | `PRANK_3` | 장난꾸러기 | 오늘의 장난을 3개 이상 켜고 완주한다 | `characters[*].prankBest ≥ 3` | `PRANK_3.png`, `PRANK_3_locked.png` | (있음) 웃는 가면 |
@@ -66,10 +66,10 @@
 | `WEEKLY_STAMPS_10` | 도장 수집가 | 주간 도전 도장을 모두 합쳐 10개 모은다 | `weekly.stamps` 합 ≥ 10 | `WEEKLY_STAMPS_10.png`, `WEEKLY_STAMPS_10_locked.png` | (있음) 도장 열 개가 찍힌 도장첩 |
 | `ENDLESS_30` | 보라색 한밤 | 끝없는 밤에서 30스테이지를 넘긴다 | `endlessBest ≥ 30` | `ENDLESS_30.png`, `ENDLESS_30_locked.png` | (있음) 보라색 하늘의 큰 초승달과 달무리 |
 | `DECOR_ALL` | 방울 나라 꾸미기 왕 | 꾸미기 장식 10가지를 모두 산다 | `decor.owned` 10가지 (decor.ts `buyDecor`) | `DECOR_ALL.png`, `DECOR_ALL_locked.png` | (있음) 리본과 등불로 꾸민 방울과 왕관 |
-| `WIN_10` | 열 친구의 밤 | 서로 다른 캐릭터 10명으로 완주한다 | `완주한 캐릭터 ≥ 10` | `WIN_10.png`, `WIN_10_locked.png` | (있음) 큰 달 아래 언덕에 두 줄로 모인 친구 열 명 |
+| `WIN_10` | 열 친구의 밤 | 서로 다른 친구 10명으로 완주한다 | `완주한 캐릭터 ≥ 10` | `WIN_10.png`, `WIN_10_locked.png` | (있음) 큰 달 아래 언덕에 두 줄로 모인 친구 열 명 |
 | `QUESTS_10` | 손발이 척척 | 친구 미션을 모두 합쳐 10개 끝낸다 | `끝낸 친구 미션 ≥ 10` | `QUESTS_10.png`, `QUESTS_10_locked.png` | (있음) 두 손바닥이 마주치는 순간과 별 모양 반짝임 |
 | `QUESTS_30` | 이심전심 | 친구 미션을 모두 합쳐 30개 끝낸다 | `끝낸 친구 미션 ≥ 30` | `QUESTS_30.png`, `QUESTS_30_locked.png` | (있음) 나란히 웃는 몽글과 뽀글, 둘 사이 하트에 찍힌 발바닥 |
-| `PRANK_CREW` | 장난 원정대 | 서로 다른 캐릭터 5명으로 장난 2개 이상을 켜고 완주한다 | `prankBest ≥ 2인 캐릭터 ≥ 5` | `PRANK_CREW.png`, `PRANK_CREW_locked.png` | (있음) 광대 모자를 쓴 친구 다섯이 언덕을 줄지어 감 |
+| `PRANK_CREW` | 장난 원정대 | 서로 다른 친구 5명으로 장난 2개 이상을 켜고 완주한다 | `prankBest ≥ 2인 캐릭터 ≥ 5` | `PRANK_CREW.png`, `PRANK_CREW_locked.png` | (있음) 광대 모자를 쓴 친구 다섯이 언덕을 줄지어 감 |
 
 ## 받은 날
 

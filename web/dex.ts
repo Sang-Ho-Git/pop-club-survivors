@@ -573,7 +573,7 @@ export function renderDex(ui: DexUi, save: SaveData): void {
   head.append(whole, tabs, ui.el("p", "small by-pad dex-pad", "LB · RB로 탭을 넘기고, 오른쪽 스틱으로 아래를 본다"), ui.row([ui.el("p", "small dex-count", `${COUNTS[tab]}${tab === "records" ? "" : " · 수집률은 앞의 네 탭과 꾸미기 장식, 주간 도장 세 가지를 합친 비율"}`), ...sortButton(ui, save)], "dex-count-row"));
   // 판 중반의 손님 (combat/visits.ts): 모으는 것이 아니라 알려 주기만
   const guests = tab === "enemies" ? [ui.el("h3", "dex-sub", "판 중반의 손님 · 4·6~9스테이지에 한 번씩 들른다"), ui.row([
-    card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 합류 조건을 알려 준다")]),
+    card(ui, "", [pictured(friendPortrait("pale", 144)), ui.el("strong", "", "도우러 오는 친구"), ui.el("span", "", "다른 친구가 10초쯤 곁에서 색 공을 던져 준다. 아직 안 연 친구라면 만나는 방법을 알려 준다")]),
     card(ui, "", [pictured(enemyPortrait("jelly", "normal", "gift", 144)), ui.el("strong", "", "선물 방울"), ui.el("span", "", "리본을 단 방울이 도망 다닌다. 터뜨리면 골드, 체리, 색 폭탄 가운데 하나가 나온다")]),
   ], "dex-grid dex-duos"), ui.el("h3", "dex-sub", "판에서 만나는 것"), ui.row(thingCards(ui, save), "dex-grid dex-duos dex-things")] : [];
   const duos = tab === "weapons" ? [ui.el("h3", "dex-sub", "짝 효과 · 두 무기를 함께 들면 작은 덤이 붙는다"), ui.row(duoCards(ui, save), "dex-grid dex-duos")] : [];
