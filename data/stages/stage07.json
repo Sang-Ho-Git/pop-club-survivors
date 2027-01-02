@@ -12,6 +12,7 @@
   "maxAlive": 145,
   "enemyHpMul": 0.97,
   "contactMul": 1.72,
+  "opening": { "at": 1, "pairs": 2, "dist": 340, "wake": 14, "less": true },
   "spawn": [
     {
       "from": 0.0,
@@ -112,7 +113,7 @@
       "r": 55
     }
   ],
-  "note": "블록 고개: 블록에 튕긴 공은 쿠션 보너스",
+  "note": "블록에 튕긴 공은 쿠션 보너스",
   "events": [
     {"at": 55, "enemy": "runner", "pairs": 6, "name": "겁쟁이 대이동", "sub": "도망치는 방울을 몰아 터뜨리자"}
   ]

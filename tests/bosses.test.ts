@@ -122,7 +122,7 @@ describe("엘리트·보스: 행동", () => {
 
 /** 바위 넷이 있는 스테이지 5 지형, 일반 소환 없음 (보스는 직접 놓는다) */
 function rockGame() {
-  const st: StageDef = { ...stage("stage05"), spawn: [{ from: 0, to: 9999, interval: 9999 }], boss: { at: 9999, kind: "wool_giant" } };
+  const st: StageDef = { ...stage("stage05"), spawn: [{ from: 0, to: 9999, interval: 9999 }], boss: { at: 9999, kind: "wool_giant" }, opening: undefined };
   const g = createGame({ seed: 1, character: character("fizzy"), enemyDefs: ENEMIES, stage: st });
   g.spawnTimer = 9999;
   return g;

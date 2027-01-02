@@ -67,13 +67,13 @@ const SCENES = [
   // 첫머리: 제목 화면의 팡 쇼 (그림 31)
   { name: "show", hash: "", seed: 3, sec: 2, prep: (p) => skip(p, 1200) },
   // 처음부터 연쇄가 터지게: 스크린샷 01번과 같은 판, ×6 연쇄 조금 앞부터
-  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 1, sec: 2.2, save: shotWeak, prep: exact(2, 106.2) },
+  { name: "early", hash: "auto-olly-s9-god-ccherry", seed: 7, sec: 2.2, save: shotWeak, prep: exact(2, 100) },
   // 스크린샷 04번과 같은 판: 보름달 방울 대장전 (대장 줄은 위쪽). '월식!' 띠가 화면을 가리기 전까지
-  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 1, sec: 2.5, save: shotWeak, prep: exact(2, 103) },
+  { name: "boss", hash: "auto-olly-s10-god-hard", seed: 3, sec: 2.5, save: shotWeak, prep: exact(2, 101) },
   // 스크린샷 14번과 같은 판: 넘실의 물결 속 연쇄
   { name: "wave", hash: "auto-wave-s12-god-hard-ccherry", seed: 5, sec: 2.5, save: shotWeak, prep: exact(2, 104.5) },
   // 스크린샷 02번과 같은 판: 새록의 꽃밭 곁 4쿠션
-  { name: "cushion", hash: "auto-sprout-s7-god-hard", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 69) },
+  { name: "cushion", hash: "auto-sprout-s7-god-hard", seed: 6, sec: 3, save: shotWeak, prep: exact(3, 50) },
   { name: "endless", hash: "auto-olly-endless-s30-god", seed: 8, sec: 2.5, save: shotWeak, prep: exact(3, 23.5) },
   {
     name: "select", hash: "", seed: 3, sec: 2,
@@ -136,14 +136,14 @@ const SCENES = [
     },
   },
   // 무지개 대왕 3초: 안내 띠가 없고 연쇄가 터지는 구간 (시드 3)
-  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 45.5) },
+  { name: "bossking", hash: "auto-olly-s15-god-hard", seed: 3, sec: 3, save: shotWeak, prep: exact(1, 47.5) },
   // 13스테이지의 둥둥 방울 (11-drum과 같은 판)
   { name: "drum", hash: "auto-olly-s13-god-hard-ccherry", seed: 1, sec: 2.8, save: shotWeak, prep: exact(2, 56.5) },
-  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 4, sec: 3, save: shotWeak, prep: exact(3, 80.5) },
+  { name: "commotion", hash: "auto-olly-s12-god-hard-cdark", seed: 5, sec: 3, save: shotWeak, prep: exact(3, 79) },
   {
     // 새 친구 카드가 뒤집히는 결과 창: 시험 함수 없이 실제 판을 한다 (마우스로 던지다 1스테이지에서 쓰러진다).
     // 쿠션 팡 59번인 세이브라 이 판의 첫 쿠션 팡으로 통통이 열린다
-    name: "newfriend", hash: "", seed: 8, sec: 2.6, css: true, from: 600,
+    name: "newfriend", hash: "", seed: 6, sec: 2.6, css: true, from: 600,
     save: { ...shotWeak, runs: 4, wins: 0, bestStage: 3, unlocked: ["olly", "fizzy"], characters: {}, totals: { cushionPops: 59, reached: 8 } },
     prep: async (p) => {
       await skip100(p, 600);

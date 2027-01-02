@@ -56,7 +56,7 @@ export const STAT_LABEL: Record<UnlockStat, string> = {
   runs: "판",
   wins: "완주",
   evolved: "진화해 본 무기",
-  winChars: "완주한 캐릭터",
+  winChars: "완주한 친구",
   hardWins: "하드 완주",
   endlessBest: "끝없는 밤 스테이지",
   prankKinds: "켜고 완주한 장난",
