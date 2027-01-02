@@ -253,6 +253,11 @@ export function spawnGroup(g: Game, stage: StageDef): void {
 function spawnOpening(g: Game, stage: StageDef, dt: number): void {
   const o = stage.opening;
   if (!o || g.time < o.at || g.time - dt >= o.at) return;
+  // 먼저 내놓은 만큼 뒤의 물결을 늦춘다 (전체 수는 그대로)
+  if (o.less) {
+    const [lo = RULES.spawn.pairsMin, hi = RULES.spawn.pairsMax] = stage.pairs ?? [];
+    g.spawnTimer += spawnInterval(stage, g.time) * (o.pairs / ((lo + hi) / 2));
+  }
   const colors = spawnColors(stage, g.time);
   for (let k = 0; k < o.pairs; k++) {
     // 오른쪽·왼쪽을 번갈아, 조금 위아래로
